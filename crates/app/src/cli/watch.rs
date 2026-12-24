@@ -1,4 +1,4 @@
-//! `kvak watch`: tells who asked what has changed, a line for each thing.
+//! `hitpad watch`: tells who asked what has changed, a line for each thing.
 //!
 //! While nobody watches there is no timer and nothing is compared. With a watcher one timer of
 //! the main thread looks at the engine: often while something plays, else once in a second.
@@ -11,11 +11,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use kvak_dsp::RATE;
-use kvak_engine::{Health, Playing, Snapshot};
-use kvak_library::model::{Device, SoundId};
-use kvak_platform::instance::{Answer, Failure, Peer};
-use kvak_platform::virtual_mic;
+use hitpad_dsp::RATE;
+use hitpad_engine::{Health, Playing, Snapshot};
+use hitpad_library::model::{Device, SoundId};
+use hitpad_platform::instance::{Answer, Failure, Peer};
+use hitpad_platform::virtual_mic;
 use serde_json::{Map, Value, json};
 use slint::{Timer, TimerMode};
 
@@ -439,7 +439,7 @@ impl Drop for Place {
     }
 }
 
-/// `kvak watch`, in the thread of the one who watches.
+/// `hitpad watch`, in the thread of the one who watches.
 pub fn serve(peer: &mut Peer, levels: bool) {
     let Some(_place) = Place::take() else {
         let why = format!("{MOST} programs watch already");
@@ -515,11 +515,11 @@ pub fn until_stopped(peer: &mut Peer, subscription: &Subscription, mut heard: bo
                     return Ok(answer);
                 }
             }
-            Next::Behind | Next::Closed => return Err(Failure::new("not_running", "kvak has closed")),
+            Next::Behind | Next::Closed => return Err(Failure::new("not_running", "hitpad has closed")),
             Next::Nothing if peer.is_gone() => return Ok(answer),
             Next::Nothing if !heard && began.elapsed() > Duration::from_secs(3) => {
                 let why = "the sound did not start: there may be nowhere to play it";
-                return Err(Failure::new("failed", why).hint("kvak doctor"));
+                return Err(Failure::new("failed", why).hint("hitpad doctor"));
             }
             Next::Nothing => {}
         }

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 use std::{fs, io};
 
-use kvak_platform::system;
+use hitpad_platform::system;
 use slint::{Color, ComponentHandle, Global, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::app::App;

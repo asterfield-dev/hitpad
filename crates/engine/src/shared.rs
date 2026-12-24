@@ -4,8 +4,8 @@ use std::cell::UnsafeCell;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering::*};
 
-use kvak_dsp::FLOOR_DB;
-use kvak_dsp::ducker::DuckParams;
+use hitpad_dsp::FLOOR_DB;
+use hitpad_dsp::ducker::DuckParams;
 
 use crate::{Health, Link, MixParams, Playing, Snapshot};
 

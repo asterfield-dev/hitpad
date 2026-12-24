@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 description = "Cross-platform software buffer"
 documentation = "https://docs.rs/softbuffer"
 readme = "README.md"
-# kvak: a changed copy, see KVAK.md.
+# hitpad: a changed copy, see HITPAD.md.
 publish = false
 repository = "https://github.com/rust-windowing/softbuffer"
 keywords = ["framebuffer", "windowing"]
@@ -14,7 +14,7 @@ categories = ["game-development", "graphics", "gui", "multimedia", "rendering"]
 exclude = ["examples"]
 rust-version = "1.71.0"
 
-# kvak: the examples in the README need winit, which is not needed here.
+# hitpad: the examples in the README need winit, which is not needed here.
 [lib]
 doctest = false
 
@@ -112,7 +112,7 @@ objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
     "CATransaction",
 ] }
 
-# kvak: for `backends/iosurface.rs`. The features add up with the section above.
+# hitpad: for `backends/iosurface.rs`. The features add up with the section above.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
     "CFDictionary",
@@ -162,5 +162,5 @@ targets = [
     "wasm32-unknown-unknown",
 ]
 
-# kvak: a workspace of its own, so that cargo does not take the copy for a part of the main one.
+# hitpad: a workspace of its own, so that cargo does not take the copy for a part of the main one.
 [workspace]

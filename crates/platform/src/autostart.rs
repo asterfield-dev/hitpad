@@ -17,7 +17,7 @@ pub struct Autostart {
 pub enum Error {
     /// macOS ran a downloaded program from a temporary copy (AppTranslocation):
     /// tomorrow that path will not exist.
-    #[error("move kvak to the Applications folder first")]
+    #[error("move hitpad to the Applications folder first")]
     Translocated,
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -66,7 +66,7 @@ impl Autostart {
 
 #[cfg(unix)]
 fn utf8(path: &Path) -> io::Result<&str> {
-    path.to_str().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the path to kvak is not UTF-8"))
+    path.to_str().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the path to hitpad is not UTF-8"))
 }
 
 #[cfg(unix)]
@@ -88,7 +88,7 @@ fn home() -> io::Result<PathBuf> {
 #[cfg(any(target_os = "macos", test))]
 fn launch_arguments(exe: &str) -> String {
     let xml = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    // From a bundle we start through `open`: macOS then counts it as the app kvak and not
+    // From a bundle we start through `open`: macOS then counts it as the app hitpad and not
     // a nameless process, and the permission for the microphone stays the same.
     let arguments = match exe.rsplit_once(".app/Contents/MacOS/") {
         Some((app, _)) => vec!["/usr/bin/open".into(), "-a".into(), format!("{app}.app"), "--args".into()],
@@ -111,11 +111,11 @@ fn launch_agent(exe: &str) -> String {
          <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \
          \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
          <plist version=\"1.0\">\n<dict>\n\
-         \x20   <key>Label</key>\n    <string>dev.kvak.app</string>\n\
+         \x20   <key>Label</key>\n    <string>dev.asterfield.hitpad</string>\n\
          \x20   <key>ProgramArguments</key>\n    <array>\n{strings}    </array>\n\
          \x20   <key>RunAtLoad</key>\n    <true/>\n\
          \x20   <key>LimitLoadToSessionType</key>\n    <string>Aqua</string>\n\
-         \x20   <key>AssociatedBundleIdentifiers</key>\n    <string>dev.kvak.app</string>\n\
+         \x20   <key>AssociatedBundleIdentifiers</key>\n    <string>dev.asterfield.hitpad</string>\n\
          </dict>\n</plist>\n"
     )
 }
@@ -124,7 +124,7 @@ fn launch_agent(exe: &str) -> String {
 mod os {
     use super::*;
 
-    const FILE: &str = "dev.kvak.app.plist";
+    const FILE: &str = "dev.asterfield.hitpad.plist";
 
     pub fn location() -> io::Result<PathBuf> {
         Ok(home()?.join("Library/LaunchAgents"))
@@ -180,7 +180,7 @@ fn exec(exe: &str) -> String {
 #[cfg(any(all(unix, not(target_os = "macos")), test))]
 fn desktop_entry(exe: &str) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=kvak\n{}\n\
+        "[Desktop Entry]\nType=Application\nName=hitpad\n{}\n\
          Terminal=false\nX-GNOME-Autostart-enabled=true\n",
         exec(exe)
     )
@@ -190,7 +190,7 @@ fn desktop_entry(exe: &str) -> String {
 mod os {
     use super::*;
 
-    const FILE: &str = "kvak.desktop";
+    const FILE: &str = "hitpad.desktop";
 
     pub fn location() -> io::Result<PathBuf> {
         let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
@@ -259,7 +259,7 @@ mod os {
             .is_some_and(|path| path == exe || real(&path).is_some_and(|p| Some(p) == real(exe)))
     }
 
-    /// The program from the entry `"C:\...\kvak.exe" --hidden`.
+    /// The program from the entry `"C:\...\hitpad.exe" --hidden`.
     fn recorded(location: &Path) -> Option<PathBuf> {
         let mut buffer = [0u16; 1024];
         let mut size = size_of_val(&buffer) as u32;
@@ -268,7 +268,7 @@ mod os {
             RegGetValueW(
                 HKEY_CURRENT_USER,
                 &key(location),
-                w!("kvak"),
+                w!("hitpad"),
                 RRF_RT_REG_SZ,
                 None,
                 Some(buffer.as_mut_ptr().cast()),
@@ -293,7 +293,7 @@ mod os {
             RegSetKeyValueW(
                 HKEY_CURRENT_USER,
                 &key(location),
-                w!("kvak"),
+                w!("hitpad"),
                 REG_SZ.0,
                 Some(command.as_ptr().cast()),
                 (command.len() * 2) as u32,
@@ -305,7 +305,7 @@ mod os {
 
     pub fn disable(location: &Path) -> io::Result<()> {
         // SAFETY: only strings.
-        let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key(location), w!("kvak")) };
+        let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key(location), w!("hitpad")) };
         if status == ERROR_FILE_NOT_FOUND {
             return Ok(());
         }
@@ -319,27 +319,27 @@ mod tests {
 
     #[test]
     fn plist_for_bundle_and_binary() {
-        let bundle = launch_agent("/Applications/A & B/kvak.app/Contents/MacOS/kvak");
+        let bundle = launch_agent("/Applications/A & B/hitpad.app/Contents/MacOS/hitpad");
         assert!(bundle.contains("<string>/usr/bin/open</string>"));
-        assert!(bundle.contains("<string>/Applications/A &amp; B/kvak.app</string>"));
+        assert!(bundle.contains("<string>/Applications/A &amp; B/hitpad.app</string>"));
         assert!(bundle.contains("<string>--args</string>\n        <string>--hidden</string>"));
-        let binary = launch_agent("/opt/<x>/kvak");
-        assert!(binary.contains("<string>/opt/&lt;x&gt;/kvak</string>"));
+        let binary = launch_agent("/opt/<x>/hitpad");
+        assert!(binary.contains("<string>/opt/&lt;x&gt;/hitpad</string>"));
         assert!(!binary.contains("/usr/bin/open"));
     }
 
     #[test]
     fn desktop_exec_escaping() {
-        let entry = desktop_entry(r#"/opt/my "apps"/50%/$x\kvak"#);
-        assert!(entry.contains(r#"Exec="/opt/my \\"apps\\"/50%%/\\$x\\\\kvak" --hidden"#), "{entry}");
+        let entry = desktop_entry(r#"/opt/my "apps"/50%/$x\hitpad"#);
+        assert!(entry.contains(r#"Exec="/opt/my \\"apps\\"/50%%/\\$x\\\\hitpad" --hidden"#), "{entry}");
     }
 
     /// Real files in a stand-in folder: the real autostart is not touched.
     #[cfg(unix)]
     #[test]
     fn enable_and_disable_in_temp_dir() {
-        let dir = std::env::temp_dir().join(format!("kvak-autostart-{}", std::process::id()));
-        let autostart = Autostart::at(&dir, "/Мои программы/it's kvak.app/Contents/MacOS/kvak");
+        let dir = std::env::temp_dir().join(format!("hitpad-autostart-{}", std::process::id()));
+        let autostart = Autostart::at(&dir, "/Мои программы/it's hitpad.app/Contents/MacOS/hitpad");
         assert!(!autostart.is_enabled());
         autostart.set(false).unwrap();
         autostart.set(true).unwrap();
@@ -348,7 +348,7 @@ mod tests {
         {
             let lint = std::process::Command::new("/usr/bin/plutil")
                 .arg("-lint")
-                .arg(dir.join("dev.kvak.app.plist"))
+                .arg(dir.join("dev.asterfield.hitpad.plist"))
                 .output()
                 .unwrap();
             assert!(lint.status.success(), "{}", String::from_utf8_lossy(&lint.stdout));
@@ -361,8 +361,8 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn temporary_copy_is_refused() {
-        let dir = std::env::temp_dir().join(format!("kvak-translocated-{}", std::process::id()));
-        let exe = "/private/var/folders/73/x/T/AppTranslocation/0A1B/d/kvak.app/Contents/MacOS/kvak";
+        let dir = std::env::temp_dir().join(format!("hitpad-translocated-{}", std::process::id()));
+        let exe = "/private/var/folders/73/x/T/AppTranslocation/0A1B/d/hitpad.app/Contents/MacOS/hitpad";
         assert!(matches!(Autostart::at(&dir, exe).set(true), Err(Error::Translocated)));
         assert!(!dir.exists());
         Autostart::at(&dir, exe).set(false).unwrap();
@@ -371,14 +371,14 @@ mod tests {
     /// The programs are real (empty files): Windows checks them on disk.
     #[test]
     fn moved_program_is_not_enabled() {
-        let dir = std::env::temp_dir().join(format!("kvak-автозапуск-{}", std::process::id()));
-        let (old, new) = (dir.join("old/kvak.exe"), dir.join("new/kvak.exe"));
+        let dir = std::env::temp_dir().join(format!("hitpad-автозапуск-{}", std::process::id()));
+        let (old, new) = (dir.join("old/hitpad.exe"), dir.join("new/hitpad.exe"));
         for exe in [&old, &new] {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(exe, b"").unwrap();
         }
         let location = if cfg!(windows) {
-            PathBuf::from(format!(r"Software\kvak-test-{}", std::process::id()))
+            PathBuf::from(format!(r"Software\hitpad-test-{}", std::process::id()))
         } else {
             dir.join("autostart")
         };
@@ -388,7 +388,7 @@ mod tests {
         assert!(at(&old).is_enabled());
         assert!(!at(&new).is_enabled(), "another copy lies next to it");
         #[cfg(windows)]
-        assert!(at(&dir.join("OLD/KVAK.EXE")).is_enabled(), "letter case does not matter");
+        assert!(at(&dir.join("OLD/HITPAD.EXE")).is_enabled(), "letter case does not matter");
         std::fs::remove_file(&old).unwrap();
         assert!(!at(&new).is_enabled(), "the old copy is gone");
         at(&new).set(true).unwrap();

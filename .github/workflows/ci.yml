@@ -57,10 +57,10 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked
       - name: Mouse and keys in the window
-        run: cargo run --locked -p kvak --example checks
+        run: cargo run --locked -p hitpad --example checks
       - name: The script that installs
         if: runner.os == 'Linux'
-        run: shellcheck scripts/install.sh scripts/packages.sh
+        run: shellcheck scripts/install.sh
       - name: Translations
         if: runner.os == 'Linux'
         run: python3 scripts/i18n.py

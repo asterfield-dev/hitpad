@@ -95,7 +95,7 @@ export global Tr {
         if kind == 0 { return @tr("The driver files were not found"); }
         if kind == 1 { return @tr("The installer failed: {}", detail); }
         if kind == 2 { return @tr("The installer finished, but the device did not appear"); }
-        if kind == 4 { return @tr("The driver files do not match this version. Install kvak again"); }
+        if kind == 4 { return @tr("The driver files do not match this version. Install hitpad again"); }
         // i18n: pactl is a program, pulseaudio-utils the package it comes in.
         if kind == 5 { return @tr("pactl is missing: install the pulseaudio-utils package"); }
         // i18n: {} is what went wrong, in the words of the system.
@@ -104,33 +104,33 @@ export global Tr {
         if kind == 7 { return @tr("The system did not give the list of devices: {}", detail); }
         // i18n: VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
         if kind == 8 { return @tr("Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"); }
-        // i18n: kvak tried to add its sounds to the microphone of the person.
+        // i18n: hitpad tried to add its sounds to the microphone of the person.
         if kind == 9 { return @tr("The microphone did not work with the sounds, so everything is back as it was"); }
-        if kind == 10 { return @tr("No microphone found. Plug one in and kvak will use it"); }
+        if kind == 10 { return @tr("No microphone found. Plug one in and hitpad will use it"); }
         return detail;
     }
     // Windows, where the sounds go into the microphone of the person. 0 somebody took them out,
     // 1 the voice is no longer cleaned, 2 not every program hears them, 3 it does not work here.
     public pure function driver-note(kind: int) -> string {
         if kind == 0 { return @tr("Windows took the sounds out of your microphone. Turn them on again"); }
-        // i18n: The sounds: those kvak adds to the microphone.
+        // i18n: The sounds: those hitpad adds to the microphone.
         if kind == 1 { return @tr("Windows no longer cleans your voice of noise in calls. Without the sounds it will again"); }
         if kind == 2 { return @tr("Some programs hear only your voice"); }
         return @tr("On this Windows the sounds reach others only through VB-CABLE");
     }
     // macOS runs a program just downloaded from a copy that is gone tomorrow.
     // i18n: Why start at login cannot be turned on. Applications: the folder of macOS.
-    public pure function autostart-translocated() -> string { return @tr("Move kvak to the Applications folder first"); }
+    public pure function autostart-translocated() -> string { return @tr("Move hitpad to the Applications folder first"); }
     // The password window of macOS. After it the system itself asks for the password of an administrator.
     // i18n: Text of the macOS password dialog, a request for the password follows it.
-    public pure function install-prompt() -> string { return @tr("kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."); }
+    public pure function install-prompt() -> string { return @tr("hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."); }
     // i18n: Text of the macOS password dialog, a request for the password follows it.
-    public pure function uninstall-prompt() -> string { return @tr("kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."); }
+    public pure function uninstall-prompt() -> string { return @tr("hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."); }
     // i18n: {} is a key combination, such as Ctrl+Shift+K.
     public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
     // Names of the starter sounds, the keys are those of STARTER in setup.rs.
     public pure function starter-name(key: string) -> string {
-        // i18n: Names given to the six sounds kvak can add at the start.
+        // i18n: Names given to the six sounds hitpad can add at the start.
         if key == "airhorn" { return @tr("starter sound" => "Air horn"); }
         if key == "drums" { return @tr("starter sound" => "Ba-dum-tss"); }
         if key == "wrong" { return @tr("starter sound" => "Wrong"); }

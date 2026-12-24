@@ -1,17 +1,17 @@
-//! `kvak skill`: puts the skill for agents where they look for it. The file is a part of the
+//! `hitpad skill`: puts the skill for agents where they look for it. The file is a part of the
 //! program, so the skill and the commands are always of the same version.
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use kvak_platform::instance::{Answer, Failure, Skill};
+use hitpad_platform::instance::{Answer, Failure, Skill};
 use serde_json::{Value, json};
 
-const TEXT: &str = include_str!("../../../../skill/kvak/SKILL.md");
+const TEXT: &str = include_str!("../../../../skill/hitpad/SKILL.md");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The line that says the file is ours, and of which version.
-const STAMP: &str = "kvak-version:";
+const STAMP: &str = "hitpad-version:";
 
 pub fn text() -> String {
     TEXT.replace("{{version}}", VERSION)
@@ -48,14 +48,14 @@ fn text_of(value: &Value) -> &str {
 
 /// The folder all agents share, and the one of Claude Code where it is installed.
 fn places(dir: Option<&Path>) -> Result<Vec<PathBuf>, Failure> {
-    let file = |folder: PathBuf| folder.join("kvak").join("SKILL.md");
+    let file = |folder: PathBuf| folder.join("hitpad").join("SKILL.md");
     if let Some(dir) = dir {
         let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
         return Ok(vec![file(dir)]);
     }
     let home = std::env::home_dir().filter(|home| home.is_absolute());
     let home = home.ok_or_else(|| {
-        Failure::new("failed", "the home folder is not known").hint("kvak skill install --dir FOLDER")
+        Failure::new("failed", "the home folder is not known").hint("hitpad skill install --dir FOLDER")
     })?;
     let claude = std::env::var_os("CLAUDE_CONFIG_DIR").map_or_else(|| home.join(".claude"), PathBuf::from);
     let mut places = vec![file(home.join(".agents").join("skills"))];
@@ -107,9 +107,9 @@ fn write(path: &Path, force: bool) -> Result<&'static str, Refusal> {
     }
     if let Some(old) = old.as_deref().filter(|_| !force) {
         match stamp(old) {
-            None => return skip("kvak did not write this file"),
+            None => return skip("hitpad did not write this file"),
             Some(version) if order(version) > order(VERSION) => {
-                return skip("it is of a newer kvak");
+                return skip("it is of a newer hitpad");
             }
             Some(_) => {}
         }
@@ -149,7 +149,7 @@ mod tests {
 
     impl Temp {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("kvak-skill-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("hitpad-skill-{}-{name}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -170,29 +170,29 @@ mod tests {
     #[test]
     fn installs_updates_and_keeps_what_is_not_ours() {
         let dir = Temp::new("install");
-        let file = dir.0.join("kvak/SKILL.md");
+        let file = dir.0.join("hitpad/SKILL.md");
         assert_eq!(install_to(&dir.0, false), "installed");
         assert_eq!(stamp(&fs::read_to_string(&file).unwrap()), Some(VERSION));
         assert_eq!(install_to(&dir.0, false), "up_to_date");
-        fs::write(&file, "---\nname: kvak\nmetadata:\n  kvak-version: \"0.0.1\"\n---\nold").unwrap();
+        fs::write(&file, "---\nname: hitpad\nmetadata:\n  hitpad-version: \"0.0.1\"\n---\nold").unwrap();
         assert_eq!(install_to(&dir.0, false), "updated");
-        for foreign in ["my own notes", "---\nmetadata:\n  kvak-version: \"99.0.0\"\n---\n"] {
+        for foreign in ["my own notes", "---\nmetadata:\n  hitpad-version: \"99.0.0\"\n---\n"] {
             fs::write(&file, foreign).unwrap();
             assert_eq!(install_to(&dir.0, false), "skipped");
             assert_eq!(fs::read_to_string(&file).unwrap(), foreign);
         }
         assert_eq!(install_to(&dir.0, true), "updated");
-        assert_eq!(fs::read_dir(dir.0.join("kvak")).unwrap().count(), 1, "nothing is left behind");
+        assert_eq!(fs::read_dir(dir.0.join("hitpad")).unwrap().count(), 1, "nothing is left behind");
     }
 
     #[cfg(unix)]
     #[test]
     fn a_link_is_left_alone() {
         let dir = Temp::new("link");
-        fs::create_dir_all(dir.0.join("kvak")).unwrap();
+        fs::create_dir_all(dir.0.join("hitpad")).unwrap();
         let target = dir.0.join("target.md");
         fs::write(&target, "mine").unwrap();
-        std::os::unix::fs::symlink(&target, dir.0.join("kvak/SKILL.md")).unwrap();
+        std::os::unix::fs::symlink(&target, dir.0.join("hitpad/SKILL.md")).unwrap();
         assert_eq!(install_to(&dir.0, false), "skipped");
         assert_eq!(install_to(&dir.0, true), "updated");
         assert_eq!(fs::read_to_string(&target).unwrap(), "mine", "the link goes, what it led to stays");

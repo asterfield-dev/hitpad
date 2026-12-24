@@ -194,7 +194,7 @@ export component SetupSheet inherits Sheet {
                 tall: root.tall;
                 done: Setup.voice-heard;
                 title: @tr("Microphone");
-                hint: Links.hint(Prefs.mic-link, Setup.voice-heard ? @tr("kvak hears you") : @tr("Say something"));
+                hint: Links.hint(Prefs.mic-link, Setup.voice-heard ? @tr("hitpad hears you") : @tr("Say something"));
                 bad: Prefs.mic-link == LinkState.lost || Prefs.mic-link == LinkState.denied;
                 Rectangle {
                     width: root.side;

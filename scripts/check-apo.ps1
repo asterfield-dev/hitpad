@@ -1,14 +1,14 @@
-# Tries the effect of kvak in a microphone of a real Windows, and puts everything back.
+# Tries the effect of hitpad in a microphone of a real Windows, and puts everything back.
 #
 #   powershell -ExecutionPolicy Bypass -File check-apo.ps1 -Tools <folder> [-Microphone <part of its name>] [-Yes]
 #   powershell -ExecutionPolicy Bypass -File check-apo.ps1 -Restore
 #
 # Run it on the desktop, in a PowerShell with the rights of an administrator. -Tools is a folder
-# with microphone.exe (crates/platform/examples, built with KVAK_APO_DLL) and live.exe
+# with microphone.exe (crates/platform/examples, built with HITPAD_APO_DLL) and live.exe
 # (crates/apo/examples). Without -Microphone it takes the default one. With VB-CABLE installed,
 # -Microphone "CABLE Output" also compares the voice bit for bit.
 #
-# What it changes: it installs the effect as kvak does (values of the microphone in the registry,
+# What it changes: it installs the effect as hitpad does (values of the microphone in the registry,
 # three classes, a folder in Program Files) and restarts Windows Audio a few times. All programs
 # lose their sound for a second or two each time. Not in the middle of a call.
 #
@@ -18,13 +18,13 @@
 param([string]$Tools, [string]$Microphone, [switch]$Yes, [switch]$Restore)
 $ErrorActionPreference = 'Stop'
 
-$Store = Join-Path $env:ProgramFiles 'Kvak check'
+$Store = Join-Path $env:ProgramFiles 'Hitpad check'
 $Saved = Join-Path $Store 'before.xml'
-$Task = 'kvak check - put the microphone back'
+$Task = 'hitpad check - put the microphone back'
 $Mics = 'SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture'
 $Audio = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Audio'
-$Records = 'SOFTWARE\kvak\Microphone'
-$Folder = Join-Path $env:ProgramFiles 'Kvak Microphone'
+$Records = 'SOFTWARE\hitpad\Microphone'
+$Folder = Join-Path $env:ProgramFiles 'Hitpad Microphone'
 $Classes = '{e68283d4-eeef-4dd1-9057-f77e4a691814}', '{d74b2f0b-cd90-4c54-83dd-902eaa41110a}', '{a3d3a8b8-6f31-4441-9e45-89f7082bb6ea}'
 # What Windows keeps beside: the format of calls, and how often effects failed
 $Kept = '{3d6e1656-2e50-4c4c-8d85-d0acae3c6c68},4', '{33b83365-ab41-4b3b-8f32-ab8d96168070},4',
@@ -68,7 +68,7 @@ function Read-All {
             foreach ($class in $Classes) {
                 "HKLM:\SOFTWARE\Classes\CLSID\$class", "HKLM:\SOFTWARE\Classes\AudioEngine\AudioProcessingObjects\$class"
             }
-            'HKLM:\SOFTWARE\kvak', $Folder
+            'HKLM:\SOFTWARE\hitpad', $Folder
         ) | Where-Object { Test-Path -LiteralPath $_ }
     }
 }
@@ -90,7 +90,7 @@ function Compare-All($before, $now) {
 
 # ---- The way back ----
 
-# First the remover of kvak itself, then by hand whatever it left. Gives what it had left.
+# First the remover of hitpad itself, then by hand whatever it left. Gives what it had left.
 function Restore-All {
     $before = Import-Clixml $Saved
     Stop-Tools
@@ -196,13 +196,13 @@ function Test-Effect($before) {
     Check 'install' ($LASTEXITCODE -eq 0) "$said"
     if ($LASTEXITCODE -ne 0) { return }
     $said = Run microphone list | Where-Object { $_ -like "*$Id*Ready*" }
-    Check 'kvak says it is ready' ([bool]$said) "$($said | Select-Object -First 1)"
+    Check 'hitpad says it is ready' ([bool]$said) "$($said | Select-Object -First 1)"
     $key = { Read-Values $Audio @('DisableProtectedAudioDG') | ForEach-Object Value }
     Check 'the protection of the audio engine is as before' ("$(& $key)" -eq "$($before.Values | Where-Object Path -EQ $Audio | ForEach-Object Value)")
 
     foreach ($way in $ways) {
         $heard = Record $way 1 "silent-$way"
-        Check "the microphone with the effect and without kvak, $way" $heard.Good $heard.Said
+        Check "the microphone with the effect and without hitpad, $way" $heard.Good $heard.Said
     }
     if ($cable) {
         $noise = Start-Live '"play" "CABLE Input" 0 8' 'noise'
@@ -245,7 +245,7 @@ if ($Restore) {
 }
 
 if (Test-Path $Saved) { throw 'An earlier run did not end. First: check-apo.ps1 -Restore' }
-if (Test-Path "HKLM:\$Records") { throw 'The effect is installed already. Remove it in kvak first.' }
+if (Test-Path "HKLM:\$Records") { throw 'The effect is installed already. Remove it in hitpad first.' }
 foreach ($tool in 'microphone.exe', 'live.exe') {
     if (-not $Tools -or -not (Test-Path (Join-Path $Tools $tool))) { throw "-Tools: no $tool there" }
 }

@@ -1,7 +1,7 @@
 # Translating
 
-kvak speaks 16 languages: English, which is in the code, and the files in
-`crates/app/lang/<code>/LC_MESSAGES/kvak.po`. They are built into the program. At start it
+hitpad speaks 16 languages: English, which is in the code, and the files in
+`crates/app/lang/<code>/LC_MESSAGES/hitpad.po`. They are built into the program. At start it
 takes the language chosen in the settings, else the first one of the system's list that it
 knows, else English.
 
@@ -16,7 +16,7 @@ scripts/i18n.py
 ```
 
 The check says what is missing or left over, whether every `{}` is in its place, and
-whether a name that stays as it is (kvak, Discord, VB-CABLE, Kvak Microphone) was
+whether a name that stays as it is (hitpad, Discord, VB-CABLE, Hitpad Microphone) was
 translated. CI runs the same.
 
 To see it in the program: `cargo run --release`, then **Settings → Look → Language**.
@@ -28,7 +28,7 @@ scripts/i18n.py new cs Čeština
 ```
 
 1. The first argument is the code of the language, the second its name in the language
-   itself. The script makes `crates/app/lang/cs/LC_MESSAGES/kvak.po`.
+   itself. The script makes `crates/app/lang/cs/LC_MESSAGES/hitpad.po`.
 2. It says so if it does not know the plural forms of the language or its name in the
    Windows installer. Both are tables at the top of `scripts/i18n.py`.
 3. Fill in every `msgstr` and run `scripts/i18n.py`.

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use kvak_platform::instance::{CODES, COMMANDS, COMMON, Cli, Command, parse_args};
+use hitpad_platform::instance::{CODES, COMMANDS, COMMON, Cli, Command, parse_args};
 
 use super::fields::{SETTINGS, SOUND};
 use super::skill;
@@ -33,7 +33,7 @@ fn page_and_skill() -> [(&'static str, String); 2] {
 fn every_command_is_on_the_page() {
     let code = code(PAGE);
     for spec in COMMANDS {
-        let command = format!("kvak {}", spec.name);
+        let command = format!("hitpad {}", spec.name);
         let named = |text: &String| {
             text.strip_prefix(&command).is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric()))
         };
@@ -46,22 +46,22 @@ fn every_command_is_on_the_page() {
     }
 }
 
-/// `kvak set SOUND FIELD=VALUE...` is not to be typed, `kvak theme path` is.
+/// `hitpad set SOUND FIELD=VALUE...` is not to be typed, `hitpad theme path` is.
 #[test]
 fn every_command_in_the_text_exists() {
     for (name, text) in page_and_skill() {
         for code in code(&text) {
-            let Some(rest) = code.strip_prefix("kvak ") else { continue };
+            let Some(rest) = code.strip_prefix("hitpad ") else { continue };
             let rest = rest.split(" #").next().unwrap_or_default().trim();
             let word = rest.split(' ').next().unwrap_or_default();
-            // A folder, as in `skills/kvak`, or a flag of the program itself.
+            // A folder, as in `skills/hitpad`, or a flag of the program itself.
             let known = COMMANDS.iter().find(|spec| spec.name == word);
-            assert!(known.is_some() || word == "--hidden", "{name}: there is no kvak {word}");
+            assert!(known.is_some() || word == "--hidden", "{name}: there is no hitpad {word}");
             for flag in
                 rest.split([' ', '[', ']']).filter(|word| word.starts_with("--") && *word != "--hidden")
             {
                 let known = known.is_some_and(|spec| spec.flags.iter().chain(COMMON).any(|f| f.name == flag));
-                assert!(known, "{name}: kvak {word} has no {flag}");
+                assert!(known, "{name}: hitpad {word} has no {flag}");
             }
         }
     }
@@ -112,7 +112,7 @@ fn the_page_lists_the_fields() {
     }
 }
 
-/// What `kvak help` shows to copy can be typed.
+/// What `hitpad help` shows to copy can be typed.
 #[test]
 fn examples_work() {
     for spec in COMMANDS {
@@ -130,7 +130,7 @@ fn the_skill_has_a_good_head() {
     let text = skill::text();
     let head = text.strip_prefix("---\n").and_then(|rest| rest.split("\n---\n").next()).unwrap();
     let line = |key: &str| head.lines().find_map(|line| line.strip_prefix(key)).unwrap().trim();
-    assert_eq!(line("name:"), "kvak");
+    assert_eq!(line("name:"), "hitpad");
     let about = line("description:");
     assert!(about.len() <= 1024 && !about.contains(['<', '>', '"']) && !about.contains(": "), "{about}");
     assert!(!text.contains("{{") && !text.contains('—'), "a hole or a long dash");

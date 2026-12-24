@@ -4,10 +4,10 @@
 #
 # This text is built into the app and goes whole into `bash -c` with administrator
 # rights: a script file could be swapped while the password window is open.
-# Arguments: /path/to/Kvak.driver, then pairs of "SHA-256, file inside the bundle".
+# Arguments: /path/to/Hitpad.driver, then pairs of "SHA-256, file inside the bundle".
 # The bundle is not trusted, it lies where the person can write: we take only the
 # listed files and check our own copy. By hand, from the root of the repository:
-#   sudo bash crates/driver/install.sh dist/Kvak.driver $(cat dist/Kvak.driver.sha256)
+#   sudo bash crates/driver/install.sh dist/Hitpad.driver $(cat dist/Hitpad.driver.sha256)
 #
 # Exit code: 0 done; 1 no rights or wrong arguments; 2 could not copy or the
 # signature is bad; 3 the driver is in place but coreaudiod did not come back within 10 s,
@@ -19,7 +19,7 @@ hal=/Library/Audio/Plug-Ins/HAL
 # The new copy is prepared where nobody but root can reach and where the audio server
 # does not look. The volume is the same, so the swap is two renames.
 closet=/private/var/root
-dest=$hal/Kvak.driver
+dest=$hal/Hitpad.driver
 
 fail() {
     echo "$2" >&2
@@ -42,7 +42,7 @@ restart_audio() {
     return 1
 }
 
-[ $# -ge 3 ] && [ $(($# % 2)) = 1 ] || fail 1 "usage: install.sh Kvak.driver sha256 file [sha256 file]..."
+[ $# -ge 3 ] && [ $(($# % 2)) = 1 ] || fail 1 "usage: install.sh Hitpad.driver sha256 file [sha256 file]..."
 [ "$(id -u)" = 0 ] || fail 1 "administrator rights are required"
 src=$1
 shift
@@ -50,10 +50,10 @@ shift
 umask 022
 mkdir -p "$hal" || fail 2 "cannot create $hal"
 # Leftovers of installs cut off together with the power.
-rm -rf "$closet"/.kvak-driver.*
-stage=$(mktemp -d "$closet/.kvak-driver.XXXXXX") || fail 2 "cannot create a folder in $closet"
-new=$stage/new/Kvak.driver
-old=$stage/old/Kvak.driver
+rm -rf "$closet"/.hitpad-driver.*
+stage=$(mktemp -d "$closet/.hitpad-driver.XXXXXX") || fail 2 "cannot create a folder in $closet"
+new=$stage/new/Hitpad.driver
+old=$stage/old/Hitpad.driver
 cleanup() {
     # Interrupted between the two renames: the old driver is better than none.
     [ -e "$dest" ] || [ ! -e "$old" ] || mv "$old" "$dest"
@@ -68,7 +68,7 @@ while [ $# -gt 0 ]; do
     # the check. Rights, owner and ACL of the source do not get here.
     mkdir -p "$new/$(dirname "$2")" && cat "$src/$2" >"$new/$2" || fail 2 "cannot copy $2"
     sum=$(openssl dgst -sha256 <"$new/$2")
-    [ "${sum##* }" = "$1" ] || fail 4 "$2 does not match this build of kvak"
+    [ "${sum##* }" = "$1" ] || fail 4 "$2 does not match this build of hitpad"
     shift 2
 done
 chmod 755 "$new"/Contents/MacOS/* && chown -R root:wheel "$new" || fail 2 "cannot set permissions"

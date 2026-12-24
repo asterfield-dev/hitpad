@@ -5,8 +5,8 @@ mod layout;
 use std::collections::HashMap;
 use std::str::FromStr;
 
-use kvak_library::model::SoundId;
-use kvak_platform::hotkeys::{self, Action, Combo, ComboError, Manager, Support};
+use hitpad_library::model::SoundId;
+use hitpad_platform::hotkeys::{self, Action, Combo, ComboError, Manager, Support};
 use slint::winit_030::winit::event::{ElementState, KeyEvent};
 use slint::winit_030::winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -55,7 +55,7 @@ impl Keys {
         if hotkeys::support() == Support::Full {
             match Manager::new(|action, down| post(move |a| a.act(action, down))) {
                 Ok(manager) => self.manager = Some(manager),
-                Err(e) => eprintln!("kvak: global shortcuts are not available: {e}"),
+                Err(e) => eprintln!("hitpad: global shortcuts are not available: {e}"),
             }
         }
     }
@@ -132,7 +132,7 @@ impl App {
         let Some(manager) = &mut self.keys.manager else { return Vec::new() };
         let mut refused = Vec::new();
         for (_, combo, error) in manager.set(list) {
-            // Repeats inside kvak are seen in the fields as clashes.
+            // Repeats inside hitpad are seen in the fields as clashes.
             if !matches!(error, hotkeys::Error::Busy | hotkeys::Error::Os(_)) {
                 continue;
             }
@@ -363,7 +363,7 @@ fn pending(m: ModifiersState) -> SharedString {
 mod tests {
     use super::*;
     use crate::editor::tests::{Home, app, tone};
-    use kvak_library::model::{PlayMode, Sound};
+    use hitpad_library::model::{PlayMode, Sound};
 
     #[test]
     fn a_sound_ends_with_its_key_and_not_with_the_modifiers() {

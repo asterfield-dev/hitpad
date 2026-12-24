@@ -1,11 +1,11 @@
-//! Where kvak keeps its data and socket.
+//! Where hitpad keeps its data and socket.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// A folder next to the program that makes it portable.
-const PORTABLE: &str = "kvak-data";
+const PORTABLE: &str = "hitpad-data";
 
 /// The library, the settings and all that must survive a restart.
 /// Does not create the folder.
@@ -46,7 +46,7 @@ fn portable_next_to(exe: &Path) -> Option<PathBuf> {
 }
 
 fn override_from(env: &dyn Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
-    let path = PathBuf::from(env("KVAK_HOME")?);
+    let path = PathBuf::from(env("HITPAD_HOME")?);
     // The second instance is started from another folder: a relative path would take it past the first.
     Some(std::path::absolute(&path).unwrap_or(path))
 }
@@ -57,19 +57,19 @@ fn data_dir_from(env: &dyn Fn(&str) -> Option<OsString>, portable: Option<&Path>
     }
     let home = || PathBuf::from(env("HOME").unwrap_or_else(|| ".".into()));
     if cfg!(target_os = "macos") {
-        home().join("Library/Application Support/kvak")
+        home().join("Library/Application Support/hitpad")
     } else if cfg!(windows) {
         let roaming = env("APPDATA").map(PathBuf::from).unwrap_or_else(|| {
             PathBuf::from(env("USERPROFILE").unwrap_or_else(|| ".".into())).join("AppData/Roaming")
         });
-        roaming.join("kvak")
+        roaming.join("hitpad")
     } else {
         // The XDG specification says to ignore relative paths.
         env("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .unwrap_or_else(|| home().join(".local/share"))
-            .join("kvak")
+            .join("hitpad")
     }
 }
 
@@ -81,7 +81,7 @@ fn runtime_dir_from(env: &dyn Fn(&str) -> Option<OsString>, portable: Option<&Pa
         && let Some(dir) = env("XDG_RUNTIME_DIR")
         && Path::new(&dir).is_absolute()
     {
-        return PathBuf::from(dir).join("kvak");
+        return PathBuf::from(dir).join("hitpad");
     }
     // TMPDIR on macOS differs between a terminal, launchd and ssh, so we take a fixed folder.
     data_dir_from(env, None)
@@ -96,10 +96,10 @@ mod tests {
     }
 
     #[test]
-    fn kvak_home_overrides_both() {
-        let dir = if cfg!(windows) { r"C:\kvak test" } else { "/tmp/kvak test" };
-        let pairs = [("KVAK_HOME", dir), ("HOME", "/home/u"), ("XDG_RUNTIME_DIR", "/run/user/1")];
-        for portable in [None, Some(Path::new("/stick/kvak-data"))] {
+    fn hitpad_home_overrides_both() {
+        let dir = if cfg!(windows) { r"C:\hitpad test" } else { "/tmp/hitpad test" };
+        let pairs = [("HITPAD_HOME", dir), ("HOME", "/home/u"), ("XDG_RUNTIME_DIR", "/run/user/1")];
+        for portable in [None, Some(Path::new("/stick/hitpad-data"))] {
             assert_eq!(data_dir_from(&env(&pairs), portable), PathBuf::from(dir));
             assert_eq!(runtime_dir_from(&env(&pairs), portable), PathBuf::from(dir));
         }
@@ -108,15 +108,15 @@ mod tests {
     #[test]
     fn portable_beats_usual_places() {
         let pairs = [("HOME", "/home/u"), ("APPDATA", r"C:\u"), ("XDG_RUNTIME_DIR", "/run/user/1")];
-        let dir = Path::new("/stick/kvak-data");
+        let dir = Path::new("/stick/hitpad-data");
         assert_eq!(data_dir_from(&env(&pairs), Some(dir)), dir);
         assert_eq!(runtime_dir_from(&env(&pairs), Some(dir)), dir);
     }
 
     #[test]
     fn portable_needs_a_writable_folder() {
-        let root = std::env::temp_dir().join(format!("kvak-portable-{}", std::process::id()));
-        let (exe, data) = (root.join("kvak"), root.join(PORTABLE));
+        let root = std::env::temp_dir().join(format!("hitpad-portable-{}", std::process::id()));
+        let (exe, data) = (root.join("hitpad"), root.join(PORTABLE));
         std::fs::create_dir_all(&root).unwrap();
         assert_eq!(portable_next_to(&exe), None);
         // A file of the same name in place of the folder.
@@ -140,14 +140,14 @@ mod tests {
     }
 
     #[test]
-    fn relative_kvak_home_becomes_absolute() {
-        assert!(data_dir_from(&env(&[("KVAK_HOME", "rel")]), None).is_absolute());
+    fn relative_hitpad_home_becomes_absolute() {
+        assert!(data_dir_from(&env(&[("HITPAD_HOME", "rel")]), None).is_absolute());
     }
 
     #[cfg(windows)]
     #[test]
     fn windows_defaults() {
-        let expected = PathBuf::from(r"C:\Users\u\AppData\Roaming\kvak");
+        let expected = PathBuf::from(r"C:\Users\u\AppData\Roaming\hitpad");
         let pairs = [("APPDATA", r"C:\Users\u\AppData\Roaming")];
         assert_eq!(data_dir_from(&env(&pairs), None), expected);
         assert_eq!(runtime_dir_from(&env(&pairs), None), expected);
@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn macos_default() {
         let pairs = [("HOME", "/Users/u")];
-        let expected = PathBuf::from("/Users/u/Library/Application Support/kvak");
+        let expected = PathBuf::from("/Users/u/Library/Application Support/hitpad");
         assert_eq!(data_dir_from(&env(&pairs), None), expected);
         assert_eq!(runtime_dir_from(&env(&pairs), None), expected);
     }
@@ -167,8 +167,8 @@ mod tests {
     #[test]
     fn linux_defaults() {
         let pairs = [("HOME", "/home/u"), ("XDG_DATA_HOME", "relative")];
-        assert_eq!(data_dir_from(&env(&pairs), None), PathBuf::from("/home/u/.local/share/kvak"));
+        assert_eq!(data_dir_from(&env(&pairs), None), PathBuf::from("/home/u/.local/share/hitpad"));
         let pairs = [("HOME", "/home/u"), ("XDG_RUNTIME_DIR", "/run/user/1000")];
-        assert_eq!(runtime_dir_from(&env(&pairs), None), PathBuf::from("/run/user/1000/kvak"));
+        assert_eq!(runtime_dir_from(&env(&pairs), None), PathBuf::from("/run/user/1000/hitpad"));
     }
 }

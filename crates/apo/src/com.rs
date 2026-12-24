@@ -10,7 +10,7 @@ use std::mem::offset_of;
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering::*};
 
-use kvak_dsp::link::{ENDPOINT_EFFECT, Memory, Mouth, Place, RAW_EFFECT, SIZE, STREAM_EFFECT, Stream};
+use hitpad_dsp::link::{ENDPOINT_EFFECT, Memory, Mouth, Place, RAW_EFFECT, SIZE, STREAM_EFFECT, Stream};
 
 use crate::effect::{self, Ear, Format, Sample};
 use crate::sys::*;
@@ -346,7 +346,7 @@ unsafe extern "system" fn get_registration_properties(
         (*out).write(Registration {
             class,
             flags: REG_FLAGS,
-            name: wide(b"kvak"),
+            name: wide(b"hitpad"),
             copyright: wide(b"Apache-2.0"),
             major: 1,
             minor: 0,
@@ -537,7 +537,7 @@ unsafe extern "system" fn lock_for_process(
         state.frame_bytes = format.channels as usize * format.container_bytes as usize;
         state.max_frames = input.max_frames.min(output.max_frames) as usize;
         // Whoever Windows also loads where the other one works keeps still, or a program would hear
-        // a sound twice. Between the endpoint and the other two kvak decides.
+        // a sound twice. Between the endpoint and the other two hitpad decides.
         let works = match effect.place {
             Place::Stream => !state.raw,
             Place::Raw => state.raw,
@@ -729,7 +729,7 @@ unsafe extern "system" fn process(
 static EFFECTS: Effects2 = Effects2 { unknown: delegate!(effects), get_effects_list };
 
 /// The list is what Windows shows to programs, such as "noise suppression". Ours is not one of
-/// those, and a voice without kvak stays as it was.
+/// those, and a voice without hitpad stays as it was.
 unsafe extern "system" fn get_effects_list(
     _: *mut c_void,
     effects: *mut *mut Guid,

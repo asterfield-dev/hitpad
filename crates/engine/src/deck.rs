@@ -1,4 +1,4 @@
-//! The `kvak-io` thread: decides what a press does, reads files and drops all that has
+//! The `hitpad-io` thread: decides what a press does, reads files and drops all that has
 //! finished playing in the mixer.
 
 use std::collections::VecDeque;
@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use kvak_dsp::ring::{Consumer, Producer, ring};
-use kvak_dsp::{RATE, db_to_gain};
+use hitpad_dsp::ring::{Consumer, Producer, ring};
+use hitpad_dsp::{RATE, db_to_gain};
 
 use crate::mixer::{CALIBRATE_SECONDS, Cmd, Trash};
 use crate::pump::Core;
@@ -268,7 +268,7 @@ impl Deck {
         if on {
             self.shared.voice_lufs.set(f32::NAN);
         }
-        let meter = on.then(|| Box::new(kvak_dsp::loudness::Meter::new(1, CALIBRATE_SECONDS)));
+        let meter = on.then(|| Box::new(hitpad_dsp::loudness::Meter::new(1, CALIBRATE_SECONDS)));
         self.send(Cmd::Meter(meter));
     }
 

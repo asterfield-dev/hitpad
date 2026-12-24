@@ -126,7 +126,7 @@ fn files_in(list: &NSAppleEventDescriptor) -> Vec<PathBuf> {
     }
 }
 
-/// To be called before the event loop starts. The file kvak was started with comes before the
+/// To be called before the event loop starts. The file hitpad was started with comes before the
 /// first turn of the loop, and AppKit takes these events for itself just before that, so the
 /// handlers are set in between.
 pub fn listen(requests: Requests) {
@@ -146,7 +146,7 @@ pub fn listen(requests: Requests) {
     HANDLER.with(|h| *h.borrow_mut() = Some(this));
 }
 
-/// The files kvak was started with. Those that come later go to `Requests::open`.
+/// The files hitpad was started with. Those that come later go to `Requests::open`.
 pub fn early_files() -> Vec<PathBuf> {
     EARLY.with_borrow_mut(Option::take).unwrap_or_default()
 }

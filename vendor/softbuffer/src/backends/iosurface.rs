@@ -1,4 +1,4 @@
-//! The macOS backend on top of `IOSurface`. Added in kvak, softbuffer 0.4.8 does not have it.
+//! The macOS backend on top of `IOSurface`. Added in hitpad, softbuffer 0.4.8 does not have it.
 //!
 //! Why: `cg.rs` allocates a new `Vec` for every frame, and CoreAnimation copies it to itself. A
 //! frame lives in the memory of the process several times over, and `age()` is always 0, so the
@@ -357,7 +357,7 @@ define_class!(
     #[unsafe(super(NSObject))]
     // The name differs from `cg.rs`: Objective-C classes are shared by the whole process, and a
     // second copy of softbuffer in the program must not clash with it.
-    #[name = "KvakSoftbufferObserver"]
+    #[name = "HitpadSoftbufferObserver"]
     #[ivars = Ivars]
     #[derive(Debug)]
     struct Observer;
@@ -377,12 +377,12 @@ define_class!(
     }
 
     impl Observer {
-        #[unsafe(method(kvakIdle:))]
+        #[unsafe(method(hitpadIdle:))]
         fn idle(&self, _: Option<&AnyObject>) {
             self.release_spares();
         }
 
-        #[unsafe(method(kvakOcclusionChanged:))]
+        #[unsafe(method(hitpadOcclusionChanged:))]
         fn occlusion_changed(&self, notification: &NSNotification) {
             self.update_occlusion(notification.object().as_deref());
         }
@@ -469,7 +469,7 @@ impl Observer {
         let _: () = unsafe {
             msg_send![
                 self,
-                performSelector: sel!(kvakIdle:),
+                performSelector: sel!(hitpadIdle:),
                 withObject: None::<&AnyObject>,
                 afterDelay: delay.as_secs_f64()
             ]
@@ -665,7 +665,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
             // other windows.
             NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
                 &observer,
-                sel!(kvakOcclusionChanged:),
+                sel!(hitpadOcclusionChanged:),
                 Some(NSWindowDidChangeOcclusionStateNotification),
                 None,
             );

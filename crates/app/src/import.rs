@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-use kvak_library::ImportError;
+use hitpad_library::ImportError;
 use slint::ComponentHandle;
 
 use crate::app::App;

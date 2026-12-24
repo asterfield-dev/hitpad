@@ -1,7 +1,7 @@
 //! Parsing the output of `pactl` and deciding what to load and unload. No side effects.
 
-pub const SINK: &str = "kvak_feed";
-pub const SOURCE: &str = "kvak_microphone";
+pub const SINK: &str = "hitpad_feed";
+pub const SOURCE: &str = "hitpad_microphone";
 
 /// A loaded PulseAudio module.
 #[derive(Debug, PartialEq, Eq)]
@@ -70,7 +70,7 @@ pub fn plan(modules: &[Module]) -> Plan {
 pub const SHORT_BLOCKS: &str = "norewinds=1";
 
 pub fn sink_args() -> [String; 3] {
-    ["module-null-sink".into(), format!("sink_name={SINK}"), properties_arg("sink_properties", "Kvak Feed")]
+    ["module-null-sink".into(), format!("sink_name={SINK}"), properties_arg("sink_properties", "Hitpad Feed")]
 }
 
 pub fn source_args() -> [String; 4] {
@@ -78,7 +78,7 @@ pub fn source_args() -> [String; 4] {
         "module-remap-source".into(),
         format!("source_name={SOURCE}"),
         format!("master={SINK}.monitor"),
-        properties_arg("source_properties", "Kvak Microphone"),
+        properties_arg("source_properties", "Hitpad Microphone"),
     ]
 }
 
@@ -121,11 +121,11 @@ mod tests {
 
     const LIST: &str = "1\tmodule-device-restore\t\t\n\
         20\tmodule-null-sink\tsink_name=other sink_properties=device.description=X\t\n\
-        21\tmodule-null-sink\tsink_name=kvak_feed sink_properties=\"device.description='Kvak Feed'\"\t\n\
-        22\tmodule-remap-source\tsource_name=kvak_microphone master=kvak_feed.monitor\t\n\
-        536870913\tmodule-null-sink\tsink_name=kvak_feed\n\
-        23\tmodule-remap-source\tsource_name=kvak_microphone master=alsa_input.usb\t\n\
-        24\tmodule-remap-source\tsource_name=kvak_microphone2 master=kvak_feed.monitor\t\n\
+        21\tmodule-null-sink\tsink_name=hitpad_feed sink_properties=\"device.description='Hitpad Feed'\"\t\n\
+        22\tmodule-remap-source\tsource_name=hitpad_microphone master=hitpad_feed.monitor\t\n\
+        536870913\tmodule-null-sink\tsink_name=hitpad_feed\n\
+        23\tmodule-remap-source\tsource_name=hitpad_microphone master=alsa_input.usb\t\n\
+        24\tmodule-remap-source\tsource_name=hitpad_microphone2 master=hitpad_feed.monitor\t\n\
         мусор без номера\n";
 
     #[test]
@@ -143,8 +143,9 @@ mod tests {
 
     #[test]
     fn orphan_source_is_reloaded() {
-        let modules =
-            parse_modules("5\tmodule-remap-source\tsource_name=kvak_microphone master=kvak_feed.monitor\n");
+        let modules = parse_modules(
+            "5\tmodule-remap-source\tsource_name=hitpad_microphone master=hitpad_feed.monitor\n",
+        );
         assert_eq!(plan(&modules), Plan { unload: vec![5], load_sink: true, load_source: true });
     }
 
@@ -160,22 +161,22 @@ mod tests {
 
     #[test]
     fn info_and_defaults() {
-        let info = "Server Name: x\nDefault Sink: kvak_feed\nDefault Source: alsa_input.a\n";
-        assert_eq!(info_field(info, "Default Sink"), Some("kvak_feed"));
+        let info = "Server Name: x\nDefault Sink: hitpad_feed\nDefault Source: alsa_input.a\n";
+        assert_eq!(info_field(info, "Default Sink"), Some("hitpad_feed"));
         assert_eq!(info_field(info, "Default Source"), Some("alsa_input.a"));
         assert_eq!(info_field("", "Default Sink"), None);
 
-        let sinks = "1\tkvak_feed\tmodule\n2\talsa_output.a\tmodule\n";
+        let sinks = "1\thitpad_feed\tmodule\n2\talsa_output.a\tmodule\n";
         let restored = |current, previous| restore_default(Some(current), previous, sinks);
         assert_eq!(restored("alsa_output.b", Some("alsa_output.a")), None);
-        assert_eq!(restored("kvak_feed", Some("alsa_output.b")).as_deref(), Some("alsa_output.b"));
-        assert_eq!(restored("kvak_feed", Some("kvak_feed")).as_deref(), Some("alsa_output.a"));
-        assert_eq!(restored("kvak_feed.monitor", None).as_deref(), Some("alsa_output.a"));
+        assert_eq!(restored("hitpad_feed", Some("alsa_output.b")).as_deref(), Some("alsa_output.b"));
+        assert_eq!(restored("hitpad_feed", Some("hitpad_feed")).as_deref(), Some("alsa_output.a"));
+        assert_eq!(restored("hitpad_feed.monitor", None).as_deref(), Some("alsa_output.a"));
     }
 
     #[test]
     fn descriptions_are_double_quoted() {
-        assert_eq!(sink_args()[2], "sink_properties=\"device.description='Kvak Feed'\"");
-        assert_eq!(source_args()[3], "source_properties=\"device.description='Kvak Microphone'\"");
+        assert_eq!(sink_args()[2], "sink_properties=\"device.description='Hitpad Feed'\"");
+        assert_eq!(source_args()[3], "source_properties=\"device.description='Hitpad Microphone'\"");
     }
 }

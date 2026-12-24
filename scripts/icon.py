@@ -3,14 +3,14 @@
 """Draws the icon of the program: the tiles of the window, and the one that plays
 is a speech bubble. Needs numpy.
 
-    scripts/icon.py    writes assets/icon.png, icon.ico, assets/macos/kvak.icon,
+    scripts/icon.py    writes assets/icon.png, icon.ico, assets/macos/hitpad.icon,
                        the icons of the tray in crates/app/ui and, on macOS with
                        Xcode 26 or later, assets/icon.icns
 
 Up to 64 pixels every size has a grid of its own, so that each edge falls on a
 pixel. A small picture made from the large one would be a blur.
 
-kvak.icon is for Icon Composer: flat layers to which macOS 26 adds the glass, the
+hitpad.icon is for Icon Composer: flat layers to which macOS 26 adds the glass, the
 light and the shadow, and which it repaints for its dark and tinted looks.
 bundle-macos.sh compiles it. The large sizes of icon.icns are pictures of it for
 the systems before that.
@@ -42,7 +42,7 @@ APP = {
 TRAY = {44: (2, 4, 12, 2)}
 FINE = 8
 
-# The layers of kvak.icon: the system cuts the corners of the square itself, so there is no
+# The layers of hitpad.icon: the system cuts the corners of the square itself, so there is no
 # margin. The field is lit from above.
 LAYERS, ROUND, TIP = (172, 232, 200, 40), 36, 14
 LIGHT, DEEP, SHADE = (0x72, 0x68, 0xF0), (0x3A, 0x32, 0xA0), (0xD6, 0xD2, 0xFF)
@@ -224,9 +224,9 @@ def main():
     # On a light panel and on a dark one.
     save("crates/app/ui/tray-dark.png", tray(44, (0, 0, 0)))
     save("crates/app/ui/tray-light.png", tray(44, (255, 255, 255)))
-    composer("assets/macos/kvak.icon")
+    composer("assets/macos/hitpad.icon")
     if sys.platform == "darwin":
-        icns(images, "assets/macos/kvak.icon")
+        icns(images, "assets/macos/hitpad.icon")
 
 
 if __name__ == "__main__":

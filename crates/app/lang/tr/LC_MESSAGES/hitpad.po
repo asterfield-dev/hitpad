@@ -1,62 +1,62 @@
 msgid ""
 msgstr ""
-"Language: ru\n"
-"X-Language-Name: Русский\n"
+"Language: tr\n"
+"X-Language-Name: Türkçe\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: install.slint
 msgctxt "the program is installed"
 msgid "Done"
-msgstr "Готово"
+msgstr "Bitti"
 
 #: install.slint
 msgctxt "button, after an error"
 msgid "Try again"
-msgstr "Ещё раз"
+msgstr "Yeniden dene"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Installing…"
-msgstr "Установка…"
+msgstr "Yükleniyor…"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Update"
-msgstr "Обновить"
+msgstr "Güncelle"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Install"
-msgstr "Установить"
+msgstr "Yükle"
 
 #: install.slint
-msgid "The Applications folder has another program named kvak. Move it away and try again."
-msgstr "В папке «Программы» уже есть другая программа с именем kvak. Уберите её и попробуйте ещё раз."
+msgid "The Applications folder has another program named hitpad. Move it away and try again."
+msgstr "Uygulamalar klasöründe hitpad adında başka bir program var. Onu taşıyıp yeniden dene."
 
 #: install.slint
-msgid "kvak is running and does not quit. Quit it and try again."
-msgstr "kvak запущен и не закрывается. Выйдите из него и попробуйте ещё раз."
+msgid "hitpad is running and does not quit. Quit it and try again."
+msgstr "hitpad açık ve kapanmıyor. Onu kapatıp yeniden dene."
 
 #. {} is what the system says about the error.
 #: install.slint
-msgid "{}. You can drag kvak onto the Applications folder instead."
-msgstr "{}. Можно и просто перетащить kvak в папку «Программы»."
+msgid "{}. You can drag hitpad onto the Applications folder instead."
+msgstr "{}. İstersen hitpad’i Uygulamalar klasörüne sürükleyebilirsin."
 
 #: install.slint
-msgid "kvak will open by itself"
-msgstr "kvak откроется сам"
+msgid "hitpad will open by itself"
+msgstr "hitpad kendiliğinden açılacak"
 
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to update."
-msgstr "Стукните по плитке, и она зазвучит. Большая обновляет."
+msgstr "Bir kareye vur, sesini duy. Büyük olan günceller."
 
 #. The big tile of the window says "Install".
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to install."
-msgstr "Стукните по плитке, и она зазвучит. Большая устанавливает."
+msgstr "Bir kareye vur, sesini duy. Büyük olan yükler."
 
 #: kit/digits.slint
 #: screens/wave.slint
@@ -69,55 +69,55 @@ msgstr ","
 #: kit/hotkey.slint
 msgctxt "button, empties a field"
 msgid "Clear"
-msgstr "Очистить"
+msgstr "Temizle"
 
 #: kit/hotkey.slint
 msgid "Press the keys…"
-msgstr "Нажмите клавиши…"
+msgstr "Tuşlara bas…"
 
 #: kit/hotkey.slint
 msgctxt "hotkey"
 msgid "Not set"
-msgstr "Не назначена"
+msgstr "Atanmadı"
 
 #: kit/hotkey.slint
 #: screens/editor.slint
 #: screens/settings/loudness.slint
 msgctxt "button"
 msgid "Cancel"
-msgstr "Отмена"
+msgstr "İptal"
 
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
 msgid "Also used by “{}”"
-msgstr "Та же клавиша: «{}»"
+msgstr "Aynı kısayol: “{}”"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
 msgid "Hide"
-msgstr "Скрыть"
+msgstr "Gizle"
 
 #: mini.slint
 #: screens/topbar.slint
 msgctxt "filter, all sounds"
 msgid "All"
-msgstr "Все"
+msgstr "Tümü"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Unpin"
-msgstr "Открепить"
+msgstr "Sabiti kaldır"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Keep above other windows"
-msgstr "Держать поверх окон"
+msgstr "Üstte tut"
 
 #: mini.slint
 #: tray.slint
-msgid "Open kvak"
-msgstr "Открыть kvak"
+msgid "Open hitpad"
+msgstr "hitpad’i aç"
 
 #: mini.slint
 #: screens/settings/sheet.slint
@@ -125,135 +125,135 @@ msgstr "Открыть kvak"
 #: tray.slint
 msgctxt "title and menu"
 msgid "Settings"
-msgstr "Настройки"
+msgstr "Ayarlar"
 
 #: mini.slint
 #: tray.slint
-msgctxt "menu, quits kvak"
+msgctxt "menu, quits hitpad"
 msgid "Quit"
-msgstr "Выйти"
+msgstr "Çık"
 
 #: mini.slint
 msgctxt "button, opens a menu"
 msgid "Menu"
-msgstr "Меню"
+msgstr "Menü"
 
 #: mini.slint
 msgid "No sounds yet"
-msgstr "Звуков пока нет"
+msgstr "Henüz ses yok"
 
 #: screens/bottombar.slint
 #: screens/settings/devices.slint
 #: screens/setup.slint
 #: tray.slint
 msgid "Microphone"
-msgstr "Микрофон"
+msgstr "Mikrofon"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone off"
-msgstr "Выключить микрофон"
+msgstr "Mikrofonu kapat"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone on"
-msgstr "Включить микрофон"
+msgstr "Mikrofonu aç"
 
 #. Short name of ducking, a switch in the menu of the tray icon.
 #: screens/bottombar.slint
 #: tray.slint
 msgid "Lower sounds while I speak"
-msgstr "Приглушать под голос"
+msgstr "Konuşurken sesleri kıs"
 
 #: screens/bottombar.slint
 msgid "Don't lower sounds while I speak"
-msgstr "Не приглушать под голос"
+msgstr "Konuşurken sesler kısılmasın"
 
 #. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
 #: screens/bottombar.slint
 msgctxt "depth of ducking"
 msgid "dB while I speak"
-msgstr "дБ, пока я говорю"
+msgstr "dB, ben konuşurken"
 
 #. Volume slider: how loud sounds are for you.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Me"
-msgstr "Мне"
+msgstr "Bana"
 
 #. Volume slider: how loud sounds are for people in the call.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Others"
-msgstr "Собеседникам"
+msgstr "Karşı tarafa"
 
 #: screens/bottombar.slint
 #: screens/settings/playback.slint
 msgctxt "button, stops all sounds"
 msgid "Stop"
-msgstr "Стоп"
+msgstr "Durdur"
 
 #. {} is a duration, such as 1.2 s.
 #: screens/editor.slint
 msgid "{} of silence removed"
-msgstr "Убрано {} тишины"
+msgstr "{} sessizlik silindi"
 
 #: screens/editor.slint
 #: screens/wave.slint
 msgid "Preparing the file…"
-msgstr "Готовим файл…"
+msgstr "Dosya hazırlanıyor…"
 
 #: screens/editor.slint
 msgctxt "button, plays the edited sound"
 msgid "Play"
-msgstr "Слушать"
+msgstr "Çal"
 
 #: screens/editor.slint
 msgctxt "button, pauses the edited sound"
 msgid "Pause"
-msgstr "Пауза"
+msgstr "Duraklat"
 
 #: screens/editor.slint
 msgid "Only you hear it"
-msgstr "Слышите только вы"
+msgstr "Yalnızca sen duyarsın"
 
 #: screens/editor.slint
 msgctxt "button, returns the removed silence"
 msgid "Put back"
-msgstr "Вернуть"
+msgstr "Geri koy"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Remove silence"
-msgstr "Убрать тишину"
+msgstr "Sessizliği sil"
 
 #: screens/editor.slint
 msgctxt "button, resets trimming and fades"
 msgid "Reset"
-msgstr "Сбросить"
+msgstr "Sıfırla"
 
 #: screens/editor.slint
 msgctxt "field, name of a sound"
 msgid "Name"
-msgstr "Название"
+msgstr "Ad"
 
 #: screens/editor.slint
 msgctxt "field, group of a sound"
 msgid "Group"
-msgstr "Группа"
+msgstr "Grup"
 
 #: screens/editor.slint
 msgctxt "field, hotkey of a sound"
 msgid "Hotkey"
-msgstr "Клавиша"
+msgstr "Kısayol"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 msgid "When pressed again"
-msgstr "При повторном нажатии"
+msgstr "Tekrar basıldığında"
 
 #: screens/editor.slint
 msgctxt "loudness of one sound"
 msgid "Volume"
-msgstr "Громкость"
+msgstr "Ses düzeyi"
 
 #: screens/editor.slint
 #: screens/settings/devices.slint
@@ -261,21 +261,21 @@ msgstr "Громкость"
 #: screens/settings/graph.slint
 msgctxt "unit"
 msgid "dB"
-msgstr "дБ"
+msgstr "dB"
 
 #. A switch in the sound editor.
 #: screens/editor.slint
 msgid "Even out the volume"
-msgstr "Выравнивать громкость"
+msgstr "Ses düzeyini dengele"
 
 #: screens/editor.slint
 msgid "Turned off in the settings"
-msgstr "Выключено в настройках"
+msgstr "Ayarlarda kapalı"
 
 #: screens/editor.slint
 msgctxt "loudness of the file"
 msgid "Measuring…"
-msgstr "Измеряем…"
+msgstr "Ölçülüyor…"
 
 #: screens/editor.slint
 msgctxt "unit"
@@ -285,14 +285,14 @@ msgstr "{} LUFS"
 #. Loudness of the file and loudness after leveling.
 #: screens/editor.slint
 msgid "Was {0} LUFS, will be {1}"
-msgstr "Было {0} LUFS, станет {1}"
+msgstr "{0} LUFS idi, {1} olacak"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the start of a sound"
 msgid "Fade in"
-msgstr "Нарастание"
+msgstr "Yumuşak giriş"
 
 #: screens/editor.slint
 #: screens/settings/ducking.slint
@@ -300,1262 +300,1260 @@ msgstr "Нарастание"
 #: screens/wave.slint
 msgctxt "unit, milliseconds"
 msgid "ms"
-msgstr "мс"
+msgstr "ms"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the end of a sound"
 msgid "Fade out"
-msgstr "Затухание"
+msgstr "Yumuşak çıkış"
 
 #: screens/editor.slint
 msgid "Repeat in a loop"
-msgstr "Повторять по кругу"
+msgstr "Döngüde tekrarla"
 
 #: screens/editor.slint
 msgid "Stop other sounds"
-msgstr "Останавливать другие звуки"
+msgstr "Diğer sesleri durdur"
 
 #. Shown when a file could not be added. The names of the formats stay as they are.
 #: screens/editor.slint
 msgid "Any file with sound will do: {}"
-msgstr "Подойдёт любой файл со звуком: {}"
+msgstr "Sesi olan her dosya olur: {}"
 
 #: screens/editor.slint
 msgctxt "button, skips this file"
 msgid "Skip"
-msgstr "Пропустить"
+msgstr "Atla"
 
 #: screens/editor.slint
 msgid "Add all with these settings"
-msgstr "Добавить все с этими настройками"
+msgstr "Tümünü bu ayarlarla ekle"
 
 #: screens/editor.slint
 msgid "New sound"
-msgstr "Новый звук"
+msgstr "Yeni ses"
 
 #: screens/editor.slint
 msgid "Edit sound"
-msgstr "Изменить звук"
+msgstr "Sesi düzenle"
 
 #: screens/editor.slint
 msgctxt "file number in the queue"
 msgid "{0} of {1}"
-msgstr "{0} из {1}"
+msgstr "{0} / {1}"
 
 #: screens/editor.slint
 #: screens/settings/sheet.slint
 msgctxt "button"
 msgid "Close"
-msgstr "Закрыть"
+msgstr "Kapat"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Choose another file"
-msgstr "Выбрать другой файл"
+msgstr "Başka dosya seç"
 
 #: screens/editor.slint
 #: screens/main.slint
 #: screens/topbar.slint
 msgctxt "button, adds sounds"
 msgid "Add"
-msgstr "Добавить"
+msgstr "Ekle"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Save"
-msgstr "Сохранить"
+msgstr "Kaydet"
 
 #: screens/main.slint
 msgid "Others can't hear the sounds yet"
-msgstr "Собеседники пока не слышат звуков"
+msgstr "Karşı taraf sesleri henüz duymuyor"
 
 #: screens/main.slint
-msgid "Others can't hear you through kvak yet"
-msgstr "Собеседники вас пока не слышат через kvak"
+msgid "Others can't hear you through hitpad yet"
+msgstr "Karşı taraf seni henüz hitpad üzerinden duymuyor"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
-msgstr "Виртуальный микрофон не установился: {}"
+msgstr "Sanal mikrofon yüklenemedi: {}"
 
 #. {} is the name of the microphone the person already uses.
 #: screens/main.slint
 msgid "“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "«{}» теперь передаёт и звуки. Отключите шумоподавление в Discord: оно их вырезает"
+msgstr "“{}” artık sesleri de iletiyor. Discord’da gürültü engellemeyi kapat: sesleri kesiyor"
 
 #: screens/main.slint
 msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
-msgstr "Выберите в Discord микрофон {} и отключите там шумоподавление: оно вырезает звуки"
+msgstr "Discord’da mikrofon olarak {} aygıtını seç ve gürültü engellemeyi kapat: sesleri kesiyor"
 
 #: screens/main.slint
 msgid "Restart the computer and the virtual microphone will appear"
-msgstr "Перезагрузите компьютер, и виртуальный микрофон появится"
+msgstr "Bilgisayarı yeniden başlat, sanal mikrofon görünecek"
 
 #: screens/main.slint
-msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
-msgstr "Система не даёт kvak доступ к микрофону: собеседники слышат звуки, но не вас"
+msgid "The system does not let hitpad use the microphone: others hear the sounds but not you"
+msgstr "Sistem mikrofonu hitpad’e vermiyor: karşı taraf sesleri duyuyor, seni değil"
 
 #: screens/main.slint
 #: strings.slint
-msgid "No microphone found. Plug one in and kvak will use it"
-msgstr "Микрофон не найден. Подключите его, и kvak начнёт им пользоваться"
+msgid "No microphone found. Plug one in and hitpad will use it"
+msgstr "Mikrofon bulunamadı. Birini takınca hitpad onu kullanır"
 
 #: screens/main.slint
-msgid "No headphones or speakers found. Plug them in and kvak will use them"
-msgstr "Наушники и колонки не найдены. Подключите их, и kvak начнёт ими пользоваться"
+msgid "No headphones or speakers found. Plug them in and hitpad will use them"
+msgstr "Kulaklık veya hoparlör bulunamadı. Takınca hitpad onu kullanır"
 
 #: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
-msgstr "Микрофон отключён: {}. Заработает сам, когда подключите снова"
+msgstr "Mikrofonun bağlantısı kesildi: {}. Takınca geri gelir"
 
 #: screens/main.slint
 msgid "Headphones disconnected: {}. They will come back once you plug them in"
-msgstr "Наушники отключены: {}. Заработают сами, когда подключите снова"
+msgstr "Kulaklığın bağlantısı kesildi: {}. Takınca geri gelir"
 
 #: screens/main.slint
 msgctxt "button, closes a message"
 msgid "Got it"
-msgstr "Понятно"
+msgstr "Anladım"
 
 #: screens/main.slint
 msgctxt "button, opens the settings of the system"
 msgid "Open settings"
-msgstr "Открыть настройки"
+msgstr "Ayarları aç"
 
 #: screens/main.slint
 msgctxt "button, opens the list of devices"
 msgid "Choose another"
-msgstr "Другое устройство"
+msgstr "Başka cihaz seç"
 
 #: screens/main.slint
 msgid "Drop a sound or a video here"
-msgstr "Перетащите сюда звук или видео"
+msgstr "Buraya bir ses veya video bırak"
 
 #: screens/main.slint
 msgid "Nothing found"
-msgstr "Ничего не нашлось"
+msgstr "Hiçbir şey bulunamadı"
 
 #: screens/main.slint
 msgid "No favorites yet: right-click a sound to add one"
-msgstr "В избранном пусто: щёлкните по звуку правой кнопкой, чтобы добавить"
+msgstr "Henüz favori yok: eklemek için sese sağ tıkla"
 
 #: screens/main.slint
 msgid "Nothing in this group yet"
-msgstr "В этой группе пока пусто"
+msgstr "Bu grupta henüz bir şey yok"
 
 #. Shown while files are dragged over the window.
 #: screens/main.slint
 msgid "Drop to add"
-msgstr "Отпустите, чтобы добавить"
+msgstr "Eklemek için bırak"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Restart"
-msgstr "Заново"
+msgstr "Baştan"
 
 #. One more copy of the same sound plays on top.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Overlap"
-msgstr "Наложение"
+msgstr "Üst üste"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Start/stop"
-msgstr "Старт/стоп"
+msgstr "Aç/kapat"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Pause"
-msgstr "Пауза"
+msgstr "Duraklat"
 
 #. As a play mode: plays while the key is held down.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Hold"
-msgstr "Удержание"
+msgstr "Basılı tut"
 
 #: screens/modes.slint
 msgid "The sound starts over"
-msgstr "Звук начинается сначала"
+msgstr "Ses baştan başlar"
 
 #: screens/modes.slint
 msgid "One more copy plays on top"
-msgstr "Поверх играет ещё одна копия"
+msgstr "Üstüne bir kopya daha çalar"
 
 #: screens/modes.slint
 msgid "The first press starts it, the second one stops it"
-msgstr "Первое нажатие включает, второе выключает"
+msgstr "İlk basış başlatır, ikincisi durdurur"
 
 #: screens/modes.slint
 msgid "The sound pauses, then goes on from the same place"
-msgstr "Звук замирает, потом продолжается с того же места"
+msgstr "Ses duraklar, sonra kaldığı yerden devam eder"
 
 #: screens/modes.slint
 msgid "Plays while the key is held down"
-msgstr "Играет, пока держите клавишу"
+msgstr "Tuş basılı olduğu sürece çalar"
 
 #: screens/pads.slint
 msgctxt "menu, plays a sound only to yourself"
 msgid "Play only to me"
-msgstr "Включить только себе"
+msgstr "Yalnızca ben dinleyeyim"
 
 #: screens/pads.slint
 msgctxt "menu, edits a sound"
 msgid "Edit"
-msgstr "Изменить"
+msgstr "Düzenle"
 
 #: screens/pads.slint
 msgid "Remove from favorites"
-msgstr "Убрать из избранного"
+msgstr "Favorilerden çıkar"
 
 #: screens/pads.slint
 msgid "Add to favorites"
-msgstr "В избранное"
+msgstr "Favorilere ekle"
 
 #: screens/pads.slint
 msgid "Move to group"
-msgstr "Переместить в группу"
+msgstr "Gruba taşı"
 
 #: screens/pads.slint
 #: strings.slint
 msgctxt "sound is in no group"
 msgid "No group"
-msgstr "Без группы"
+msgstr "Grupsuz"
 
 #: screens/pads.slint
 msgid "Show file"
-msgstr "Показать файл"
+msgstr "Dosyayı göster"
 
 #: screens/pads.slint
 msgctxt "menu, deletes a sound"
 msgid "Delete"
-msgstr "Удалить"
+msgstr "Sil"
 
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
-msgstr "Сворачивать в трей"
+msgstr "Kapatınca tepsiye küçült"
 
 #. The cross: the button that closes a window.
 #: screens/settings/app.slint
 msgid "The close button hides the window, hotkeys keep working"
-msgstr "Крестик прячет окно, клавиши продолжают работать"
+msgstr "Çarpı pencereyi gizler, kısayollar çalışmaya devam eder"
 
-#. Start kvak when the computer starts.
+#. Start hitpad when the computer starts.
 #: screens/settings/app.slint
 msgid "Start at login"
-msgstr "Запускать при входе в систему"
+msgstr "Oturum açınca başlat"
 
 #: screens/settings/app.slint
 #: screens/setup.slint
 msgid "First setup"
-msgstr "Первая настройка"
+msgstr "İlk kurulum"
 
 #: screens/settings/app.slint
 msgid "Microphone, headphones and Discord on one page"
-msgstr "Микрофон, наушники и Discord на одной странице"
+msgstr "Mikrofon, kulaklık ve Discord tek sayfada"
 
 #: screens/settings/app.slint
 msgctxt "button, opens a folder or a page"
 msgid "Open"
-msgstr "Открыть"
+msgstr "Aç"
 
 #: screens/settings/app.slint
 msgid "Data folder"
-msgstr "Папка с данными"
+msgstr "Veri klasörü"
 
 #: screens/settings/app.slint
 msgid "Memory in use"
-msgstr "Занято памяти"
+msgstr "Kullanılan bellek"
 
 #: screens/settings/app.slint
-msgctxt "version of kvak"
+msgctxt "version of hitpad"
 msgid "Version"
-msgstr "Версия"
+msgstr "Sürüm"
 
 #: screens/settings/app.slint
 msgid "Licenses"
-msgstr "Лицензии"
+msgstr "Lisanslar"
 
 #: screens/settings/app.slint
-msgid "kvak is free software under the Apache License 2.0"
-msgstr "kvak: свободная программа под лицензией Apache 2.0"
+msgid "hitpad is free software under the Apache License 2.0"
+msgstr "hitpad, Apache 2.0 lisanslı özgür bir yazılımdır"
 
 #: screens/settings/app.slint
 msgctxt "button, shows the licenses"
 msgid "Show"
-msgstr "Показать"
+msgstr "Göster"
 
 #: screens/settings/devices.slint
 msgid "Disconnected. It will come back once you plug it in"
-msgstr "Отключено. Заработает, когда подключите снова"
+msgstr "Bağlantı kesildi. Takınca geri gelir"
 
 #: screens/settings/devices.slint
 msgid "The system does not allow it: turn the microphone on in the privacy settings"
-msgstr "Система не разрешает: включите микрофон в настройках конфиденциальности"
+msgstr "Sistem izin vermiyor: gizlilik ayarlarından mikrofonu aç"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Sounds in your microphone"
-msgstr "Звуки в вашем микрофоне"
+msgstr "Sesler kendi mikrofonunda"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Virtual microphone"
-msgstr "Виртуальный микрофон"
+msgstr "Sanal mikrofon"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgid "“{}” now carries the sounds too"
-msgstr "«{}» теперь передаёт и звуки"
+msgstr "“{}” artık sesleri de iletiyor"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "{} is ready"
-msgstr "Готово: {}"
+msgstr "{} hazır"
 
 #: screens/settings/devices.slint
 msgid "Others hear the sounds together with your voice"
-msgstr "Собеседники слышат их вместе с вашим голосом"
+msgstr "Karşı taraf onları senin sesinle birlikte duyar"
 
 #: screens/settings/devices.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "Установите VB-CABLE, и kvak сам его заметит"
+msgid "Install VB-CABLE and hitpad will notice it"
+msgstr "VB-CABLE’ı yükle, hitpad kendisi fark eder"
 
 #. It: the virtual microphone. Others: people in the call.
 #: screens/settings/devices.slint
 msgid "Others hear you and the sounds through it"
-msgstr "Через него собеседники слышат вас и звуки"
+msgstr "Karşı taraf seni ve sesleri bunun üzerinden duyar"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turning on…"
-msgstr "Включение…"
+msgstr "Açılıyor…"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turn on"
-msgstr "Включить"
+msgstr "Aç"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Installing…"
-msgstr "Установка…"
+msgstr "Yükleniyor…"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Download VB-CABLE"
-msgstr "Скачать VB-CABLE"
+msgstr "VB-CABLE’ı indir"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Install"
-msgstr "Установить"
+msgstr "Yükle"
 
 #: screens/settings/devices.slint
 msgctxt "button, takes the sounds out of the microphone"
 msgid "Turn off"
-msgstr "Отключить"
+msgstr "Kapat"
 
 #: screens/settings/devices.slint
 msgctxt "button, removes the virtual microphone"
 msgid "Uninstall"
-msgstr "Удалить"
+msgstr "Kaldır"
 
 #. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Nothing to change there: keep your usual microphone"
-msgstr "Там ничего менять не надо: оставьте свой микрофон"
+msgstr "Orada bir şey değiştirme: kendi mikrofonun kalsın"
 
 #. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Pick the {} microphone there"
-msgstr "Выберите там микрофон {}"
+msgstr "Orada {} mikrofonunu seç"
 
-#. It: the microphone the person already uses, kvak has added the sounds to it.
+#. It: the microphone the person already uses, hitpad has added the sounds to it.
 #: screens/settings/devices.slint
 msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "Он передаёт и звуки. Отключите шумоподавление в Discord: оно их вырезает"
+msgstr "Sesleri de iletiyor. Discord’da gürültü engellemeyi kapat: sesleri kesiyor"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Pick it as the microphone in Discord and turn noise suppression off there"
-msgstr "Выберите его в Discord и отключите там шумоподавление"
+msgstr "Discord’da mikrofon olarak bunu seç ve gürültü engellemeyi kapat"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Restart the computer to finish"
-msgstr "Перезагрузите компьютер, чтобы закончить"
+msgstr "Bitirmek için bilgisayarı yeniden başlat"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Does not work on this system"
-msgstr "На этой системе не работает"
+msgstr "Bu sistemde çalışmıyor"
 
-#. It: adding the sounds of kvak to the microphone of the person.
+#. It: adding the sounds of hitpad to the microphone of the person.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
-msgstr "Без него звуки слышите только вы. При включении звук всех программ ненадолго пропадёт"
+msgstr "O olmadan sesleri yalnızca sen duyarsın. Açılırken tüm programların sesi bir an kesilir"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
-msgstr "Без него звуки слышите только вы"
+msgstr "O olmadan sesleri yalnızca sen duyarsın"
 
-#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+#. The way of hitpad itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
 msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
-msgstr "Работает без VB-CABLE: в Discord вы выбираете свой обычный микрофон"
+msgstr "VB-CABLE olmadan çalışır: Discord'da her zamanki mikrofonunuzu seçersiniz"
 
 #: screens/settings/devices.slint
 #: screens/settings/graph.slint
 msgid "Your voice"
-msgstr "Ваш голос"
+msgstr "Senin sesin"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Level"
-msgstr "Уровень"
+msgstr "Düzey"
 
 #: screens/settings/devices.slint
 msgid "Say something: the bar should move"
-msgstr "Скажите что-нибудь: полоса должна двигаться"
+msgstr "Bir şeyler söyle: çubuk oynamalı"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Gain"
-msgstr "Усиление"
+msgstr "Kazanç"
 
 #: screens/settings/devices.slint
 msgid "If others can barely hear you"
-msgstr "Если собеседники вас плохо слышат"
+msgstr "Karşı taraf seni zor duyuyorsa"
 
 #: screens/settings/devices.slint
 msgid "What you hear"
-msgstr "Что слышите вы"
+msgstr "Senin duyduğun"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Headphones"
-msgstr "Наушники"
+msgstr "Kulaklık"
 
 #: screens/settings/devices.slint
 msgid "Hear the same as others"
-msgstr "Слышать то же, что собеседники"
+msgstr "Karşı tarafın duyduğunu duy"
 
 #: screens/settings/devices.slint
 msgid "Your own voice and the ducking included"
-msgstr "Вместе с вашим голосом и приглушением"
+msgstr "Kendi sesin ve ses kısma dahil"
 
 #: screens/settings/devices.slint
 msgid "With the ducking and the volume for others"
-msgstr "С приглушением и громкостью для собеседников"
+msgstr "Ses kısma ve karşı tarafın ses düzeyi dahil"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Soft"
-msgstr "Мягко"
+msgstr "Hafif"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Normal"
-msgstr "Средне"
+msgstr "Normal"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strong"
-msgstr "Сильно"
+msgstr "Güçlü"
 
 #: screens/settings/ducking.slint
 msgid "Lower the sounds while I speak"
-msgstr "Приглушать звуки, когда я говорю"
+msgstr "Konuşurken sesleri kıs"
 
 #: screens/settings/ducking.slint
 msgid "Others hear your words, not a sound on top of them"
-msgstr "Собеседники слышат слова, а не звук поверх них"
+msgstr "Karşı taraf sözlerini duyar, üstüne binen sesi değil"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strength"
-msgstr "Сила"
+msgstr "Güç"
 
 #. Them: the sounds.
 #: screens/settings/ducking.slint
 msgid "Lower them in my headphones too"
-msgstr "Приглушать и в моих наушниках"
+msgstr "Kendi kulaklığımda da kıs"
 
 #: screens/settings/ducking.slint
 msgid "Fine tuning"
-msgstr "Точная настройка"
+msgstr "İnce ayar"
 
 #. Depth in dB, then attack / hold / release.
 #: screens/settings/ducking.slint
 msgid "{0}, {1} / {2} / {3} ms"
-msgstr "{0}, {1} / {2} / {3} мс"
+msgstr "{0}, {1} / {2} / {3} ms"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Depth"
-msgstr "Глубина"
+msgstr "Derinlik"
 
 #: screens/settings/ducking.slint
 msgid "How much quieter the sounds get"
-msgstr "Насколько тише становятся звуки"
+msgstr "Sesler ne kadar kısılsın"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Sensitivity"
-msgstr "Чувствительность"
+msgstr "Hassasiyet"
 
 #. Hint under the Sensitivity slider.
 #: screens/settings/ducking.slint
 msgid "The higher, the quieter a voice can be"
-msgstr "Чем выше, тем тише может быть голос"
+msgstr "Yükseldikçe daha kısık sese tepki verir"
 
 #. How fast sounds go quiet when the voice starts.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Attack"
-msgstr "Спад"
+msgstr "İniş"
 
 #: screens/settings/ducking.slint
 msgid "How fast the sounds go down"
-msgstr "Как быстро звуки стихают"
+msgstr "Sesler ne kadar hızlı kısılsın"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Hold"
-msgstr "Удержание"
+msgstr "Bekleme"
 
 #. They: the sounds. A pause between words.
 #: screens/settings/ducking.slint
 msgid "How long they stay quiet in a pause"
-msgstr "Сколько ждать в паузе между словами"
+msgstr "Konuşmadaki duraklamada ne kadar kısık kalsın"
 
 #. How fast sounds come back after the voice.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Release"
-msgstr "Возврат"
+msgstr "Dönüş"
 
 #. They: the sounds. How fast their volume returns.
 #: screens/settings/ducking.slint
 msgid "How fast they come back"
-msgstr "Как быстро громкость возвращается"
+msgstr "Sesler ne kadar hızlı eski düzeyine dönsün"
 
 #: screens/settings/graph.slint
 msgid "Volume of sounds"
-msgstr "Громкость звуков"
+msgstr "Seslerin düzeyi"
 
 #: screens/settings/graph.slint
 #: screens/setup.slint
 msgid "Say something"
-msgstr "Скажите что-нибудь"
+msgstr "Bir şeyler söyle"
 
 #: screens/settings/graph.slint
 msgctxt "ducking, level of voice"
 msgid "Threshold"
-msgstr "Порог"
+msgstr "Eşik"
 
 #: screens/settings/hotkeys.slint
 msgid "Hotkeys work in every window"
-msgstr "Клавиши работают в любом окне"
+msgstr "Kısayollar her pencerede çalışır"
 
 #: screens/settings/hotkeys.slint
 msgid "Turn off if they get in the way of a game"
-msgstr "Выключите, если мешают игре"
+msgstr "Oyunda sorun çıkarırsa kapat"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of actions"
 msgid "Actions"
-msgstr "Действия"
+msgstr "Eylemler"
 
 #: screens/settings/hotkeys.slint
 #: screens/settings/playback.slint
 #: strings.slint
 #: tray.slint
 msgid "Stop all sounds"
-msgstr "Остановить все звуки"
+msgstr "Tüm sesleri durdur"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Microphone on and off"
-msgstr "Включить и выключить микрофон"
+msgstr "Mikrofonu aç/kapat"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the window"
-msgstr "Показать окно"
+msgstr "Pencereyi göster"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the mini panel"
-msgstr "Показать мини-панель"
+msgstr "Mini paneli göster"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Ducking on and off"
-msgstr "Включить и выключить приглушение"
+msgstr "Ses kısmayı aç/kapat"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of sounds"
 msgid "Sounds"
-msgstr "Звуки"
+msgstr "Sesler"
 
 #: screens/settings/hotkeys.slint
 msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
-msgstr "Пока ни у одного звука нет клавиши. Назначить: правая кнопка, «Изменить»"
+msgstr "Henüz kısayolu olan ses yok. Atamak için sağ tıkla, “Düzenle”"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "As in system"
-msgstr "Как в системе"
+msgstr "Sistem"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Dark"
-msgstr "Тёмная"
+msgstr "Koyu"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Light"
-msgstr "Светлая"
+msgstr "Açık"
 
 #. The theme with a coloured window.
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Color"
-msgstr "Цветная"
+msgstr "Renkli"
 
 #: screens/settings/look.slint
 msgid "Theme"
-msgstr "Тема"
+msgstr "Tema"
 
 #: screens/settings/look.slint
 msgid "Your own themes"
-msgstr "Свои темы"
+msgstr "Kendi temaların"
 
 #: screens/settings/look.slint
 msgid "A small file changes colors, sizes and the font"
-msgstr "Небольшой файл меняет цвета, размеры и шрифт"
+msgstr "Küçük bir dosya renkleri, boyutları ve yazı tipini değiştirir"
 
 #. The folder with the themes of the person.
 #: screens/settings/look.slint
 msgid "Open the folder"
-msgstr "Открыть папку"
+msgstr "Klasörü aç"
 
 #: screens/settings/look.slint
 #: screens/setup.slint
 msgid "Language"
-msgstr "Язык"
+msgstr "Dil"
 
 #. Tiles: the buttons that play sounds.
 #: screens/settings/look.slint
 msgid "Tile size"
-msgstr "Размер плиток"
+msgstr "Kutucuk boyutu"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Normal"
-msgstr "Обычный"
+msgstr "Normal"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Compact"
-msgstr "Компактный"
+msgstr "Kompakt"
 
 #: screens/settings/look.slint
 msgid "Less motion"
-msgstr "Меньше движения"
+msgstr "Daha az hareket"
 
 #: screens/settings/look.slint
 msgid "Panels and buttons change at once"
-msgstr "Панели и кнопки меняются сразу"
+msgstr "Paneller ve düğmeler anında değişir"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Quieter"
-msgstr "Тише"
+msgstr "Daha kısık"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Normal"
-msgstr "Обычный"
+msgstr "Normal"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Louder"
-msgstr "Громче"
+msgstr "Daha yüksek"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Custom"
-msgstr "Свой"
+msgstr "Özel"
 
 #: screens/settings/loudness.slint
 msgid "Even out the volume of sounds"
-msgstr "Выравнивать громкость звуков"
+msgstr "Seslerin düzeyini dengele"
 
 #: screens/settings/loudness.slint
 msgid "Quiet and loud files play equally loud"
-msgstr "Тихие и громкие файлы звучат одинаково"
+msgstr "Kısık ve yüksek dosyalar aynı düzeyde çalar"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness, before a number in LUFS"
 msgid "Level, LUFS"
-msgstr "Уровень, LUFS"
+msgstr "Düzey, LUFS"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Level"
-msgstr "Уровень"
+msgstr "Düzey"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Custom level"
-msgstr "Свой уровень"
+msgstr "Özel düzey"
 
 #. Measures the voice and sets the loudness of sounds to the same level.
 #: screens/settings/loudness.slint
 msgid "Match my voice"
-msgstr "Подстроить под мой голос"
+msgstr "Sesime göre ayarla"
 
 #: screens/settings/loudness.slint
 msgid "Speak as you usually do…"
-msgstr "Говорите, как обычно…"
+msgstr "Her zamanki gibi konuş…"
 
 #: screens/settings/loudness.slint
 msgid "Your voice is {} LUFS, the level is set to match"
-msgstr "Ваш голос: {} LUFS, уровень выставлен под него"
+msgstr "Sesin {} LUFS, düzey buna göre ayarlandı"
 
 #: screens/settings/loudness.slint
 msgid "Speak for 5 seconds and the level is set for you"
-msgstr "Поговорите 5 секунд, и уровень настроится сам"
+msgstr "5 saniye konuş, düzey kendiliğinden ayarlansın"
 
 #: screens/settings/loudness.slint
 msgctxt "button, measures the voice once more"
 msgid "Again"
-msgstr "Ещё раз"
+msgstr "Tekrar"
 
 #: screens/settings/loudness.slint
 msgctxt "button, starts measuring the voice"
 msgid "Start"
-msgstr "Начать"
+msgstr "Başla"
 
 #: screens/settings/playback.slint
 msgid "Fade out when stopped"
-msgstr "Затухание при остановке"
+msgstr "Durdurunca yumuşak çıkış"
 
 #. Zero milliseconds of fade cut a sound at once, and a click is heard.
 #: screens/settings/playback.slint
 msgid "At zero a sound is cut at once, with a click"
-msgstr "Ноль обрывает сразу, со щелчком"
+msgstr "Sıfırda ses anında kesilir ve tık duyulur"
 
 #: screens/settings/playback.slint
 msgid "For new sounds"
-msgstr "Для новых звуков"
+msgstr "Yeni sesler için"
 
 #: screens/settings/playback.slint
 msgid "Remove silence at the edges"
-msgstr "Убирать тишину по краям"
+msgstr "Baştaki ve sondaki sessizliği sil"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Devices"
-msgstr "Устройства"
+msgstr "Aygıtlar"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Loudness"
-msgstr "Громкость"
+msgstr "Ses düzeyi"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Ducking"
-msgstr "Приглушение"
+msgstr "Ses kısma"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Playback"
-msgstr "Воспроизведение"
+msgstr "Oynatma"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Hotkeys"
-msgstr "Клавиши"
+msgstr "Kısayollar"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Look"
-msgstr "Вид"
+msgstr "Görünüm"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "App"
-msgstr "Приложение"
+msgstr "Uygulama"
 
 #: screens/setup.slint
 msgid "A program is already listening"
-msgstr "Микрофон уже слушают"
+msgstr "Mikrofon zaten kullanımda"
 
 #. {} is the name of a program, such as Discord.
 #: screens/setup.slint
 msgctxt "one program uses the microphone"
 msgid "{} is listening"
-msgstr "{} слушает"
+msgstr "{} dinliyor"
 
 #. {} is a list of programs, such as Discord, OBS.
 #: screens/setup.slint
 msgctxt "several programs use the microphone"
 msgid "{} are listening"
-msgstr "{} слушают"
+msgstr "{} dinliyor"
 
 #: screens/setup.slint
 msgid "Everything is already chosen, and any row can be skipped"
-msgstr "Всё уже выбрано, любую строку можно пропустить"
+msgstr "Her şey seçili, istediğin satırı atlayabilirsin"
 
 #: screens/setup.slint
-msgid "kvak hears you"
-msgstr "kvak вас слышит"
+msgid "hitpad hears you"
+msgstr "hitpad seni duyuyor"
 
 #: screens/setup.slint
 msgid "No sound? Try another device"
-msgstr "Нет звука? Смените устройство"
+msgstr "Ses yok mu? Başka aygıt dene"
 
 #: screens/setup.slint
 msgid "Play a short sound"
-msgstr "Короткий звук для проверки"
+msgstr "Kısa bir deneme sesi çal"
 
 #: screens/setup.slint
 msgctxt "button, plays a sound in the headphones"
 msgid "Test"
-msgstr "Проверить"
+msgstr "Dene"
 
 #: screens/setup.slint
 msgid "Discord, a game or OBS"
-msgstr "Discord, игра или OBS"
+msgstr "Discord, oyun veya OBS"
 
 #: screens/setup.slint
 msgid "Add six sounds to start with"
-msgstr "Добавить шесть звуков для начала"
+msgstr "Başlangıç için altı ses ekle"
 
 #: screens/setup.slint
 msgctxt "button, ends the first setup"
 msgid "Done"
-msgstr "Готово"
+msgstr "Bitti"
 
 #: screens/topbar.slint
 msgid "Group name"
-msgstr "Название группы"
+msgstr "Grup adı"
 
 #: screens/topbar.slint
 msgctxt "menu, renames a group"
 msgid "Rename"
-msgstr "Переименовать"
+msgstr "Yeniden adlandır"
 
 #: screens/topbar.slint
 msgid "Delete group"
-msgstr "Удалить группу"
+msgstr "Grubu sil"
 
 #: screens/topbar.slint
 msgctxt "filter, favorite sounds"
 msgid "Favorites"
-msgstr "Избранное"
+msgstr "Favoriler"
 
 #: screens/topbar.slint
 msgid "New group"
-msgstr "Новая группа"
+msgstr "Yeni grup"
 
 #: screens/topbar.slint
 msgctxt "placeholder of the search field"
 msgid "Search"
-msgstr "Поиск"
+msgstr "Ara"
 
 #: screens/topbar.slint
 msgid "Show as tiles"
-msgstr "Показать плитками"
+msgstr "Kutucuk olarak göster"
 
 #: screens/topbar.slint
 msgid "Show as a list"
-msgstr "Показать списком"
+msgstr "Liste olarak göster"
 
 #: screens/topbar.slint
 #: tray.slint
 msgid "Mini panel"
-msgstr "Мини-панель"
+msgstr "Mini panel"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "Start"
-msgstr "Начало"
+msgstr "Başlangıç"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "End"
-msgstr "Конец"
+msgstr "Bitiş"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} dB"
-msgstr "{} дБ"
+msgstr "{} dB"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{}%"
-msgstr "{}%"
+msgstr "%{}"
 
 #: strings.slint
 msgctxt "unit, seconds"
 msgid "{} s"
-msgstr "{} с"
+msgstr "{} sn"
 
 #: strings.slint
 msgctxt "unit, milliseconds"
 msgid "{} ms"
-msgstr "{} мс"
+msgstr "{} ms"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} GB"
-msgstr "{} ГБ"
+msgstr "{} GB"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} MB"
-msgstr "{} МБ"
+msgstr "{} MB"
 
 #: strings.slint
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
-msgstr "Отменить"
+msgstr "Geri al"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint
 msgid "“{}” deleted"
-msgstr "Звук «{}» удалён"
+msgstr "“{}” silindi"
 
 #. {} is the name of the group.
 #: strings.slint
 msgid "Group “{}” deleted, its sounds are still here"
-msgstr "Группа «{}» удалена, звуки остались"
+msgstr "“{}” grubu silindi, sesleri duruyor"
 
 #: strings.slint
 msgid "{n} sound added"
 msgid_plural "{n} sounds added"
-msgstr[0] "Добавлен {n} звук"
-msgstr[1] "Добавлено {n} звука"
-msgstr[2] "Добавлено {n} звуков"
+msgstr[0] "{n} ses eklendi"
+msgstr[1] "{n} ses eklendi"
 
 #: strings.slint
 msgid "“{}” has no sound in it"
-msgstr "В «{}» нет звука"
+msgstr "“{}” dosyasında ses yok"
 
 #: strings.slint
 msgid "The file for “{}” is gone"
-msgstr "Файл звука «{}» пропал"
+msgstr "“{}” için dosya bulunamıyor"
 
 #. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the system settings: {}"
-msgstr "Не удалось открыть настройки системы: {}"
+msgstr "Sistem ayarları açılamadı: {}"
 
 #. A page in the browser. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the page: {}"
-msgstr "Не удалось открыть страницу: {}"
+msgstr "Sayfa açılamadı: {}"
 
 #. {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
 #: strings.slint
 msgid "The theme “{0}” has a mistake: {1}"
-msgstr "В теме «{0}» ошибка: {1}"
+msgstr "“{0}” temasında hata var: {1}"
 
 #: strings.slint
 msgid "Could not save: {}"
-msgstr "Не удалось сохранить: {}"
+msgstr "Kaydedilemedi: {}"
 
 #: strings.slint
 msgid "Could not read “{}”: this format is not supported"
-msgstr "Не удалось прочитать «{}»: такой формат не поддерживается"
+msgstr "“{}” okunamadı: bu biçim desteklenmiyor"
 
 #: strings.slint
 msgid "“{}” is longer than three hours"
-msgstr "«{}» длиннее трёх часов"
+msgstr "“{}” üç saatten uzun"
 
 #: strings.slint
 msgid "Could not open “{0}”: {1}"
-msgstr "Не удалось открыть «{0}»: {1}"
+msgstr "“{0}” açılamadı: {1}"
 
 #: strings.slint
 msgid "“{}” is damaged"
-msgstr "Файл «{}» повреждён"
+msgstr "“{}” bozuk"
 
 #. {} is a path to a file.
 #: strings.slint
 msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
 msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
-msgstr[0] "Список звуков был повреждён, восстановлен {n} звук. Прежний файл: {}"
-msgstr[1] "Список звуков был повреждён, восстановлено {n} звука. Прежний файл: {}"
-msgstr[2] "Список звуков был повреждён, восстановлено {n} звуков. Прежний файл: {}"
+msgstr[0] "Ses listesi bozulmuştu, {n} ses kurtarıldı. Eski dosya: {}"
+msgstr[1] "Ses listesi bozulmuştu, {n} ses kurtarıldı. Eski dosya: {}"
 
 #: strings.slint
 msgid "The settings were damaged and have been reset. The old file: {}"
-msgstr "Настройки были повреждены и сброшены. Прежний файл: {}"
+msgstr "Ayarlar bozulmuştu ve sıfırlandı. Eski dosya: {}"
 
 #: strings.slint
 msgid "Part of the sound list could not be read. The old file: {}"
-msgstr "Часть списка звуков не прочиталась. Прежний файл: {}"
+msgstr "Ses listesinin bir kısmı okunamadı. Eski dosya: {}"
 
 #: strings.slint
 msgid "No voice heard. Check the microphone and try again"
-msgstr "Голоса не слышно. Проверьте микрофон и попробуйте ещё раз"
+msgstr "Ses duyulmadı. Mikrofonu kontrol edip tekrar dene"
 
 #: strings.slint
 msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
-msgstr "Добавьте Ctrl, Alt или ⌘: иначе этой клавишей нельзя будет печатать"
+msgstr "Ctrl, Alt veya ⌘ ekle, yoksa bu tuşla yazı yazamazsın"
 
 #: strings.slint
 msgid "Add Ctrl or Alt, or you will not be able to type with this key"
-msgstr "Добавьте Ctrl или Alt: иначе этой клавишей нельзя будет печатать"
+msgstr "Ctrl veya Alt ekle, yoksa bu tuşla yazı yazamazsın"
 
 #: strings.slint
 msgid "The driver files were not found"
-msgstr "Не найдены файлы драйвера"
+msgstr "Sürücü dosyaları bulunamadı"
 
 #: strings.slint
 msgid "The installer failed: {}"
-msgstr "Установщик завершился с ошибкой: {}"
+msgstr "Yükleyici hata verdi: {}"
 
 #: strings.slint
 msgid "The installer finished, but the device did not appear"
-msgstr "Установщик закончил работу, но устройство не появилось"
+msgstr "Yükleyici bitti ama aygıt görünmedi"
 
 #: strings.slint
-msgid "The driver files do not match this version. Install kvak again"
-msgstr "Файлы драйвера не от этой версии. Установите kvak заново"
+msgid "The driver files do not match this version. Install hitpad again"
+msgstr "Sürücü dosyaları bu sürüme ait değil. hitpad’i yeniden yükle"
 
 #. pactl is a program, pulseaudio-utils the package it comes in.
 #: strings.slint
 msgid "pactl is missing: install the pulseaudio-utils package"
-msgstr "Нет программы pactl: установите пакет pulseaudio-utils"
+msgstr "pactl eksik: pulseaudio-utils paketini yükle"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The sound server does not respond: {}"
-msgstr "Звуковой сервер не отвечает: {}"
+msgstr "Ses sunucusu yanıt vermiyor: {}"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The system did not give the list of devices: {}"
-msgstr "Система не отдала список устройств: {}"
+msgstr "Sistem aygıt listesini vermedi: {}"
 
 #. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
 #: strings.slint
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
-msgstr "Удалите VB-CABLE его установщиком: VBCABLE_Setup, кнопка «Remove Driver»"
+msgstr "VB-CABLE’ı kendi yükleyicisiyle kaldır: VBCABLE_Setup, “Remove Driver” düğmesi"
 
-#. kvak tried to add its sounds to the microphone of the person.
+#. hitpad tried to add its sounds to the microphone of the person.
 #: strings.slint
 msgid "The microphone did not work with the sounds, so everything is back as it was"
-msgstr "Со звуками микрофон не заработал, поэтому всё осталось как было"
+msgstr "Mikrofon seslerle çalışmadı, bu yüzden her şey eski haline döndü"
 
 #: strings.slint
 msgid "Windows took the sounds out of your microphone. Turn them on again"
-msgstr "Windows убрала звуки из вашего микрофона. Включите их снова"
+msgstr "Windows sesleri mikrofonundan çıkardı. Onları yeniden aç"
 
-#. The sounds: those kvak adds to the microphone.
+#. The sounds: those hitpad adds to the microphone.
 #: strings.slint
 msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
-msgstr "Windows больше не очищает ваш голос от шума в звонках. Без звуков она снова будет это делать"
+msgstr "Windows aramalarda sesindeki gürültüyü artık temizlemiyor. Sesler kapanınca yeniden temizler"
 
 #: strings.slint
 msgid "Some programs hear only your voice"
-msgstr "Некоторые программы слышат только ваш голос"
+msgstr "Bazı programlar yalnızca senin sesini duyar"
 
 #: strings.slint
 msgid "On this Windows the sounds reach others only through VB-CABLE"
-msgstr "В этой Windows звуки доходят до собеседников только через VB-CABLE"
+msgstr "Bu Windows’ta sesler karşı tarafa yalnızca VB-CABLE ile ulaşır"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint
-msgid "Move kvak to the Applications folder first"
-msgstr "Сначала перенесите kvak в папку «Программы»"
+msgid "Move hitpad to the Applications folder first"
+msgstr "Önce hitpad’i Uygulamalar klasörüne taşı"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak устанавливает виртуальный микрофон Kvak Microphone. Звук всех программ ненадолго пропадёт."
+msgid "hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad, Hitpad Microphone sanal mikrofonunu yüklüyor. Tüm programların sesi bir an kesilecek."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak удаляет виртуальный микрофон Kvak Microphone. Звук всех программ ненадолго пропадёт."
+msgid "hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad, Hitpad Microphone sanal mikrofonunu kaldırıyor. Tüm programların sesi bir an kesilecek."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint
 msgid "{} is taken by another app"
-msgstr "{} занята другой программой"
+msgstr "{} başka bir uygulamada kullanımda"
 
-#. Names given to the six sounds kvak can add at the start.
+#. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
 msgctxt "starter sound"
 msgid "Air horn"
-msgstr "Гудок"
+msgstr "Havalı korna"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Ba-dum-tss"
-msgstr "Ба-дум-тсс"
+msgstr "Ba-dum-tıs"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Wrong"
-msgstr "Неверно"
+msgstr "Yanlış"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Right"
-msgstr "Верно"
+msgstr "Doğru"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Sad trombone"
-msgstr "Грустный тромбон"
+msgstr "Vah vah trombon"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Croak"
-msgstr "Ква"
+msgstr "Vırak"
 
 #. {} is the name of the device chosen in the system.
 #: strings.slint
 msgid "System default ({})"
-msgstr "Как в системе ({})"
+msgstr "Sistem varsayılanı ({})"
 
 #: strings.slint
 msgctxt "device"
 msgid "Off"
-msgstr "Выключено"
+msgstr "Kapalı"
 
 #: strings.slint
 msgctxt "device"
 msgid "{} (disconnected)"
-msgstr "{} (отключено)"
+msgstr "{} (bağlı değil)"
 
 #: strings.slint
 msgid "System language"
-msgstr "Как в системе"
+msgstr "Sistem dili"
 
 #. What kind of program it is
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Soundboard"
-msgstr "Саундпад"
+msgstr "Ses paneli"
 
 #. One line about the program
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Play sounds into your microphone"
-msgstr "Звуки по нажатию прямо в микрофон"
+msgstr "Mikrofonuna ses çal"
 
 #: assets/macos/Info.plist
 msgctxt "macOS asks for the microphone"
-msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
-msgstr "kvak смешивает ваш голос со звуками и приглушает их, пока вы говорите. Ничего не записывается."
+msgid "hitpad mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "hitpad sesini diğer seslerle karıştırır ve sen konuşurken o sesleri kısar. Hiçbir şey kaydedilmez."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Install kvak ${VERSION}"
-msgstr "Установка kvak ${VERSION}"
+msgid "Install hitpad ${VERSION}"
+msgstr "hitpad ${VERSION} kurulumu"
 
 #. Below the title, one short line
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "For the current user, no administrator rights needed"
-msgstr "Для текущего пользователя, права администратора не нужны"
+msgstr "Geçerli kullanıcı için, yönetici hakları gerekmez"
 
-#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Folder: $INSTDIR"
-msgstr "Папка: $INSTDIR"
+msgstr "Klasör: $INSTDIR"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is already installed and will be updated. If it is running, setup closes it."
-msgstr "kvak уже установлен и будет обновлён. Если он запущен, установщик его закроет."
+msgid "hitpad is already installed and will be updated. If it is running, setup closes it."
+msgstr "hitpad zaten yüklü ve güncellenecek. Çalışıyorsa kurulum onu kapatır."
 
 #. Checkbox
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Desktop shortcut"
-msgstr "Ярлык на рабочем столе"
+msgstr "Masaüstü kısayolu"
 
 #. Checkbox. The tray is the row of small icons near the clock
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Start with Windows, in the tray"
-msgstr "Запускать вместе с Windows, свёрнутым в трей"
+msgstr "Windows ile birlikte sistem tepsisinde başlat"
 
 #. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Add to “Open with” for audio files"
-msgstr "Добавить в «Открыть с помощью» для звуковых файлов"
+msgstr "Ses dosyaları için “Birlikte aç” menüsüne ekle"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is installed"
-msgstr "kvak установлен"
+msgid "hitpad is installed"
+msgstr "hitpad yüklendi"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "You can find it in the Start menu"
-msgstr "Он есть в меню «Пуск»"
+msgstr "Başlat menüsünde bulabilirsin"
 
 #. Checkbox: start the program after setup closes
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Run kvak"
-msgstr "Запустить kvak"
+msgid "Run hitpad"
+msgstr "hitpad’i çalıştır"
 
 #. Button, closes setup
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Finish"
-msgstr "Готово"
+msgstr "Bitir"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak needs 64-bit Windows 10 or later."
-msgstr "kvak работает на 64-разрядной Windows 10 и новее."
+msgid "hitpad needs 64-bit Windows 10 or later."
+msgstr "hitpad için 64 bit Windows 10 veya üstü gerekir."
 
-#. The buttons below are Retry and Cancel. “It” is the kvak program
+#. The buttons below are Retry and Cancel. “It” is the hitpad program
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is still running and its files cannot be replaced. Close it and try again."
-msgstr "kvak ещё работает, и его файлы нельзя заменить. Закройте его и повторите."
+msgid "hitpad is still running and its files cannot be replaced. Close it and try again."
+msgstr "hitpad hâlâ çalışıyor, dosyaları değiştirilemiyor. Uygulamayı kapatıp tekrar dene."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Uninstall kvak"
-msgstr "Удаление kvak"
+msgid "Uninstall hitpad"
+msgstr "hitpad’i kaldır"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "The program and its shortcuts will be removed"
-msgstr "Программа и её ярлыки будут удалены"
+msgstr "Program ve kısayolları kaldırılacak"
 
 #. Checkbox, off by default
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Also delete my sounds and settings"
-msgstr "Удалить также мои звуки и настройки"
+msgstr "Seslerimi ve ayarlarımı da sil"
 
 #. Below the checkbox about sounds and settings. ${DATA} is a path
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "They are kept in ${DATA}"
-msgstr "Они лежат в папке ${DATA}"
+msgstr "${DATA} klasöründe saklanıyor"

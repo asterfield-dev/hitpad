@@ -5,13 +5,13 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::ops::Range;
 use std::path::Path;
 
-use kvak_dsp::loudness::{Loudness, Meter};
+use hitpad_dsp::loudness::{Loudness, Meter};
 
 pub(crate) const HEADER_LEN: u64 = 44;
 const BLOCK_FRAMES: usize = 4096;
 
 pub(crate) fn header(channels: u16, data_len: u32) -> [u8; HEADER_LEN as usize] {
-    let rate = kvak_dsp::RATE;
+    let rate = hitpad_dsp::RATE;
     let align = channels * 2;
     let mut h = [0u8; HEADER_LEN as usize];
     h[0..4].copy_from_slice(b"RIFF");
@@ -96,7 +96,7 @@ pub fn measure(wav: &Path, range: Range<u64>) -> io::Result<Loudness> {
     let mut reader = WavReader::open(wav)?;
     let end = range.end.min(reader.frames);
     let mut at = range.start.min(end);
-    let seconds = ((end - at) / u64::from(kvak_dsp::RATE)) as usize + 1;
+    let seconds = ((end - at) / u64::from(hitpad_dsp::RATE)) as usize + 1;
     let mut meter = Meter::new(usize::from(reader.channels), seconds);
     let mut ints = Vec::new();
     let mut floats = Vec::new();

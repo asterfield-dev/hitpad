@@ -7,7 +7,7 @@
 # 3 the driver is removed but coreaudiod did not come back within 10 s, a reboot helps.
 set -u
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
-dest=/Library/Audio/Plug-Ins/HAL/Kvak.driver
+dest=/Library/Audio/Plug-Ins/HAL/Hitpad.driver
 
 fail() {
     echo "$2" >&2

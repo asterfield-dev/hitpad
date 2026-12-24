@@ -127,7 +127,7 @@ All in `ui/kit`. Screens are put together from them and hold no colours or numbe
 - **Empty**: a field of dots, "Drop a sound or a video here" and "Add".
 - **Files over the window**: the dots cover the window, and rings run through them from the
   place where the files are held.
-- **Notice** above the tiles until others can hear: "Others can't hear you through kvak yet"
+- **Notice** above the tiles until others can hear: "Others can't hear you through hitpad yet"
   and "Install".
 
 ## Editor
@@ -137,8 +137,9 @@ A sheet over the main screen, open at once while the file is still being prepare
 - **Wave**, the whole width, 140 px or what the window leaves: bars of 2 px, 1 px apart, cut
   parts faint. The part that was played is a solid block, the bars in it take the colour of the
   field. The handles of the start and the end are blocks of ink. Two handles above draw the
-  fades. A click plays from there, and a handle let go plays what it changed. Below: "Play" (only you hear it; the space key), the time,
-  "Remove silence" with what it did ("1.2 s of silence removed"), "Reset".
+  fades. A click plays from there, and a handle let go plays what it changed. Below: "Play"
+  (only you hear it; the space key), the time, "Remove silence" with what it did ("1.2 s of
+  silence removed"), "Reset".
 - **Left**: name, group, hotkey. **Right**: the volume from −24 to +12 dB, "Even out the
   volume" with "Was −9.3 LUFS, will be −18", the fades in ms, tied to the handles on the wave.
 - **Under both**, the whole width: what a second press does, with one line on what the chosen
@@ -154,17 +155,17 @@ A change works at once, there is no "Save". A changed value goes back with a dou
 1. **Devices**: the virtual microphone, the microphone with a meter and gain, headphones,
    "Hear the same as others". On Windows with VB-CABLE there is also "Sounds in your microphone",
    which does without it.
-2. **Loudness**: "Even out the volume of sounds"; the level: Quieter −23, Normal −18, Louder −14,
-   Custom; "Match my voice".
-3. **Ducking**: Soft (−6 dB, 150/500/800 ms), Normal (−12, 80/350/500), Strong (−24, 40/300/350),
-   each a card with a picture of what it does. Under them the volume of the sounds and the voice
-   with its threshold, live: a pen goes from left to right and wipes what is old. Fine tuning;
-   "Lower them in my headphones too".
+2. **Loudness**: "Even out the volume of sounds"; the level: Quieter −23, Normal −18, Louder
+   −14, Custom; "Match my voice".
+3. **Ducking**: Soft (−6 dB, 150/500/800 ms), Normal (−12, 80/350/500), Strong (−24,
+   40/300/350), each a card with a picture of what it does. Under them the volume of the sounds
+   and the voice with its threshold, live: a pen goes from left to right and wipes what is old.
+   Fine tuning; "Lower them in my headphones too".
 4. **Playback**, 5. **Hotkeys**, 6. **Look**, 7. **App**.
 
 ## The window that installs (macOS, Windows)
 
-Shown when kvak is started from the disk image or from the downloads, on Windows by its installer.
+Shown when hitpad is started from the disk image or from the downloads, on Windows by its installer.
 560 × 560 px, on Windows 24 less in height: the frame there has a line of its own for the buttons.
 It is the mark of the program made large: four tiles in two rows and the bubble in place of the
 fifth and the sixth. It is always in the violet of the mark, also in a dark system.
@@ -172,7 +173,7 @@ fifth and the sixth. It is always in the violet of the mark, also in a dark syst
 - **A tile plays** its sound and fills as in the main window. A ring runs from it over the dots
   behind and throws the tiles it meets up by some pixels.
 - **The bubble installs.** It fills while the program is copied, then the four tiles play in turn,
-  and kvak starts from **Applications**. When a version is there already, the word on it is
+  and hitpad starts from **Applications**. When a version is there already, the word on it is
   "Update".
 - What went wrong is said under the tiles, and the bubble tries again.
 
@@ -194,7 +195,7 @@ Windows and Linux: the frame of the system. Windows 11 paints it in the colour o
 
 ## Mini panel
 
-Opens with a click on the tray icon, a hotkey, `kvak mini` or the button in the window. 320 px
+Opens with a click on the tray icon, a hotkey, `hitpad mini` or the button in the window. 320 px
 wide, as high as it needs to be, up to 460. No frame, above other windows.
 
 - **Header**: the group shown, a pin, the main window, a menu with the window, the settings and
@@ -219,8 +220,8 @@ a number turns into a solid check mark when the thing is done.
 2. **Headphones**: a list and "Test".
 3. **Virtual microphone**: "Install" on macOS, done from the start on Linux. On Windows it is
    "Sounds in your microphone" and "Turn on"; where that does not work, "Download VB-CABLE".
-4. **Discord, a game or OBS**: "Pick the Kvak Microphone there", or on Windows "Nothing to change
+4. **Discord, a game or OBS**: "Pick the Hitpad Microphone there", or on Windows "Nothing to change
    there". Done when a program listens to it.
 
-The language is in the header. Below are "Add six sounds to start with" and "Done", which always works: any row
-can be skipped.
+The language is in the header. Below are "Add six sounds to start with" and "Done", which always
+works: any row can be skipped.

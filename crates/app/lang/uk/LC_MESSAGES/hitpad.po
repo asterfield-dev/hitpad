@@ -1,62 +1,62 @@
 msgid ""
 msgstr ""
-"Language: it\n"
-"X-Language-Name: Italiano\n"
+"Language: uk\n"
+"X-Language-Name: Українська\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: install.slint
 msgctxt "the program is installed"
 msgid "Done"
-msgstr "Fine"
+msgstr "Готово"
 
 #: install.slint
 msgctxt "button, after an error"
 msgid "Try again"
-msgstr "Riprova"
+msgstr "Ще раз"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Installing…"
-msgstr "Installazione…"
+msgstr "Встановлення…"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Update"
-msgstr "Aggiorna"
+msgstr "Оновити"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Install"
-msgstr "Installa"
+msgstr "Встановити"
 
 #: install.slint
-msgid "The Applications folder has another program named kvak. Move it away and try again."
-msgstr "Nella cartella Applicazioni c'è già un altro programma di nome kvak. Spostalo e riprova."
+msgid "The Applications folder has another program named hitpad. Move it away and try again."
+msgstr "У папці «Програми» вже є інша програма з назвою hitpad. Приберіть її та спробуйте ще раз."
 
 #: install.slint
-msgid "kvak is running and does not quit. Quit it and try again."
-msgstr "kvak è aperto e non si chiude. Chiudilo tu e riprova."
+msgid "hitpad is running and does not quit. Quit it and try again."
+msgstr "hitpad запущено, і він не закривається. Вийдіть із нього та спробуйте ще раз."
 
 #. {} is what the system says about the error.
 #: install.slint
-msgid "{}. You can drag kvak onto the Applications folder instead."
-msgstr "{}. Puoi anche trascinare kvak nella cartella Applicazioni."
+msgid "{}. You can drag hitpad onto the Applications folder instead."
+msgstr "{}. Можна й просто перетягнути hitpad у папку «Програми»."
 
 #: install.slint
-msgid "kvak will open by itself"
-msgstr "kvak si aprirà da solo"
+msgid "hitpad will open by itself"
+msgstr "hitpad відкриється сам"
 
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to update."
-msgstr "Colpisci un tasto per sentirlo. Quello grande aggiorna."
+msgstr "Стукніть по плитці, і вона зазвучить. Велика оновлює."
 
 #. The big tile of the window says "Install".
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to install."
-msgstr "Colpisci un tasto per sentirlo. Quello grande installa."
+msgstr "Стукніть по плитці, і вона зазвучить. Велика встановлює."
 
 #: kit/digits.slint
 #: screens/wave.slint
@@ -69,55 +69,55 @@ msgstr ","
 #: kit/hotkey.slint
 msgctxt "button, empties a field"
 msgid "Clear"
-msgstr "Cancella"
+msgstr "Очистити"
 
 #: kit/hotkey.slint
 msgid "Press the keys…"
-msgstr "Premi i tasti…"
+msgstr "Натисніть клавіші…"
 
 #: kit/hotkey.slint
 msgctxt "hotkey"
 msgid "Not set"
-msgstr "Non assegnata"
+msgstr "Не призначено"
 
 #: kit/hotkey.slint
 #: screens/editor.slint
 #: screens/settings/loudness.slint
 msgctxt "button"
 msgid "Cancel"
-msgstr "Annulla"
+msgstr "Скасувати"
 
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
 msgid "Also used by “{}”"
-msgstr "Usata anche da “{}”"
+msgstr "Ту саму клавішу має «{}»"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
 msgid "Hide"
-msgstr "Nascondi"
+msgstr "Сховати"
 
 #: mini.slint
 #: screens/topbar.slint
 msgctxt "filter, all sounds"
 msgid "All"
-msgstr "Tutti"
+msgstr "Усі"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Unpin"
-msgstr "Togli dal primo piano"
+msgstr "Відкріпити"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Keep above other windows"
-msgstr "Tieni in primo piano"
+msgstr "Тримати поверх вікон"
 
 #: mini.slint
 #: tray.slint
-msgid "Open kvak"
-msgstr "Apri kvak"
+msgid "Open hitpad"
+msgstr "Відкрити hitpad"
 
 #: mini.slint
 #: screens/settings/sheet.slint
@@ -125,135 +125,135 @@ msgstr "Apri kvak"
 #: tray.slint
 msgctxt "title and menu"
 msgid "Settings"
-msgstr "Impostazioni"
+msgstr "Налаштування"
 
 #: mini.slint
 #: tray.slint
-msgctxt "menu, quits kvak"
+msgctxt "menu, quits hitpad"
 msgid "Quit"
-msgstr "Esci"
+msgstr "Вийти"
 
 #: mini.slint
 msgctxt "button, opens a menu"
 msgid "Menu"
-msgstr "Menu"
+msgstr "Меню"
 
 #: mini.slint
 msgid "No sounds yet"
-msgstr "Ancora nessun suono"
+msgstr "Звуків ще немає"
 
 #: screens/bottombar.slint
 #: screens/settings/devices.slint
 #: screens/setup.slint
 #: tray.slint
 msgid "Microphone"
-msgstr "Microfono"
+msgstr "Мікрофон"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone off"
-msgstr "Disattiva il microfono"
+msgstr "Вимкнути мікрофон"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone on"
-msgstr "Attiva il microfono"
+msgstr "Увімкнути мікрофон"
 
 #. Short name of ducking, a switch in the menu of the tray icon.
 #: screens/bottombar.slint
 #: tray.slint
 msgid "Lower sounds while I speak"
-msgstr "Abbassa i suoni mentre parlo"
+msgstr "Приглушувати, коли я говорю"
 
 #: screens/bottombar.slint
 msgid "Don't lower sounds while I speak"
-msgstr "Non abbassare i suoni mentre parlo"
+msgstr "Не приглушувати, коли я говорю"
 
 #. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
 #: screens/bottombar.slint
 msgctxt "depth of ducking"
 msgid "dB while I speak"
-msgstr "dB mentre parlo"
+msgstr "дБ, поки я говорю"
 
 #. Volume slider: how loud sounds are for you.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Me"
-msgstr "Per me"
+msgstr "Мені"
 
 #. Volume slider: how loud sounds are for people in the call.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Others"
-msgstr "Per gli altri"
+msgstr "Іншим"
 
 #: screens/bottombar.slint
 #: screens/settings/playback.slint
 msgctxt "button, stops all sounds"
 msgid "Stop"
-msgstr "Stop"
+msgstr "Стоп"
 
 #. {} is a duration, such as 1.2 s.
 #: screens/editor.slint
 msgid "{} of silence removed"
-msgstr "Rimossi {} di silenzio"
+msgstr "Прибрано {} тиші"
 
 #: screens/editor.slint
 #: screens/wave.slint
 msgid "Preparing the file…"
-msgstr "Preparazione del file…"
+msgstr "Готуємо файл…"
 
 #: screens/editor.slint
 msgctxt "button, plays the edited sound"
 msgid "Play"
-msgstr "Riproduci"
+msgstr "Відтворити"
 
 #: screens/editor.slint
 msgctxt "button, pauses the edited sound"
 msgid "Pause"
-msgstr "Pausa"
+msgstr "Пауза"
 
 #: screens/editor.slint
 msgid "Only you hear it"
-msgstr "Lo senti solo tu"
+msgstr "Чуєте лише ви"
 
 #: screens/editor.slint
 msgctxt "button, returns the removed silence"
 msgid "Put back"
-msgstr "Rimetti"
+msgstr "Повернути"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Remove silence"
-msgstr "Togli il silenzio"
+msgstr "Прибрати тишу"
 
 #: screens/editor.slint
 msgctxt "button, resets trimming and fades"
 msgid "Reset"
-msgstr "Ripristina"
+msgstr "Скинути"
 
 #: screens/editor.slint
 msgctxt "field, name of a sound"
 msgid "Name"
-msgstr "Nome"
+msgstr "Назва"
 
 #: screens/editor.slint
 msgctxt "field, group of a sound"
 msgid "Group"
-msgstr "Gruppo"
+msgstr "Група"
 
 #: screens/editor.slint
 msgctxt "field, hotkey of a sound"
 msgid "Hotkey"
-msgstr "Scorciatoia"
+msgstr "Клавіша"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 msgid "When pressed again"
-msgstr "Se premuto di nuovo"
+msgstr "Якщо натиснути ще раз"
 
 #: screens/editor.slint
 msgctxt "loudness of one sound"
 msgid "Volume"
-msgstr "Volume"
+msgstr "Гучність"
 
 #: screens/editor.slint
 #: screens/settings/devices.slint
@@ -261,21 +261,21 @@ msgstr "Volume"
 #: screens/settings/graph.slint
 msgctxt "unit"
 msgid "dB"
-msgstr "dB"
+msgstr "дБ"
 
 #. A switch in the sound editor.
 #: screens/editor.slint
 msgid "Even out the volume"
-msgstr "Uniforma il volume"
+msgstr "Вирівнювати гучність"
 
 #: screens/editor.slint
 msgid "Turned off in the settings"
-msgstr "Disattivato nelle impostazioni"
+msgstr "Вимкнено в налаштуваннях"
 
 #: screens/editor.slint
 msgctxt "loudness of the file"
 msgid "Measuring…"
-msgstr "Misurazione…"
+msgstr "Вимірюємо…"
 
 #: screens/editor.slint
 msgctxt "unit"
@@ -285,14 +285,14 @@ msgstr "{} LUFS"
 #. Loudness of the file and loudness after leveling.
 #: screens/editor.slint
 msgid "Was {0} LUFS, will be {1}"
-msgstr "Era {0} LUFS, sarà {1}"
+msgstr "Було {0} LUFS, буде {1}"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the start of a sound"
 msgid "Fade in"
-msgstr "Fade in"
+msgstr "Наростання"
 
 #: screens/editor.slint
 #: screens/settings/ducking.slint
@@ -300,907 +300,907 @@ msgstr "Fade in"
 #: screens/wave.slint
 msgctxt "unit, milliseconds"
 msgid "ms"
-msgstr "ms"
+msgstr "мс"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the end of a sound"
 msgid "Fade out"
-msgstr "Fade out"
+msgstr "Згасання"
 
 #: screens/editor.slint
 msgid "Repeat in a loop"
-msgstr "Ripeti in loop"
+msgstr "Повторювати по колу"
 
 #: screens/editor.slint
 msgid "Stop other sounds"
-msgstr "Ferma gli altri suoni"
+msgstr "Зупиняти інші звуки"
 
 #. Shown when a file could not be added. The names of the formats stay as they are.
 #: screens/editor.slint
 msgid "Any file with sound will do: {}"
-msgstr "Va bene qualsiasi file con audio: {}"
+msgstr "Підійде будь-який файл зі звуком: {}"
 
 #: screens/editor.slint
 msgctxt "button, skips this file"
 msgid "Skip"
-msgstr "Salta"
+msgstr "Пропустити"
 
 #: screens/editor.slint
 msgid "Add all with these settings"
-msgstr "Aggiungi tutti con queste opzioni"
+msgstr "Додати всі з цими налаштуваннями"
 
 #: screens/editor.slint
 msgid "New sound"
-msgstr "Nuovo suono"
+msgstr "Новий звук"
 
 #: screens/editor.slint
 msgid "Edit sound"
-msgstr "Modifica suono"
+msgstr "Редагувати звук"
 
 #: screens/editor.slint
 msgctxt "file number in the queue"
 msgid "{0} of {1}"
-msgstr "{0} di {1}"
+msgstr "{0} з {1}"
 
 #: screens/editor.slint
 #: screens/settings/sheet.slint
 msgctxt "button"
 msgid "Close"
-msgstr "Chiudi"
+msgstr "Закрити"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Choose another file"
-msgstr "Scegli un altro file"
+msgstr "Вибрати інший файл"
 
 #: screens/editor.slint
 #: screens/main.slint
 #: screens/topbar.slint
 msgctxt "button, adds sounds"
 msgid "Add"
-msgstr "Aggiungi"
+msgstr "Додати"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Save"
-msgstr "Salva"
+msgstr "Зберегти"
 
 #: screens/main.slint
 msgid "Others can't hear the sounds yet"
-msgstr "Gli altri non sentono ancora i suoni"
+msgstr "Співрозмовники ще не чують звуків"
 
 #: screens/main.slint
-msgid "Others can't hear you through kvak yet"
-msgstr "Gli altri non ti sentono ancora tramite kvak"
+msgid "Others can't hear you through hitpad yet"
+msgstr "Співрозмовники ще не чують вас через hitpad"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
-msgstr "Microfono virtuale non installato: {}"
+msgstr "Не вдалося встановити віртуальний мікрофон: {}"
 
 #. {} is the name of the microphone the person already uses.
 #: screens/main.slint
 msgid "“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "“{}” ora trasmette anche i suoni. Disattiva la soppressione rumore in Discord: li taglia"
+msgstr "«{}» тепер передає і звуки. Вимкніть шумозаглушення в Discord: воно їх вирізає"
 
 #: screens/main.slint
 msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
-msgstr "In Discord scegli il microfono {} e disattiva la soppressione rumore: taglia i suoni"
+msgstr "Виберіть у Discord мікрофон {} і вимкніть там шумозаглушення: воно вирізає звуки"
 
 #: screens/main.slint
 msgid "Restart the computer and the virtual microphone will appear"
-msgstr "Riavvia il computer e comparirà il microfono virtuale"
+msgstr "Перезавантажте комп’ютер, і віртуальний мікрофон з’явиться"
 
 #: screens/main.slint
-msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
-msgstr "Il sistema non consente a kvak di usare il microfono: gli altri sentono i suoni, ma non te"
+msgid "The system does not let hitpad use the microphone: others hear the sounds but not you"
+msgstr "Система не дає hitpad доступу до мікрофона: співрозмовники чують звуки, але не вас"
 
 #: screens/main.slint
 #: strings.slint
-msgid "No microphone found. Plug one in and kvak will use it"
-msgstr "Nessun microfono trovato. Collegane uno e kvak lo userà"
+msgid "No microphone found. Plug one in and hitpad will use it"
+msgstr "Мікрофон не знайдено. Під’єднайте його, і hitpad почне ним користуватися"
 
 #: screens/main.slint
-msgid "No headphones or speakers found. Plug them in and kvak will use them"
-msgstr "Nessuna cuffia né altoparlante trovati. Collegali e kvak li userà"
+msgid "No headphones or speakers found. Plug them in and hitpad will use them"
+msgstr "Навушники й колонки не знайдено. Під’єднайте їх, і hitpad почне ними користуватися"
 
 #: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
-msgstr "Microfono scollegato: {}. Tornerà quando lo ricolleghi"
+msgstr "Мікрофон від’єднано: {}. Увімкнеться сам, коли під’єднаєте"
 
 #: screens/main.slint
 msgid "Headphones disconnected: {}. They will come back once you plug them in"
-msgstr "Cuffie scollegate: {}. Torneranno quando le ricolleghi"
+msgstr "Навушники від’єднано: {}. Увімкнуться самі, коли під’єднаєте"
 
 #: screens/main.slint
 msgctxt "button, closes a message"
 msgid "Got it"
-msgstr "Ho capito"
+msgstr "Зрозуміло"
 
 #: screens/main.slint
 msgctxt "button, opens the settings of the system"
 msgid "Open settings"
-msgstr "Impostazioni"
+msgstr "До налаштувань"
 
 #: screens/main.slint
 msgctxt "button, opens the list of devices"
 msgid "Choose another"
-msgstr "Scegli un altro"
+msgstr "Інший пристрій"
 
 #: screens/main.slint
 msgid "Drop a sound or a video here"
-msgstr "Trascina qui un suono o un video"
+msgstr "Перетягніть сюди звук або відео"
 
 #: screens/main.slint
 msgid "Nothing found"
-msgstr "Nessun risultato"
+msgstr "Нічого не знайдено"
 
 #: screens/main.slint
 msgid "No favorites yet: right-click a sound to add one"
-msgstr "Ancora nessun preferito: clic destro su un suono per aggiungerlo"
+msgstr "В обраному порожньо: клацніть звук правою кнопкою, щоб додати"
 
 #: screens/main.slint
 msgid "Nothing in this group yet"
-msgstr "Ancora niente in questo gruppo"
+msgstr "У цій групі ще порожньо"
 
 #. Shown while files are dragged over the window.
 #: screens/main.slint
 msgid "Drop to add"
-msgstr "Rilascia per aggiungere"
+msgstr "Відпустіть, щоб додати"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Restart"
-msgstr "Riavvia"
+msgstr "З початку"
 
 #. One more copy of the same sound plays on top.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Overlap"
-msgstr "Sovrapponi"
+msgstr "Накладання"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Start/stop"
-msgstr "Avvia/ferma"
+msgstr "Старт/стоп"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Pause"
-msgstr "Pausa"
+msgstr "Пауза"
 
 #. As a play mode: plays while the key is held down.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Hold"
-msgstr "Tieni premuto"
+msgstr "Утримання"
 
 #: screens/modes.slint
 msgid "The sound starts over"
-msgstr "Il suono ricomincia da capo"
+msgstr "Звук знову грає з початку"
 
 #: screens/modes.slint
 msgid "One more copy plays on top"
-msgstr "Un'altra copia suona sopra"
+msgstr "Поверх грає ще одна копія"
 
 #: screens/modes.slint
 msgid "The first press starts it, the second one stops it"
-msgstr "La prima pressione lo avvia, la seconda lo ferma"
+msgstr "Перше натискання вмикає, друге вимикає"
 
 #: screens/modes.slint
 msgid "The sound pauses, then goes on from the same place"
-msgstr "Il suono va in pausa, poi riprende dallo stesso punto"
+msgstr "Звук завмирає, потім грає далі з того самого місця"
 
 #: screens/modes.slint
 msgid "Plays while the key is held down"
-msgstr "Suona finché tieni premuto il tasto"
+msgstr "Грає, поки тримаєте клавішу"
 
 #: screens/pads.slint
 msgctxt "menu, plays a sound only to yourself"
 msgid "Play only to me"
-msgstr "Ascolta da solo"
+msgstr "Увімкнути лише собі"
 
 #: screens/pads.slint
 msgctxt "menu, edits a sound"
 msgid "Edit"
-msgstr "Modifica"
+msgstr "Редагувати"
 
 #: screens/pads.slint
 msgid "Remove from favorites"
-msgstr "Rimuovi dai preferiti"
+msgstr "Прибрати з обраного"
 
 #: screens/pads.slint
 msgid "Add to favorites"
-msgstr "Aggiungi ai preferiti"
+msgstr "Додати до обраного"
 
 #: screens/pads.slint
 msgid "Move to group"
-msgstr "Sposta nel gruppo"
+msgstr "Перенести до групи"
 
 #: screens/pads.slint
 #: strings.slint
 msgctxt "sound is in no group"
 msgid "No group"
-msgstr "Senza gruppo"
+msgstr "Без групи"
 
 #: screens/pads.slint
 msgid "Show file"
-msgstr "Mostra file"
+msgstr "Показати файл"
 
 #: screens/pads.slint
 msgctxt "menu, deletes a sound"
 msgid "Delete"
-msgstr "Elimina"
+msgstr "Видалити"
 
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
-msgstr "Riduci nell'area di notifica"
+msgstr "Згортати в трей"
 
 #. The cross: the button that closes a window.
 #: screens/settings/app.slint
 msgid "The close button hides the window, hotkeys keep working"
-msgstr "La X nasconde la finestra, le scorciatoie restano attive"
+msgstr "Хрестик ховає вікно, клавіші працюють далі"
 
-#. Start kvak when the computer starts.
+#. Start hitpad when the computer starts.
 #: screens/settings/app.slint
 msgid "Start at login"
-msgstr "Avvia all'accesso"
+msgstr "Запускати під час входу в систему"
 
 #: screens/settings/app.slint
 #: screens/setup.slint
 msgid "First setup"
-msgstr "Configurazione iniziale"
+msgstr "Перше налаштування"
 
 #: screens/settings/app.slint
 msgid "Microphone, headphones and Discord on one page"
-msgstr "Microfono, cuffie e Discord in un'unica pagina"
+msgstr "Мікрофон, навушники й Discord на одній сторінці"
 
 #: screens/settings/app.slint
 msgctxt "button, opens a folder or a page"
 msgid "Open"
-msgstr "Apri"
+msgstr "Відкрити"
 
 #: screens/settings/app.slint
 msgid "Data folder"
-msgstr "Cartella dati"
+msgstr "Папка з даними"
 
 #: screens/settings/app.slint
 msgid "Memory in use"
-msgstr "Memoria in uso"
+msgstr "Зайнято пам’яті"
 
 #: screens/settings/app.slint
-msgctxt "version of kvak"
+msgctxt "version of hitpad"
 msgid "Version"
-msgstr "Versione"
+msgstr "Версія"
 
 #: screens/settings/app.slint
 msgid "Licenses"
-msgstr "Licenze"
+msgstr "Ліцензії"
 
 #: screens/settings/app.slint
-msgid "kvak is free software under the Apache License 2.0"
-msgstr "kvak è software libero con licenza Apache 2.0"
+msgid "hitpad is free software under the Apache License 2.0"
+msgstr "hitpad: вільна програма за ліцензією Apache 2.0"
 
 #: screens/settings/app.slint
 msgctxt "button, shows the licenses"
 msgid "Show"
-msgstr "Mostra"
+msgstr "Показати"
 
 #: screens/settings/devices.slint
 msgid "Disconnected. It will come back once you plug it in"
-msgstr "Scollegato. Tornerà quando lo ricolleghi"
+msgstr "Від’єднано. Запрацює, коли під’єднаєте"
 
 #: screens/settings/devices.slint
 msgid "The system does not allow it: turn the microphone on in the privacy settings"
-msgstr "Bloccato dal sistema: consenti il microfono nelle impostazioni privacy"
+msgstr "Система не дозволяє: увімкніть мікрофон у налаштуваннях приватності"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Sounds in your microphone"
-msgstr "I suoni nel tuo microfono"
+msgstr "Звуки у вашому мікрофоні"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Virtual microphone"
-msgstr "Microfono virtuale"
+msgstr "Віртуальний мікрофон"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgid "“{}” now carries the sounds too"
-msgstr "“{}” ora trasmette anche i suoni"
+msgstr "«{}» тепер передає і звуки"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "{} is ready"
-msgstr "Pronto: {}"
+msgstr "Готово: {}"
 
 #: screens/settings/devices.slint
 msgid "Others hear the sounds together with your voice"
-msgstr "Gli altri li sentono insieme alla tua voce"
+msgstr "Співрозмовники чують їх разом із вашим голосом"
 
 #: screens/settings/devices.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "Installa VB-CABLE e kvak lo rileverà"
+msgid "Install VB-CABLE and hitpad will notice it"
+msgstr "Встановіть VB-CABLE, і hitpad сам його помітить"
 
 #. It: the virtual microphone. Others: people in the call.
 #: screens/settings/devices.slint
 msgid "Others hear you and the sounds through it"
-msgstr "Tramite questo gli altri sentono te e i suoni"
+msgstr "Через нього співрозмовники чують вас і звуки"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turning on…"
-msgstr "Attivazione…"
+msgstr "Увімкнення…"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turn on"
-msgstr "Attiva"
+msgstr "Увімкнути"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Installing…"
-msgstr "Installazione…"
+msgstr "Встановлення…"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Download VB-CABLE"
-msgstr "Scarica VB-CABLE"
+msgstr "Завантажити VB-CABLE"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Install"
-msgstr "Installa"
+msgstr "Встановити"
 
 #: screens/settings/devices.slint
 msgctxt "button, takes the sounds out of the microphone"
 msgid "Turn off"
-msgstr "Disattiva"
+msgstr "Вимкнути"
 
 #: screens/settings/devices.slint
 msgctxt "button, removes the virtual microphone"
 msgid "Uninstall"
-msgstr "Disinstalla"
+msgstr "Видалити"
 
 #. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Nothing to change there: keep your usual microphone"
-msgstr "Lì non devi cambiare nulla: tieni il tuo solito microfono"
+msgstr "Там нічого міняти не треба: залиште свій мікрофон"
 
 #. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Pick the {} microphone there"
-msgstr "Lì scegli il microfono {}"
+msgstr "Виберіть там мікрофон {}"
 
-#. It: the microphone the person already uses, kvak has added the sounds to it.
+#. It: the microphone the person already uses, hitpad has added the sounds to it.
 #: screens/settings/devices.slint
 msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "Trasmette anche i suoni. Disattiva la soppressione rumore in Discord: li taglia"
+msgstr "Він передає і звуки. Вимкніть шумозаглушення в Discord: воно їх вирізає"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Pick it as the microphone in Discord and turn noise suppression off there"
-msgstr "In Discord usalo come microfono e disattiva la soppressione rumore"
+msgstr "Виберіть його в Discord і вимкніть там шумозаглушення"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Restart the computer to finish"
-msgstr "Riavvia il computer per completare"
+msgstr "Перезавантажте комп’ютер, щоб завершити"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Does not work on this system"
-msgstr "Non funziona su questo sistema"
+msgstr "У цій системі не працює"
 
-#. It: adding the sounds of kvak to the microphone of the person.
+#. It: adding the sounds of hitpad to the microphone of the person.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
-msgstr "Senza, i suoni li senti solo tu. Quando si attiva, l’audio di tutti i programmi si interrompe per un attimo"
+msgstr "Без нього звуки чуєте лише ви. Під час увімкнення звук усіх програм ненадовго зникне"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
-msgstr "Senza, i suoni li senti solo tu"
+msgstr "Без нього звуки чуєте лише ви"
 
-#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+#. The way of hitpad itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
 msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
-msgstr "Funziona senza VB-CABLE: in Discord scegli il tuo solito microfono"
+msgstr "Працює без VB-CABLE: у Discord ви вибираєте свій звичайний мікрофон"
 
 #: screens/settings/devices.slint
 #: screens/settings/graph.slint
 msgid "Your voice"
-msgstr "La tua voce"
+msgstr "Ваш голос"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Level"
-msgstr "Livello"
+msgstr "Рівень"
 
 #: screens/settings/devices.slint
 msgid "Say something: the bar should move"
-msgstr "Di' qualcosa: la barra deve muoversi"
+msgstr "Скажіть щось: смужка має рухатися"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Gain"
-msgstr "Guadagno"
+msgstr "Підсилення"
 
 #: screens/settings/devices.slint
 msgid "If others can barely hear you"
-msgstr "Se gli altri ti sentono a malapena"
+msgstr "Якщо співрозмовники погано вас чують"
 
 #: screens/settings/devices.slint
 msgid "What you hear"
-msgstr "Cosa senti tu"
+msgstr "Що чуєте ви"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Headphones"
-msgstr "Cuffie"
+msgstr "Навушники"
 
 #: screens/settings/devices.slint
 msgid "Hear the same as others"
-msgstr "Senti ciò che sentono gli altri"
+msgstr "Чути те саме, що й співрозмовники"
 
 #: screens/settings/devices.slint
 msgid "Your own voice and the ducking included"
-msgstr "Comprese la tua voce e l'attenuazione"
+msgstr "Разом із вашим голосом і приглушенням"
 
 #: screens/settings/devices.slint
 msgid "With the ducking and the volume for others"
-msgstr "Con l'attenuazione e il volume per gli altri"
+msgstr "З приглушенням і гучністю для співрозмовників"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Soft"
-msgstr "Leggera"
+msgstr "М’яко"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Normal"
-msgstr "Normale"
+msgstr "Помірно"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strong"
-msgstr "Forte"
+msgstr "Сильно"
 
 #: screens/settings/ducking.slint
 msgid "Lower the sounds while I speak"
-msgstr "Abbassa i suoni mentre parlo"
+msgstr "Приглушувати звуки, коли я говорю"
 
 #: screens/settings/ducking.slint
 msgid "Others hear your words, not a sound on top of them"
-msgstr "Gli altri sentono le tue parole, non il suono sopra"
+msgstr "Співрозмовники чують слова, а не звук поверх них"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strength"
-msgstr "Intensità"
+msgstr "Як приглушувати"
 
 #. Them: the sounds.
 #: screens/settings/ducking.slint
 msgid "Lower them in my headphones too"
-msgstr "Abbassali anche nelle mie cuffie"
+msgstr "Приглушувати й у моїх навушниках"
 
 #: screens/settings/ducking.slint
 msgid "Fine tuning"
-msgstr "Regolazione fine"
+msgstr "Точне налаштування"
 
 #. Depth in dB, then attack / hold / release.
 #: screens/settings/ducking.slint
 msgid "{0}, {1} / {2} / {3} ms"
-msgstr "{0}, {1} / {2} / {3} ms"
+msgstr "{0}, {1} / {2} / {3} мс"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Depth"
-msgstr "Profondità"
+msgstr "Глибина"
 
 #: screens/settings/ducking.slint
 msgid "How much quieter the sounds get"
-msgstr "Di quanto si abbassano i suoni"
+msgstr "Наскільки тихішими стають звуки"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Sensitivity"
-msgstr "Sensibilità"
+msgstr "Чутливість"
 
 #. Hint under the Sensitivity slider.
 #: screens/settings/ducking.slint
 msgid "The higher, the quieter a voice can be"
-msgstr "Più è alta, più reagisce a una voce bassa"
+msgstr "Що вища, то тихіший голос помічає"
 
 #. How fast sounds go quiet when the voice starts.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Attack"
-msgstr "Attacco"
+msgstr "Спад"
 
 #: screens/settings/ducking.slint
 msgid "How fast the sounds go down"
-msgstr "Quanto in fretta si abbassano i suoni"
+msgstr "Як швидко звуки стихають"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Hold"
-msgstr "Tenuta"
+msgstr "Утримання"
 
 #. They: the sounds. A pause between words.
 #: screens/settings/ducking.slint
 msgid "How long they stay quiet in a pause"
-msgstr "Quanto restano bassi durante una pausa"
+msgstr "Скільки чекати в паузі між словами"
 
 #. How fast sounds come back after the voice.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Release"
-msgstr "Rilascio"
+msgstr "Повернення"
 
 #. They: the sounds. How fast their volume returns.
 #: screens/settings/ducking.slint
 msgid "How fast they come back"
-msgstr "Quanto in fretta tornano su"
+msgstr "Як швидко повертається гучність"
 
 #: screens/settings/graph.slint
 msgid "Volume of sounds"
-msgstr "Volume dei suoni"
+msgstr "Гучність звуків"
 
 #: screens/settings/graph.slint
 #: screens/setup.slint
 msgid "Say something"
-msgstr "Di' qualcosa"
+msgstr "Скажіть щось"
 
 #: screens/settings/graph.slint
 msgctxt "ducking, level of voice"
 msgid "Threshold"
-msgstr "Soglia"
+msgstr "Поріг"
 
 #: screens/settings/hotkeys.slint
 msgid "Hotkeys work in every window"
-msgstr "Le scorciatoie funzionano in ogni finestra"
+msgstr "Клавіші працюють у будь-якому вікні"
 
 #: screens/settings/hotkeys.slint
 msgid "Turn off if they get in the way of a game"
-msgstr "Disattivale se danno fastidio in un gioco"
+msgstr "Вимкніть, якщо заважають у грі"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of actions"
 msgid "Actions"
-msgstr "Azioni"
+msgstr "Дії"
 
 #: screens/settings/hotkeys.slint
 #: screens/settings/playback.slint
 #: strings.slint
 #: tray.slint
 msgid "Stop all sounds"
-msgstr "Ferma tutti i suoni"
+msgstr "Зупинити всі звуки"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Microphone on and off"
-msgstr "Attiva/disattiva microfono"
+msgstr "Увімкнути або вимкнути мікрофон"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the window"
-msgstr "Mostra la finestra"
+msgstr "Показати вікно"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the mini panel"
-msgstr "Mostra il mini pannello"
+msgstr "Показати мініпанель"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Ducking on and off"
-msgstr "Attiva/disattiva attenuazione"
+msgstr "Увімкнути або вимкнути приглушення"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of sounds"
 msgid "Sounds"
-msgstr "Suoni"
+msgstr "Звуки"
 
 #: screens/settings/hotkeys.slint
 msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
-msgstr "Nessun suono ha una scorciatoia. Assegnala con clic destro, “Modifica”"
+msgstr "Звуки ще не мають клавіш. Щоб призначити: права кнопка, «Редагувати»"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "As in system"
-msgstr "Sistema"
+msgstr "Системна"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Dark"
-msgstr "Scuro"
+msgstr "Темна"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Light"
-msgstr "Chiaro"
+msgstr "Світла"
 
 #. The theme with a coloured window.
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Color"
-msgstr "Colorato"
+msgstr "Кольорова"
 
 #: screens/settings/look.slint
 msgid "Theme"
-msgstr "Tema"
+msgstr "Тема"
 
 #: screens/settings/look.slint
 msgid "Your own themes"
-msgstr "I tuoi temi"
+msgstr "Власні теми"
 
 #: screens/settings/look.slint
 msgid "A small file changes colors, sizes and the font"
-msgstr "Un piccolo file cambia colori, dimensioni e carattere"
+msgstr "Невеликий файл змінює кольори, розміри й шрифт"
 
 #. The folder with the themes of the person.
 #: screens/settings/look.slint
 msgid "Open the folder"
-msgstr "Apri la cartella"
+msgstr "Відкрити папку"
 
 #: screens/settings/look.slint
 #: screens/setup.slint
 msgid "Language"
-msgstr "Lingua"
+msgstr "Мова"
 
 #. Tiles: the buttons that play sounds.
 #: screens/settings/look.slint
 msgid "Tile size"
-msgstr "Dimensione dei riquadri"
+msgstr "Розмір плиток"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Normal"
-msgstr "Normali"
+msgstr "Звичайний"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Compact"
-msgstr "Compatti"
+msgstr "Компактний"
 
 #: screens/settings/look.slint
 msgid "Less motion"
-msgstr "Meno animazioni"
+msgstr "Менше руху"
 
 #: screens/settings/look.slint
 msgid "Panels and buttons change at once"
-msgstr "Pannelli e pulsanti cambiano all'istante"
+msgstr "Панелі та кнопки змінюються миттєво"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Quieter"
-msgstr "Più basso"
+msgstr "Тихіший"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Normal"
-msgstr "Normale"
+msgstr "Звичайний"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Louder"
-msgstr "Più alto"
+msgstr "Гучніший"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Custom"
-msgstr "Su misura"
+msgstr "Власний"
 
 #: screens/settings/loudness.slint
 msgid "Even out the volume of sounds"
-msgstr "Uniforma il volume dei suoni"
+msgstr "Вирівнювати гучність звуків"
 
 #: screens/settings/loudness.slint
 msgid "Quiet and loud files play equally loud"
-msgstr "File deboli e forti suonano allo stesso volume"
+msgstr "Тихі й гучні файли звучать однаково"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness, before a number in LUFS"
 msgid "Level, LUFS"
-msgstr "Livello, LUFS"
+msgstr "Рівень, LUFS"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Level"
-msgstr "Livello"
+msgstr "Рівень"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Custom level"
-msgstr "Livello su misura"
+msgstr "Власний рівень"
 
 #. Measures the voice and sets the loudness of sounds to the same level.
 #: screens/settings/loudness.slint
 msgid "Match my voice"
-msgstr "Adatta alla mia voce"
+msgstr "Підлаштувати під мій голос"
 
 #: screens/settings/loudness.slint
 msgid "Speak as you usually do…"
-msgstr "Parla come fai di solito…"
+msgstr "Говоріть, як зазвичай…"
 
 #: screens/settings/loudness.slint
 msgid "Your voice is {} LUFS, the level is set to match"
-msgstr "La tua voce è a {} LUFS, livello adattato"
+msgstr "Ваш голос: {} LUFS, рівень підлаштовано під нього"
 
 #: screens/settings/loudness.slint
 msgid "Speak for 5 seconds and the level is set for you"
-msgstr "Parla per 5 secondi e il livello si imposta da sé"
+msgstr "Поговоріть 5 секунд, і рівень налаштується сам"
 
 #: screens/settings/loudness.slint
 msgctxt "button, measures the voice once more"
 msgid "Again"
-msgstr "Ripeti"
+msgstr "Ще раз"
 
 #: screens/settings/loudness.slint
 msgctxt "button, starts measuring the voice"
 msgid "Start"
-msgstr "Avvia"
+msgstr "Почати"
 
 #: screens/settings/playback.slint
 msgid "Fade out when stopped"
-msgstr "Fade out all'arresto"
+msgstr "Згасання під час зупинки"
 
 #. Zero milliseconds of fade cut a sound at once, and a click is heard.
 #: screens/settings/playback.slint
 msgid "At zero a sound is cut at once, with a click"
-msgstr "Con zero il taglio è netto, con un clic"
+msgstr "Нуль обриває одразу, з клацанням"
 
 #: screens/settings/playback.slint
 msgid "For new sounds"
-msgstr "Per i nuovi suoni"
+msgstr "Для нових звуків"
 
 #: screens/settings/playback.slint
 msgid "Remove silence at the edges"
-msgstr "Togli il silenzio ai bordi"
+msgstr "Прибирати тишу з країв"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Devices"
-msgstr "Dispositivi"
+msgstr "Пристрої"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Loudness"
-msgstr "Volume"
+msgstr "Гучність"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Ducking"
-msgstr "Attenuazione"
+msgstr "Приглушення"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Playback"
-msgstr "Riproduzione"
+msgstr "Відтворення"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Hotkeys"
-msgstr "Scorciatoie"
+msgstr "Клавіші"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Look"
-msgstr "Aspetto"
+msgstr "Вигляд"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "App"
-msgstr "App"
+msgstr "Програма"
 
 #: screens/setup.slint
 msgid "A program is already listening"
-msgstr "Il microfono è già in uso"
+msgstr "Мікрофон уже слухають"
 
 #. {} is the name of a program, such as Discord.
 #: screens/setup.slint
 msgctxt "one program uses the microphone"
 msgid "{} is listening"
-msgstr "{} è in ascolto"
+msgstr "{} слухає"
 
 #. {} is a list of programs, such as Discord, OBS.
 #: screens/setup.slint
 msgctxt "several programs use the microphone"
 msgid "{} are listening"
-msgstr "{} sono in ascolto"
+msgstr "{} слухають"
 
 #: screens/setup.slint
 msgid "Everything is already chosen, and any row can be skipped"
-msgstr "È già tutto scelto, e puoi saltare qualsiasi riga"
+msgstr "Усе вже вибрано, будь-який рядок можна пропустити"
 
 #: screens/setup.slint
-msgid "kvak hears you"
-msgstr "kvak ti sente"
+msgid "hitpad hears you"
+msgstr "hitpad вас чує"
 
 #: screens/setup.slint
 msgid "No sound? Try another device"
-msgstr "Nessun suono? Prova un altro dispositivo"
+msgstr "Немає звуку? Спробуйте інший пристрій"
 
 #: screens/setup.slint
 msgid "Play a short sound"
-msgstr "Riproduci un breve suono"
+msgstr "Короткий звук для перевірки"
 
 #: screens/setup.slint
 msgctxt "button, plays a sound in the headphones"
 msgid "Test"
-msgstr "Prova"
+msgstr "Перевірити"
 
 #: screens/setup.slint
 msgid "Discord, a game or OBS"
-msgstr "Discord, un gioco o OBS"
+msgstr "Discord, гра або OBS"
 
 #: screens/setup.slint
 msgid "Add six sounds to start with"
-msgstr "Aggiungi sei suoni per iniziare"
+msgstr "Додати шість звуків для початку"
 
 #: screens/setup.slint
 msgctxt "button, ends the first setup"
 msgid "Done"
-msgstr "Fine"
+msgstr "Готово"
 
 #: screens/topbar.slint
 msgid "Group name"
-msgstr "Nome del gruppo"
+msgstr "Назва групи"
 
 #: screens/topbar.slint
 msgctxt "menu, renames a group"
 msgid "Rename"
-msgstr "Rinomina"
+msgstr "Перейменувати"
 
 #: screens/topbar.slint
 msgid "Delete group"
-msgstr "Elimina gruppo"
+msgstr "Видалити групу"
 
 #: screens/topbar.slint
 msgctxt "filter, favorite sounds"
 msgid "Favorites"
-msgstr "Preferiti"
+msgstr "Обране"
 
 #: screens/topbar.slint
 msgid "New group"
-msgstr "Nuovo gruppo"
+msgstr "Нова група"
 
 #: screens/topbar.slint
 msgctxt "placeholder of the search field"
 msgid "Search"
-msgstr "Cerca"
+msgstr "Пошук"
 
 #: screens/topbar.slint
 msgid "Show as tiles"
-msgstr "Mostra come riquadri"
+msgstr "Показати плитками"
 
 #: screens/topbar.slint
 msgid "Show as a list"
-msgstr "Mostra come elenco"
+msgstr "Показати списком"
 
 #: screens/topbar.slint
 #: tray.slint
 msgid "Mini panel"
-msgstr "Mini pannello"
+msgstr "Мініпанель"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "Start"
-msgstr "Inizio"
+msgstr "Початок"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "End"
-msgstr "Fine"
+msgstr "Кінець"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} dB"
-msgstr "{} dB"
+msgstr "{} дБ"
 
 #: strings.slint
 msgctxt "unit"
@@ -1210,350 +1210,352 @@ msgstr "{}%"
 #: strings.slint
 msgctxt "unit, seconds"
 msgid "{} s"
-msgstr "{} s"
+msgstr "{} с"
 
 #: strings.slint
 msgctxt "unit, milliseconds"
 msgid "{} ms"
-msgstr "{} ms"
+msgstr "{} мс"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} GB"
-msgstr "{} GB"
+msgstr "{} ГБ"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} MB"
-msgstr "{} MB"
+msgstr "{} МБ"
 
 #: strings.slint
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
-msgstr "Annulla"
+msgstr "Скасувати"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint
 msgid "“{}” deleted"
-msgstr "Eliminato: “{}”"
+msgstr "Звук «{}» видалено"
 
 #. {} is the name of the group.
 #: strings.slint
 msgid "Group “{}” deleted, its sounds are still here"
-msgstr "Gruppo “{}” eliminato, i suoni ci sono ancora"
+msgstr "Групу «{}» видалено, звуки залишилися"
 
 #: strings.slint
 msgid "{n} sound added"
 msgid_plural "{n} sounds added"
-msgstr[0] "{n} suono aggiunto"
-msgstr[1] "{n} suoni aggiunti"
+msgstr[0] "Додано {n} звук"
+msgstr[1] "Додано {n} звуки"
+msgstr[2] "Додано {n} звуків"
 
 #: strings.slint
 msgid "“{}” has no sound in it"
-msgstr "Nessun audio in “{}”"
+msgstr "У «{}» немає звуку"
 
 #: strings.slint
 msgid "The file for “{}” is gone"
-msgstr "Il file di “{}” non c'è più"
+msgstr "Файл звуку «{}» зник"
 
 #. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the system settings: {}"
-msgstr "Impossibile aprire le impostazioni di sistema: {}"
+msgstr "Не вдалося відкрити налаштування системи: {}"
 
 #. A page in the browser. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the page: {}"
-msgstr "Impossibile aprire la pagina: {}"
+msgstr "Не вдалося відкрити сторінку: {}"
 
 #. {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
 #: strings.slint
 msgid "The theme “{0}” has a mistake: {1}"
-msgstr "Il tema “{0}” contiene un errore: {1}"
+msgstr "У темі «{0}» помилка: {1}"
 
 #: strings.slint
 msgid "Could not save: {}"
-msgstr "Impossibile salvare: {}"
+msgstr "Не вдалося зберегти: {}"
 
 #: strings.slint
 msgid "Could not read “{}”: this format is not supported"
-msgstr "Impossibile leggere “{}”: formato non supportato"
+msgstr "Не вдалося прочитати «{}»: такий формат не підтримується"
 
 #: strings.slint
 msgid "“{}” is longer than three hours"
-msgstr "“{}” dura più di tre ore"
+msgstr "«{}» триває понад три години"
 
 #: strings.slint
 msgid "Could not open “{0}”: {1}"
-msgstr "Impossibile aprire “{0}”: {1}"
+msgstr "Не вдалося відкрити «{0}»: {1}"
 
 #: strings.slint
 msgid "“{}” is damaged"
-msgstr "File danneggiato: “{}”"
+msgstr "Файл «{}» пошкоджено"
 
 #. {} is a path to a file.
 #: strings.slint
 msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
 msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
-msgstr[0] "L'elenco dei suoni era danneggiato, {n} suono recuperato. Vecchio file: {}"
-msgstr[1] "L'elenco dei suoni era danneggiato, {n} suoni recuperati. Vecchio file: {}"
+msgstr[0] "Список звуків було пошкоджено, відновлено {n} звук. Старий файл: {}"
+msgstr[1] "Список звуків було пошкоджено, відновлено {n} звуки. Старий файл: {}"
+msgstr[2] "Список звуків було пошкоджено, відновлено {n} звуків. Старий файл: {}"
 
 #: strings.slint
 msgid "The settings were damaged and have been reset. The old file: {}"
-msgstr "Impostazioni danneggiate e ripristinate. Vecchio file: {}"
+msgstr "Налаштування було пошкоджено, тому їх скинуто. Старий файл: {}"
 
 #: strings.slint
 msgid "Part of the sound list could not be read. The old file: {}"
-msgstr "Impossibile leggere parte dell'elenco dei suoni. Vecchio file: {}"
+msgstr "Частину списку звуків не вдалося прочитати. Старий файл: {}"
 
 #: strings.slint
 msgid "No voice heard. Check the microphone and try again"
-msgstr "Nessuna voce rilevata. Controlla il microfono e riprova"
+msgstr "Голосу не чути. Перевірте мікрофон і спробуйте ще раз"
 
 #: strings.slint
 msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
-msgstr "Aggiungi Ctrl, Alt o ⌘, o non potrai più scrivere con questo tasto"
+msgstr "Додайте Ctrl, Alt або ⌘, інакше ця клавіша перестане друкувати"
 
 #: strings.slint
 msgid "Add Ctrl or Alt, or you will not be able to type with this key"
-msgstr "Aggiungi Ctrl o Alt, o non potrai più scrivere con questo tasto"
+msgstr "Додайте Ctrl або Alt, інакше ця клавіша перестане друкувати"
 
 #: strings.slint
 msgid "The driver files were not found"
-msgstr "File del driver non trovati"
+msgstr "Файли драйвера не знайдено"
 
 #: strings.slint
 msgid "The installer failed: {}"
-msgstr "Errore del programma di installazione: {}"
+msgstr "Помилка інсталятора: {}"
 
 #: strings.slint
 msgid "The installer finished, but the device did not appear"
-msgstr "Installazione terminata, ma il dispositivo non è comparso"
+msgstr "Встановлення завершилося, але пристрій не з’явився"
 
 #: strings.slint
-msgid "The driver files do not match this version. Install kvak again"
-msgstr "I file del driver non sono di questa versione. Reinstalla kvak"
+msgid "The driver files do not match this version. Install hitpad again"
+msgstr "Файли драйвера не від цієї версії. Встановіть hitpad заново"
 
 #. pactl is a program, pulseaudio-utils the package it comes in.
 #: strings.slint
 msgid "pactl is missing: install the pulseaudio-utils package"
-msgstr "Manca pactl: installa il pacchetto pulseaudio-utils"
+msgstr "Немає програми pactl: встановіть пакет pulseaudio-utils"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The sound server does not respond: {}"
-msgstr "Il server audio non risponde: {}"
+msgstr "Звуковий сервер не відповідає: {}"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The system did not give the list of devices: {}"
-msgstr "Il sistema non ha fornito l'elenco dei dispositivi: {}"
+msgstr "Система не надала список пристроїв: {}"
 
 #. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
 #: strings.slint
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
-msgstr "Rimuovi VB-CABLE con il suo programma di installazione: VBCABLE_Setup, pulsante “Remove Driver”"
+msgstr "Видаліть VB-CABLE його інсталятором: VBCABLE_Setup, кнопка «Remove Driver»"
 
-#. kvak tried to add its sounds to the microphone of the person.
+#. hitpad tried to add its sounds to the microphone of the person.
 #: strings.slint
 msgid "The microphone did not work with the sounds, so everything is back as it was"
-msgstr "Il microfono non ha funzionato con i suoni, quindi tutto è tornato come prima"
+msgstr "Зі звуками мікрофон не запрацював, тому все лишилося як було"
 
 #: strings.slint
 msgid "Windows took the sounds out of your microphone. Turn them on again"
-msgstr "Windows ha tolto i suoni dal tuo microfono. Riattivali"
+msgstr "Windows прибрала звуки з вашого мікрофона. Увімкніть їх знову"
 
-#. The sounds: those kvak adds to the microphone.
+#. The sounds: those hitpad adds to the microphone.
 #: strings.slint
 msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
-msgstr "Windows non toglie più il rumore dalla tua voce nelle chiamate. Senza i suoni tornerà a farlo"
+msgstr "Windows більше не очищає ваш голос від шуму у дзвінках. Без звуків вона знову це робитиме"
 
 #: strings.slint
 msgid "Some programs hear only your voice"
-msgstr "Alcuni programmi sentono solo la tua voce"
+msgstr "Деякі програми чують лише ваш голос"
 
 #: strings.slint
 msgid "On this Windows the sounds reach others only through VB-CABLE"
-msgstr "Su questo Windows i suoni arrivano agli altri solo con VB-CABLE"
+msgstr "У цій Windows звуки доходять до співрозмовників лише через VB-CABLE"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint
-msgid "Move kvak to the Applications folder first"
-msgstr "Prima sposta kvak nella cartella Applicazioni"
+msgid "Move hitpad to the Applications folder first"
+msgstr "Спершу перемістіть hitpad у папку «Програми»"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak sta installando il microfono virtuale Kvak Microphone. L’audio di tutti i programmi si interromperà per un attimo."
+msgid "hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad встановлює віртуальний мікрофон Hitpad Microphone. Звук усіх програм ненадовго зникне."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak sta rimuovendo il microfono virtuale Kvak Microphone. L’audio di tutti i programmi si interromperà per un attimo."
+msgid "hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad видаляє віртуальний мікрофон Hitpad Microphone. Звук усіх програм ненадовго зникне."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint
 msgid "{} is taken by another app"
-msgstr "{} è già usata da un'altra app"
+msgstr "{} уже використовує інша програма"
 
-#. Names given to the six sounds kvak can add at the start.
+#. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
 msgctxt "starter sound"
 msgid "Air horn"
-msgstr "Trombetta"
+msgstr "Гудок"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Ba-dum-tss"
-msgstr "Ba-dum-tss"
+msgstr "Ба-дум-тсс"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Wrong"
-msgstr "Sbagliato"
+msgstr "Неправильно"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Right"
-msgstr "Giusto"
+msgstr "Правильно"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Sad trombone"
-msgstr "Trombone triste"
+msgstr "Сумний тромбон"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Croak"
-msgstr "Cra cra"
+msgstr "Ква"
 
 #. {} is the name of the device chosen in the system.
 #: strings.slint
 msgid "System default ({})"
-msgstr "Predefinito di sistema ({})"
+msgstr "Як у системі ({})"
 
 #: strings.slint
 msgctxt "device"
 msgid "Off"
-msgstr "Disattivato"
+msgstr "Вимкнено"
 
 #: strings.slint
 msgctxt "device"
 msgid "{} (disconnected)"
-msgstr "{} (scollegato)"
+msgstr "{} (від’єднано)"
 
 #: strings.slint
 msgid "System language"
-msgstr "Lingua di sistema"
+msgstr "Мова системи"
 
 #. What kind of program it is
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Soundboard"
-msgstr "Soundboard"
+msgstr "Саундпад"
 
 #. One line about the program
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Play sounds into your microphone"
-msgstr "Riproduci suoni nel tuo microfono"
+msgstr "Звуки просто в мікрофон одним натисканням"
 
 #: assets/macos/Info.plist
 msgctxt "macOS asks for the microphone"
-msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
-msgstr "kvak mescola la tua voce con i suoni e li abbassa mentre parli. Nulla viene registrato."
+msgid "hitpad mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "hitpad змішує ваш голос зі звуками й приглушує їх, поки ви говорите. Нічого не записується."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Install kvak ${VERSION}"
-msgstr "Installa kvak ${VERSION}"
+msgid "Install hitpad ${VERSION}"
+msgstr "Встановлення hitpad ${VERSION}"
 
 #. Below the title, one short line
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "For the current user, no administrator rights needed"
-msgstr "Per l'utente attuale, senza diritti di amministratore"
+msgstr "Для поточного користувача, права адміністратора не потрібні"
 
-#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Folder: $INSTDIR"
-msgstr "Cartella: $INSTDIR"
+msgstr "Папка: $INSTDIR"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is already installed and will be updated. If it is running, setup closes it."
-msgstr "kvak è già installato e verrà aggiornato. Se è in esecuzione, verrà chiuso."
+msgid "hitpad is already installed and will be updated. If it is running, setup closes it."
+msgstr "hitpad уже встановлено, тож він оновиться. Якщо він працює, інсталятор його закриє."
 
 #. Checkbox
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Desktop shortcut"
-msgstr "Collegamento sul desktop"
+msgstr "Ярлик на робочому столі"
 
 #. Checkbox. The tray is the row of small icons near the clock
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Start with Windows, in the tray"
-msgstr "Avvia con Windows, nell'area di notifica"
+msgstr "Запускати разом із Windows, згорнутим у трей"
 
 #. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Add to “Open with” for audio files"
-msgstr "Aggiungi ad “Apri con” per i file audio"
+msgstr "Додати до «Відкрити за допомогою» для аудіофайлів"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is installed"
-msgstr "kvak è installato"
+msgid "hitpad is installed"
+msgstr "hitpad встановлено"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "You can find it in the Start menu"
-msgstr "Lo trovi nel menu Start"
+msgstr "Шукайте його в меню «Пуск»"
 
 #. Checkbox: start the program after setup closes
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Run kvak"
-msgstr "Avvia kvak"
+msgid "Run hitpad"
+msgstr "Запустити hitpad"
 
 #. Button, closes setup
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Finish"
-msgstr "Fine"
+msgstr "Готово"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak needs 64-bit Windows 10 or later."
-msgstr "kvak richiede Windows 10 a 64 bit o successivo."
+msgid "hitpad needs 64-bit Windows 10 or later."
+msgstr "hitpad потребує 64-розрядної Windows 10 або новішої."
 
-#. The buttons below are Retry and Cancel. “It” is the kvak program
+#. The buttons below are Retry and Cancel. “It” is the hitpad program
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is still running and its files cannot be replaced. Close it and try again."
-msgstr "kvak è ancora in esecuzione e i file non possono essere sostituiti. Chiudilo e riprova."
+msgid "hitpad is still running and its files cannot be replaced. Close it and try again."
+msgstr "hitpad ще працює, і його файли не можна замінити. Закрийте його та спробуйте ще раз."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Uninstall kvak"
-msgstr "Disinstalla kvak"
+msgid "Uninstall hitpad"
+msgstr "Видалення hitpad"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "The program and its shortcuts will be removed"
-msgstr "Il programma e i suoi collegamenti verranno rimossi"
+msgstr "Програму та її ярлики буде видалено"
 
 #. Checkbox, off by default
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Also delete my sounds and settings"
-msgstr "Elimina anche i miei suoni e le impostazioni"
+msgstr "Видалити також мої звуки й налаштування"
 
 #. Below the checkbox about sounds and settings. ${DATA} is a path
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "They are kept in ${DATA}"
-msgstr "Si trovano in ${DATA}"
+msgstr "Вони лежать у папці ${DATA}"

@@ -1,7 +1,7 @@
-//! kvak from a terminal, for people, agents and other programs. The contract is
-//! docs/agents.md; what may be typed is in `kvak_platform::instance`.
+//! hitpad from a terminal, for people, agents and other programs. The contract is
+//! docs/agents.md; what may be typed is in `hitpad_platform::instance`.
 //!
-//! [`client`] and what it needs ask, the rest answers in the running kvak.
+//! [`client`] and what it needs ask, the rest answers in the running hitpad.
 
 pub mod client;
 mod fields;

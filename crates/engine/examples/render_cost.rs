@@ -2,15 +2,15 @@
 //!
 //! The median over blocks is taken, so other processes do not spoil the picture.
 //!
-//!     cargo run --release -p kvak-engine --example render_cost -- file.wav
+//!     cargo run --release -p hitpad-engine --example render_cost -- file.wav
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::{Duration, Instant};
 
-use kvak_dsp::ring::ring;
-use kvak_engine::bench::{Deck, Mixer, Shared};
-use kvak_engine::{MixParams, PlayMode, Press, Route, Voice};
+use hitpad_dsp::ring::ring;
+use hitpad_engine::bench::{Deck, Mixer, Shared};
+use hitpad_engine::{MixParams, PlayMode, Press, Route, Voice};
 
 const BLOCK: usize = 256;
 const SECONDS: usize = 60;

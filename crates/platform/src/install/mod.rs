@@ -1,4 +1,4 @@
-//! kvak that puts itself where programs live: from the disk image on macOS, for its installer on
+//! hitpad that puts itself where programs live: from the disk image on macOS, for its installer on
 //! Windows. The window for it is in the app.
 
 use std::io;
@@ -12,10 +12,10 @@ pub use os::Source;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// In the place there is something with our name that is not kvak. Only on macOS.
+    /// In the place there is something with our name that is not hitpad. Only on macOS.
     #[error("{} is another program", .0.display())]
     Taken(PathBuf),
-    #[error("the kvak that runs does not quit")]
+    #[error("the hitpad that runs does not quit")]
     Running,
     #[error(transparent)]
     Io(#[from] io::Error),

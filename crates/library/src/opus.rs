@@ -2,7 +2,7 @@
 //! splitter of the crate takes the first byte (TOC) for a length and does not read what
 //! libopus writes.
 
-use kvak_dsp::RATE;
+use hitpad_dsp::RATE;
 use opus_decoder::OpusDecoder;
 use symphonia::core::audio::{Channels, Position};
 use symphonia::core::codecs::audio::AudioCodecParameters;
@@ -72,7 +72,7 @@ impl Opus {
                 Some(Elementary { decoder, channels, pcm })
             })
             .collect::<Option<Vec<_>>>()?;
-        let gain = kvak_dsp::db_to_gain(f32::from(gain_q8) / 256.0);
+        let gain = hitpad_dsp::db_to_gain(f32::from(gain_q8) / 256.0);
         Some(Self { streams, mapping, layout, pre_skip, gain })
     }
 

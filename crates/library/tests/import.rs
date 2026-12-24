@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use common::{Dir, ffmpeg, has_ffmpeg, read_wav, tone, tone_at};
-use kvak_library::{ImportError, Prepared, measure, prepare};
+use hitpad_library::{ImportError, Prepared, measure, prepare};
 
 fn import(src: &Path, dir: &Dir) -> Result<Prepared, ImportError> {
     prepare(src, &dir.path("tmp"), &mut |_| true)
@@ -443,7 +443,7 @@ fn loudness_matches_ffmpeg() {
             .lines()
             .find_map(|l| l.trim().strip_prefix("I:")?.trim().strip_suffix("LUFS")?.trim().parse().ok())
             .unwrap();
-        eprintln!("{name}: kvak {:.2} LUFS, ffmpeg {theirs:.1} LUFS", ours.lufs);
+        eprintln!("{name}: hitpad {:.2} LUFS, ffmpeg {theirs:.1} LUFS", ours.lufs);
         assert!((ours.lufs - theirs).abs() <= 0.1 + 1e-3, "{name}: {} and {theirs}", ours.lufs);
     }
 }

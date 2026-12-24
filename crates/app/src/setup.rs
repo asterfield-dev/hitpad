@@ -4,11 +4,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use kvak_dsp::RATE;
-use kvak_engine::{PlayMode, Press, Route, Snapshot, Voice};
-use kvak_library::Prepared;
-use kvak_library::model::Sound;
-use kvak_platform::virtual_mic::{self, Listeners};
+use hitpad_dsp::RATE;
+use hitpad_engine::{PlayMode, Press, Route, Snapshot, Voice};
+use hitpad_library::Prepared;
+use hitpad_library::model::Sound;
+use hitpad_platform::virtual_mic::{self, Listeners};
 use slint::ComponentHandle;
 
 use crate::app::App;
@@ -22,7 +22,7 @@ const EVERY: Duration = Duration::from_secs(1);
 
 /// The starter sounds. Our own: scripts/sounds.py makes them.
 pub const STARTER: [(&str, &[u8]); 6] = [
-    ("kvak", include_bytes!("../../../assets/starter/kvak.opus")),
+    ("croak", include_bytes!("../../../assets/starter/croak.opus")),
     ("airhorn", include_bytes!("../../../assets/starter/airhorn.opus")),
     ("drums", include_bytes!("../../../assets/starter/drums.opus")),
     ("wrong", include_bytes!("../../../assets/starter/wrong.opus")),
@@ -189,7 +189,7 @@ pub fn unpack((name, bytes): (&str, &[u8]), tmp: &Path) -> io::Result<Prepared> 
     std::fs::create_dir_all(tmp)?;
     let file: PathBuf = tmp.join(format!("{name}.opus"));
     std::fs::write(&file, bytes)?;
-    let result = kvak_library::prepare(&file, tmp, &mut |_| true);
+    let result = hitpad_library::prepare(&file, tmp, &mut |_| true);
     let _ = std::fs::remove_file(&file);
     result.map_err(io::Error::other)
 }
@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn starter_sounds_unpack() {
-        let tmp = std::env::temp_dir().join(format!("kvak-starter-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("hitpad-starter-{}", std::process::id()));
         for sound in STARTER {
             let prepared = unpack(sound, &tmp).unwrap_or_else(|e| panic!("{}: {e}", sound.0));
             assert!(prepared.frames > RATE as u64 / 4, "{}", sound.0);

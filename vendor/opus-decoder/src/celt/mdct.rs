@@ -58,7 +58,7 @@ impl MdctBackward {
             return Err("mdct backward window length mismatch");
         }
 
-        // kvak: both buffers of the FFT are on the stack.
+        // hitpad: both buffers of the FFT are on the stack.
         let mut f2 = [Complex32::new(0.0, 0.0); MAX_FFT];
         let mut scratch = f2;
         let f2 = &mut f2[..n4];

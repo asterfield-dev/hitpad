@@ -1,10 +1,10 @@
 #!/bin/bash
-# Builds Kvak.driver, the virtual microphone for macOS, and Kvak.driver.sha256 with the sums
+# Builds Hitpad.driver, the virtual microphone for macOS, and Hitpad.driver.sha256 with the sums
 # of its files. Installs nothing.
 #   scripts/build-driver.sh [--out DIR] [--check]
 # --out    where to put the bundle, dist by default
 # --check  then run crates/driver/harness on the finished bundle
-# KVAK_SIGN_IDENTITY: a Developer ID certificate; without it the signature is local (ad-hoc).
+# HITPAD_SIGN_IDENTITY: a Developer ID certificate; without it the signature is local (ad-hoc).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -40,46 +40,46 @@ for arch in arm64:aarch64 x86_64:x86_64; do
             continue
         }
     fi
-    cargo build --release --locked -p kvak-driver --target "$target"
-    slices+=("$CARGO_TARGET_DIR/$target/release/libkvak_driver.dylib")
+    cargo build --release --locked -p hitpad-driver --target "$target"
+    slices+=("$CARGO_TARGET_DIR/$target/release/libhitpad_driver.dylib")
 done
 
-version=$(cargo pkgid -p kvak-driver)
+version=$(cargo pkgid -p hitpad-driver)
 version=${version##*[#@]}
-bundle="$out/Kvak.driver"
+bundle="$out/Hitpad.driver"
 rm -rf "$bundle"
 mkdir -p "$bundle/Contents/MacOS"
-lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/Kvak"
-strip -x "$bundle/Contents/MacOS/Kvak" 2>/dev/null
+lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/Hitpad"
+strip -x "$bundle/Contents/MacOS/Hitpad" 2>/dev/null
 # Without this the path of the build folder gets into the binary.
-install_name_tool -id Kvak "$bundle/Contents/MacOS/Kvak" 2>/dev/null
+install_name_tool -id Hitpad "$bundle/Contents/MacOS/Hitpad" 2>/dev/null
 # CFBundleVersion takes only numbers, «-alpha.1» stays in the short version.
 sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/${version%%-*}/" crates/driver/Info.plist >"$bundle/Contents/Info.plist"
 plutil -lint -s "$bundle/Contents/Info.plist"
-chmod 755 "$bundle/Contents/MacOS/Kvak"
-sign=(codesign --force --sign "${KVAK_SIGN_IDENTITY:--}")
+chmod 755 "$bundle/Contents/MacOS/Hitpad"
+sign=(codesign --force --sign "${HITPAD_SIGN_IDENTITY:--}")
 # Apple checks the driver too when it checks the app, and asks for the same as of a program.
-if [ -n "${KVAK_SIGN_IDENTITY:-}" ]; then sign+=(--options runtime --timestamp); else sign+=(--timestamp=none); fi
+if [ -n "${HITPAD_SIGN_IDENTITY:-}" ]; then sign+=(--options runtime --timestamp); else sign+=(--timestamp=none); fi
 "${sign[@]}" "$bundle"
 codesign --verify --strict "$bundle"
 # The installer compares its copy with these sums, see crates/driver/install.sh.
 (cd "$bundle" && find Contents -type f | sort | xargs shasum -a 256) >"$bundle.sha256"
 
-exports=$(nm -gUj -arch all "$bundle/Contents/MacOS/Kvak" | grep '^_' | sort -u)
-[ "$exports" = _Kvak_Create ] || { echo "extra symbols are exported: $exports" >&2; exit 1; }
+exports=$(nm -gUj -arch all "$bundle/Contents/MacOS/Hitpad" | grep '^_' | sort -u)
+[ "$exports" = _Hitpad_Create ] || { echo "extra symbols are exported: $exports" >&2; exit 1; }
 # Without these imports the code can neither allocate memory nor panic: the plug-in lives in
 # the audio server's process, and this is easiest to check on the finished binary.
-if nm -u -arch all "$bundle/Contents/MacOS/Kvak" | grep -E '_(malloc|abort|pthread_.*|_Unwind_.*)$'; then
+if nm -u -arch all "$bundle/Contents/MacOS/Hitpad" | grep -E '_(malloc|abort|pthread_.*|_Unwind_.*)$'; then
     echo "code for a panic or for allocating memory got into the driver" >&2
     exit 1
 fi
-echo "$bundle: version $version, $(lipo -archs "$bundle/Contents/MacOS/Kvak"), $(stat -f %z "$bundle/Contents/MacOS/Kvak") bytes"
+echo "$bundle: version $version, $(lipo -archs "$bundle/Contents/MacOS/Hitpad"), $(stat -f %z "$bundle/Contents/MacOS/Hitpad") bytes"
 
 [ -n "$check" ] || exit 0
 mkdir -p "$CARGO_TARGET_DIR/harness"
 work=$(cd "$CARGO_TARGET_DIR/harness" && pwd)
 flags=(-std=c11 -O1 -Wall -Wextra -Wno-unused-parameter -Wno-four-char-constants -Wno-nonnull -Werror -framework CoreFoundation)
-for arch in $(lipo -archs "$bundle/Contents/MacOS/Kvak"); do
+for arch in $(lipo -archs "$bundle/Contents/MacOS/Hitpad"); do
     clang "${flags[@]}" -arch "$arch" crates/driver/harness/harness.c -o "$work/harness-$arch"
     if arch -"$arch" /usr/bin/true 2>/dev/null; then
         echo "== $arch"
@@ -93,6 +93,6 @@ done
 if [ "$(uname -m)" = arm64 ] && lipo -archs /usr/bin/perl | grep -q arm64e; then
     clang "${flags[@]}" -DINSIDE_HOST -arch arm64 -dynamiclib crates/driver/harness/harness.c -o "$work/harness.dylib"
     echo "== arm64 inside an arm64e system process"
-    KVAK_BUNDLE="$bundle" /usr/bin/perl -MDynaLoader \
+    HITPAD_BUNDLE="$bundle" /usr/bin/perl -MDynaLoader \
         -e 'DynaLoader::dl_load_file($ARGV[0], 0) or die DynaLoader::dl_error()' "$work/harness.dylib"
 fi

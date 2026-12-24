@@ -2,18 +2,18 @@
 //! devices or the OS, so tests cover all of it.
 //!
 //! All of this runs in the audio thread: no allocation, no waiting, no panics.
-//! What has finished leaves as [`Trash`] to `kvak-io` and dies there.
+//! What has finished leaves as [`Trash`] to `hitpad-io` and dies there.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 
-use kvak_dsp::bridge::{BridgeRx, BridgeTx};
-use kvak_dsp::ducker::Ducker;
-use kvak_dsp::limiter::Limiter;
-use kvak_dsp::loudness::Meter;
-use kvak_dsp::ring::{Consumer, Producer};
-use kvak_dsp::smooth::Smooth;
-use kvak_dsp::{FLOOR_DB, RATE, db_to_gain, gain_to_db};
+use hitpad_dsp::bridge::{BridgeRx, BridgeTx};
+use hitpad_dsp::ducker::Ducker;
+use hitpad_dsp::limiter::Limiter;
+use hitpad_dsp::loudness::Meter;
+use hitpad_dsp::ring::{Consumer, Producer};
+use hitpad_dsp::smooth::Smooth;
+use hitpad_dsp::{FLOOR_DB, RATE, db_to_gain, gain_to_db};
 
 use crate::shared::{MAX_VOICES, SLOTS, Shared};
 use crate::voice::{CHUNK, CUT, Feed, Scratch, Slot, Tune};

@@ -27,7 +27,7 @@ pub enum Action {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Support {
     Full,
-    /// Wayland lets no program listen to the keys: the commands `kvak play …` are to be
+    /// Wayland lets no program listen to the keys: the commands `hitpad play …` are to be
     /// assigned in the settings of the desktop.
     WaylandNeedsCli,
 }
@@ -36,7 +36,7 @@ pub enum Support {
 pub enum Error {
     #[error("the shortcut is taken by another program")]
     Busy,
-    #[error("the shortcut is already used in kvak")]
+    #[error("the shortcut is already used in hitpad")]
     Duplicate(Action),
     #[error(transparent)]
     Invalid(#[from] ComboError),

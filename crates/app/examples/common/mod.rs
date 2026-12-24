@@ -149,7 +149,7 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     ]));
     prefs.set_languages(strings(&[&tr.invoke_system_language(), "Русский", "English"]));
     prefs.set_language_name("Русский".into());
-    prefs.set_data_dir("~/Library/Application Support/kvak".into());
+    prefs.set_data_dir("~/Library/Application Support/hitpad".into());
     prefs.set_data_mb(212.0);
     prefs.set_memory_mb(38.0);
     prefs.set_version("0.1.0-alpha.1".into());

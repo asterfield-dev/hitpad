@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use kvak_engine::{Playing, Press};
-use kvak_library::model::{Group, GroupId, Sound, SoundId, View};
-use kvak_library::{Library, Trash};
-use kvak_platform::hotkeys::Combo;
-use kvak_platform::system;
+use hitpad_engine::{Playing, Press};
+use hitpad_library::model::{Group, GroupId, Sound, SoundId, View};
+use hitpad_library::{Library, Trash};
+use hitpad_platform::hotkeys::Combo;
+use hitpad_platform::system;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::app::{App, mode_to_ui};

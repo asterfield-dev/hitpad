@@ -2,8 +2,8 @@
 
 use std::sync::atomic::{Ordering, fence};
 
-use kvak_dsp::ring::Consumer;
-use kvak_dsp::smooth::{Smooth, Tail};
+use hitpad_dsp::ring::Consumer;
+use hitpad_dsp::smooth::{Smooth, Tail};
 
 use crate::Route;
 

@@ -1,6 +1,6 @@
 //! CELT FFT for the decoder path.
 //!
-//! kvak: this file is ours. The original took a DFT in O(n^2) with a sine and a cosine in the
+//! hitpad: this file is ours. The original took a DFT in O(n^2) with a sine and a cosine in the
 //! innermost loop. This is a mixed-radix FFT (Stockham, so no bit reversal) with factors that
 //! are computed once, when the decoder is made.
 

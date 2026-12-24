@@ -1,4 +1,4 @@
-//! One kvak at a time, and commands for it.
+//! One hitpad at a time, and commands for it.
 //!
 //! Who takes the lock file is the first. It listens on a Unix socket (on Windows TCP on
 //! 127.0.0.1) until it closes. Everybody else sends it commands.
@@ -43,18 +43,18 @@ const MAX_CLIENTS: usize = 16;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("kvak is not running")]
+    #[error("hitpad is not running")]
     NotRunning,
-    #[error("kvak did not answer in time")]
+    #[error("hitpad did not answer in time")]
     Timeout,
     /// Closed without an answer: it has too many clients or is closing.
-    #[error("kvak closed the connection")]
+    #[error("hitpad closed the connection")]
     Closed,
-    #[error("kvak gave an unexpected answer")]
+    #[error("hitpad gave an unexpected answer")]
     BadReply,
     #[error("the command is too long, give it in parts")]
     TooLong,
-    #[error("cannot reach kvak: {0}")]
+    #[error("cannot reach hitpad: {0}")]
     Io(#[from] io::Error),
 }
 
@@ -79,7 +79,7 @@ pub fn acquire() -> Result<Acquired, Error> {
 pub fn acquire_in(dir: &Path) -> Result<Acquired, Error> {
     create_private_dir(dir)?;
     let lock = OpenOptions::new().create(true).truncate(false).write(true).open(lock_file(dir))?;
-    // `is_running` holds the lock for a moment: it must not look like a running kvak.
+    // `is_running` holds the lock for a moment: it must not look like a running hitpad.
     for _ in 0..10 {
         match lock.try_lock() {
             Ok(()) => {
@@ -100,7 +100,7 @@ fn lock_file(dir: &Path) -> PathBuf {
     dir.join("instance.lock")
 }
 
-/// Whether somebody holds the lock. A kvak that is only starting counts.
+/// Whether somebody holds the lock. A hitpad that is only starting counts.
 pub fn is_running_in(dir: &Path) -> bool {
     let Ok(lock) = OpenOptions::new().write(true).open(lock_file(dir)) else { return false };
     matches!(lock.try_lock_shared(), Err(TryLockError::WouldBlock))
@@ -275,7 +275,7 @@ impl Primary {
         let Primary { listener, lock } = self;
         let stop = Arc::new(AtomicBool::new(false));
         let wake = listener.waker()?;
-        let thread = std::thread::Builder::new().name("kvak-ipc".into()).spawn({
+        let thread = std::thread::Builder::new().name("hitpad-ipc".into()).spawn({
             let stop = stop.clone();
             move || accept_loop(&listener, &stop, Arc::new(handler))
         })?;
@@ -302,14 +302,14 @@ fn accept_loop(listener: &Listener, stop: &AtomicBool, handler: Arc<Handler>) {
         }
         let token = listener.token().map(str::to_owned);
         let handler = handler.clone();
-        let _ = std::thread::Builder::new().name("kvak-ipc-client".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("hitpad-ipc-client".into()).spawn(move || {
             let _place = place;
             answer(stream, token.as_deref(), &*handler);
         });
     }
 }
 
-/// Without a word the other side would take us for a kvak that is closing and start another.
+/// Without a word the other side would take us for a hitpad that is closing and start another.
 fn turn_away(stream: Stream) {
     /// Nobody else is let in meanwhile.
     const SHORT: Duration = Duration::from_millis(50);
@@ -318,7 +318,7 @@ fn turn_away(stream: Stream) {
     let _ = lines.next(Some(Instant::now() + SHORT));
     let mut peer = Peer { stream: lines.stream };
     let _ = peer.stream.set_write_timeout(Some(SHORT));
-    let why = format!("kvak answers {MAX_CLIENTS} others already, `kvak watch` counts too");
+    let why = format!("hitpad answers {MAX_CLIENTS} others already, `hitpad watch` counts too");
     peer.answer(&Err(Failure::new("busy", why)));
 }
 

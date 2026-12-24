@@ -1,4 +1,4 @@
-//! The side that answers: does in the running kvak what a command says.
+//! The side that answers: does in the running hitpad what a command says.
 //!
 //! A command comes in a thread of its own. What needs the state of the program goes to the main
 //! thread through [`ask`] and is short there. Files are read and measured in the first one.
@@ -9,15 +9,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use kvak_engine::{Engine, Link, PlayMode, Press, Route, Snapshot};
-use kvak_library::model::{Device, GroupId, Settings as Model, Sound, SoundId, View};
-use kvak_library::{ImportError, Prepared};
-use kvak_platform::hotkeys::{self, Combo, Support};
-use kvak_platform::instance::{
+use hitpad_engine::{Engine, Link, PlayMode, Press, Route, Snapshot};
+use hitpad_library::model::{Device, GroupId, Settings as Model, Sound, SoundId, View};
+use hitpad_library::{ImportError, Prepared};
+use hitpad_platform::hotkeys::{self, Combo, Support};
+use hitpad_platform::instance::{
     self, Answer, Command, Failure, Group, Pair, Peer, Request, Settings, Switch, closest,
 };
-use kvak_platform::virtual_mic::{self, State};
-use kvak_platform::{autostart, system};
+use hitpad_platform::virtual_mic::{self, State};
+use hitpad_platform::{autostart, system};
 use serde_json::{Value, json};
 use slint::ComponentHandle;
 
@@ -68,7 +68,7 @@ fn question<T>() -> (Question<T>, impl FnOnce() -> Result<T, Failure>) {
     let (tx, rx) = mpsc::channel();
     let taken = Arc::new(AtomicBool::new(false));
     let question = Question { tx, taken: taken.clone() };
-    let closing = || Failure::new("not_running", "kvak is closing");
+    let closing = || Failure::new("not_running", "hitpad is closing");
     let wait = move || match rx.recv_timeout(PATIENCE) {
         Ok(result) => Ok(result),
         Err(RecvTimeoutError::Disconnected) => Err(closing()),
@@ -76,7 +76,7 @@ fn question<T>() -> (Question<T>, impl FnOnce() -> Result<T, Failure>) {
             rx.recv_timeout(WORK).map_err(|_| closing())
         }
         Err(RecvTimeoutError::Timeout) => {
-            Err(Failure::new("busy", "kvak did not answer in time").hint("kvak status"))
+            Err(Failure::new("busy", "hitpad did not answer in time").hint("hitpad status"))
         }
     };
     (question, wait)
@@ -108,7 +108,8 @@ pub fn answer(request: Request, peer: &mut Peer) {
         Command::Mic(to) => ask(move |a| {
             if let Some(on) = switched(to, a.lib.settings.mic_on) {
                 if !a.mic.has_voice() {
-                    let why = "your voice does not go through kvak here: mute it in the program you talk in";
+                    let why =
+                        "your voice does not go through hitpad here: mute it in the program you talk in";
                     return Err(Failure::new("usage", why));
                 }
                 a.turn_mic(on);
@@ -148,7 +149,7 @@ fn switched(to: Option<Switch>, now: bool) -> Option<bool> {
     })
 }
 
-/// Answers first. The connection stays open until the process is gone, and `kvak quit` waits
+/// Answers first. The connection stays open until the process is gone, and `hitpad quit` waits
 /// for that: an installer then finds the files free.
 fn quit(peer: &mut Peer) {
     peer.answer(&Ok(json!({ "closed": true })));
@@ -160,7 +161,7 @@ fn quit(peer: &mut Peer) {
 }
 
 fn not_saved(error: std::io::Error) -> Failure {
-    Failure::new("not_saved", format!("kvak could not save it: {error}"))
+    Failure::new("not_saved", format!("hitpad could not save it: {error}"))
 }
 
 pub fn link_json(device: Option<String>, link: &Link) -> Value {
@@ -271,8 +272,8 @@ fn doctor() -> Answer {
                 _ => "the sounds are not in your microphone yet, others cannot hear them",
             };
             let why = format!("{what}; {by_a_person}");
-            act = Some(("no_virtual_mic", why.clone(), Some("kvak show")));
-            check("virtual_mic", false, why, Some("kvak show"));
+            act = Some(("no_virtual_mic", why.clone(), Some("hitpad show")));
+            check("virtual_mic", false, why, Some("hitpad show"));
         }
         State::NeedsRestart => {
             let why = "the virtual microphone is installed and appears after a restart of the computer";
@@ -286,29 +287,29 @@ fn doctor() -> Answer {
     }
     match (&snapshot.health.mic, settings.mic_on) {
         (Link::Denied, _) => {
-            let why = "the system does not let kvak use the microphone; a person allows it in the \
+            let why = "the system does not let hitpad use the microphone; a person allows it in the \
                        privacy settings of the system";
             act = act.or(Some(("no_microphone_access", why.into(), None)));
             check("microphone", false, why.into(), None);
         }
-        (Link::Lost(why), _) => check("microphone", false, why.to_string(), Some("kvak devices")),
+        (Link::Lost(why), _) => check("microphone", false, why.to_string(), Some("hitpad devices")),
         (_, _) if !has_voice => {
-            check("microphone", true, "your voice goes to the others without kvak".into(), None);
+            check("microphone", true, "your voice goes to the others without hitpad".into(), None);
         }
         (_, false) => {
             let why = "your microphone is off: others hear the sounds and not you";
-            check("microphone", false, why.into(), Some("kvak mic on"));
+            check("microphone", false, why.into(), Some("hitpad mic on"));
         }
         (Link::Off, true) => check("microphone", true, "on, it opens when somebody listens".into(), None),
         (_, true) => check("microphone", true, "on".into(), None),
     }
     match &snapshot.health.monitor {
-        Link::Lost(why) => check("headphones", false, why.to_string(), Some("kvak devices")),
+        Link::Lost(why) => check("headphones", false, why.to_string(), Some("hitpad devices")),
         _ => check("headphones", true, "ready".into(), None),
     }
     if settings.out_volume <= 0.0 {
         let why = "the volume for others is 0".into();
-        check("others_volume", false, why, Some("kvak settings others_volume 100"));
+        check("others_volume", false, why, Some("hitpad settings others_volume 100"));
     }
     if let State::Ready { name, .. } = &state {
         let nobody = format!("no program listens now; in the call choose \"{name}\" as the microphone");
@@ -321,10 +322,10 @@ fn doctor() -> Answer {
     }
     if hotkeys::support() == Support::WaylandNeedsCli {
         let why =
-            "on Wayland keys work only in the window; bind kvak play NAME in the settings of the desktop";
+            "on Wayland keys work only in the window; bind hitpad play NAME in the settings of the desktop";
         check("hotkeys", false, why.into(), None);
     } else if !settings.hotkeys_on {
-        check("hotkeys", false, "keys are off".into(), Some("kvak settings hotkeys on"));
+        check("hotkeys", false, "keys are off".into(), Some("hitpad settings hotkeys on"));
     }
     let checks: Value = checks
         .iter()
@@ -362,7 +363,7 @@ fn devices() -> Answer {
 }
 
 impl App {
-    pub fn virtual_mic_json(&self, health: &kvak_engine::Health) -> Value {
+    pub fn virtual_mic_json(&self, health: &hitpad_engine::Health) -> Value {
         let (state, name, why) = match &self.mic.state {
             _ if self.mic.busy => ("preparing", None, None),
             State::Ready { name, .. } => ("ready", Some(name.clone()), None),
@@ -438,7 +439,7 @@ impl App {
         let tail = near.map(|near| format!(", did you mean \"{near}\"?")).unwrap_or_default();
         let names: Vec<_> = groups.iter().map(|g| g.name.clone()).collect();
         let failure = Failure::new("not_found", format!("there is no group \"{name}\"{tail}"));
-        Err(failure.with("allowed", names).hint("kvak group"))
+        Err(failure.with("allowed", names).hint("hitpad group"))
     }
 
     /// A sound that is open in the editor would come back as it was with its Save.
@@ -475,7 +476,7 @@ impl App {
         Ok(json!({ "stopped": answer }))
     }
 
-    /// Presses a sound for `kvak play`. What it does follows from the mode, as with a key.
+    /// Presses a sound for `hitpad play`. What it does follows from the mode, as with a key.
     fn play_sound(&mut self, id: SoundId, me: bool) -> Answer {
         let Some(sound) = self.lib.get(id) else { return Err(gone()) };
         let route = if me { Route::OnlyMe } else { Route::Everyone };
@@ -516,14 +517,14 @@ impl App {
         let deaf = settings.monitor == Device::Off || matches!(monitor, Link::Lost(_));
         let mut warnings = Vec::new();
         if !me && !matches!(self.mic.state, State::Ready { .. }) {
-            warnings.push("others do not hear it, there is no virtual microphone: kvak doctor".to_owned());
+            warnings.push("others do not hear it, there is no virtual microphone: hitpad doctor".to_owned());
         } else if !me && settings.out_volume <= 0.0 {
-            warnings.push("others do not hear it: kvak settings others_volume 100".to_owned());
+            warnings.push("others do not hear it: hitpad settings others_volume 100".to_owned());
         }
         if deaf {
-            warnings.push("you do not hear it, the headphones are off or lost: kvak devices".to_owned());
+            warnings.push("you do not hear it, the headphones are off or lost: hitpad devices".to_owned());
         } else if settings.monitor_volume <= 0.0 {
-            warnings.push("you do not hear it: kvak settings headphones_volume 70".to_owned());
+            warnings.push("you do not hear it: hitpad settings headphones_volume 70".to_owned());
         }
         warnings
     }
@@ -558,7 +559,7 @@ impl App {
         let ids: Vec<String> = removed.iter().map(|sound| sound["id"].to_string()).collect();
         match error {
             Some(error) => Err(not_saved(error).with("removed", removed)),
-            None => Ok(json!({ "removed": removed, "undo": format!("kvak restore {}", ids.join(" ")) })),
+            None => Ok(json!({ "removed": removed, "undo": format!("hitpad restore {}", ids.join(" ")) })),
         }
     }
 
@@ -570,7 +571,7 @@ impl App {
         let mut ids = Vec::new();
         for words in words {
             let found = find_in(self.removed.iter().map(|trash| &trash.sound), words, false);
-            ids.push(found.map_err(|f| Failure { hint: Some("kvak restore".into()), ..f })?.id);
+            ids.push(found.map_err(|f| Failure { hint: Some("hitpad restore".into()), ..f })?.id);
         }
         // The last removed goes first: every one remembers its place among those that were there.
         let mut wanted = Vec::new();
@@ -618,7 +619,7 @@ impl App {
                 let (id, new) = (self.find_group(&old)?, clean(&new)?);
                 if self.find_group(&new).is_ok_and(|other| other != id) {
                     let why = format!("there is a group \"{new}\" already");
-                    return Err(Failure::new("bad_value", why).hint("kvak group"));
+                    return Err(Failure::new("bad_value", why).hint("hitpad group"));
                 }
                 self.lib.rename_group(id, new.clone());
                 self.save_groups()?;
@@ -681,10 +682,10 @@ impl App {
         let refused = self.apply_hotkeys(false);
         let Some(new) = new.and_then(|combo| combo.parse::<Combo>().ok()) else { return Vec::new() };
         if hotkeys::support() == Support::WaylandNeedsCli {
-            return vec!["on Wayland a key works only in the window of kvak".into()];
+            return vec!["on Wayland a key works only in the window of hitpad".into()];
         }
         if !self.lib.settings.hotkeys_on {
-            return vec!["keys are off: kvak settings hotkeys on".into()];
+            return vec!["keys are off: hitpad settings hotkeys on".into()];
         }
         if refused.contains(&new) {
             return vec![format!("another program has {} already, it will not work", new.words())];
@@ -757,7 +758,7 @@ impl App {
 }
 
 fn gone() -> Failure {
-    Failure::new("not_found", "the sound was removed meanwhile").hint("kvak list")
+    Failure::new("not_found", "the sound was removed meanwhile").hint("hitpad list")
 }
 
 /// By the id, the name or a part of the name.
@@ -768,7 +769,7 @@ fn find_in<'a>(
 ) -> Result<&'a Sound, Failure> {
     let words = words.trim();
     if words.is_empty() {
-        return Err(Failure::usage("the name of a sound is empty").hint("kvak list"));
+        return Err(Failure::usage("the name of a sound is empty").hint("hitpad list"));
     }
     if let Some(sound) = words.parse().ok().and_then(|id: SoundId| sounds.clone().find(|s| s.id == id)) {
         return Ok(sound);
@@ -791,9 +792,9 @@ fn find_in<'a>(
             Err(match near {
                 Some(near) => {
                     let tail = format!(", did you mean \"{}\"?", near.name);
-                    failure(tail).with("closest", brief(near)).hint(format!("kvak sound {}", near.id))
+                    failure(tail).with("closest", brief(near)).hint(format!("hitpad sound {}", near.id))
                 }
-                None => failure(String::new()).hint("kvak list"),
+                None => failure(String::new()).hint("hitpad list"),
             })
         }
         many => {
@@ -801,7 +802,7 @@ fn find_in<'a>(
             let why = format!("\"{words}\" fits {} sounds, use the id of one", many.len());
             Err(Failure::new("ambiguous", why)
                 .with("matches", list)
-                .hint(format!("kvak list {}", quoted(words))))
+                .hint(format!("hitpad list {}", quoted(words))))
         }
     }
 }
@@ -894,7 +895,7 @@ fn add(peer: &mut Peer, files: Vec<PathBuf>, mut set: Vec<Pair>, group: Option<S
                 added.push(sound);
                 warnings.append(&mut more);
             }
-            // Who asked is gone, or kvak is closing: the rest is not wanted.
+            // Who asked is gone, or hitpad is closing: the rest is not wanted.
             Err(failure) if failure.code == "not_running" || failure.code == "busy" => {
                 return Err(failure.with("added", added));
             }
@@ -928,7 +929,7 @@ fn add_one(
 ) -> Result<(Value, Vec<String>), Failure> {
     let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let mut told = -1;
-    let prepared = kvak_library::prepare(file, tmp, &mut |part| {
+    let prepared = hitpad_library::prepare(file, tmp, &mut |part| {
         let percent = (part * 100.0) as i32;
         if percent == told {
             return true;
@@ -961,7 +962,7 @@ fn fill(prepared: &Prepared, set: &[Pair]) -> Result<Sound, Failure> {
         fields::set_sound(&mut sound, &set, a.lib.groups()).map(|_| sound)
     })
     .flatten()?;
-    let loudness = kvak_library::measure(&prepared.wav, sound.start..sound.end)
+    let loudness = hitpad_library::measure(&prepared.wav, sound.start..sound.end)
         .map_err(|e| Failure::new("failed", format!("cannot measure {}: {e}", sound.name)))?;
     (sound.lufs, sound.peak_db) = (loudness.lufs, loudness.peak_db);
     Ok(sound)
@@ -976,7 +977,7 @@ fn set_sound(words: String, set: Vec<Pair>) -> Answer {
         let mut new = old.clone();
         fields::set_sound(&mut new, &pairs, a.lib.groups()).map_err(|failure| match failure.hint {
             Some(_) => failure,
-            None => failure.hint(format!("kvak sound {}", old.id)),
+            None => failure.hint(format!("hitpad sound {}", old.id)),
         })?;
         if new.hotkey != old.hotkey {
             let own = hotkeys::Action::PlaySound(old.id);
@@ -987,7 +988,7 @@ fn set_sound(words: String, set: Vec<Pair>) -> Answer {
     })
     .flatten()?;
     let loudness = range
-        .map(|range| kvak_library::measure(&wav, range))
+        .map(|range| hitpad_library::measure(&wav, range))
         .transpose()
         .map_err(|e| Failure::new("unreadable", format!("cannot read the file of the sound: {e}")))?;
     ask(move |a| {
@@ -1073,10 +1074,10 @@ impl App {
         self.refresh_pads();
         let mut warnings = self.renew_keys(key.as_deref());
         let Some(sound) = self.lib.get(id) else { return Err(gone()) };
-        if sound.lufs <= kvak_dsp::FLOOR_DB {
+        if sound.lufs <= hitpad_dsp::FLOOR_DB {
             warnings.push(format!("\"{}\" is silence", sound.name));
         }
-        // `kvak sound` has the rest: a long answer costs an agent.
+        // `hitpad sound` has the rest: a long answer costs an agent.
         Ok((brief(sound), warnings))
     }
 }
@@ -1117,11 +1118,11 @@ mod tests {
         let list = sounds();
         let miss = find_in(list.iter(), "arhorn", false).unwrap_err();
         assert!(miss.message.ends_with("did you mean \"Airhorn\"?"), "{}", miss.message);
-        assert_eq!((miss.hint.as_deref(), &miss.more["closest"]["id"]), (Some("kvak sound 1"), &json!(1)));
+        assert_eq!((miss.hint.as_deref(), &miss.more["closest"]["id"]), (Some("hitpad sound 1"), &json!(1)));
         let many = find_in(list.iter(), "big h", false).unwrap();
         assert_eq!(many.id, 2);
         let many = find_in(list.iter(), "orn", false).unwrap_err();
         assert_eq!(many.more["matches"].as_array().unwrap().len(), 2);
-        assert_eq!(many.hint.as_deref(), Some("kvak list orn"));
+        assert_eq!(many.hint.as_deref(), Some("hitpad list orn"));
     }
 }

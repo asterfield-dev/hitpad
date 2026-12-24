@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-use kvak_dsp::limiter::Limiter;
-use kvak_dsp::ring::ring;
-use kvak_dsp::{db_to_gain, gain_to_db};
+use hitpad_dsp::limiter::Limiter;
+use hitpad_dsp::ring::ring;
+use hitpad_dsp::{db_to_gain, gain_to_db};
 
 use crate::deck::Deck;
 use crate::mixer::Mixer;
@@ -129,7 +129,7 @@ impl Rig {
 /// Writes a WAV to a temporary folder. `extra`: an extra chunk and an extended header.
 fn write_wav(channels: usize, frames: usize, extra: bool, f: impl Fn(usize, usize) -> i16) -> PathBuf {
     static COUNT: AtomicU32 = AtomicU32::new(0);
-    let dir = std::env::temp_dir().join(format!("kvak-engine-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hitpad-engine-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{}.wav", COUNT.fetch_add(1, Relaxed)));
     let mut fmt: Vec<u8> = Vec::new();
@@ -397,7 +397,7 @@ fn finished_sound_starts_again_in_any_mode() {
         let mut rig = Rig::new(plain());
         let v = Voice { mode, ..voice(1, counting(1000)) };
         rig.down(&v);
-        // Finished inside the last block, and `kvak-io` does not know yet.
+        // Finished inside the last block, and `hitpad-io` does not know yet.
         rig.run(1440);
         rig.down(&v);
         rig.run(480);
@@ -740,7 +740,7 @@ fn slow_disk_fades_instead_of_clicking() {
         let mut rig = Rig::new(plain());
         rig.down(&voice(1, sine(200.0, 96_000)));
         let mut heard = Vec::new();
-        // `kvak-io` cannot keep up: the queue runs out, then gets refilled.
+        // `hitpad-io` cannot keep up: the queue runs out, then gets refilled.
         for _ in 0..3 {
             rig.deck.service();
             for _ in 0..28_800 / block {
@@ -844,7 +844,7 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
         let mixer = Mixer::new(shared.clone(), cmd_rx, trash_tx);
         let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
         let mut pump = Pump::new(core, shared.clone(), Lead::Monitor, rate);
-        let (mut mic, rx) = kvak_dsp::bridge::bridge(1, 44_100, 48_000, 10.0);
+        let (mut mic, rx) = hitpad_dsp::bridge::bridge(1, 44_100, 48_000, 10.0);
         assert!(patch_tx.push(Patch::Mic(Some(Box::new(rx)))).is_ok());
 
         deck.press(voice(1, sine(200.0, 96_000)), Press::Down);
@@ -888,7 +888,7 @@ fn lead_passes_without_a_click() {
         let mixer = Mixer::new(shared.clone(), cmd_rx, trash_tx);
         let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
         shared.lead.store(Lead::Monitor as u8, Relaxed);
-        let (tx, rx) = kvak_dsp::bridge::bridge(2, 48_000, rate, 8.7);
+        let (tx, rx) = hitpad_dsp::bridge::bridge(2, 48_000, rate, 8.7);
         let mut phones = Headphones::new(core.clone(), shared.clone(), rx, rate);
         assert!(patch_tx.push(Patch::Monitor(Some(Box::new(tx)))).is_ok());
         let mut feed = Pump::new(core, shared.clone(), Lead::Virtual, 48_000);
@@ -929,7 +929,7 @@ fn long_callback_does_not_starve_the_mic() {
         let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
         let mut pump = Pump::new(core, shared.clone(), Lead::Virtual, rate);
         shared.lead.store(Lead::Virtual as u8, Relaxed);
-        let (mut mic, rx) = kvak_dsp::bridge::bridge(1, rate, 48_000, 8.7);
+        let (mut mic, rx) = hitpad_dsp::bridge::bridge(1, rate, 48_000, 8.7);
         assert!(patch_tx.push(Patch::Mic(Some(Box::new(rx)))).is_ok());
         let mut out = vec![0.0; 8192 * 2];
         for _ in 0..60 {

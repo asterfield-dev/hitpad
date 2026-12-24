@@ -1,7 +1,7 @@
 //! Windows: our own effect on the real microphone of the person, `crates/apo`. Nothing has to be
 //! chosen in Discord, and no driver of somebody else is needed.
 //!
-//! Installing takes an administrator, so kvak starts itself once more with those rights, see
+//! Installing takes an administrator, so hitpad starts itself once more with those rights, see
 //! [`run_elevated`], and that copy does the work in [`setup`]. Everything else is only reading.
 
 mod probe;
@@ -12,7 +12,7 @@ mod setup;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use kvak_dsp::link::VERSION;
+use hitpad_dsp::link::VERSION;
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, HWND, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows::Win32::Media::Audio::{
@@ -47,7 +47,7 @@ pub enum Failure {
     #[error("cancelled")]
     Cancelled,
     /// A build for development, or for a processor the effect was not built for.
-    #[error("this build of kvak has no effect for the microphone inside")]
+    #[error("this build of hitpad has no effect for the microphone inside")]
     NoPayload,
     #[error("this Windows does not take the effect")]
     Unsupported,
@@ -72,7 +72,7 @@ pub enum Standing {
     /// Windows itself after a failure of one of them. [`install`] switches ours on again, and
     /// only ours if they were off before it.
     Off,
-    /// The effect is of another kvak, and they do not understand each other. [`install`] helps.
+    /// The effect is of another hitpad, and they do not understand each other. [`install`] helps.
     Outdated,
 }
 
@@ -178,7 +178,7 @@ fn runs_here() -> bool {
     let [process, native] = &mut machine;
     // SAFETY: both places are ours.
     let known = unsafe { IsWow64Process2(GetCurrentProcess(), process, Some(native)) }.is_ok();
-    // The audio engine is always made for the processor itself, also where kvak is translated.
+    // The audio engine is always made for the processor itself, also where hitpad is translated.
     let ours: IMAGE_FILE_MACHINE =
         if cfg!(target_arch = "aarch64") { IMAGE_FILE_MACHINE_ARM64 } else { IMAGE_FILE_MACHINE_AMD64 };
     known && machine[1] == ours && build() >= OLDEST_BUILD
@@ -257,7 +257,7 @@ fn ask(what: &str, ids: &[String]) -> std::result::Result<(), Failure> {
 
 /// Call this first in `main`, with the arguments of the program. The copy with the rights of an
 /// administrator does its work here and ends. The uninstaller calls
-/// `kvak.exe --microphone-effect remove` too, without those rights: then it asks for them.
+/// `hitpad.exe --microphone-effect remove` too, without those rights: then it asks for them.
 pub fn run_elevated(args: &[OsString]) {
     let [command, what, ids @ ..] = args else { return };
     if command != COMMAND {
@@ -291,11 +291,11 @@ fn install_here(ids: &[String]) -> std::result::Result<(), Failure> {
     setup::install(&names, &dll)
 }
 
-/// The DLL that belongs to this kvak. It is inside the program, so nobody can put another one in
+/// The DLL that belongs to this hitpad. It is inside the program, so nobody can put another one in
 /// its place between the question of Windows and the copying.
 #[cfg(has_effect)]
 fn payload() -> Option<std::borrow::Cow<'static, [u8]>> {
-    Some(include_bytes!(env!("KVAK_APO_DLL")).into())
+    Some(include_bytes!(env!("HITPAD_APO_DLL")).into())
 }
 
 /// In development `scripts/build-apo.sh` leaves it in `dist`.
@@ -306,5 +306,5 @@ fn payload() -> Option<std::borrow::Cow<'static, [u8]>> {
     }
     let exe = std::env::current_exe().ok()?;
     let repo = exe.ancestors().find(|dir| dir.join("Cargo.toml").is_file())?;
-    std::fs::read(repo.join("dist/kvak_apo.dll")).ok().map(Into::into)
+    std::fs::read(repo.join("dist/hitpad_apo.dll")).ok().map(Into::into)
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable kvak changes are documented here.
+All notable hitpad changes are documented here.
 
 The `## <tag>` section of this file *is* the GitHub Release body: the release
 workflow copies it verbatim and refuses a tag that has no section. Write it
@@ -18,21 +18,21 @@ The first version, to be tagged `v0.1.0-alpha.1`.
 - **A soundboard for macOS, Windows and Linux.** A press on a tile plays the sound to you
   and, mixed with your voice, to whoever listens to the virtual microphone: Discord, OBS, a
   game.
-- **The virtual microphone.** On macOS a driver that comes with kvak, installed and removed
-  from the program. On Linux a device in PipeWire or PulseAudio that is there while kvak
+- **The virtual microphone.** On macOS a driver that comes with hitpad, installed and removed
+  from the program. On Linux a device in PipeWire or PulseAudio that is there while hitpad
   runs.
-- **Sounds in your own microphone on Windows.** kvak adds an effect to the microphone you
-  already use, so there is nothing to choose in Discord. Without kvak your voice passes
+- **Sounds in your own microphone on Windows.** hitpad adds an effect to the microphone you
+  already use, so there is nothing to choose in Discord. Without hitpad your voice passes
   unchanged. It takes one question of Windows, and removing it puts everything back. Where the
   effect does not work, on Arm64 for one, there is still VB-CABLE.
-- **Your microphone is open only while somebody listens.** On macOS and Linux kvak opens it when
+- **Your microphone is open only while somebody listens.** On macOS and Linux hitpad opens it when
   a program begins to use the virtual microphone and closes it a minute after the last one has
   left. In the tray it is closed, and a Bluetooth headset keeps its good sound.
-- **A window that installs** on macOS and Windows. Start kvak from the image, or its installer,
-  and press the bubble: kvak goes to its place, or over the version before, and opens from there.
+- **A window that installs** on macOS and Windows. Start hitpad from the image, or its installer,
+  and press the bubble: hitpad goes to its place, or over the version before, and opens from there.
   The tiles around it already play.
-- **One line in a terminal installs and updates kvak** on all three systems, and shows how far it
-  is. There is a cask for Homebrew and a manifest for Scoop.
+- **One line in a terminal installs and updates hitpad** on all three systems, and shows
+  how far it is.
 - **The first page** asks for the microphone and headphones, installs the virtual
   microphone and shows when Discord or another program listens to it. It can add six sounds
   to start with.
@@ -55,9 +55,9 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   click on the icon opens it with its menu.
 - **Commands** for all that the window does: play, add and cut sounds, groups, every setting,
   themes, a picture of the window. Text for a person, JSON and exit codes for a script or an AI
-  agent, and `kvak watch` for programs that show kvak in their own way. A command starts kvak in
-  the tray when it is not running.
-- **A skill for AI agents**: `kvak skill install`.
+  agent, and `hitpad watch` for programs that show hitpad in their own way. A command starts
+  hitpad in the tray when it is not running.
+- **A skill for AI agents**: `hitpad skill install`.
 - **Themes.** Dark, light and color, as in the system by default. A small file gives the window
   other colors, sizes, fonts and icons and hides what you do not need; the window changes as you
   save it.
@@ -73,5 +73,5 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   desktop.
 - On GNOME the tray icon needs an extension.
 - AAC with more than two channels and files longer than three hours are not imported.
-- kvak does not look for updates and does not say when the installed macOS driver is older
+- hitpad does not look for updates and does not say when the installed macOS driver is older
   than the program.

@@ -1,6 +1,6 @@
 //! The wave of the editor: how tall every bar is, and nothing about pixels or colours.
 
-use kvak_library::Peaks;
+use hitpad_library::Peaks;
 
 /// Quieter than this the bars are not stretched any more: silence has to look like silence.
 const QUIETEST: f32 = 0.03;

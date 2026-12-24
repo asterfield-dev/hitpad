@@ -14,15 +14,15 @@ component MainNotice inherits Notice {
         || kind == BannerKind.mic-denied || (kind == BannerKind.install-mic && Banner.detail != "");
     busy: Banner.busy;
     text: kind == BannerKind.install-mic ? (Banner.detail == ""
-            ? (Prefs.driver-note != "" ? Prefs.driver-note : root.inline ? @tr("Others can't hear the sounds yet") : @tr("Others can't hear you through kvak yet"))
+            ? (Prefs.driver-note != "" ? Prefs.driver-note : root.inline ? @tr("Others can't hear the sounds yet") : @tr("Others can't hear you through hitpad yet"))
             : root.inline ? Banner.detail : @tr("The virtual microphone was not installed: {}", Banner.detail))
         // i18n: {} is the name of the microphone the person already uses.
         : kind == BannerKind.pick-in-discord && root.inline && !Banner.moved ? @tr("“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them", Banner.detail)
         : kind == BannerKind.pick-in-discord ? @tr("Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds", Banner.detail)
         : kind == BannerKind.restart ? @tr("Restart the computer and the virtual microphone will appear")
-        : kind == BannerKind.mic-denied ? @tr("The system does not let kvak use the microphone: others hear the sounds but not you")
-        : kind == BannerKind.mic-lost && Banner.detail == "" ? @tr("No microphone found. Plug one in and kvak will use it")
-        : kind == BannerKind.output-lost && Banner.detail == "" ? @tr("No headphones or speakers found. Plug them in and kvak will use them")
+        : kind == BannerKind.mic-denied ? @tr("The system does not let hitpad use the microphone: others hear the sounds but not you")
+        : kind == BannerKind.mic-lost && Banner.detail == "" ? @tr("No microphone found. Plug one in and hitpad will use it")
+        : kind == BannerKind.output-lost && Banner.detail == "" ? @tr("No headphones or speakers found. Plug them in and hitpad will use them")
         : kind == BannerKind.mic-lost ? @tr("Microphone disconnected: {}. It will come back once you plug it in", Banner.detail)
         : kind == BannerKind.output-lost ? @tr("Headphones disconnected: {}. They will come back once you plug them in", Banner.detail)
         : Banner.detail;

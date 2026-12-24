@@ -1,6 +1,6 @@
 //! Plays a WAV through real devices and prints snapshots of the state.
 //!
-//!     cargo run -p kvak-engine --example play -- file.wav [flags]
+//!     cargo run -p hitpad-engine --example play -- file.wav [flags]
 //!
 //! --volume 0.03      the "Me" slider
 //! --seconds 3        how long to play
@@ -14,7 +14,7 @@
 
 use std::time::{Duration, Instant};
 
-use kvak_engine::*;
+use hitpad_engine::*;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

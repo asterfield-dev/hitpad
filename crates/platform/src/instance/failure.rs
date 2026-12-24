@@ -8,7 +8,7 @@ pub type Answer = Result<Value, Failure>;
 /// Every code with the exit code it gives and what it means. `docs/agents.md` and the skill
 /// are checked against this table.
 pub const CODES: &[(&str, u8, &str)] = &[
-    ("failed", 1, "kvak could not do it"),
+    ("failed", 1, "hitpad could not do it"),
     ("unreadable", 1, "a file cannot be read or has no sound in it"),
     ("not_saved", 1, "a file cannot be written, the disk may be full"),
     ("usage", 2, "the command is wrong"),
@@ -16,12 +16,12 @@ pub const CODES: &[(&str, u8, &str)] = &[
     ("ambiguous", 2, "the name fits several sounds"),
     ("bad_value", 2, "the value is not allowed"),
     ("no_virtual_mic", 3, "there is no virtual microphone, others cannot hear"),
-    ("no_microphone_access", 3, "the system does not let kvak use the microphone"),
-    ("not_running", 6, "kvak is not running or did not start"),
-    ("busy", 6, "kvak did not answer in time"),
+    ("no_microphone_access", 3, "the system does not let hitpad use the microphone"),
+    ("not_running", 6, "hitpad is not running or did not start"),
+    ("busy", 6, "hitpad did not answer in time"),
 ];
 
-/// A code nobody declared is a failure of kvak itself.
+/// A code nobody declared is a failure of hitpad itself.
 pub fn exit_code(code: &str) -> u8 {
     CODES.iter().find(|(known, ..)| *known == code).map_or(1, |(_, exit, _)| *exit)
 }
@@ -82,8 +82,8 @@ mod tests {
     fn lines_are_json() {
         let read = |answer: &Answer| serde_json::from_str::<Value>(&line(answer)).unwrap();
         assert_eq!(read(&Ok(json!({"id": 1}))), json!({"ok": true, "data": {"id": 1}}));
-        let failure = Failure::usage("two\nlines").hint("kvak help").with("min", 3);
-        let error = json!({"code": "usage", "message": "two\nlines", "hint": "kvak help", "min": 3});
+        let failure = Failure::usage("two\nlines").hint("hitpad help").with("min", 3);
+        let error = json!({"code": "usage", "message": "two\nlines", "hint": "hitpad help", "min": 3});
         assert!(!line(&Err(failure.clone())).contains('\n'));
         assert_eq!(read(&Err(failure)), json!({"ok": false, "error": error}));
     }

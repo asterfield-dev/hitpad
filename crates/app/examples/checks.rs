@@ -1,4 +1,4 @@
-//! How the window behaves, without a window: `cargo run -p kvak --example checks [part of a name]`.
+//! How the window behaves, without a window: `cargo run -p hitpad --example checks [part of a name]`.
 //! Each check presses the mouse and the keys as a person does, and looks at what reaches Rust.
 
 mod common;

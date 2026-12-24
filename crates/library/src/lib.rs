@@ -1,4 +1,4 @@
-//! The sound library of kvak: importing files and storing them on disk.
+//! The sound library of hitpad: importing files and storing them on disk.
 
 mod guard;
 mod import;
@@ -9,8 +9,8 @@ mod peaks;
 mod store;
 mod wav;
 
+pub use hitpad_dsp::loudness::Loudness;
 pub use import::{ImportError, Prepared, find_sound, prepare};
-pub use kvak_dsp::loudness::Loudness;
 pub use peaks::Peaks;
 pub use store::{Library, Notice, OpenError, Trash};
 pub use wav::measure;

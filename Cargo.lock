@@ -1719,6 +1719,79 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "hitpad"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "hitpad-dsp",
+ "hitpad-engine",
+ "hitpad-library",
+ "hitpad-platform",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "png",
+ "rfd",
+ "serde_json",
+ "slint",
+ "slint-build",
+ "windows",
+ "winresource",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
+name = "hitpad-apo"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "hitpad-dsp",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "hitpad-driver"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "hitpad-dsp"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "hitpad-engine"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "cpal",
+ "hitpad-dsp",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "hitpad-library"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "hitpad-dsp",
+ "opus-decoder",
+ "serde",
+ "serde_json",
+ "symphonia",
+]
+
+[[package]]
+name = "hitpad-platform"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "global-hotkey",
+ "hitpad-dsp",
+ "serde_json",
+ "thiserror 2.0.24",
+ "windows",
+ "x11rb",
+]
+
+[[package]]
 name = "htmlparser"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2433,79 +2506,6 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
-]
-
-[[package]]
-name = "kvak"
-version = "0.1.0-alpha.1"
-dependencies = [
- "kvak-dsp",
- "kvak-engine",
- "kvak-library",
- "kvak-platform",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-quartz-core 0.3.2",
- "png",
- "rfd",
- "serde_json",
- "slint",
- "slint-build",
- "windows",
- "winresource",
- "x11rb",
- "zbus",
-]
-
-[[package]]
-name = "kvak-apo"
-version = "0.1.0-alpha.1"
-dependencies = [
- "kvak-dsp",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "kvak-driver"
-version = "0.1.0-alpha.1"
-
-[[package]]
-name = "kvak-dsp"
-version = "0.1.0-alpha.1"
-
-[[package]]
-name = "kvak-engine"
-version = "0.1.0-alpha.1"
-dependencies = [
- "cpal",
- "kvak-dsp",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "kvak-library"
-version = "0.1.0-alpha.1"
-dependencies = [
- "kvak-dsp",
- "opus-decoder",
- "serde",
- "serde_json",
- "symphonia",
-]
-
-[[package]]
-name = "kvak-platform"
-version = "0.1.0-alpha.1"
-dependencies = [
- "global-hotkey",
- "kvak-dsp",
- "serde_json",
- "thiserror 2.0.24",
- "windows",
- "x11rb",
 ]
 
 [[package]]

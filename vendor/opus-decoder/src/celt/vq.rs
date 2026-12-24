@@ -100,7 +100,7 @@ fn extract_collapse_mask(iy: &[i32], n: usize, b: usize) -> u32 {
         return 1;
     }
     let n0 = n / b;
-    // kvak: u32 as in libopus. There can be 16 blocks, and the shift overflowed the u8.
+    // hitpad: u32 as in libopus. There can be 16 blocks, and the shift overflowed the u8.
     let mut mask = 0u32;
     for i in 0..b {
         let mut nonzero = 0i32;

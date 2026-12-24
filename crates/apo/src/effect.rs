@@ -2,8 +2,8 @@
 //!
 //! Buffers come from outside with any alignment, so samples are read and written unaligned.
 
-use kvak_dsp::biquad::{Biquad, Coeffs};
-use kvak_dsp::link::{LEVELS_PER_SECOND, Mouth};
+use hitpad_dsp::biquad::{Biquad, Coeffs};
+use hitpad_dsp::link::{LEVELS_PER_SECOND, Mouth};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sample {
@@ -131,9 +131,9 @@ unsafe fn add_as<T: Voice>(voice: *mut T, channels: usize, frames: usize, mouth:
     });
 }
 
-/// Measures the loudness of the voice, so that kvak can turn its sounds down while a person
+/// Measures the loudness of the voice, so that hitpad can turn its sounds down while a person
 /// speaks and need not open the microphone itself. The band is the one of
-/// `kvak_dsp::ducker`.
+/// `hitpad_dsp::ducker`.
 pub struct Ear {
     high_pass: Biquad,
     low_pass: Biquad,
@@ -205,7 +205,7 @@ impl Ear {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kvak_dsp::link::{Feed, Memory, Place, SIZE, Stream, blank};
+    use hitpad_dsp::link::{Feed, Memory, Place, SIZE, Stream, blank};
 
     fn memory() -> &'static Memory {
         let words = vec![0u64; SIZE / 8 + 8].leak();

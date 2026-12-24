@@ -3,11 +3,11 @@
 use std::cell::RefCell;
 use std::time::Duration;
 
-use kvak_engine::{Health, Link, VirtualOut};
-use kvak_library::Notice;
-use kvak_library::model::{Device, Settings};
-use kvak_platform::system;
-use kvak_platform::virtual_mic::{self, Error, Note, Reason, State, Target};
+use hitpad_engine::{Health, Link, VirtualOut};
+use hitpad_library::Notice;
+use hitpad_library::model::{Device, Settings};
+use hitpad_platform::system;
+use hitpad_platform::virtual_mic::{self, Error, Note, Reason, State, Target};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 use crate::app::App;
@@ -78,7 +78,7 @@ impl VirtualMic {
             && self.note != Some(Note::OnlyCable)
     }
 
-    /// The voice goes to the others through kvak, so kvak can switch it off and make it louder.
+    /// The voice goes to the others through hitpad, so hitpad can switch it off and make it louder.
     /// With our effect on Windows it goes by itself.
     pub fn has_voice(&self) -> bool {
         self.way() != ui::MicSetup::Inline
@@ -269,7 +269,7 @@ impl App {
                     _ => "",
                 },
                 ui::MicSetup::Download => "CABLE Output",
-                _ => "Kvak Microphone",
+                _ => "Hitpad Microphone",
             },
         }
     }

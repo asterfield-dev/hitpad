@@ -1,4 +1,4 @@
-//! kvak: a soundboard. Only the start is here; all the rest is in the modules.
+//! hitpad: a soundboard. Only the start is here; all the rest is in the modules.
 //!
 //! The whole interface and state live on the main thread. Other threads (import,
 //! keys, commands from the terminal) send jobs through [`post`].
@@ -36,8 +36,8 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::time::Duration;
 
-use kvak_platform::instance::{self, Acquired, Cli, Command};
-use kvak_platform::system;
+use hitpad_platform::instance::{self, Acquired, Cli, Command};
+use hitpad_platform::system;
 
 use app::App;
 use cli::client;
@@ -84,8 +84,8 @@ fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     #[cfg(windows)]
     {
-        kvak_platform::virtual_mic::effect::run_elevated(&args);
-        if let Some(source) = kvak_platform::install::Source::find(&args) {
+        hitpad_platform::virtual_mic::effect::run_elevated(&args);
+        if let Some(source) = hitpad_platform::install::Source::find(&args) {
             // The installer has pages of its own for when the window does not open.
             return install::run(source).map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
         }
@@ -95,7 +95,7 @@ fn main() -> ExitCode {
         Ok(line) => line,
         Err(error) => return client::complain(error),
     };
-    // A command asks the kvak that runs. This process becomes that kvak when it was started by
+    // A command asks the hitpad that runs. This process becomes that hitpad when it was started by
     // the system, an icon or a double click on a file.
     let (hidden, files) = match &line.cli {
         Cli::Run { hidden: true } => (true, Vec::new()),
@@ -103,9 +103,9 @@ fn main() -> ExitCode {
         Cli::Send(Command::Open(files)) if bare_paths && !client::typed() => (false, files.clone()),
         _ => return client::run(line),
     };
-    // From the disk image kvak offers to install itself, with whatever it was started for.
+    // From the disk image hitpad offers to install itself, with whatever it was started for.
     #[cfg(target_os = "macos")]
-    if !hidden && let Some(source) = kvak_platform::install::Source::find() {
+    if !hidden && let Some(source) = hitpad_platform::install::Source::find() {
         return match install::run(source) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => cannot_start(&e.to_string(), hidden),
@@ -127,9 +127,9 @@ fn main() -> ExitCode {
 /// Who clicked an icon sees no terminal, and there is no window of ours to say it in, nor the
 /// translations that live in it.
 fn cannot_start(why: &str, hidden: bool) -> ExitCode {
-    eprintln!("kvak: {why}");
+    eprintln!("hitpad: {why}");
     if !hidden && !client::typed() {
-        system::alert("kvak did not start", why);
+        system::alert("hitpad did not start", why);
     }
     ExitCode::FAILURE
 }
@@ -142,7 +142,7 @@ fn run(
     shell::select_backend()?;
     let app = App::new()?;
     // After App::new: a copy that the library turned away does not remove the devices of another.
-    let _devices = kvak_platform::virtual_mic::guard();
+    let _devices = hitpad_platform::virtual_mic::guard();
     APP.with(|cell| *cell.borrow_mut() = Some(app));
     #[cfg(target_os = "macos")]
     mac::listen(mac::Requests {
@@ -157,7 +157,7 @@ fn run(
     let server = Rc::new(RefCell::new(None));
     let slot = server.clone();
     // Keys and the window are created inside the event loop: on macOS and Windows
-    // no earlier. Commands are heard after that: they need a kvak that is ready.
+    // no earlier. Commands are heard after that: they need a hitpad that is ready.
     slint::Timer::single_shot(Duration::ZERO, move || {
         #[cfg(target_os = "macos")]
         let files = [files, mac::early_files()].concat();
@@ -174,7 +174,7 @@ fn run(
     let result = slint::run_event_loop_until_quit();
     // The engine goes first: voices fade out and devices close in order.
     APP.with(|cell| cell.borrow_mut().take());
-    // Who waits for the end of `kvak quit` sees the connection close.
+    // Who waits for the end of `hitpad quit` sees the connection close.
     let _server = server.take().transpose()?;
     Ok(result?)
 }

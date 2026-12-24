@@ -1,13 +1,13 @@
 # Release Process
 
 Every Asterfield repository releases the same way. This document says the same in
-all of them; only the sections about kvak today, the files, getting it to people and
-verification are specific to kvak.
+all of them; only the sections about hitpad today, the files, getting it to people and
+verification are specific to hitpad.
 
 See [`versioning.md`](versioning.md) for what the numbers mean and why
 pre-releases are tagged on `dev` and stable versions on `main`.
 
-## kvak today
+## hitpad today
 
 There is no release yet and no `dev` branch. `.github/workflows/release.yml` follows the
 process below, but no tag has run it so far: the first one is also its test.
@@ -89,7 +89,7 @@ A stable version is tagged on `main`, on the merge commit.
    git push origin v1.2.3
    ```
 
-5. Install it from the release page, and check that `kvak version` says what it should.
+5. Install it from the release page, and check that `hitpad version` says what it should.
 
 ## Publishing without CI
 
@@ -112,9 +112,9 @@ refuses a tag that says something else.
 
 | File | Made by | On |
 |:--|:--|:--|
-| `kvak-<version>.dmg` | `scripts/bundle-macos.sh --universal --dmg` | macOS, for Apple Silicon and Intel |
-| `kvak-<version>-windows-x64-setup.exe`, `-portable.zip` | `scripts/bundle-windows.sh` | Windows, with NSIS |
-| `kvak-<version>-linux-x86_64.tar.gz` | `scripts/bundle-linux.sh` | Ubuntu 22.04, so that it runs with glibc 2.35 and later |
+| `hitpad-<version>.dmg` | `scripts/bundle-macos.sh --universal --dmg` | macOS, for Apple Silicon and Intel |
+| `hitpad-<version>-windows-x64-setup.exe`, `-portable.zip` | `scripts/bundle-windows.sh` | Windows, with NSIS |
+| `hitpad-<version>-linux-x86_64.tar.gz` | `scripts/bundle-linux.sh` | Ubuntu 22.04, so that it runs with glibc 2.35 and later |
 
 Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow adds
 `SHA256SUMS`, and it never replaces the files of a published release.
@@ -123,10 +123,10 @@ Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow add
 
 | Variable | What it is |
 |:--|:--|
-| `KVAK_SIGN_IDENTITY` | The name of a "Developer ID Application" certificate in the keychain. It signs the app, the driver and the image |
-| `KVAK_NOTARY` | How `notarytool` signs in: `--keychain-profile NAME`, or `--key FILE --key-id ID --issuer ID` with a key of App Store Connect. Apple then checks the app and the image, and the answer is stapled to both |
+| `HITPAD_SIGN_IDENTITY` | The name of a "Developer ID Application" certificate in the keychain. It signs the app, the driver and the image |
+| `HITPAD_NOTARY` | How `notarytool` signs in: `--keychain-profile NAME`, or `--key FILE --key-id ID --issuer ID` with a key of App Store Connect. Apple then checks the app and the image, and the answer is stapled to both |
 
-With both, macOS opens a downloaded kvak without a warning. Without the first the build is
+With both, macOS opens a downloaded hitpad without a warning. Without the first the build is
 signed for the machine alone (ad-hoc), and macOS opens it only after **System Settings →
 Privacy & Security → Open Anyway**. The Windows files have no signature, so SmartScreen warns
 about them. As long as that is so, the notes of a release say it.
@@ -141,23 +141,11 @@ they are not there:
 | `MACOS_NOTARY_KEY` | A key of App Store Connect with the role Developer, the text of the `.p8` |
 | `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_ISSUER` | Its Key ID and the Issuer ID, from the page where the key was made |
 
-**Ways to install.** `scripts/install.sh` and `scripts/install.ps1` are read from `main`, ask
-GitHub for the newest stable release (or the newest pre-release while there is no stable one) and
-need nothing from a release but its files and `SHA256SUMS`. To try them on files of your own, serve
-a folder with `download/v<version>/` in it and set `KVAK_RELEASES` to its address and
-`KVAK_VERSION`.
-
-The other ways are made from `packaging/` by `scripts/packages.sh`:
-
-| Way | What the workflow does | Needs |
-|:--|:--|:--|
-| Homebrew | Installs the cask from the tap `asterfield-dev/homebrew-tap`, then pushes it there. It leaves the tap alone when the image is not notarized, or for a pre-release once the tap has a stable version | The secret `TAP_DEPLOY_KEY`: the private half of a deploy key of the tap with write access |
-| Scoop | Puts `kvak.json` into the release. `scoop update` reads it again from the same address, which knows only stable releases | Nothing |
-
-winget is done by hand from the first stable version on: `wingetcreate new` with the address of
-the installer, then `wingetcreate update` for each release. A moderator of Microsoft looks at
-every request. The common catalog of Homebrew takes a program from its own author when it has 225
-stars, and only a notarized one.
+**The scripts that install.** `scripts/install.sh` and `scripts/install.ps1` are read from
+`main`, ask GitHub for the newest stable release (or the newest pre-release while there is no
+stable one) and need nothing from a release but its files and `SHA256SUMS`. To try them on files
+of your own, serve a folder with `download/v<version>/` in it and set `HITPAD_RELEASES` to its
+address and `HITPAD_VERSION`.
 
 **Pictures.** The icon, the disk image and the starter sounds are in the repository, a build
 does not draw them. After a change run `scripts/icon.py`, `scripts/dmg.py` or
@@ -183,7 +171,7 @@ cargo test --workspace --locked
 scripts/i18n.py
 scripts/build-driver.sh --check    # macOS
 scripts/build-apo.sh --check       # Windows, or Linux with Wine
-scripts/check-windows.sh           # Windows, after bundle-windows.sh; needs a machine without kvak
+scripts/check-windows.sh           # Windows, after bundle-windows.sh; needs a machine without hitpad
 ```
 
 CI runs the same on macOS, Windows and Linux. The tests of the import use ffmpeg and are

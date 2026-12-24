@@ -1,11 +1,11 @@
 //! Plays into the real microphones of the person, through the effect in `crates/apo` (Windows).
 //!
-//! The effect adds our sounds to a voice that goes its own way, so while kvak is silent nothing
+//! The effect adds our sounds to a voice that goes its own way, so while hitpad is silent nothing
 //! has to run here. While a sound plays, and for half a minute after it, there are two threads:
 //!
-//! - `kvak-effect` runs the mixer by the clock of the computer, like the callback of a leading
+//! - `hitpad-effect` runs the mixer by the clock of the computer, like the callback of a leading
 //!   device, and keeps the queues of all listeners full. The rules of a callback hold for it;
-//! - `kvak-links` finds programs that have begun to listen, allocates what each of them needs
+//! - `hitpad-links` finds programs that have begun to listen, allocates what each of them needs
 //!   and frees what those that left had.
 //!
 //! Each listener has the clock of its microphone, so there is a bridge in front of each queue.
@@ -20,10 +20,10 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::thread::{Builder, JoinHandle};
 use std::time::{Duration, Instant};
 
-use kvak_dsp::RATE;
-use kvak_dsp::bridge::{BridgeRx, BridgeTx, bridge};
-use kvak_dsp::link::{Broom, FRAMES, Feed, Memory, Place};
-use kvak_dsp::ring::{Consumer, Producer, ring};
+use hitpad_dsp::RATE;
+use hitpad_dsp::bridge::{BridgeRx, BridgeTx, bridge};
+use hitpad_dsp::link::{Broom, FRAMES, Feed, Memory, Place};
+use hitpad_dsp::ring::{Consumer, Producer, ring};
 
 use crate::Loss;
 use crate::devices::OutFn;
@@ -70,11 +70,11 @@ pub fn open(paths: &[PathBuf], out: OutFn, hear: HearFn) -> Result<Stream, Loss>
     let mut stream = Stream { stop: stop.clone(), threads: Vec::new() };
     let stopped = stop.clone();
     let threads = [
-        Builder::new().name("kvak-effect".into()).spawn(move || {
+        Builder::new().name("hitpad-effect".into()).spawn(move || {
             let _priority = Priority::raise();
             player.run(&stopped);
         }),
-        Builder::new().name("kvak-links".into()).spawn(move || {
+        Builder::new().name("hitpad-links".into()).spawn(move || {
             while !stop.load(Relaxed) {
                 std::thread::park_timeout(LOOK);
                 scout.look();
@@ -309,7 +309,7 @@ struct File {
     memory: NonNull<Memory>,
     /// Stays the same for a microphone, so that the speech detector keeps what it has learned.
     id: u64,
-    /// Holds the lock that keeps out a kvak of another person at the same computer.
+    /// Holds the lock that keeps out a hitpad of another person at the same computer.
     #[cfg(windows)]
     _file: std::fs::File,
 }
@@ -343,7 +343,7 @@ impl File {
 
     #[cfg(windows)]
     fn open(path: &Path) -> Result<Self, Loss> {
-        use kvak_dsp::link::{Misfit, SIZE, blank};
+        use hitpad_dsp::link::{Misfit, SIZE, blank};
         use std::io::{ErrorKind, Seek, SeekFrom, Write};
         use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
         use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -456,7 +456,7 @@ pub fn hear(core: Arc<Handoff<crate::pump::Core>>) -> HearFn {
 mod tests {
     use std::sync::mpsc::{Receiver, channel};
 
-    use kvak_dsp::link::{Mouth, SIZE, SLOTS, Stream, blank};
+    use hitpad_dsp::link::{Mouth, SIZE, SLOTS, Stream, blank};
 
     use super::*;
     use crate::tests::realtime;

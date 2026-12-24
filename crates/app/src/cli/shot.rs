@@ -1,4 +1,4 @@
-//! `kvak shot`: a picture of the window without the window.
+//! `hitpad shot`: a picture of the window without the window.
 //!
 //! A window is made, filled the way the real one is, drawn into memory and thrown away, all in
 //! one turn of the event loop. Slint asks the system for a window only on the next turn, so
@@ -8,9 +8,9 @@ use std::fs::{self, File};
 use std::io::{self, BufWriter, Read};
 use std::path::Path;
 
-use kvak_library::model::Theme;
-use kvak_platform::instance::{Answer, Failure, Shot, closest};
-use kvak_platform::{autostart, system};
+use hitpad_library::model::Theme;
+use hitpad_platform::instance::{Answer, Failure, Shot, closest};
+use hitpad_platform::{autostart, system};
 use serde_json::json;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalSize, Rgba8Pixel, SharedPixelBuffer, Window};
@@ -103,7 +103,7 @@ fn page(name: Option<&str>) -> Result<Page, Failure> {
 fn may_write(file: &Path) -> Result<(), Failure> {
     if file.extension().is_none_or(|ext| !ext.eq_ignore_ascii_case("png")) {
         return Err(
-            Failure::usage("the picture is a PNG, name the file like window.png").hint("kvak help shot")
+            Failure::usage("the picture is a PNG, name the file like window.png").hint("hitpad help shot")
         );
     }
     let mut head = [0; PNG.len()];
@@ -206,7 +206,7 @@ fn no_window(error: slint::PlatformError) -> Failure {
 /// Without the state of the program in our hands: the window calls us back while it is drawn,
 /// and asks for the state itself.
 fn draw(page: Page, size: Option<(u32, u32)>, theme: Option<&str>, scale: f32) -> Result<Pixels, Failure> {
-    let (mut aside, mut result) = (None, Err(Failure::new("busy", "kvak is busy, try again")));
+    let (mut aside, mut result) = (None, Err(Failure::new("busy", "hitpad is busy, try again")));
     with_now(|a| {
         let theme = theme.map(|name| a.find_theme(name));
         let real = a.ui.as_ref().map(|ui| {
@@ -264,7 +264,7 @@ fn draw(page: Page, size: Option<(u32, u32)>, theme: Option<&str>, scale: f32) -
             Ok(())
         })();
     });
-    let Some(aside) = aside else { return Err(Failure::new("busy", "kvak is busy, try again")) };
+    let Some(aside) = aside else { return Err(Failure::new("busy", "hitpad is busy, try again")) };
     let mut picture = Err(slint::PlatformError::NoPlatform);
     if result.is_ok() {
         // The first drawing finds the sizes. What asked for its size (the wave, the dots) gets
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn writes_only_over_pictures() {
-        let dir = std::env::temp_dir().join(format!("kvak-shot-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hitpad-shot-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("a.png");
         assert!(may_write(&file).is_ok());

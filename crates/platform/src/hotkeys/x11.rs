@@ -134,7 +134,7 @@ pub(super) fn connect(events: Arc<Events>) -> Result<Keys, Error> {
     let thread = {
         let link = link.clone();
         let body = move || Watch::new(&link, &events, !whole_repeats).run();
-        thread::Builder::new().name("kvak-keys".into()).spawn(body).map_err(os)?
+        thread::Builder::new().name("hitpad-keys".into()).spawn(body).map_err(os)?
     };
     Ok(Keys { link, socket, thread: Some(thread) })
 }

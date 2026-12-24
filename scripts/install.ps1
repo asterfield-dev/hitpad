@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
-# Installs kvak on Windows, or updates it:
+# Installs hitpad on Windows, or updates it:
 #
-#   irm https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/asterfield-dev/hitpad/main/scripts/install.ps1 | iex
 #
 # Takes the installer of the newest release from GitHub, compares it with the SHA256SUMS of that
-# release and runs it without its window. It needs no administrator rights. A kvak that runs is
+# release and runs it without its window. It needs no administrator rights. A hitpad that runs is
 # closed and started again.
 #
-# $env:KVAK_VERSION = '0.1.0' takes that version. $env:NO_COLOR = 1 leaves out the picture.
-# KVAK_RELEASES replaces the address of the releases, for tests. For Windows PowerShell 5.1 and
+# $env:HITPAD_VERSION = '0.1.0' takes that version. $env:NO_COLOR = 1 leaves out the picture.
+# HITPAD_RELEASES replaces the address of the releases, for tests. For Windows PowerShell 5.1 and
 # PowerShell 7. The signs outside of ASCII are numbers: 5.1 reads a file in the old code page.
 
 # In a block, so half of a script that did not arrive in full does nothing.
@@ -16,11 +16,11 @@
     $ErrorActionPreference = 'Stop'
     # Drawing the progress makes a download in Windows PowerShell many times slower.
     $ProgressPreference = 'SilentlyContinue'
-    $releases = 'https://github.com/asterfield-dev/kvak/releases'
-    if ($env:KVAK_RELEASES) { $releases = $env:KVAK_RELEASES }
-    $api = 'https://api.github.com/repos/asterfield-dev/kvak/releases'
+    $releases = 'https://github.com/asterfield-dev/hitpad/releases'
+    if ($env:HITPAD_RELEASES) { $releases = $env:HITPAD_RELEASES }
+    $api = 'https://api.github.com/repos/asterfield-dev/hitpad/releases'
 
-    # The picture: the mark of kvak. The bubble fills with what is downloaded, the tiles play
+    # The picture: the mark of hitpad. The bubble fills with what is downloaded, the tiles play
     # meanwhile, and rings run from them over the dots. $p is all it remembers.
     $esc = [string][char]27
     $p = @{ On = $false; Rows = 0; Full = 0.0; Goal = 0.0; Hits = @(); Beat = 0; Due = 0.1; Bubble = ''; Clock = [Diagnostics.Stopwatch]::StartNew() }
@@ -59,7 +59,7 @@
         $rows += , "$fill$(' ' * 62)" * 13
         $rows += "$edge$up$fill$(' ' * 60)$esc[0m$edge$up", "$edge  $($up * 58)"
         $Host.UI.Write("$esc[?25l`n" + (($rows | ForEach-Object { "  $_$esc[0m`n" }) -join ''))
-        $Host.UI.Write((Set-At 35 3 "$(Get-Ink 2)$esc[1mkvak") + (Set-At 35 4 "$(Get-Ink 1)$version"))
+        $Host.UI.Write((Set-At 35 3 "$(Get-Ink 2)$esc[1mhitpad") + (Set-At 35 4 "$(Get-Ink 1)$version"))
     }
 
     function Get-Bubble([string]$word) {
@@ -169,27 +169,27 @@
                 }
                 Update-Picture
             }
-            if ($task.IsFaulted) { throw "kvak: $url did not download: $($task.Exception.InnerException.Message)" }
+            if ($task.IsFaulted) { throw "hitpad: $url did not download: $($task.Exception.InnerException.Message)" }
         }
         finally { $web.Dispose() }
     }
 
-    $version = $env:KVAK_VERSION
+    $version = $env:HITPAD_VERSION
     if (-not $version) {
         # The stable release, and while there is none, the newest pre-release.
         try { $version = (Invoke-RestMethod "$api/latest").tag_name }
         catch { $version = @(Invoke-RestMethod "${api}?per_page=1")[0].tag_name }
     }
-    if (-not $version) { throw 'kvak: GitHub names no release' }
+    if (-not $version) { throw 'hitpad: GitHub names no release' }
     $version = $version -replace '^v', ''
-    $file = "kvak-$version-windows-x64-setup.exe"
-    $folder = Join-Path ([IO.Path]::GetTempPath()) "kvak-$([guid]::NewGuid())"
+    $file = "hitpad-$version-windows-x64-setup.exe"
+    $folder = Join-Path ([IO.Path]::GetTempPath()) "hitpad-$([guid]::NewGuid())"
     $null = New-Item -ItemType Directory $folder
     try {
         $room = $Host.UI.RawUI.WindowSize
         $p.On = $Host.UI.SupportsVirtualTerminal -and -not [Console]::IsOutputRedirected -and
             -not $env:NO_COLOR -and $room.Width -ge 66 -and $room.Height -ge 20
-        if ($p.On) { Show-Card } else { Write-Host "Downloading kvak $version" }
+        if ($p.On) { Show-Card } else { Write-Host "Downloading hitpad $version" }
 
         Start-Step 'Downloading'
         $setup = Join-Path $folder $file
@@ -205,17 +205,17 @@
             if ($name -eq $file) { $sum }
         }
         if (-not $want -or (Get-FileHash $setup -Algorithm SHA256).Hash -ne $want) {
-            throw "kvak: $file does not match SHA256SUMS of the release"
+            throw "hitpad: $file does not match SHA256SUMS of the release"
         }
         Complete-Step 'Matches the release'
 
         Start-Step 'Installing'
         $run = Start-Process $setup '/S' -PassThru
-        # Without asking for the handle there is no exit code. And -Wait would wait for the kvak
+        # Without asking for the handle there is no exit code. And -Wait would wait for the hitpad
         # that the installer starts again.
         $null = $run.Handle
         while (-not $run.HasExited) { Update-Picture }
-        if ($run.ExitCode -ne 0) { throw "kvak: the installer ended with $($run.ExitCode)" }
+        if ($run.ExitCode -ne 0) { throw "hitpad: the installer ended with $($run.ExitCode)" }
         Complete-Step 'In your programs'
         if ($p.On) { Complete-Picture }
     }
@@ -227,7 +227,7 @@
         if ($p.On) { $Host.UI.Write("$esc[?25h`n") }
         Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
     }
-    $place = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\kvak').InstallLocation
-    Write-Host '  kvak opens by itself. Its first page sets up the microphone.'
-    Start-Process (Join-Path $place 'kvak.exe')
+    $place = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\hitpad').InstallLocation
+    Write-Host '  hitpad opens by itself. Its first page sets up the microphone.'
+    Start-Process (Join-Path $place 'hitpad.exe')
 }

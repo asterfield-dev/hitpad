@@ -3,7 +3,7 @@
 Every Asterfield repository versions and releases the same way. This document says
 the same in all of them; only the last two sections (this repository's own
 line, and the surface where a change here breaks something) are specific to
-kvak.
+hitpad.
 
 ## The number
 
@@ -135,9 +135,9 @@ ever be true of either.
 - A breaking change gets a `Breaking` section in the changelog whatever the
   numbers say, so it is visible to somebody skimming.
 
-## kvak today
+## hitpad today
 
-kvak has no release yet. The line starts at `v0.1.0-alpha.1`.
+hitpad has no release yet. The line starts at `v0.1.0-alpha.1`.
 
 ```text
 v0.1.0-alpha.N  works on the machines of the people who make it
@@ -148,36 +148,36 @@ v1.0.0          the first stable contract
 
 What differs from the rules above:
 
-- **There is no bot and nothing to deploy.** kvak is a program that people install. A
-  pre-release takes the place of the test bot: the people who make kvak install it and use
+- **There is no bot and nothing to deploy.** hitpad is a program that people install. A
+  pre-release takes the place of the test bot: the people who make hitpad install it and use
   it in their own calls.
 - **`main` answers another question:** not what is in production, but which version people
   are told to download.
 - **A published build cannot be taken back.** A bot is rolled back in a minute; an
-  installed program stays where it is until its owner updates it. kvak does not look for
+  installed program stays where it is until its owner updates it. hitpad does not look for
   updates.
 - The version is in one place, `[workspace.package]` of `Cargo.toml`, and is the tag
-  without the `v`. `kvak version` prints it.
+  without the `v`. `hitpad version` prints it.
 
 ## Breaking-sensitive surface
 
 A change is breaking, and needs a `Breaking` changelog entry, when it affects:
 
-- **the data folder**: `library.json`, `settings.json`, `sounds/`. A newer kvak has to read
+- **the data folder**: `library.json`, `settings.json`, `sounds/`. A newer hitpad has to read
   what an older one wrote. A field that is added with a default is not breaking
-- **where the data is**: the folder on each system, `KVAK_HOME`, `kvak-data` next to the
+- **where the data is**: the folder on each system, `HITPAD_HOME`, `hitpad-data` next to the
   program
-- **the commands** (`kvak play`, `kvak list` and the rest), what they print, their exit
+- **the commands** (`hitpad play`, `hitpad list` and the rest), what they print, their exit
   codes, and the protocol of the socket. People bind them to keys and call them from
   scripts
-- **the names and UIDs of the virtual microphone**: Kvak Microphone, `KvakMicrophone_UID`,
-  `KvakFeed_UID`, `kvak_microphone`, `kvak_feed`. A program that had it chosen loses it when
+- **the names and UIDs of the virtual microphone**: Hitpad Microphone, `HitpadMicrophone_UID`,
+  `HitpadFeed_UID`, `hitpad_microphone`, `hitpad_feed`. A program that had it chosen loses it when
   they change
-- **the driver for macOS** in a way that an older kvak, or a newer one, does not work with
+- **the driver for macOS** in a way that an older hitpad, or a newer one, does not work with
   the one installed
-- **the bundle identifiers** `dev.kvak.app` and `dev.kvak.driver`. macOS remembers the
-  permission for the microphone under the first
-- the oldest version of a system that kvak runs on
+- **the bundle identifiers** `dev.asterfield.hitpad` and `dev.asterfield.hitpad.driver`. macOS
+  remembers the permission for the microphone under the first
+- the oldest version of a system that hitpad runs on
 
 How the window looks, the default loudness and the presets of the ducking are not in this
 list. A change in them stands under `Changed`.

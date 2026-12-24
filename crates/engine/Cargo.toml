@@ -1,6 +1,6 @@
 [package]
-name = "kvak-engine"
-description = "The sound of kvak: devices, mixer, voices, reading from disk"
+name = "hitpad-engine"
+description = "The sound of hitpad: devices, mixer, voices, reading from disk"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-kvak-dsp.workspace = true
+hitpad-dsp.workspace = true
 
 # cpal is not needed on macOS: the virtual microphone is hidden from enumeration, and one
 # has to talk to it through CoreAudio directly anyway (see devices/hal.rs).

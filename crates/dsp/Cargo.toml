@@ -1,6 +1,6 @@
 [package]
-name = "kvak-dsp"
-description = "Signal processing of kvak: LUFS, resampler, ducking, limiter, queues without locks"
+name = "hitpad-dsp"
+description = "Signal processing of hitpad: LUFS, resampler, ducking, limiter, queues without locks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

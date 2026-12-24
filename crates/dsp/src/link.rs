@@ -1,7 +1,7 @@
-//! The memory that joins kvak with its effect on a microphone. Windows only, though nothing
+//! The memory that joins hitpad with its effect on a microphone. Windows only, though nothing
 //! here asks the system for anything.
 //!
-//! `crates/apo` runs inside the audio engine of Windows and adds to a voice what kvak leaves
+//! `crates/apo` runs inside the audio engine of Windows and adds to a voice what hitpad leaves
 //! here. There is one file per microphone and one slot per stream: Windows makes a copy of the
 //! effect for every program that listens, and each copy has its own pace. In a slot the sound
 //! goes to the effect, and the loudness of the voice comes back. The voice itself does not:
@@ -10,12 +10,12 @@
 //!
 //! The two sides do not trust each other. Whatever stands in the memory, the effect reads only
 //! inside its slot, never waits, and at worst plays a wrong sound. What it needs to go on it
-//! keeps to itself, and here are only copies for kvak.
+//! keeps to itself, and here are only copies for hitpad.
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::*};
 
 /// Class IDs of the effect, one for each place where it can stand. Windows finds the DLL by them,
-/// kvak finds its own entry among the effects of a microphone.
+/// hitpad finds its own entry among the effects of a microphone.
 pub const STREAM_EFFECT: u128 = 0xe68283d4_eeef_4dd1_9057_f77e4a691814;
 pub const RAW_EFFECT: u128 = 0xd74b2f0b_cd90_4c54_83dd_902eaa41110a;
 pub const ENDPOINT_EFFECT: u128 = 0xa3d3a8b8_6f31_4441_9e45_89f7082bb6ea;
@@ -81,7 +81,7 @@ struct MicSide {
     levels: AtomicU64,
 }
 
-/// Written by kvak.
+/// Written by hitpad.
 #[repr(C, align(64))]
 struct AppSide {
     /// The stream this sound is for.
@@ -191,7 +191,7 @@ impl<'a> Mouth<'a> {
         mouth
     }
 
-    /// Takes a free slot, if there is one. Always with a new number: what kvak left in the slot
+    /// Takes a free slot, if there is one. Always with a new number: what hitpad left in the slot
     /// is for the old one.
     fn settle(&mut self) {
         let is_free = |slot: &&Slot| slot.mic.owner.load(Relaxed) == 0;
@@ -223,12 +223,12 @@ impl<'a> Mouth<'a> {
         self.turn != 0 && self.slot.mic.owner.load(Relaxed) == self.turn
     }
 
-    /// Whether kvak feeds this stream.
+    /// Whether hitpad feeds this stream.
     pub fn is_fed(&self) -> bool {
         self.slot.app.turn.load(Acquire) == self.turn && self.is_ours()
     }
 
-    /// Whether anybody reads the loudness. A kvak that works never lets the queue run dry for a
+    /// Whether anybody reads the loudness. A hitpad that works never lets the queue run dry for a
     /// second, not even in silence; one that crashed does.
     pub fn is_heard(&self) -> bool {
         self.dry < self.stream.rate && self.is_fed()
@@ -256,7 +256,7 @@ impl<'a> Mouth<'a> {
     /// The next `frames` of the microphone went by. Calls `add` for the frames that sound.
     pub fn pass(&mut self, frames: usize, mut add: impl FnMut(usize, [f32; 2])) {
         if !self.is_ours() {
-            // There was none for us, or we stood still and kvak gave ours away.
+            // There was none for us, or we stood still and hitpad gave ours away.
             self.settle();
         }
         let ready = self.waiting().min(frames);
@@ -326,7 +326,7 @@ fn tame(x: f32) -> f32 {
     if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 }
 }
 
-/// The side of kvak: one stream that somebody listens to.
+/// The side of hitpad: one stream that somebody listens to.
 pub struct Feed<'a> {
     slot: &'a Slot,
     index: usize,
@@ -357,7 +357,7 @@ impl<'a> Feed<'a> {
                 if turn == 0 || mic.owner.load(Acquire) != turn || !sane {
                     return None;
                 }
-                // What a kvak before us left in the queue is played to its end.
+                // What a hitpad before us left in the queue is played to its end.
                 let read = mic.read.load(Acquire);
                 let left = slot.app.written.load(Relaxed);
                 let ours = slot.app.turn.load(Relaxed) == turn && left.wrapping_sub(read) <= FRAMES as u64;
@@ -436,7 +436,7 @@ impl<'a> Feed<'a> {
         }
     }
 
-    /// kvak has no more to say. What is still in the queue fades out at once, and the effect
+    /// hitpad has no more to say. What is still in the queue fades out at once, and the effect
     /// goes back to doing nothing. After a crash nobody says this: the queue plays to its end.
     pub fn stop(&self) {
         let _ = self.slot.app.turn.compare_exchange(self.turn, 0, Release, Relaxed);
@@ -592,13 +592,13 @@ mod tests {
             pass(&mut mouth, 4000);
             assert!(pass(&mut mouth, 480).iter().all(|&x| x == 0.0), "{written}");
         }
-        // kvak finds its place again.
+        // hitpad finds its place again.
         feed.push(&[0.25; 20]);
         assert_eq!(pass(&mut mouth, 10)[18..], [0.25 * mouth.fade; 2]);
     }
 
     #[test]
-    fn a_new_kvak_goes_on_where_the_old_one_stopped() {
+    fn a_new_hitpad_goes_on_where_the_old_one_stopped() {
         let mut file = File::new();
         let memory = file.memory();
         let mut mouth = Mouth::open(memory, STREAM);
@@ -612,7 +612,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_measured_for_a_kvak_that_left() {
+    fn nothing_is_measured_for_a_hitpad_that_left() {
         let mut file = File::new();
         let memory = file.memory();
         let mut mouth = Mouth::open(memory, STREAM);

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 name: Task
-description: Something to build or change in kvak
+description: Something to build or change in hitpad
 projects: ["asterfield-dev/4"]
 body:
   - type: textarea

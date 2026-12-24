@@ -5,9 +5,9 @@ use std::any::Any;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kvak_engine::{DeviceInfo, Devices, Engine, Snapshot};
-use kvak_library::model::{Device, Settings, Theme};
-use kvak_platform::{autostart, system};
+use hitpad_engine::{DeviceInfo, Devices, Engine, Snapshot};
+use hitpad_library::model::{Device, Settings, Theme};
+use hitpad_platform::{autostart, system};
 use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
@@ -148,7 +148,7 @@ impl App {
         self.show_duck();
     }
 
-    /// There is a switch for the microphone only where the voice goes through kvak.
+    /// There is a switch for the microphone only where the voice goes through hitpad.
     pub fn show_voice(&self) {
         let has_voice = self.mic.has_voice();
         for m in self.mixers() {

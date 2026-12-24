@@ -54,7 +54,7 @@ The Mac was busy with other work.
 - `Cargo.toml`: the benchmark and the dev dependencies are removed; `publish = false` and its
   own `[workspace]`. The tests that read the vectors of the RFC are not in the copy.
 
-Apart from what was deleted, the changes in the code are marked with the word `kvak`.
+Apart from what was deleted, the changes in the code are marked with the word `hitpad`.
 
 ## Did the debugging code run
 
@@ -110,6 +110,6 @@ the 12, and run with `OPUS_TESTVECTORS_DIR` and `cargo test --release -- --inclu
    ([#5](https://github.com/TadeuszWolfGang/Rusopus/pull/5),
    [#6](https://github.com/TadeuszWolfGang/Rusopus/pull/6)) were still there in December 2026.
 2. If a release fixes these, the copy is no longer needed: delete the folder and its line in
-   `[patch.crates-io]`, and run `cargo test -p kvak-library`.
+   `[patch.crates-io]`, and run `cargo test -p hitpad-library`.
 3. The version in `Cargo.toml` must fit what `crates/library` asks for, otherwise cargo takes
    the crate from crates.io. The sign: the warning `Patch ... was not used` during the build.

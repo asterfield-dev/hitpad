@@ -170,7 +170,7 @@ impl Stage<InstallWindow> {
         let name = |key: &str| ui.global::<Tr>().invoke_starter_name(key.into());
         let pad = |key| InstallPad { name: name(key), ..Default::default() };
         install
-            .set_pads(ModelRc::new(VecModel::from_iter(["kvak", "airhorn", "drums", "trombone"].map(pad))));
+            .set_pads(ModelRc::new(VecModel::from_iter(["croak", "airhorn", "drums", "trombone"].map(pad))));
         install.set_version(env!("CARGO_PKG_VERSION").into());
         let at = |row| ui.invoke_middle(row);
         let hits = Vec::from_iter(hit.map(|(row, age)| Hit { at: (at(row).x, at(row).y), age, force: 1.0 }));

@@ -24,7 +24,7 @@ slint::slint! {
     export component Main inherits Window {
         in property <length> lead;
         in property <bool> dark: true;
-        in property <string> title-now: "kvak";
+        in property <string> title-now: "hitpad";
         callback note(string);
         callback double-clicked;
         title: root.title-now;
@@ -82,7 +82,7 @@ slint::slint! {
     export component Mini inherits Window {
         in property <length> body: 300px;
         callback note(string);
-        title: "kvak mini";
+        title: "hitpad mini";
         no-frame: true;
         always-on-top: true;
         background: transparent;
@@ -105,7 +105,7 @@ slint::slint! {
         callback hit;
         in property <image> drawn;
         icon: root.drawn.width > 0 ? root.drawn : @image-url("../ui/tray-dark.png");
-        tooltip: "kvak: shell check";
+        tooltip: "hitpad: shell check";
         clicked => { root.hit(); }
     }
 }
@@ -127,7 +127,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `dock`: a usual program with an icon in the Dock, like kvak with its window open.
+/// `dock`: a usual program with an icon in the Dock, like hitpad with its window open.
 fn backend(dock: bool) -> Result<(), slint::PlatformError> {
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -252,7 +252,7 @@ fn command(line: &str, main: &Main, mini: &Mini) {
                 .setAppearance(NSAppearance::appearanceNamed(&name).as_deref());
         }
         #[cfg(target_os = "macos")]
-        "tile" => press(&ns_window(3, "kvak mini").expect("panel"), (100.0, 100.0), false, 1),
+        "tile" => press(&ns_window(3, "hitpad mini").expect("panel"), (100.0, 100.0), false, 1),
         #[cfg(target_os = "macos")]
         "tray-press" => {
             let main = objc2::MainThreadMarker::new().expect("the main thread");
@@ -264,7 +264,7 @@ fn command(line: &str, main: &Main, mini: &Mini) {
         #[cfg(target_os = "macos")]
         "press" => {
             let clicks = words.get(3).and_then(|n| n.parse().ok()).unwrap_or(1);
-            press(&ns_window(0, "kvak").expect("win"), (number(1).into(), number(2).into()), false, clicks);
+            press(&ns_window(0, "hitpad").expect("win"), (number(1).into(), number(2).into()), false, clicks);
         }
         "quit" => slint::quit_event_loop().expect("the loop runs"),
         other => println!("unknown: {other}"),
@@ -366,7 +366,7 @@ fn ns_window(level: isize, title: &str) -> Option<objc2::rc::Retained<objc2_app_
 fn ears() -> Result<(), Box<dyn std::error::Error>> {
     loop {
         let start = std::time::Instant::now();
-        let found = kvak_platform::virtual_mic::listeners();
+        let found = hitpad_platform::virtual_mic::listeners();
         println!("{found:?} in {:?}", start.elapsed());
         std::thread::sleep(Duration::from_secs(1));
     }

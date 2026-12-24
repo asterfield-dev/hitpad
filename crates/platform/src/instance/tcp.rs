@@ -68,7 +68,7 @@ pub fn connect(dir: &Path) -> io::Result<(Stream, Option<String>)> {
         .ok_or(io::ErrorKind::InvalidData)?;
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let stream = TcpStream::connect_timeout(&address, Duration::from_millis(300))?;
-    // Without this Windows does not let a running kvak bring its window forward on `show`.
+    // Without this Windows does not let a running hitpad bring its window forward on `show`.
     // SAFETY: a call without pointers.
     let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
     Ok((stream, Some(token)))

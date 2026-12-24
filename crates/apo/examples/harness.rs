@@ -1,7 +1,7 @@
 //! Loads the finished DLL the way the audio engine of Windows does and checks what a person
 //! would notice. Installs nothing, and runs under Wine as well.
 //!
-//!     harness kvak_apo.dll
+//!     harness hitpad_apo.dll
 //!
 //! It speaks to the DLL through the declarations of Microsoft from the crate `windows`; the DLL
 //! has its own. scripts/build-apo.sh --check runs it.
@@ -14,7 +14,7 @@ fn main() {
 
 #[cfg(windows)]
 fn main() {
-    let dll = std::env::args().nth(1).expect("harness <kvak_apo.dll>");
+    let dll = std::env::args().nth(1).expect("harness <hitpad_apo.dll>");
     host::run(std::path::Path::new(&dll));
 }
 
@@ -28,7 +28,7 @@ mod host {
     use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
     use std::time::{Duration, Instant};
 
-    use kvak_dsp::link::{
+    use hitpad_dsp::link::{
         Broom, ENDPOINT_EFFECT, Feed, Memory, Mouth, Place, RAW_EFFECT, SIZE, SLOTS, STREAM_EFFECT, Stream,
         blank,
     };
@@ -215,9 +215,9 @@ mod host {
 
     impl Dll {
         fn load(from: &Path) -> Self {
-            let folder = std::env::temp_dir().join(format!("kvak-apo-{}", std::process::id()));
+            let folder = std::env::temp_dir().join(format!("hitpad-apo-{}", std::process::id()));
             std::fs::create_dir_all(&folder).unwrap();
-            let path = folder.join("kvak_apo.dll");
+            let path = folder.join("hitpad_apo.dll");
             std::fs::copy(from, &path).unwrap();
             let wide: Vec<u16> = path.to_str().unwrap().encode_utf16().chain([0]).collect();
             // SAFETY: the signatures are those of the documentation of COM.
@@ -557,7 +557,7 @@ mod host {
         }
     }
 
-    /// The side of kvak: a view of the file, for good.
+    /// The side of hitpad: a view of the file, for good.
     fn memory(dll: &Dll) -> &'static Memory {
         use std::os::windows::io::AsRawHandle;
         // SAFETY: the view is never unmapped.
@@ -610,15 +610,15 @@ mod host {
             ("classes", classes),
             ("formats", formats),
             ("nothing installed: bit for bit", |dll| untouched(dll, "no file")),
-            ("kvak is closed: bit for bit", |dll| {
+            ("hitpad is closed: bit for bit", |dll| {
                 dll.write_link(&blank());
-                untouched(dll, "no kvak");
+                untouched(dll, "no hitpad");
             }),
             ("another version, another file: bit for bit", strangers),
             ("odd ways to begin", odd_beginnings),
             ("a sound is added", mixing),
             ("each one works only in its place", placement),
-            ("kvak vanishes in the middle of a sound", vanishing),
+            ("hitpad vanishes in the middle of a sound", vanishing),
             ("silent and invalid blocks", silence),
             ("the ninth stream", crowd),
             ("after eight crashes", crashes),
@@ -909,7 +909,7 @@ mod host {
         assert_eq!(Feed::find(memory, |_| false).count(), 0);
     }
 
-    /// The audio engine crashed so often that nothing is free. A kvak that plays makes room.
+    /// The audio engine crashed so often that nothing is free. A hitpad that plays makes room.
     fn crashes(dll: &Dll) {
         dll.write_link(&blank());
         let memory = memory(dll);
@@ -1048,7 +1048,7 @@ mod host {
         let mut feed = Feed::find(memory(dll), |_| false).next().unwrap();
         let busy = time(Some(&mut feed));
         println!(
-            "    a block of 10 ms takes {:?} without kvak (99%: {:?}), {:?} with a sound (99%: {:?})",
+            "    a block of 10 ms takes {:?} without hitpad (99%: {:?}), {:?} with a sound (99%: {:?})",
             idle.0, idle.1, busy.0, busy.1
         );
         assert!(busy.0 < Duration::from_micros(500));

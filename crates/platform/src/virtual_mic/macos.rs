@@ -1,4 +1,4 @@
-//! macOS: our own HAL driver `Kvak.driver`, installed by a script with administrator rights.
+//! macOS: our own HAL driver `Hitpad.driver`, installed by a script with administrator rights.
 
 use super::hal::{self, device_by_uid};
 use super::{Error, Listeners, State, Target};
@@ -10,11 +10,11 @@ use std::process::Command;
 use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
-const FEED_UID: &CStr = c"KvakFeed_UID";
-const MICROPHONE_UID: &CStr = c"KvakMicrophone_UID";
-const INSTALLED_DRIVER: &str = "/Library/Audio/Plug-Ins/HAL/Kvak.driver";
-const DRIVER: &str = "Kvak.driver";
-const NAME: &str = "Kvak Microphone";
+const FEED_UID: &CStr = c"HitpadFeed_UID";
+const MICROPHONE_UID: &CStr = c"HitpadMicrophone_UID";
+const INSTALLED_DRIVER: &str = "/Library/Audio/Plug-Ins/HAL/Hitpad.driver";
+const DRIVER: &str = "Hitpad.driver";
+const NAME: &str = "Hitpad Microphone";
 /// kAudioDevicePropertyDeviceIsRunningSomewhere
 const RUNNING_SOMEWHERE: &[u8; 4] = b"gone";
 
@@ -24,9 +24,9 @@ const UNINSTALL: &str = include_str!("../../../driver/uninstall.sh");
 
 /// The output of `shasum -a 256` over the files of the driver. scripts/bundle-macos.sh sets it;
 /// a development build has none, and the authenticity of the driver is not checked.
-const MANIFEST: Option<&str> = option_env!("KVAK_DRIVER_MANIFEST");
+const MANIFEST: Option<&str> = option_env!("HITPAD_DRIVER_MANIFEST");
 const DRIVER_FILES: [&str; 3] =
-    ["Contents/Info.plist", "Contents/MacOS/Kvak", "Contents/_CodeSignature/CodeResources"];
+    ["Contents/Info.plist", "Contents/MacOS/Hitpad", "Contents/_CodeSignature/CodeResources"];
 
 pub fn detect() -> State {
     let installed = std::fs::metadata(INSTALLED_DRIVER).ok().map(|meta| meta.ctime());
@@ -73,7 +73,7 @@ pub fn install(prompt: &str) -> Result<(), Error> {
     let manifest = match MANIFEST {
         Some(manifest) => manifest.to_owned(),
         None => {
-            eprintln!("kvak: development build, installing an unverified driver from {source}");
+            eprintln!("hitpad: development build, installing an unverified driver from {source}");
             sums(&driver)?
         }
     };
@@ -122,7 +122,7 @@ pub fn listeners() -> Listeners {
     listeners_of(MICROPHONE_UID)
 }
 
-/// kvak itself plays into the other device, Feed, so this one runs only while somebody reads it.
+/// hitpad itself plays into the other device, Feed, so this one runs only while somebody reads it.
 /// Core Audio reports the first who begins and the last who stops, in every version of macOS.
 pub fn watch(mut tell: impl FnMut(Option<bool>)) {
     let (wake, woken) = channel();
@@ -207,7 +207,7 @@ fn payload() -> Result<PathBuf, Error> {
         .and_then(|exe| exe.canonicalize())
         .map_err(|error| Error::PayloadMissing(error.to_string()))?;
     // The finished program installs only its own driver, whatever the environment says.
-    let env = if cfg!(debug_assertions) { std::env::var_os("KVAK_DRIVER_DIR") } else { None };
+    let env = if cfg!(debug_assertions) { std::env::var_os("HITPAD_DRIVER_DIR") } else { None };
     find_payload(&exe, env.as_deref().map(Path::new)).ok_or_else(|| Error::PayloadMissing(DRIVER.into()))
 }
 
@@ -259,7 +259,7 @@ fn shell_quote(word: &str) -> String {
 /// The environment is clean: else root would run a foreign file through BASH_ENV. Without
 /// `-p` bash would drop the rights if the real user stayed the same.
 fn shell_command(script: &str, args: &[&str]) -> String {
-    let mut command = format!("/usr/bin/env -i /bin/bash -p -c {} kvak", shell_quote(script));
+    let mut command = format!("/usr/bin/env -i /bin/bash -p -c {} hitpad", shell_quote(script));
     for arg in args {
         command.push(' ');
         command.push_str(&shell_quote(arg));
@@ -286,21 +286,21 @@ fn apple_script(command: &str, prompt: Option<&str>) -> String {
 mod tests {
     use super::*;
 
-    const NASTY: &str = "/tmp/Мои программы/it's \"kvak\" \\ $HOME `id`; rm -x\n.app/Kvak.driver";
+    const NASTY: &str = "/tmp/Мои программы/it's \"hitpad\" \\ $HOME `id`; rm -x\n.app/Hitpad.driver";
 
     #[test]
     fn command_is_quoted_for_shell() {
         let command = shell_command("echo \"$1\"\n", &["/a b/it's"]);
-        let expected = "/usr/bin/env -i /bin/bash -p -c 'echo \"$1\"\n' kvak '/a b/it'\\''s'";
+        let expected = "/usr/bin/env -i /bin/bash -p -c 'echo \"$1\"\n' hitpad '/a b/it'\\''s'";
         assert_eq!(command, expected);
     }
 
     #[test]
     fn command_is_quoted_for_applescript() {
-        let source = apple_script(r#"echo 'a"b\c'"#, Some("Пароль \"kvak\""));
+        let source = apple_script(r#"echo 'a"b\c'"#, Some("Пароль \"hitpad\""));
         assert_eq!(
             source,
-            r#"do shell script "echo 'a\"b\\c'" with prompt "Пароль \"kvak\"" with administrator privileges"#
+            r#"do shell script "echo 'a\"b\\c'" with prompt "Пароль \"hitpad\"" with administrator privileges"#
         );
     }
 
@@ -322,10 +322,10 @@ mod tests {
     /// Only compiles the script: no password window appears and nothing runs.
     #[test]
     fn admin_script_compiles() {
-        let out = std::env::temp_dir().join(format!("kvak-osa-{}.scpt", std::process::id()));
+        let out = std::env::temp_dir().join(format!("hitpad-osa-{}.scpt", std::process::id()));
         let command = shell_command(INSTALL, &[NASTY]);
         let status = Command::new("/usr/bin/osacompile")
-            .args(["-e", &apple_script(&command, Some("kvak ставит микрофон"))])
+            .args(["-e", &apple_script(&command, Some("hitpad ставит микрофон"))])
             .arg("-o")
             .arg(&out)
             .status()
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(executable(std::process::id() as i32).as_deref(), std::env::current_exe().ok().as_deref());
     }
 
-    /// Live: `cargo test -p kvak-platform ears -- --ignored --nocapture` while somebody
+    /// Live: `cargo test -p hitpad-platform ears -- --ignored --nocapture` while somebody
     /// listens to the built-in microphone.
     #[test]
     #[ignore = "needs a person at the microphone"]
@@ -381,17 +381,17 @@ mod tests {
     fn hal_lookup_works() {
         // Every laptop has built-in speakers; on a machine without them there is nothing to check.
         println!("BuiltInSpeakerDevice: {:?}", device_by_uid(c"BuiltInSpeakerDevice"));
-        println!("KvakFeed_UID: {:?}", device_by_uid(FEED_UID));
-        assert_eq!(device_by_uid(c"kvak-no-such-device"), None);
+        println!("HitpadFeed_UID: {:?}", device_by_uid(FEED_UID));
+        assert_eq!(device_by_uid(c"hitpad-no-such-device"), None);
     }
 
     #[test]
     fn payload_search_order() {
-        let root = std::env::temp_dir().join(format!("kvak-payload-{}", std::process::id()));
-        let (app, env, repo) = (root.join("repo/Kvak.app/Contents"), root.join("env"), root.join("repo"));
+        let root = std::env::temp_dir().join(format!("hitpad-payload-{}", std::process::id()));
+        let (app, env, repo) = (root.join("repo/Hitpad.app/Contents"), root.join("env"), root.join("repo"));
         std::fs::create_dir_all(&repo).unwrap();
         std::fs::write(repo.join("Cargo.toml"), "").unwrap();
-        let exe = app.join("MacOS/kvak");
+        let exe = app.join("MacOS/hitpad");
         assert_eq!(find_payload(&exe, Some(&env)), None);
         // From the last place to the first.
         for dir in [repo.join("dist"), env.clone(), app.join("Resources")] {
@@ -410,7 +410,7 @@ mod tests {
 
     impl Sandbox {
         fn new(name: &str) -> Self {
-            let root = std::env::temp_dir().join(format!("kvak-{name}-{}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("hitpad-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&root);
             for dir in ["bin", "hal", "closet"] {
                 std::fs::create_dir_all(root.join(dir)).unwrap();
@@ -437,10 +437,10 @@ mod tests {
         fn build(&self, version: &str) {
             let contents = self.driver.join("Contents");
             std::fs::create_dir_all(contents.join("MacOS")).unwrap();
-            std::fs::copy("/usr/bin/true", contents.join("MacOS/Kvak")).unwrap();
+            std::fs::copy("/usr/bin/true", contents.join("MacOS/Hitpad")).unwrap();
             let plist = format!(
-                "<plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>Kvak</string>\
-                 <key>CFBundleIdentifier</key><string>dev.kvak.driver</string>\
+                "<plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>Hitpad</string>\
+                 <key>CFBundleIdentifier</key><string>dev.asterfield.hitpad.driver</string>\
                  <key>CFBundleVersion</key><string>{version}</string></dict></plist>"
             );
             std::fs::write(contents.join("Info.plist"), plist).unwrap();

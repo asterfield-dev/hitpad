@@ -1,4 +1,4 @@
-kvak
+hitpad
 Copyright 2026 Asterfield
 
 This product includes software developed at Asterfield.
@@ -10,12 +10,12 @@ license asks for the attribution badge at the end of README.md.
 
 vendor/softbuffer is softbuffer 0.4.8 (MIT OR Apache-2.0, Copyright 2022 Kirill
 Chibisov) with a new way to show a frame on macOS. Its licenses are beside it, and
-vendor/softbuffer/KVAK.md lists the changes.
+vendor/softbuffer/HITPAD.md lists the changes.
 
 vendor/opus-decoder is opus-decoder 0.1.1 (MIT OR Apache-2.0, Copyright 2026 Tadeusz
 Wójcik), made faster. It follows the code of libopus (BSD-3-Clause, Copyright 2001-2023
 Xiph.Org, Skype Limited and others). The licenses of both are beside it, and
-vendor/opus-decoder/KVAK.md lists the changes.
+vendor/opus-decoder/HITPAD.md lists the changes.
 
 crates/app/ui/fonts holds the Sofia Sans and Sofia Sans Extra Condensed fonts (SIL
 Open Font License 1.1, Copyright 2019 The Sofia Sans Project Authors), cut to the
@@ -28,7 +28,7 @@ sample is in crates/driver/THIRD-PARTY.md.
 
 The starter sounds in assets/starter are synthesized by scripts/sounds.py and hold
 no recordings of others. The icon is drawn by scripts/icon.py. Both come under the
-license of kvak.
+license of hitpad.
 
-A packaged kvak carries LICENSES.txt with the license of every library built into
+A packaged hitpad carries LICENSES.txt with the license of every library built into
 it. scripts/licenses.py puts that file together.

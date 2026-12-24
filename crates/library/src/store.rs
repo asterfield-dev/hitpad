@@ -218,7 +218,7 @@ impl Library {
         }
         clamp_range(&mut sound);
         self.forget_lost_group(&mut sound);
-        if sound.lufs <= kvak_dsp::FLOOR_DB {
+        if sound.lufs <= hitpad_dsp::FLOOR_DB {
             let loudness = wav::measure(&target, sound.start..sound.end)?;
             (sound.lufs, sound.peak_db) = (loudness.lufs, loudness.peak_db);
         }

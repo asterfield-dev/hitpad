@@ -4,8 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use common::Dir;
-use kvak_library::model::{Settings, Sound};
-use kvak_library::{Library, Notice, OpenError, Peaks, prepare};
+use hitpad_library::model::{Settings, Sound};
+use hitpad_library::{Library, Notice, OpenError, Peaks, prepare};
 
 /// A mono 48 kHz WAV with a tone. ffmpeg is not needed here.
 fn source(dir: &Dir, name: &str, frames: u32) -> PathBuf {
