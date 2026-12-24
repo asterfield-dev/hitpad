@@ -9,6 +9,8 @@ use crate::{DeviceInfo, Devices, Loss};
 #[cfg_attr(target_os = "macos", path = "hal.rs")]
 #[cfg_attr(not(target_os = "macos"), path = "other.rs")]
 mod imp;
+#[cfg(windows)]
+mod notify;
 
 pub use imp::{Stream, all_ids, mic_access, watch_system};
 

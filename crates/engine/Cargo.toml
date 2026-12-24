@@ -15,8 +15,10 @@ kvak-dsp.workspace = true
 # `realtime`: without it cpal leaves the WASAPI thread at normal priority.
 [target.'cfg(windows)'.dependencies]
 cpal = { version = "0.18.2", features = ["realtime"] }
-# The one cpal uses. For the memory shared with the effect in the microphone.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory", "Win32_System_Threading"] }
+# The one cpal uses. For news about devices and the memory shared with the effect in the microphone.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Security", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Threading"] }
+# The macro `implement` asks for it by name.
+windows-core = "0.62"
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 cpal = { version = "0.18.2", features = ["pulseaudio"] }
