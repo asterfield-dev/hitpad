@@ -17,37 +17,45 @@ export global Fmt {
         return (value < -0.05 ? "−" : value > 0.05 ? "+" : "") + number(value);
     }
 
-    public pure function db(value: float) -> string { return @tr("{} dB", signed(value)); }
+    public pure function db(value: float) -> string { return @tr("unit" => "{} dB", signed(value)); }
 
     // LUFS и пороги: плюс перед ними не пишут.
     public pure function level(value: float) -> string { return (value < -0.05 ? "−" : "") + number(value); }
 
-    public pure function percent(part: float) -> string { return round(part * 100) + "%"; }
+    public pure function percent(part: float) -> string { return @tr("unit" => "{}%", round(part * 100)); }
 
     public pure function ms(value: float) -> string {
-        if value >= 1000 { return @tr("{} s", number(value / 1000)); }
-        return @tr("{} ms", round(value));
+        if value >= 1000 { return @tr("unit, seconds" => "{} s", number(value / 1000)); }
+        return @tr("unit, milliseconds" => "{} ms", round(value));
     }
 
     // Длительность звука: короткие в секундах с десятыми, от минуты «1:24».
     public pure function duration(seconds: float) -> string {
-        if seconds < 9.95 { return @tr("{} s", localized(max(0.1, seconds).to-fixed(1))); }
-        if seconds < 59.5 { return @tr("{} s", round(seconds)); }
+        if seconds < 9.95 { return @tr("unit, seconds" => "{} s", localized(max(0.1, seconds).to-fixed(1))); }
+        if seconds < 59.5 { return @tr("unit, seconds" => "{} s", round(seconds)); }
         return floor(round(seconds) / 60) + ":" + two(mod(round(seconds), 60));
+    }
+
+    // «0:03.4»
+    public pure function clock(seconds: float) -> string {
+        let tenths = floor(max(0, seconds) * 10 + 0.001);
+        return floor(tenths / 600) + ":" + two(mod(floor(tenths / 10), 60)) + @tr("decimal mark" => ".") + mod(tenths, 10);
     }
 
     pure function two(value: float) -> string { return value < 10 ? "0" + floor(value) : floor(value); }
 
     public pure function size(mb: float) -> string {
-        if mb >= 1000 { return @tr("{} GB", number(mb / 1000)); }
-        return @tr("{} MB", mb < 10 ? number(mb) : "" + round(mb));
+        if mb >= 1000 { return @tr("unit" => "{} GB", number(mb / 1000)); }
+        return @tr("unit" => "{} MB", mb < 10 ? number(mb) : "" + round(mb));
     }
 }
 
 // Переводы для строк, которые собирает контроллер: ui.global::<Tr>().invoke_undo().
 export global Tr {
-    public pure function undo() -> string { return @tr("Undo"); }
+    public pure function undo() -> string { return @tr("button, brings a deleted sound back" => "Undo"); }
+    // i18n: A sound was deleted, {} is its name.
     public pure function sound-removed(name: string) -> string { return @tr("“{}” deleted", name); }
+    // i18n: {} is the name of the group.
     public pure function group-removed(name: string) -> string { return @tr("Group “{}” deleted, its sounds are still here", name); }
     public pure function sounds-added(count: int) -> string { return @tr("{n} sound added" | "{n} sounds added" % count); }
     public pure function not-audio(name: string) -> string { return @tr("“{}” has no sound in it", name); }
@@ -60,6 +68,7 @@ export global Tr {
     public pure function damaged(name: string) -> string { return @tr("“{}” is damaged", name); }
     // Файлы данных не прочитались при запуске. backup: куда отложен прежний файл.
     public pure function library-broken(count: int, backup: string) -> string {
+        // i18n: {} is a path to a file.
         return @tr("The sound list was damaged, {n} sound recovered. The old file: {}"
             | "The sound list was damaged, {n} sounds recovered. The old file: {}" % count, backup);
     }
@@ -71,14 +80,54 @@ export global Tr {
             ? @tr("Add Ctrl, Alt or ⌘, or you will not be able to type with this key")
             : @tr("Add Ctrl or Alt, or you will not be able to type with this key");
     }
+    // Почему драйвер не поставился: 0 нет файлов, 1 ошибка установщика (detail),
+    // 2 установщик отработал впустую, 3 detail как есть,
+    // 4 files of another build, 5 no pactl, 6 no sound server (detail), 7 no list of devices
+    // (detail), 8 VB-CABLE is removed by its own installer.
+    public pure function driver-error(kind: int, detail: string) -> string {
+        if kind == 0 { return @tr("The driver files were not found"); }
+        if kind == 1 { return @tr("The installer failed: {}", detail); }
+        if kind == 2 { return @tr("The installer finished, but the device did not appear"); }
+        if kind == 4 { return @tr("The driver files do not match this version. Install kvak again"); }
+        // i18n: pactl is a program, pulseaudio-utils the package it comes in.
+        if kind == 5 { return @tr("pactl is missing: install the pulseaudio-utils package"); }
+        // i18n: {} is what went wrong, in the words of the system.
+        if kind == 6 { return @tr("The sound server does not respond: {}", detail); }
+        // i18n: {} is what went wrong, in the words of the system.
+        if kind == 7 { return @tr("The system did not give the list of devices: {}", detail); }
+        // i18n: VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
+        if kind == 8 { return @tr("Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"); }
+        return detail;
+    }
+    // macOS runs a program just downloaded from a copy that is gone tomorrow.
+    // i18n: Why start at login cannot be turned on. Applications: the folder of macOS.
+    public pure function autostart-translocated() -> string { return @tr("Move kvak to the Applications folder first"); }
+    // Окно пароля macOS. Дальше система сама просит пароль администратора.
+    // i18n: Text of the macOS password dialog, a request for the password follows it.
+    public pure function install-prompt() -> string { return @tr("kvak is installing the Kvak Microphone virtual microphone."); }
+    // i18n: Text of the macOS password dialog, a request for the password follows it.
+    public pure function uninstall-prompt() -> string { return @tr("kvak is removing the Kvak Microphone virtual microphone."); }
+    // i18n: {} is a key combination, such as Ctrl+Shift+K.
     public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
-    public pure function no-group() -> string { return @tr("No group"); }
+    // Имена звуков для начала, ключи как у STARTER в setup.rs.
+    public pure function starter-name(key: string) -> string {
+        // i18n: Names given to the six sounds kvak can add at the start.
+        if key == "airhorn" { return @tr("starter sound" => "Air horn"); }
+        if key == "drums" { return @tr("starter sound" => "Ba-dum-tss"); }
+        if key == "wrong" { return @tr("starter sound" => "Wrong"); }
+        if key == "right" { return @tr("starter sound" => "Right"); }
+        if key == "trombone" { return @tr("starter sound" => "Sad trombone"); }
+        return @tr("starter sound" => "Croak");
+    }
+    public pure function no-group() -> string { return @tr("sound is in no group" => "No group"); }
+    // i18n: {} is the name of the device chosen in the system.
     public pure function system-device(name: string) -> string { return @tr("System default ({})", name); }
     public pure function device-off() -> string { return @tr("device" => "Off"); }
-    public pure function device-missing(name: string) -> string { return @tr("{} (disconnected)", name); }
+    public pure function device-missing(name: string) -> string { return @tr("device" => "{} (disconnected)", name); }
     public pure function system-language() -> string { return @tr("System language"); }
     public pure function action-stop-all() -> string { return @tr("Stop all sounds"); }
     public pure function action-mic() -> string { return @tr("Microphone on and off"); }
     public pure function action-show() -> string { return @tr("Show the window"); }
+    public pure function action-mini() -> string { return @tr("Show the mini panel"); }
     public pure function action-duck() -> string { return @tr("Ducking on and off"); }
 }

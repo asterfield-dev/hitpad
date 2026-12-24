@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 
-// Полоса прокрутки: тонкая, появляется, только когда есть что листать.
-export component ScrollBar {
+// Thin, and there only when there is something to scroll.
+export component ScrollBar inherits Rectangle {
     in property <length> content;
     in property <length> page;
     in-out property <length> offset;
@@ -10,16 +10,16 @@ export component ScrollBar {
     property <length> range: max(1px, root.content - root.page);
     property <length> grab-offset;
 
-    width: 10px;
+    width: Theme.edge;
     visible: root.content > root.page + 1px;
 
     Rectangle {
-        x: parent.width - self.width - 2px;
         y: (root.height - self.height) * (-root.offset / root.range);
-        width: touch.has-hover || touch.pressed ? 6px : 4px;
+        width: 4px;
         height: root.thumb;
-        border-radius: self.width / 2;
-        background: touch.pressed ? Theme.dim : Theme.edge;
+        border-radius: min(Theme.radius, 2px);
+        background: touch.pressed || touch.has-hover ? Theme.muted : Theme.line;
+        animate background { duration: Theme.xs; }
     }
 
     touch := TouchArea {
@@ -33,13 +33,14 @@ export component ScrollBar {
     }
 }
 
-// Прокручиваемая область. Высоту содержимого задаёт хозяин: `body-height`.
+// A place that scrolls. The owner sets the height of what is inside: `body-height`. The bar
+// stands in the last `Theme.edge` of the width: leave that strip empty.
 export component ScrollArea inherits Rectangle {
     in property <length> body-height;
     out property <length> offset <=> flick.content-y;
     out property <length> page: flick.height;
 
-    // Прокрутить ровно настолько, чтобы кусок [y, y + height) стал виден.
+    // Scrolls just enough to show the piece [y, y + height).
     public function reveal(y: length, height: length) {
         if y < -flick.content-y {
             flick.content-y = -max(0px, y);

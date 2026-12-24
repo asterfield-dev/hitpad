@@ -1,8 +1,8 @@
-import { Theme, Button, ButtonKind, Fmt, LevelMeter, Panel, Row } from "../../kit/kit.slint";
+import { Theme, Button, Icons, Meter, Section, Row, Slot } from "../../kit/kit.slint";
 import { DriverState, LinkState, Live, Prefs } from "../../state.slint";
-import { Columns, ListRow, SliderRow, SwitchRow } from "parts.slint";
+import { Columns, Lamp, ListRow, SliderRow, SwitchRow } from "parts.slint";
 
-global Links {
+export global Links {
     public pure function hint(link: LinkState, idle: string) -> string {
         if link == LinkState.lost { return @tr("Disconnected. It will come back once you plug it in"); }
         if link == LinkState.denied { return @tr("The system does not allow it: turn the microphone on in the privacy settings"); }
@@ -11,56 +11,60 @@ global Links {
 }
 
 export component DevicesPage inherits VerticalLayout {
-    spacing: Theme.xl;
+    spacing: Theme.group;
 
-    Panel {
-        title: @tr("Virtual microphone");
+    HorizontalLayout {
+        spacing: Theme.gap;
+        Lamp {
+            on: Prefs.driver == DriverState.ready;
+            icon: Prefs.driver == DriverState.ready ? Icons.check : Prefs.driver-error != "" ? Icons.warning : Icons.mic;
+        }
         Row {
-            first: true;
-            title: Prefs.driver == DriverState.ready ? @tr("Installed: {}", Prefs.driver-name)
+            horizontal-stretch: 1;
+            title: Prefs.driver == DriverState.ready ? Prefs.driver-name : @tr("Virtual microphone");
+            hint: Prefs.driver-error != "" ? Prefs.driver-error
+                // i18n: It: the virtual microphone.
+                : Prefs.driver == DriverState.ready ? @tr("Pick it as the microphone in Discord and turn noise suppression off there")
                 : Prefs.driver == DriverState.restart ? @tr("Restart the computer to finish")
                 : Prefs.driver == DriverState.unsupported ? @tr("Does not work on this system")
-                : @tr("Not installed");
-            hint: Prefs.driver-error != "" ? Prefs.driver-error
-                : Prefs.driver == DriverState.ready ? @tr("Pick it as the microphone in Discord and turn noise suppression off there")
+                // i18n: It: the virtual microphone.
                 : @tr("Without it only you hear the sounds");
-            hint-color: Prefs.driver-error != "" ? Theme.danger : Theme.dim;
+            bad: Prefs.driver-error != "";
             if Prefs.driver == DriverState.ready: Button {
-                text: @tr("Uninstall");
-                kind: ButtonKind.danger;
-                on-surface: true;
+                text: @tr("button, removes the virtual microphone" => "Uninstall");
                 clicked => { Prefs.driver-remove(); }
             }
             if Prefs.driver == DriverState.missing || Prefs.driver == DriverState.installing: Button {
-                text: Prefs.driver == DriverState.installing ? @tr("Installing…") : @tr("Install");
-                kind: ButtonKind.primary;
+                text: Prefs.driver == DriverState.installing ? @tr("button, installs the virtual microphone" => "Installing…") : @tr("button, installs the virtual microphone" => "Install");
+                main: true;
                 enabled: Prefs.driver == DriverState.missing;
                 clicked => { Prefs.driver-install(); }
             }
         }
     }
 
-    Panel {
+    Section {
         title: @tr("Your voice");
         ListRow {
-            first: true;
             title: @tr("Microphone");
             hint: Links.hint(Prefs.mic-link, "");
-            hint-color: Theme.danger;
+            bad: Prefs.mic-link == LinkState.lost || Prefs.mic-link == LinkState.denied;
             options: Prefs.mics;
             current <=> Prefs.mic;
         }
         Row {
-            title: @tr("Level");
+            title: @tr("microphone" => "Level");
             hint: @tr("Say something: the bar should move");
-            LevelMeter {
-                width: Columns.side;
-                level: Live.mic;
-                active: Prefs.mic-link == LinkState.ok;
+            Slot {
+                Meter {
+                    width: Columns.side - 2 * Theme.pad;
+                    level: Live.mic;
+                    active: Prefs.mic-link == LinkState.ok;
+                }
             }
         }
         SliderRow {
-            title: @tr("Gain");
+            title: @tr("microphone" => "Gain");
             hint: @tr("If others can barely hear you");
             value <=> Prefs.mic-gain-db;
             minimum: -12;
@@ -68,17 +72,18 @@ export component DevicesPage inherits VerticalLayout {
             step: 0.5;
             initial: 0;
             origin: 0;
-            caption: Fmt.db(Prefs.mic-gain-db);
+            decimals: 1;
+            signed: true;
+            unit: @tr("unit" => "dB");
         }
     }
 
-    Panel {
+    Section {
         title: @tr("What you hear");
         ListRow {
-            first: true;
             title: @tr("Headphones");
             hint: Links.hint(Prefs.output-link, "");
-            hint-color: Theme.danger;
+            bad: Prefs.output-link == LinkState.lost;
             options: Prefs.outputs;
             current <=> Prefs.output;
         }

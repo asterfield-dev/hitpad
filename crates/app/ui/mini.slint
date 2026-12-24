@@ -1,0 +1,209 @@
+// The mini panel: tiles and volumes above the windows of others. A window of its own, and its
+// globals are its own too.
+import { Palette } from "std-widgets.slint";
+import { Theme, Button, Display, DragZone, IconButton, Icons } from "kit/kit.slint";
+import { Mini, Pads, Parts } from "state.slint";
+import { PadsView } from "screens/pads.slint";
+import { DuckCell, MicCell, MyVolume, Needs, OthersVolume, StopCell } from "screens/bottombar.slint";
+
+component Header inherits Rectangle {
+    height: Theme.header;
+
+    DragZone {
+        enabled: Mini.pinned;
+        dragged => { Mini.drag(); }
+    }
+    HorizontalLayout {
+        padding-left: Theme.edge;
+        padding-right: Theme.edge;
+        spacing: Theme.gap;
+        cross-axis-alignment: center;
+        Display {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            // Every sound is here, the favorites come first.
+            text: @tr("filter, all sounds" => "All");
+        }
+        IconButton {
+            icon: Icons.pin;
+            tip: Mini.pinned ? @tr("button, mini panel" => "Unpin") : @tr("button, mini panel" => "Keep above other windows");
+            label: @tr("button, mini panel" => "Keep above other windows");
+            checkable: true;
+            checked: Mini.pinned;
+            solid: Mini.pinned;
+            clicked => {
+                Mini.pinned = !Mini.pinned;
+                Mini.pin-toggled();
+            }
+        }
+        IconButton {
+            icon: Icons.expand;
+            tip: @tr("Open kvak");
+            clicked => { Mini.open-main(); }
+        }
+        menu := ContextMenuArea {
+            width: Theme.row;
+            height: Theme.row;
+            Menu {
+                MenuItem {
+                    title: @tr("title and menu" => "Settings");
+                    activated => { Mini.open-settings(); }
+                }
+                MenuItem {
+                    title: @tr("menu, quits kvak" => "Quit");
+                    activated => { Mini.quit(); }
+                }
+            }
+            IconButton {
+                width: Theme.row;
+                height: Theme.row;
+                icon: Icons.more;
+                tip: @tr("button, opens a menu" => "Menu");
+                // The menu is 200 px wide, its right edge goes under the button.
+                clicked => { menu.show({ x: self.width - 200px, y: self.height + Theme.gap }); }
+            }
+        }
+    }
+}
+
+component Controls inherits Rectangle {
+    // Comes from the window: its own width is made of what is inside.
+    in property <length> room;
+    // Two columns, as the tiles above. A long name takes room from the short one beside it, and
+    // the right column never more than what the left one can give.
+    property <length> column: Theme.snap((root.room - Theme.gap) / 2);
+    property <length> others: Parts.my-volume
+        ? Theme.snap(min(max(root.column, needs.others), root.room - Theme.gap - min(needs.me, root.column)))
+        : root.room;
+    // What the row with the microphone has beside the icons and the word of "Stop".
+    property <length> spare: root.room - needs.icon
+        - (Parts.ducking ? needs.icon + Theme.gap : 0px)
+        - (Parts.stop ? needs.stop + Theme.gap : 0px);
+    property <length> meter: !Parts.meter || root.spare < Theme.near + Theme.meter-least / 2 ? 0px
+        : min(Theme.meter-least, root.spare - Theme.near);
+    property <length> stop: Theme.snap(min(max(root.column, needs.stop),
+        needs.stop + root.spare - (root.meter > 0px ? root.meter + Theme.near : 0px)));
+
+    needs := Needs { }
+    height: rows.preferred-height;
+    rows := VerticalLayout {
+        x: 0;
+        width: root.room;
+        spacing: Theme.gap;
+
+        if Parts.my-volume || Parts.others-volume: HorizontalLayout {
+            height: Theme.bar;
+            spacing: Theme.gap;
+            if Parts.my-volume: MyVolume {
+                width: Parts.others-volume ? root.room - Theme.gap - root.others : root.room;
+            }
+            if Parts.others-volume: OthersVolume { width: root.others; }
+        }
+        if Parts.microphone || Parts.ducking || Parts.stop: HorizontalLayout {
+            height: Theme.bar;
+            spacing: Theme.gap;
+            if Parts.microphone: MicCell {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                meter: root.meter;
+            }
+            if Parts.ducking: DuckCell { horizontal-stretch: Parts.microphone || Parts.stop ? 0 : 1; }
+            if Parts.stop: StopCell {
+                horizontal-stretch: Parts.microphone ? 0 : 1;
+                min-width: Parts.microphone ? root.stop : 0px;
+            }
+        }
+    }
+}
+
+export component MiniWindow inherits Window {
+    // The system cuts the corners, and not every system does: the shell sets the number.
+    in property <length> corner: 12px;
+    // What stands around the tiles, and the largest whole number of their rows in 460 px.
+    property <length> around: header.height + controls.height + Theme.group + Theme.edge;
+    property <length> pitch: Theme.tile-height-mini + Theme.gap;
+    property <length> most: max(1, floor((460px - root.around + Theme.gap) / root.pitch)) * root.pitch - Theme.gap;
+    property <length> body: Pads.items.length == 0 ? 112px : min(root.most, pads.whole);
+
+    title: "kvak mini";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Theme.text-font;
+    default-font-size: Theme.text;
+    width: 320px;
+    // Not `height`: the first change of the size of the window would wipe the binding, and the
+    // panel would stop growing with its list. The window follows the limits by itself.
+    out property <length> tall: root.around + root.body;
+    min-height: root.tall;
+    preferred-height: root.tall;
+    max-height: root.tall;
+    forward-focus: keys;
+
+    Rectangle {
+        border-radius: root.corner;
+        background: Theme.field;
+    }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape && !Mini.pinned { Mini.close(); return accept; }
+            if event.text == Key.DownArrow { pads.take-focus(); return accept; }
+            return reject;
+        }
+
+        VerticalLayout {
+            // With an x the layout does not size the window: `tall` above does.
+            x: 0;
+            header := Header { }
+            Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                pads := PadsView {
+                    mini: true;
+                    leave-up => { keys.focus(); }
+                }
+                if Pads.items.length == 0: VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.group;
+                    Display {
+                        text: @tr("No sounds yet");
+                        color: Theme.muted;
+                        font-size: Theme.name;
+                        horizontal-alignment: center;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        Button {
+                            text: @tr("Open kvak");
+                            clicked => { Mini.open-main(); }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                vertical-stretch: 0;
+                padding: Theme.edge;
+                padding-top: Theme.group;
+                controls := Controls { room: root.width - 2 * Theme.edge; }
+            }
+        }
+    }
+
+    // The window under the panel may be of the same colour.
+    Rectangle {
+        border-radius: root.corner;
+        border-width: 1px;
+        border-color: Theme.line;
+    }
+
+    property <bool> system-dark: Palette.color-scheme != ColorScheme.light;
+    property <float> scale: 1px / 1phx;
+    init => {
+        Theme.system-dark = self.system-dark;
+        Theme.scale = self.scale;
+    }
+    changed scale => { Theme.scale = self.scale; }
+    changed system-dark => { Theme.system-dark = self.system-dark; }
+}

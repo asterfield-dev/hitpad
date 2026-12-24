@@ -1,25 +1,31 @@
-// Основа всего нажимаемого: мышь, пробел и Enter, кольцо фокуса, доступность.
-// Кладётся последним ребёнком поверх фона и содержимого.
+// What makes a thing pressable: the mouse, the space key and Enter, the focus, the name for
+// a screen reader. Goes last, over the background and the content.
 import { Theme } from "../theme.slint";
 
-// Кольцо снаружи элемента: внутри его не видно на светлой главной кнопке.
+// Inside the edge: outside there is only the gap before the next cell. Ink does not show on a
+// solid block, so there the line is in the colour of the field and stands off the edge.
 export component FocusRing inherits Rectangle {
-    in property <length> radius: Theme.radius;
+    in property <bool> solid;
+    property <length> inset: root.solid ? Theme.rim : 0px;
     Rectangle {
-        x: -3px;
-        y: -3px;
-        width: root.width + 6px;
-        height: root.height + 6px;
-        border-radius: root.radius + 3px;
-        border-width: 2px;
-        border-color: Theme.focus;
+        x: root.inset;
+        y: root.inset;
+        width: root.width - 2 * root.inset;
+        height: root.height - 2 * root.inset;
+        border-radius: max(0px, Theme.radius - root.inset);
+        border-width: Theme.rim;
+        border-color: root.solid ? Theme.on-solid : Theme.ink;
     }
 }
 
 export component Press inherits Rectangle {
     in property <bool> enabled: true;
-    in property <length> radius: Theme.radius;
+    // Stands on a solid block, see FocusRing.
+    in property <bool> solid;
     in property <string> label;
+    // A button with two states: a screen reader names the state too.
+    in property <bool> checkable;
+    in property <bool> checked;
     in property <MouseCursor> cursor: MouseCursor.default;
     out property <bool> hover: touch.has-hover && root.enabled;
     out property <bool> down: (touch.pressed || root.key-down) && root.enabled;
@@ -27,20 +33,23 @@ export component Press inherits Rectangle {
     private property <bool> key-down;
 
     callback clicked;
+    // Pressed while turned off.
+    callback refused;
 
     forward-focus: scope;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
-    accessible-action-default => { root.clicked(); }
+    accessible-checkable: root.checkable;
+    accessible-checked: root.checked;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
 
     touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.cursor;
-        clicked => { root.clicked(); }
+        mouse-cursor: root.enabled ? root.cursor : MouseCursor.default;
+        clicked => { if root.enabled { root.clicked(); } else { root.refused(); } }
     }
 
-    // Мышь фокус не забирает: щелчок по кнопке не должен гасить поле поиска и рисовать кольцо.
+    // The mouse does not take the focus: a click on a button must not close the search or draw a ring.
     scope := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
@@ -62,5 +71,5 @@ export component Press inherits Rectangle {
         focus-lost => { root.key-down = false; }
     }
 
-    if scope.has-focus: FocusRing { radius: root.radius; }
+    if scope.has-focus: FocusRing { solid: root.solid; }
 }

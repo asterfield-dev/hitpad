@@ -1,20 +1,32 @@
-//! Один экземпляр и управление из командной строки.
+//! One kvak at a time, and commands for it.
 //!
-//! Кто взял файл-блокировку, тот первый: он слушает Unix-сокет (на Windows TCP
-//! на 127.0.0.1) до выхода. Остальные передают ему команду.
+//! Who takes the lock file is the first. It listens on a Unix socket (on Windows TCP on
+//! 127.0.0.1) until it closes. Everybody else sends it commands.
 
 mod cli;
+mod closest;
+mod failure;
 mod protocol;
+mod start;
 #[cfg_attr(windows, path = "tcp.rs")]
 #[cfg_attr(unix, path = "unix.rs")]
 mod transport;
 
-pub use cli::{ArgsError, Cli, help, parse_args};
-pub use protocol::{Command, Reply, Switch};
+pub use cli::{
+    ArgsError, COMMANDS, COMMON, Cli, Command, Flag, Group, Line, Output, Pair, Settings, Shot, Skill, Spec,
+    Switch, Theme, command, parse_args,
+};
+pub use closest::closest;
+pub use failure::{Answer, CODES, Failure, exit_code, line};
+pub use protocol::Request;
+pub use start::start_in;
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) use transport::shared_dir;
 
+use std::ffi::OsString;
 use std::fs::{File, OpenOptions, TryLockError};
-use std::io::{self, BufRead, BufReader, Read, Write};
-use std::path::Path;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
@@ -22,35 +34,40 @@ use std::time::{Duration, Instant};
 use transport::{Listener, Stream};
 
 const TIMEOUT: Duration = Duration::from_secs(1);
-/// Хватит на сотню путей в `add`.
-const MAX_REQUEST: u64 = 64 * 1024;
-/// Список большой библиотеки длиннее запроса.
-const MAX_REPLY: u64 = 1 << 20;
-/// Больше одновременных клиентов взяться неоткуда, а чужие не должны плодить потоки.
-const MAX_CLIENTS: usize = 8;
+/// Enough for thousands of files in one `add`.
+const MAX_REQUEST: usize = 1 << 20;
+/// Every field of a large library.
+const MAX_LINE: usize = 1 << 25;
+/// Nobody needs more at once, and a stranger must not breed threads.
+const MAX_CLIENTS: usize = 16;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("kvak не запущен")]
+    #[error("kvak is not running")]
     NotRunning,
-    #[error("kvak не ответил за секунду")]
+    #[error("kvak did not answer in time")]
     Timeout,
-    #[error("kvak ответил непонятно")]
+    /// Closed without an answer: it has too many clients or is closing.
+    #[error("kvak closed the connection")]
+    Closed,
+    #[error("kvak gave an unexpected answer")]
     BadReply,
-    #[error("Не удалось связаться с kvak: {0}")]
+    #[error("the command is too long, give it in parts")]
+    TooLong,
+    #[error("cannot reach kvak: {0}")]
     Io(#[from] io::Error),
 }
 
 pub enum Acquired {
-    /// Мы первые.
+    /// We are the first.
     Primary(Primary),
-    /// Уже есть работающий: ему можно послать команду.
+    /// There is one already, and it takes commands.
     Running,
 }
 
-/// Право быть единственным. Команды, присланные до `serve`, ждут в очереди.
+/// The right to be the only one. Commands sent before `serve` wait in the queue.
 pub struct Primary {
-    // Порядок полей: сначала закрывается сокет, блокировка отпускается последней.
+    // The order matters: first the socket goes, the lock last.
     listener: Listener,
     lock: File,
 }
@@ -61,19 +78,35 @@ pub fn acquire() -> Result<Acquired, Error> {
 
 pub fn acquire_in(dir: &Path) -> Result<Acquired, Error> {
     create_private_dir(dir)?;
-    let lock = OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("instance.lock"))?;
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => return Ok(Acquired::Running),
-        Err(TryLockError::Error(error)) => return Err(error.into()),
+    let lock = OpenOptions::new().create(true).truncate(false).write(true).open(lock_file(dir))?;
+    // `is_running` holds the lock for a moment: it must not look like a running kvak.
+    for _ in 0..10 {
+        match lock.try_lock() {
+            Ok(()) => {
+                return Ok(match Listener::bind(dir)? {
+                    Some(listener) => Acquired::Primary(Primary { listener, lock }),
+                    None => Acquired::Running,
+                });
+            }
+            Err(TryLockError::WouldBlock) if transport::connect(dir).is_ok() => break,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(5)),
+            Err(TryLockError::Error(error)) => return Err(error.into()),
+        }
     }
-    Ok(match Listener::bind(dir)? {
-        Some(listener) => Acquired::Primary(Primary { listener, lock }),
-        None => Acquired::Running,
-    })
+    Ok(Acquired::Running)
 }
 
-fn create_private_dir(dir: &Path) -> io::Result<()> {
+fn lock_file(dir: &Path) -> PathBuf {
+    dir.join("instance.lock")
+}
+
+/// Whether somebody holds the lock. A kvak that is only starting counts.
+pub fn is_running_in(dir: &Path) -> bool {
+    let Ok(lock) = OpenOptions::new().write(true).open(lock_file(dir)) else { return false };
+    matches!(lock.try_lock_shared(), Err(TryLockError::WouldBlock))
+}
+
+pub(crate) fn create_private_dir(dir: &Path) -> io::Result<()> {
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -81,55 +114,164 @@ fn create_private_dir(dir: &Path) -> io::Result<()> {
     builder.create(dir)
 }
 
-/// Отправляет команду работающему экземпляру и ждёт ответ.
-pub fn send(command: &Command) -> Result<Reply, Error> {
-    send_in(&crate::paths::runtime_dir(), command)
+/// Where a program of your own sends the same lines: the socket, on Windows the file with the
+/// port and the token.
+pub fn address() -> PathBuf {
+    transport::address(&crate::paths::runtime_dir())
 }
 
-pub fn send_in(dir: &Path, command: &Command) -> Result<Reply, Error> {
+// ---- The side that asks ----
+
+/// A command on its way: lines come back until the last one.
+pub struct Call {
+    lines: Lines,
+}
+
+/// Sends `args` as they were typed. `person`: see [`Request`].
+pub fn call_in(dir: &Path, args: &[OsString], person: bool) -> Result<Call, Error> {
     let deadline = Instant::now() + TIMEOUT;
-    // Первый экземпляр мог взять блокировку, но ещё не открыть сокет.
+    // The first one may hold the lock and not have the socket yet.
     let (mut stream, token) = loop {
         match transport::connect(dir) {
             Ok(connected) => break connected,
+            Err(_) if !is_running_in(dir) => return Err(Error::NotRunning),
             Err(_) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
-            Err(_) => return Err(Error::NotRunning),
+            Err(_) => return Err(Error::Timeout),
         }
     };
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let request = protocol::encode(args, &cwd, person, token.as_deref());
+    if request.len() > MAX_REQUEST {
+        return Err(Error::TooLong);
+    }
     stream.set_write_timeout(Some(TIMEOUT))?;
-    stream.write_all(command.encode(token.as_deref()).as_bytes())?;
-    let line = read_line(&mut stream, deadline, MAX_REPLY)?;
-    Reply::decode(&line).ok_or(Error::BadReply)
+    match stream.write_all(request.as_bytes()) {
+        // Turned away, the reason is what comes back.
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {}
+        result => result?,
+    }
+    Ok(Call { lines: Lines::new(stream, MAX_LINE) })
 }
 
-/// Строка не длиннее `limit` и не позже `deadline`: собеседник, цедящий по
-/// байту, не должен держать дольше отпущенного.
-fn read_line(stream: &mut Stream, deadline: Instant, limit: u64) -> Result<String, Error> {
-    struct Deadline<'a>(&'a mut Stream, Instant);
-    impl Read for Deadline<'_> {
-        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-            let left = self.1.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Err(io::ErrorKind::TimedOut.into());
+impl Call {
+    /// The next line. `patience`: how long to wait for it, for ever if `None`.
+    pub fn next(&mut self, patience: Option<Duration>) -> Result<String, Error> {
+        self.lines.next(patience.map(|time| Instant::now() + time))?.ok_or(Error::Closed)
+    }
+
+    /// Waits until the other side is gone.
+    pub fn until_closed(mut self, patience: Duration) -> bool {
+        let deadline = Instant::now() + patience;
+        loop {
+            match self.lines.next(Some(deadline)) {
+                Ok(Some(_)) => {}
+                Ok(None) => return true,
+                Err(error) => return !matches!(error, Error::Timeout),
             }
-            // macOS отвечает EINVAL, если собеседник уже закрылся; тогда чтение и так не повиснет.
-            let _ = self.0.set_read_timeout(Some(left));
-            self.0.read(buffer)
         }
     }
-    let mut line = Vec::new();
-    BufReader::new(Deadline(stream, deadline).take(limit)).read_until(b'\n', &mut line).map_err(|error| {
-        match error.kind() {
-            io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => Error::Timeout,
-            _ => Error::Io(error),
+}
+
+/// Reads lines not longer than `limit` and not later than a deadline: who sends byte by byte
+/// must not hold us longer than that.
+struct Lines {
+    stream: Stream,
+    pending: Vec<u8>,
+    limit: usize,
+}
+
+impl Lines {
+    fn new(stream: Stream, limit: usize) -> Self {
+        Self { stream, pending: Vec::new(), limit }
+    }
+
+    /// `None`: closed.
+    fn next(&mut self, deadline: Option<Instant>) -> Result<Option<String>, Error> {
+        let mut seen = 0;
+        loop {
+            if let Some(at) = self.pending[seen..].iter().position(|byte| *byte == b'\n') {
+                let rest = self.pending.split_off(seen + at + 1);
+                let line = std::mem::replace(&mut self.pending, rest);
+                return text(line).map(Some);
+            }
+            if self.pending.len() >= self.limit {
+                return Err(Error::BadReply);
+            }
+            seen = self.pending.len();
+            let left = deadline.map(|deadline| deadline.saturating_duration_since(Instant::now()));
+            if left.is_some_and(|left| left.is_zero()) {
+                return Err(Error::Timeout);
+            }
+            // macOS answers EINVAL when the other side has closed; then the read does not hang.
+            let _ = self.stream.set_read_timeout(left);
+            let mut chunk = [0; 8192];
+            match self.stream.read(&mut chunk) {
+                Ok(0) if self.pending.is_empty() => return Ok(None),
+                Ok(0) => return text(std::mem::take(&mut self.pending)).map(Some),
+                Ok(count) => self.pending.extend_from_slice(&chunk[..count]),
+                Err(error) => match error.kind() {
+                    io::ErrorKind::Interrupted => {}
+                    io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => return Err(Error::Timeout),
+                    io::ErrorKind::ConnectionReset => return Ok(None),
+                    _ => return Err(error.into()),
+                },
+            }
         }
-    })?;
+    }
+}
+
+fn text(mut line: Vec<u8>) -> Result<String, Error> {
+    while line.last().is_some_and(u8::is_ascii_whitespace) {
+        line.pop();
+    }
     String::from_utf8(line).map_err(|_| Error::BadReply)
 }
 
+// ---- The side that answers ----
+
+/// Who sent a command. The handler writes the answer itself: some have a lot to say.
+pub struct Peer {
+    stream: Stream,
+}
+
+impl Peer {
+    /// One line that is not the last.
+    pub fn send(&mut self, line: &str) -> io::Result<()> {
+        // One write: a reader on the other side then wakes once.
+        let mut bytes = Vec::with_capacity(line.len() + 1);
+        bytes.extend_from_slice(line.as_bytes());
+        bytes.push(b'\n');
+        self.stream.write_all(&bytes)
+    }
+
+    /// The last line.
+    pub fn answer(&mut self, answer: &Answer) {
+        let _ = self.send(&failure::line(answer));
+    }
+
+    /// Nobody reads any more. Whatever else was sent is thrown away.
+    pub fn is_gone(&mut self) -> bool {
+        if self.stream.set_nonblocking(true).is_err() {
+            return true;
+        }
+        let gone = match self.stream.read(&mut [0; 64]) {
+            Ok(count) => count == 0,
+            Err(error) => !matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted),
+        };
+        self.stream.set_nonblocking(false).is_err() || gone
+    }
+
+    /// Wait for a slow reader as long as it takes. Only this thread waits.
+    pub fn be_patient(&mut self) {
+        let _ = self.stream.set_write_timeout(None);
+    }
+}
+
+type Handler = dyn Fn(Request, &mut Peer) + Send + Sync;
+
 impl Primary {
-    /// Обрабатывает команды в фоновых потоках, пока жив `Server`.
-    pub fn serve(self, handler: impl Fn(Command) -> Reply + Send + Sync + 'static) -> io::Result<Server> {
+    /// Handles commands in threads of their own while `Server` lives.
+    pub fn serve(self, handler: impl Fn(Request, &mut Peer) + Send + Sync + 'static) -> io::Result<Server> {
         let Primary { listener, lock } = self;
         let stop = Arc::new(AtomicBool::new(false));
         let wake = listener.waker()?;
@@ -141,49 +283,60 @@ impl Primary {
     }
 }
 
-fn accept_loop(listener: &Listener, stop: &AtomicBool, handler: Arc<dyn Fn(Command) -> Reply + Send + Sync>) {
+fn accept_loop(listener: &Listener, stop: &AtomicBool, handler: Arc<Handler>) {
     let clients = Arc::new(AtomicUsize::new(0));
     loop {
         let accepted = listener.accept();
         if stop.load(Ordering::Acquire) {
             return;
         }
-        let Ok(mut stream) = accepted else {
-            // Например, кончились дескрипторы: не крутимся вхолостую.
+        let Ok(stream) = accepted else {
+            // Out of descriptors, for one: do not spin.
             std::thread::sleep(Duration::from_millis(100));
             continue;
         };
-        if clients.fetch_add(1, Ordering::AcqRel) >= MAX_CLIENTS {
-            clients.fetch_sub(1, Ordering::AcqRel);
+        let place = Place::take(&clients);
+        if place.is_none() {
             continue;
         }
         let token = listener.token().map(str::to_owned);
-        let (handler, counter) = (handler.clone(), clients.clone());
-        let spawned = std::thread::Builder::new().name("kvak-ipc-client".into()).spawn(move || {
-            answer(&mut stream, token.as_deref(), &*handler);
-            counter.fetch_sub(1, Ordering::AcqRel);
+        let handler = handler.clone();
+        let _ = std::thread::Builder::new().name("kvak-ipc-client".into()).spawn(move || {
+            let _place = place;
+            answer(stream, token.as_deref(), &*handler);
         });
-        if spawned.is_err() {
-            clients.fetch_sub(1, Ordering::AcqRel);
-        }
     }
 }
 
-fn answer(stream: &mut Stream, token: Option<&str>, handler: &dyn Fn(Command) -> Reply) {
-    // Ошибки клиента нас не касаются: молча закрываем.
-    let Ok(line) = read_line(stream, Instant::now() + TIMEOUT, MAX_REQUEST) else { return };
-    if line.is_empty() {
-        return;
+/// One of `MAX_CLIENTS`, given back also when the handler panics.
+struct Place(Arc<AtomicUsize>);
+
+impl Place {
+    fn take(clients: &Arc<AtomicUsize>) -> Option<Self> {
+        let place = Self(clients.clone());
+        (clients.fetch_add(1, Ordering::AcqRel) < MAX_CLIENTS).then_some(place)
     }
-    let reply = match protocol::decode_request(&line, token) {
-        Ok(command) => handler(command),
-        Err(reason) => Reply::error(reason),
-    };
-    let _ = stream.set_write_timeout(Some(TIMEOUT));
-    let _ = stream.write_all(reply.encode().as_bytes());
 }
 
-/// Работающий приём команд. При уничтожении убирает сокет и отпускает блокировку.
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn answer(stream: Stream, token: Option<&str>, handler: &Handler) {
+    let mut lines = Lines::new(stream, MAX_REQUEST);
+    // Mistakes of a client are its own business: close and say nothing.
+    let Ok(Some(line)) = lines.next(Some(Instant::now() + TIMEOUT)) else { return };
+    let mut peer = Peer { stream: lines.stream };
+    let _ = peer.stream.set_write_timeout(Some(TIMEOUT));
+    match protocol::decode(&line, token) {
+        Ok(request) => handler(request, &mut peer),
+        Err(failure) => peer.answer(&Err(failure)),
+    }
+}
+
+/// Takes commands. When dropped, removes the socket and lets the lock go.
 pub struct Server {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -194,7 +347,7 @@ pub struct Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
-        // accept() прерывается только новым подключением.
+        // Only a new connection ends accept().
         if transport::wake(&self.wake).is_ok()
             && let Some(thread) = self.thread.take()
         {

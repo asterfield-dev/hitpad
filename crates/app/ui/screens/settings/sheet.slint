@@ -1,5 +1,7 @@
-import { Theme, Icon, IconButton, IconName, Press, ScrollArea, Sheet } from "../../kit/kit.slint";
-import { Prefs, SettingsPage } from "../../state.slint";
+import {
+    Theme, Arrive, Display, FocusRing, IconButton, Icons, Label, OptionCell, OptionFace, ScrollArea, Sheet, Tip, Traveller
+} from "../../kit/kit.slint";
+import { Chrome, Prefs, SettingsPage } from "../../state.slint";
 import { Columns } from "parts.slint";
 import { DevicesPage } from "devices.slint";
 import { LoudnessPage } from "loudness.slint";
@@ -9,147 +11,201 @@ import { HotkeysPage } from "hotkeys.slint";
 import { LookPage } from "look.slint";
 import { AppPage } from "app.slint";
 
-struct Tab { page: SettingsPage, title: string, icon: IconName }
+struct Tab { page: SettingsPage, title: string, icon: string }
 
-component NavItem inherits Rectangle {
-    in property <Tab> tab;
-    // Раздел сменили мышью. С клавиатуры фокус остаётся на самом пункте.
-    callback pointed;
-    property <bool> chosen: Prefs.page == root.tab.page;
-    height: Theme.control;
-    border-radius: Theme.radius;
-    background: root.chosen ? Theme.press : press.hover ? Theme.hover : transparent;
-    animate background { duration: Theme.fast; easing: ease-out; }
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        spacing: 10px;
-        cross-axis-alignment: center;
-        Icon {
-            name: root.tab.icon;
-            color: root.chosen ? Theme.text : Theme.dim;
-        }
-        Text {
-            horizontal-stretch: 1;
-            text: root.tab.title;
-            color: root.chosen ? Theme.text : Theme.dim;
-            font-size: Theme.font;
-            font-weight: Theme.medium;
-            vertical-alignment: center;
+global Sizes {
+    // The column of pages: its width goes after the longest name. Less than this it does not get.
+    out property <length> names: 176px;
+    out property <length> names-wide: 230px;
+    // A page wider than this is tiring to read from its name to its control.
+    out property <length> page: 640px;
+    // The controls at the right of the rows.
+    out property <length> side: 280px;
+}
+
+// The pages one under another. The block travels, and only it says where we are.
+component Pages inherits Rectangle {
+    in property <[Tab]> tabs;
+    in property <int> current;
+    // Icons without words.
+    in property <bool> bare;
+    in property <length> line;
+    out property <length> longest: names.preferred-width + 2 * Theme.pad + Theme.icon + Theme.near;
+    out property <bool> focused: scope.has-focus;
+    callback picked(index: int);
+
+    height: root.tabs.length * (root.line + Theme.gap) - Theme.gap;
+    forward-focus: scope;
+    accessible-role: tab-list;
+    accessible-label: @tr("title and menu" => "Settings");
+
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        names := VerticalLayout {
+            x: 0;
+            for tab in root.tabs: Label { text: tab.title; accessible-role: none; }
         }
     }
-    press := Press {
-        label: root.tab.title;
-        clicked => {
-            Prefs.page = root.tab.page;
-            Prefs.page-shown();
-            if !press.focused { root.pointed(); }
+
+    for tab[index] in root.tabs: OptionCell {
+        y: index * (root.line + Theme.gap);
+        width: root.width;
+        height: root.line;
+        text: root.bare ? "" : tab.title;
+        icon: tab.icon;
+        chosen: index == root.current;
+        enabled: true;
+        centered: root.bare;
+        accessible-role: AccessibleRole.tab;
+        accessible-label: tab.title;
+        picked => { root.picked(index); }
+        stands(glide) => { if self.chosen { block.go(self.x, self.y, self.width, self.height, glide); } }
+        if root.bare: Tooltip { Tip { text: tab.title; } }
+    }
+    block := Traveller {
+        area-width: root.width;
+        area-height: root.height;
+        for tab[index] in root.tabs: OptionFace {
+            y: index * (root.line + Theme.gap);
+            width: root.width;
+            height: root.line;
+            text: root.bare ? "" : tab.title;
+            icon: tab.icon;
+            centered: root.bare;
+            ink: Theme.on-solid;
         }
     }
+
+    public function step(event: KeyEvent) -> EventResult {
+        if event.text == Key.UpArrow {
+            if root.current > 0 { root.picked(root.current - 1); }
+            return accept;
+        }
+        if event.text == Key.DownArrow {
+            if root.current < root.tabs.length - 1 { root.picked(root.current + 1); }
+            return accept;
+        }
+        if event.text == Key.Home { root.picked(0); return accept; }
+        if event.text == Key.End { root.picked(root.tabs.length - 1); return accept; }
+        return reject;
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => { return root.step(event); }
+    }
+    if scope.has-focus: FocusRing { }
 }
 
 export component SettingsSheet inherits Sheet {
     property <[Tab]> tabs: [
-        { page: SettingsPage.devices, title: @tr("Devices"), icon: IconName.headphones },
-        { page: SettingsPage.loudness, title: @tr("Loudness"), icon: IconName.volume },
-        { page: SettingsPage.ducking, title: @tr("Ducking"), icon: IconName.duck },
-        { page: SettingsPage.playback, title: @tr("Playback"), icon: IconName.play },
-        { page: SettingsPage.hotkeys, title: @tr("Hotkeys"), icon: IconName.keyboard },
-        { page: SettingsPage.look, title: @tr("Look"), icon: IconName.palette },
-        { page: SettingsPage.app, title: @tr("App"), icon: IconName.app },
+        { page: SettingsPage.devices, title: @tr("settings page" => "Devices"), icon: Icons.headphones },
+        { page: SettingsPage.loudness, title: @tr("settings page" => "Loudness"), icon: Icons.volume },
+        { page: SettingsPage.ducking, title: @tr("settings page" => "Ducking"), icon: Icons.duck },
+        { page: SettingsPage.playback, title: @tr("settings page" => "Playback"), icon: Icons.play },
+        { page: SettingsPage.hotkeys, title: @tr("settings page" => "Hotkeys"), icon: Icons.keyboard },
+        { page: SettingsPage.look, title: @tr("settings page" => "Look"), icon: Icons.palette },
+        { page: SettingsPage.app, title: @tr("settings page" => "App"), icon: Icons.app },
     ];
-    property <string> title: Prefs.page == SettingsPage.devices ? @tr("Devices")
-        : Prefs.page == SettingsPage.loudness ? @tr("Loudness")
-        : Prefs.page == SettingsPage.ducking ? @tr("Ducking")
-        : Prefs.page == SettingsPage.playback ? @tr("Playback")
-        : Prefs.page == SettingsPage.hotkeys ? @tr("Hotkeys")
-        : Prefs.page == SettingsPage.look ? @tr("Look") : @tr("App");
+    property <int> current: Prefs.page == SettingsPage.devices ? 0 : Prefs.page == SettingsPage.loudness ? 1
+        : Prefs.page == SettingsPage.ducking ? 2 : Prefs.page == SettingsPage.playback ? 3
+        : Prefs.page == SettingsPage.hotkeys ? 4 : Prefs.page == SettingsPage.look ? 5 : 6;
 
     function close() {
         Prefs.open = false;
         Prefs.page-shown();
     }
+    // The page comes from the side it stands on in the column.
+    property <length> from: 0px;
+    function open(index: int) {
+        root.from = index > root.current ? Theme.slide-page : -Theme.slide-page;
+        area.reveal(0px, 0px);
+        Prefs.page = root.tabs[index].page;
+        Prefs.page-shown();
+        heading.again();
+    }
 
-    property <length> side: root.width < 760px ? 230px : 280px;
-    init => { Columns.side = root.side; }
+    // In a narrow window the column keeps the icons only: the rows need the room more.
+    property <bool> narrow: root.width < 760px;
+    property <length> left: root.narrow ? Theme.bar : Theme.snap(pages.longest.clamp(Sizes.names, Sizes.names-wide));
+    property <length> page-x: Theme.edge + root.left + Theme.group;
+    property <length> page: Theme.snap(min(Sizes.page, root.width - root.page-x - Theme.edge));
+    property <length> side: Theme.snap(min(Sizes.side, root.page * 0.44));
+    init => { Columns.page = root.page; Columns.side = root.side; }
+    changed page => { Columns.page = root.page; }
     changed side => { Columns.side = root.side; }
 
     full: true;
     dismissed => { root.close(); }
-    focus-first => { shut.focus(); }
+    key(event) => { return pages.step(event); }
+    focus-first => { pages.focus(); }
     focus-last => { shut.focus(); }
 
-    HorizontalLayout {
-        Rectangle {
-            width: 176px;
-            background: Theme.surface;
-            VerticalLayout {
-                padding-left: Theme.s;
-                padding-right: Theme.s;
-                spacing: 2px;
-                alignment: start;
-                HorizontalLayout {
-                    height: 52px;
-                    padding-left: 10px;
-                    Text {
-                        text: @tr("Settings");
-                        color: Theme.text;
-                        font-size: Theme.font-title;
-                        font-weight: Theme.semibold;
-                        vertical-alignment: center;
-                    }
-                }
-                for tab in root.tabs: NavItem {
-                    tab: tab;
-                    // Прежний раздел исчез вместе с элементом, где мог быть фокус: без этого
-                    // Esc уже никто не услышит.
-                    pointed => { root.take-focus(); }
-                }
-            }
-        }
+    if !root.narrow && Chrome.lead == 0px: Display {
+        x: Theme.edge;
+        y: Chrome.row-y;
+        width: root.left;
+        height: Theme.row;
+        text: @tr("title and menu" => "Settings");
+        color: Theme.muted;
+    }
+    heading := Arrive {
+        x: root.narrow && Chrome.lead > 0px ? Chrome.lead : root.page-x;
+        y: Chrome.row-y;
+        width: root.width - self.x - Theme.edge - Theme.row - Theme.group;
+        height: Theme.row;
+        dy: root.from;
+        span: Theme.m;
+        Display { x: 0; width: 100%; height: 100%; text: root.tabs[root.current].title; }
+    }
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            HorizontalLayout {
-                height: 52px;
-                padding-left: Theme.xl;
-                padding-right: Theme.m;
-                cross-axis-alignment: center;
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.title;
-                    color: Theme.text;
-                    font-size: Theme.font-title;
-                    font-weight: Theme.semibold;
-                    vertical-alignment: center;
-                }
-                shut := IconButton {
-                    icon: IconName.close;
-                    tip: @tr("Close");
-                    clicked => { root.close(); }
-                }
-            }
-            area := ScrollArea {
-                vertical-stretch: 1;
-                body-height: page.preferred-height;
-                page := VerticalLayout {
-                    x: 0;
-                    y: 0;
-                    width: min(area.width, 620px + 2 * Theme.xl);
-                    height: self.preferred-height;
-                    padding-left: Theme.xl;
-                    padding-right: Theme.xl;
-                    padding-top: Theme.xs;
-                    padding-bottom: Theme.xl;
-                    if Prefs.page == SettingsPage.devices: DevicesPage { }
-                    if Prefs.page == SettingsPage.loudness: LoudnessPage { }
-                    if Prefs.page == SettingsPage.ducking: DuckingPage { }
-                    if Prefs.page == SettingsPage.playback: PlaybackPage { }
-                    if Prefs.page == SettingsPage.hotkeys: HotkeysPage { }
-                    if Prefs.page == SettingsPage.look: LookPage { }
-                    if Prefs.page == SettingsPage.app: AppPage { }
-                }
-            }
+    pages := Pages {
+        x: Theme.edge;
+        y: Chrome.header;
+        width: root.left;
+        // Seven rows of the usual height just fit the lowest window; higher ones of a theme give way.
+        line: min(Theme.bar, Theme.snap((root.height - Chrome.header - Theme.edge + Theme.gap) / root.tabs.length - Theme.gap));
+        tabs: root.tabs;
+        current: root.current;
+        bare: root.narrow;
+        picked(index) => {
+            root.open(index);
+            // The page that goes away may take the keyboard with it, and then nobody hears Esc.
+            if !pages.focused { root.take-focus(); }
         }
+    }
+
+    area := ScrollArea {
+        x: root.page-x;
+        y: Chrome.header;
+        width: root.page + Theme.edge;
+        height: root.height - Chrome.header;
+        body-height: body.preferred-height;
+        body := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: root.page;
+            height: self.preferred-height;
+            padding-bottom: Theme.edge;
+            if Prefs.page == SettingsPage.devices: Arrive { dy: root.from; span: Theme.m; DevicesPage { } }
+            if Prefs.page == SettingsPage.loudness: Arrive { dy: root.from; span: Theme.m; LoudnessPage { } }
+            if Prefs.page == SettingsPage.ducking: Arrive { dy: root.from; span: Theme.m; DuckingPage { } }
+            if Prefs.page == SettingsPage.playback: Arrive { dy: root.from; span: Theme.m; PlaybackPage { } }
+            if Prefs.page == SettingsPage.hotkeys: Arrive { dy: root.from; span: Theme.m; HotkeysPage { } }
+            if Prefs.page == SettingsPage.look: Arrive { dy: root.from; span: Theme.m; LookPage { } }
+            if Prefs.page == SettingsPage.app: Arrive { dy: root.from; span: Theme.m; AppPage { } }
+        }
+    }
+
+    // The last in the tree, so the last for Tab.
+    shut := IconButton {
+        x: root.width - Theme.edge - self.width;
+        y: Chrome.row-y;
+        width: Theme.row;
+        height: Theme.row;
+        icon: Icons.close;
+        tip: @tr("button" => "Close");
+        clicked => { root.close(); }
     }
 }

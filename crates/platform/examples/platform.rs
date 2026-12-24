@@ -8,6 +8,6 @@ fn main() {
     println!("микрофон:     {:?}", virtual_mic::detect());
     println!("клавиши:      {:?}", hotkeys::support());
     println!("автозапуск:   {}", autostart::is_enabled());
-    println!("язык:         {}", system::language().code());
+    println!("языки:        {}", system::languages().join(", "));
     println!("память, байт: {:?}", system::memory_bytes());
 }

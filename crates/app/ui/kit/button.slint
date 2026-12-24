@@ -1,93 +1,56 @@
 import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
-import { Press } from "press.slint";
-import { Tip } from "tip.slint";
+import { Icon } from "../icons.slint";
+import { Cell } from "cell.slint";
+import { Label, Probe } from "label.slint";
 
-// normal: обычная; primary: одна на экран; quiet: без фона до наведения; danger: удаление.
-export enum ButtonKind { normal, primary, quiet, danger }
-
-export component Button inherits Rectangle {
+export component Button inherits Cell {
     in property <string> text;
-    in property <IconName> icon: IconName.none;
-    in property <ButtonKind> kind: ButtonKind.normal;
-    in property <bool> enabled: true;
-    in property <bool> small;
-    // На поверхности обычной кнопке нужен другой фон, чем на фоне окна.
-    in property <bool> on-surface;
-    callback clicked <=> press.clicked;
+    // A path from Icons.
+    in property <string> icon;
+    // The press the screen is for, one on a screen.
+    in property <bool> main;
+    // The other word of the same button: room for it is kept, so the button does not jump.
+    in property <string> spare;
 
-    property <color> ink: !root.enabled ? Theme.faint
-        : root.kind == ButtonKind.primary ? Theme.on-strong
-        : root.kind == ButtonKind.danger ? Theme.danger
-        : Theme.text;
-    property <color> rest: root.kind == ButtonKind.primary ? (root.enabled ? Theme.strong : Theme.hover)
-        : root.kind == ButtonKind.quiet ? transparent
-        : root.on-surface ? Theme.hover : Theme.surface;
-    property <color> over: root.kind == ButtonKind.primary ? Theme.strong-hover
-        : root.on-surface || press.down ? Theme.press : Theme.hover;
+    solid: root.main;
+    label: root.text;
+    min-width: Theme.hold(max(content.min-width, root.spare == "" ? 0px : other.preferred-width + content.min-width - word.preferred-width));
+    preferred-width: self.min-width;
+    min-height: Theme.row;
+    preferred-height: Theme.row;
 
-    forward-focus: press;
-    horizontal-stretch: 0;
-    vertical-stretch: 0;
-    min-width: content.min-width;
-    preferred-width: content.preferred-width;
-    height: root.small ? Theme.control-small : Theme.control;
-    border-radius: Theme.radius;
-    background: press.hover || press.down ? root.over : root.rest;
-    animate background { duration: Theme.fast; easing: ease-out; }
+    other := Probe { text: root.spare; font-weight: word.font-weight; }
 
     content := HorizontalLayout {
-        padding-left: root.icon != IconName.none ? 10px : Theme.m;
-        padding-right: Theme.m;
-        spacing: 6px;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
         alignment: center;
         cross-axis-alignment: center;
-        if root.icon != IconName.none: Icon {
-            name: root.icon;
+        if root.icon != "": Icon {
+            path: root.icon;
+            size: Theme.icon-small;
             color: root.ink;
         }
-        Text {
+        word := Label {
             text: root.text;
             color: root.ink;
-            font-size: Theme.font;
-            font-weight: Theme.medium;
-            vertical-alignment: center;
+            font-weight: root.solid ? Theme.bold : Theme.medium;
+            overflow: clip;
         }
-    }
-
-    press := Press {
-        enabled: root.enabled;
-        label: root.text;
     }
 }
 
-export component IconButton inherits Rectangle {
-    in property <IconName> icon;
-    // Подсказка при наведении, она же имя для программ чтения с экрана.
-    in property <string> tip;
-    in property <bool> enabled: true;
-    // Нажатое положение (вид «список», включённый микрофон).
-    in property <bool> active;
-    in property <color> ink: root.active || press.hover ? Theme.text : Theme.dim;
-    in property <length> size: Theme.control;
-    callback clicked <=> press.clicked;
+export component IconButton inherits Cell {
+    in property <string> icon;
+    in property <length> size: Theme.row;
 
-    forward-focus: press;
-    width: root.size;
-    height: root.size;
-    border-radius: Theme.radius;
-    background: press.down ? Theme.press : press.hover || root.active ? Theme.hover : transparent;
-    animate background { duration: Theme.fast; easing: ease-out; }
+    // The hint is the name for a screen reader too, unless `label` says it better.
+    label: root.tip;
+    min-width: root.size;
+    max-width: root.size;
+    min-height: root.size;
+    preferred-height: root.size;
 
-    Icon {
-        name: root.icon;
-        color: root.enabled ? root.ink : Theme.faint;
-    }
-
-    press := Press {
-        enabled: root.enabled;
-        label: root.tip;
-    }
-
-    Tooltip { Tip { text: root.tip; } }
+    Icon { path: root.icon; color: root.ink; }
 }

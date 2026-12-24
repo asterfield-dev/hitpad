@@ -1,37 +1,324 @@
-// Середина главного экрана: плитки или строки. В дереве живут только видимые места,
-// при прокрутке они получают другие звуки, поэтому 500 звуков стоят как 40.
-import { Theme, Icon, IconName, Fmt, FocusRing, ScrollArea, Hint, Button, ButtonKind } from "../kit/kit.slint";
-import { Pad, Pads, PlayMode } from "../state.slint";
+// The middle of the main screen: tiles or rows. Only the places in sight are in the tree; when it
+// scrolls they get other sounds, so 500 sounds cost as much as 40. The mini panel shows the same
+// with `mini: true`.
+import {
+    Theme, Arrive, Block, Display, Fmt, Hint, Icon, Icons, Label, ScrollArea
+} from "../kit/kit.slint";
+import { Pad, Pads, Parts } from "../state.slint";
 import { Modes } from "modes.slint";
 
-// Место в сетке: какой звук показывать, нажатия и меню. Вид кладут внутрь.
-component PadCell {
+enum Look { tile, compact, mini, line }
+
+// The colours of what stands in a cell: they are other ones on the block that fills it.
+struct Inks { ink: color, second: color, key: color, on-key: color }
+
+component Mark inherits HorizontalLayout {
+    in property <string> path;
+    in property <color> color;
+    width: Theme.icon-small + Theme.near;
+    alignment: start;
+    cross-axis-alignment: center;
+    Icon { path: root.path; size: Theme.icon-small; color: root.color; }
+}
+
+// Paused, only to yourself, in a loop, a favorite. Only as many as there is room for: a half of
+// an icon says nothing.
+component Marks inherits Rectangle {
+    in property <Pad> pad;
+    in property <Inks> inks;
+    in property <length> room;
+    property <length> one: Theme.icon-small + Theme.near;
+    preferred-width: self.width;
+    width: max(0, floor(min(root.room, row.preferred-width) / root.one + 0.01)) * root.one;
+    clip: true;
+    row := HorizontalLayout {
+        x: 0;
+        if root.pad.paused: Mark { path: Icons.pause; color: root.inks.ink; }
+        if root.pad.preview: Mark { path: Icons.headphones; color: root.inks.ink; }
+        if root.pad.looped: Mark { path: Icons.loop; color: root.inks.second; }
+        if root.pad.favorite: Mark { path: Icons.star; color: root.inks.second; }
+    }
+}
+
+component Key inherits Rectangle {
+    in property <string> text;
+    in property <Inks> inks;
+    in property <length> pad: Theme.key-pad;
+    out property <length> wanted: word.preferred-width + 2 * root.pad;
+    background: root.inks.key;
+    word := Label {
+        x: root.pad;
+        width: root.width - 2 * root.pad;
+        text: root.text;
+        color: root.inks.on-key;
+        font-size: Theme.key;
+        font-weight: Theme.bold;
+        letter-spacing: 0.4px;
+        accessible-role: none;
+    }
+}
+
+component TileFace inherits Rectangle {
+    in property <Pad> pad;
+    in property <Look> look;
+    in property <Inks> inks;
+    // In a low tile a long key would leave nothing of the name, and half a key says nothing.
+    property <bool> keyed: root.pad.hotkey != "" && Parts.keys && (!root.low || key.wanted <= root.width / 2);
+    property <length> side: root.look == Look.mini ? Theme.tile-pad - 2px : Theme.tile-pad;
+    property <length> over: root.look == Look.tile ? 7px : 5px;
+    property <length> under: root.look == Look.tile ? 9px : 6px;
+    property <length> letters: root.look == Look.tile ? Theme.name : root.look == Look.mini ? Theme.name-mini : Theme.name-compact;
+    // The line under the name. A theme sets the height of a tile and the size of letters apart:
+    // the name takes as many lines as fit, and in a low tile it stands in the middle alone.
+    property <length> foot: Theme.snap(1.28 * Theme.small);
+    property <int> lines: floor((root.height - root.over - root.foot - root.under) / root.letters + 0.02);
+    property <bool> low: root.lines < 1;
+    // Corners cut the key off, so it moves away from a large one.
+    property <length> inset: Theme.radius > 8px ? Theme.snap(0.3 * Theme.radius) : 0px;
+    // The key matters more than the duration, and both more than the icons.
+    property <length> end: root.keyed ? key.width + root.inset : root.side;
+    property <length> rest: root.width - root.side - (root.low ? 0px : time.preferred-width + Theme.near);
+
+    name := Display {
+        x: root.side;
+        y: root.low ? 0px : root.over;
+        width: root.width - root.side - (root.low ? root.end + Theme.near + (marks.width > 0px ? marks.width + Theme.near : 0px) : root.side);
+        height: root.low ? root.height : root.height - root.over - root.foot - root.under;
+        text: root.pad.name;
+        color: root.inks.ink;
+        font-size: root.letters;
+        wrap: root.look == Look.tile && root.lines > 1 ? word-wrap : no-wrap;
+        max-lines: root.look == Look.tile && root.lines > 1 ? 2 : 1;
+        line-height-factor: 0.88;
+        vertical-alignment: root.low ? center : top;
+        accessible-role: none;
+    }
+    time := Hint {
+        visible: !root.low;
+        x: root.side;
+        y: root.height - self.height - root.under;
+        height: root.foot;
+        text: Parts.durations ? Fmt.duration(root.pad.seconds) : "";
+        color: root.inks.second;
+        vertical-alignment: center;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
+    marks := Marks {
+        x: root.low ? root.width - root.end - self.width
+            : root.side + (Parts.durations ? time.preferred-width + Theme.near : 0px);
+        y: root.low ? (root.height - self.height) / 2 : root.height - self.height - root.under;
+        height: root.foot;
+        pad: root.pad;
+        inks: root.inks;
+        room: root.low ? root.rest - root.end - 2 * Theme.near - min(name.preferred-width, 0.6 * root.rest)
+            : root.rest - (root.keyed ? root.end : 0px);
+    }
+    key := Key {
+        visible: root.keyed;
+        x: root.width - self.width - root.inset;
+        y: root.low ? Theme.snap((root.height - self.height) / 2) : root.height - self.height - root.inset;
+        width: Theme.snap(min(self.wanted, root.rest - root.inset));
+        height: root.low && root.inset == 0px ? root.height : Theme.snap(Theme.key + 8px);
+        border-radius: root.inset > 0px ? self.height / 2 : 0px;
+        text: root.pad.hotkey;
+        inks: root.inks;
+    }
+}
+
+component LineFace inherits HorizontalLayout {
+    in property <Pad> pad;
+    in property <Inks> inks;
+    // Room for the mode too.
+    in property <bool> wide;
+    property <float> letters: Theme.small / 12.5px;
+
+    padding-left: Theme.tile-pad;
+    spacing: Theme.group;
+    cross-axis-alignment: center;
+    Display {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        text: root.pad.name;
+        color: root.inks.ink;
+        font-size: Theme.name-compact;
+        accessible-role: none;
+    }
+    Marks { height: 16px; pad: root.pad; inks: root.inks; room: 100px; }
+    if root.wide: Hint {
+        width: 84px * root.letters;
+        text: Modes.name(root.pad.mode);
+        color: root.inks.second;
+        wrap: no-wrap;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Hint {
+        width: 60px * root.letters;
+        text: abs(root.pad.gain-db) >= 0.05 ? Fmt.db(root.pad.gain-db) : "";
+        color: root.inks.second;
+        horizontal-alignment: right;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
+    if Parts.durations: Hint {
+        width: 48px * root.letters;
+        text: Fmt.duration(root.pad.seconds);
+        color: root.inks.second;
+        horizontal-alignment: right;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
+    if Parts.keys: Rectangle {
+        width: 116px;
+        height: root.height;
+        key := Key {
+            visible: root.pad.hotkey != "";
+            x: parent.width - self.width;
+            width: Theme.snap(max(Theme.line-height, min(self.wanted, parent.width)));
+            pad: Theme.tile-pad;
+            text: root.pad.hotkey;
+            inks: root.inks;
+        }
+    }
+    if !Parts.keys: Rectangle { width: 0px; }
+}
+
+component PadFace inherits Rectangle {
+    in property <Pad> pad;
+    in property <Look> look;
+    in property <bool> wide;
+    in property <bool> ring;
+    in property <Inks> inks;
+    if root.look != Look.line: TileFace { pad: root.pad; look: root.look; inks: root.inks; }
+    if root.look == Look.line: LineFace { pad: root.pad; wide: root.wide; inks: root.inks; }
+    if root.ring: Rectangle {
+        border-radius: Theme.radius;
+        border-width: Theme.rim;
+        border-color: root.inks.ink;
+    }
+}
+
+// What has been played: a solid block with a copy of the face. It moves thirty times a second, so
+// it is cut in two: what has settled, and a narrow piece at the edge that is painted again.
+component Played inherits Rectangle {
+    in property <int> index;
+    in property <Pad> pad;
+    in property <Look> look;
+    in property <bool> wide;
+    in property <bool> ring;
+    in property <color> ground;
+    // Less than one: the sound has ended, and the block goes back into the cell.
+    in property <float> lit;
+
+    property <float> now: Pads.progress[root.index].clamp(0, 1);
+    property <float> part;
+    property <length> piece: 32px;
+    property <length> edge: Theme.snap(root.width * root.part);
+    // Set and not bound: a binding wakes all that reads it even when the value stays the same.
+    property <length> settled;
+    property <color> block: (root.pad.paused ? Theme.line : Theme.solid).mix(root.ground, root.lit);
+    property <Inks> inks: root.pad.paused
+        ? { ink: Theme.ink, second: Theme.ink, key: Theme.deep, on-key: Theme.ink }
+        : {
+            ink: Theme.on-solid.mix(Theme.ink, root.lit),
+            second: Theme.on-solid.mix(Theme.muted, root.lit),
+            key: Theme.on-solid.mix(Theme.lift, root.lit),
+            on-key: Theme.solid.mix(Theme.ink, root.lit),
+        };
+    function settle() { root.settled = floor(root.edge / root.piece) * root.piece; }
+    init => {
+        root.part = root.now;
+        root.settle();
+    }
+    changed now => {
+        // Asked from the list: `pad` is a copy and may still be the old one. When the sound ends the
+        // place goes to zero, and the block has to fade where it was.
+        if Pads.items[root.index].playing {
+            root.part = root.now;
+            root.settle();
+        }
+    }
+    changed width => { root.settle(); }
+
+    Block {
+        x: 0;
+        width: root.settled;
+        border-radius: 0px;
+        background: root.block;
+        area-width: root.width;
+        area-height: root.height;
+        PadFace { pad: root.pad; look: root.look; wide: root.wide; ring: root.ring; inks: root.inks; }
+    }
+    // Slint paints a clip that has changed its size together with all that is in it, also what is
+    // cut off. A clip around it that stands still keeps that to one piece.
+    Rectangle {
+        x: root.settled;
+        width: root.piece;
+        clip: true;
+        Block {
+            x: 0;
+            width: root.edge - root.settled;
+            offset: root.settled;
+            border-radius: 0px;
+            background: root.block;
+            area-width: root.width;
+            area-height: root.height;
+            PadFace { pad: root.pad; look: root.look; wide: root.wide; ring: root.ring; inks: root.inks; }
+        }
+    }
+}
+
+// A place in the grid: which sound it shows, the presses and the menu.
+component PadCell inherits Rectangle {
     in property <int> slot;
     in property <int> columns: 1;
     in property <int> first-row;
     in property <int> window-rows: 1;
     in property <int> menu-at;
+    in property <bool> has-menu: true;
     in property <bool> ring;
-    in property <length> radius: Theme.radius-panel;
+    in property <Look> look;
+    in property <bool> wide;
 
-    // Строка закреплена за местом, пока видна: иначе при прокрутке наведение и нажатие
-    // прыгали бы на соседний звук.
+    // A row stays with its place while it is in sight: otherwise the hover and the press would
+    // jump to the next sound as the list scrolls.
     property <int> slot-row: floor(root.slot / root.columns);
     out property <int> at-row: root.first-row + mod(root.slot-row - root.first-row, root.window-rows);
     out property <int> column: mod(root.slot, root.columns);
     out property <int> index: root.at-row * root.columns + root.column;
     out property <bool> used: root.index < Pads.items.length;
 
-    // Модель будит всех читателей при изменении любой строки. Копия через `changed`
-    // сравнивает значение, и перерисовывается только та плитка, что правда изменилась.
+    // The model wakes all its readers when any row changes. The copy made in `changed` compares
+    // the value, and only the tile that has changed is painted again.
     property <Pad> source: Pads.items[root.index];
     out property <Pad> pad;
-    init => { root.pad = root.source; }
-    changed source => { root.pad = root.source; }
+    // Which place in the list this was before: another sound at the same place comes in, another
+    // place after scrolling does not.
+    property <int> shown;
+    property <float> lit;
+    property <bool> fading;
+    animate lit { enabled: root.fading; duration: Theme.xs; }
+    init => {
+        root.pad = root.source;
+        root.shown = root.index;
+        root.lit = root.source.playing ? 1 : 0;
+    }
+    changed source => {
+        let same = root.source.id == root.pad.id;
+        root.fading = same && root.pad.playing && !root.source.playing;
+        root.lit = root.source.playing ? 1 : 0;
+        if !same && root.shown == root.index { body.again(); }
+        root.shown = root.index;
+        root.pad = root.source;
+    }
 
-    out property <bool> hover: touch.has-hover;
-    out property <bool> down: touch.pressed;
+    // Tiles became rows, or rows tiles.
+    changed look => { body.again(); }
+
     property <int> held: -1;
+    property <color> ground: touch.pressed ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+    animate ground { duration: Theme.xs; }
 
     property <bool> menu-wanted: root.menu-at == root.index;
     changed menu-wanted => {
@@ -48,20 +335,53 @@ component PadCell {
     visible: root.used;
     accessible-role: button;
     accessible-label: root.pad.name;
+    accessible-description: root.pad.hotkey;
+    accessible-checkable: true;
+    accessible-checked: root.pad.playing;
     accessible-action-default => { Pads.down(root.pad.id); Pads.up(root.pad.id); }
 
-    @children
-
-    if root.ring: FocusRing { radius: root.radius; }
+    body := Arrive {
+        order: root.column + root.at-row - root.first-row;
+        width: root.width;
+        height: root.height;
+        Rectangle {
+            border-radius: Theme.radius;
+            clip: Theme.radius > 0px;
+            background: root.ground;
+            PadFace {
+                pad: root.pad;
+                look: root.look;
+                wide: root.wide;
+                ring: root.ring;
+                inks: {
+                    ink: Theme.ink,
+                    second: touch.pressed ? Theme.ink : Theme.muted,
+                    // The key stays a step away from the cell under it.
+                    key: touch.pressed ? Theme.deep : touch.has-hover ? Theme.line : Theme.lift,
+                    on-key: Theme.ink,
+                };
+            }
+            if root.lit > 0: Played {
+                index: root.index;
+                pad: root.pad;
+                look: root.look;
+                wide: root.wide;
+                ring: root.ring;
+                ground: root.ground;
+                lit: root.lit;
+            }
+        }
+    }
 
     menu := ContextMenuArea {
+        enabled: root.has-menu;
         Menu {
             MenuItem {
-                title: @tr("Listen alone");
+                title: @tr("menu, plays a sound only to yourself" => "Play only to me");
                 activated => { Pads.preview(root.pad.id); }
             }
             MenuItem {
-                title: @tr("Edit");
+                title: @tr("menu, edits a sound" => "Edit");
                 activated => { Pads.edit(root.pad.id); }
             }
             MenuItem {
@@ -72,7 +392,7 @@ component PadCell {
                 title: @tr("Move to group");
                 enabled: Pads.groups.length > 0;
                 MenuItem {
-                    title: @tr("No group");
+                    title: @tr("sound is in no group" => "No group");
                     activated => { Pads.moved(root.pad.id, -1); }
                 }
                 for group in Pads.groups: MenuItem {
@@ -86,7 +406,7 @@ component PadCell {
             }
             MenuSeparator { }
             MenuItem {
-                title: @tr("Delete");
+                title: @tr("menu, deletes a sound" => "Delete");
                 activated => { Pads.remove(root.pad.id); }
             }
         }
@@ -107,176 +427,36 @@ component PadCell {
     }
 }
 
-// Заливка проигранного. Отдельно от фона плитки: двигается часто, перерисовывает мало.
-component Played inherits Rectangle {
-    in property <int> index;
-    in property <bool> paused;
-    Rectangle {
-        x: 0;
-        width: root.width * Pads.progress[root.index].clamp(0, 1);
-        background: root.paused ? Theme.press : Theme.accent-fill;
-    }
-}
-
-component Tile inherits PadCell {
-    in property <bool> compact;
-
-    Rectangle {
-        border-radius: Theme.radius-panel;
-        clip: root.pad.playing;
-        background: root.down ? Theme.press : root.hover ? Theme.hover : Theme.surface;
-        animate background { duration: Theme.fast; easing: ease-out; }
-
-        if root.pad.playing: Played { index: root.index; paused: root.pad.paused; }
-
-        VerticalLayout {
-            padding-left: 10px;
-            padding-right: 10px;
-            padding-top: root.compact ? 6px : 8px;
-            padding-bottom: root.compact ? 6px : 8px;
-            Text {
-                vertical-stretch: 1;
-                text: root.pad.name;
-                color: Theme.text;
-                font-size: Theme.font;
-                font-weight: Theme.medium;
-                wrap: root.compact ? no-wrap : word-wrap;
-                max-lines: root.compact ? 1 : 2;
-                overflow: elide;
-                vertical-alignment: top;
-            }
-            HorizontalLayout {
-                height: 14px;
-                spacing: 6px;
-                cross-axis-alignment: center;
-                Text {
-                    horizontal-stretch: 1;
-                    min-width: 0px;
-                    text: root.pad.hotkey;
-                    color: Theme.dim;
-                    font-size: Theme.font-small;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                if root.pad.preview: Icon { name: IconName.headphones; size: 12px; color: Theme.accent; }
-                if root.pad.paused: Icon { name: IconName.pause; size: 10px; color: Theme.text; }
-                if root.pad.looped: Icon { name: IconName.loop; size: 12px; color: Theme.dim; }
-                if root.pad.favorite: Icon { name: IconName.star-filled; size: 11px; color: Theme.dim; }
-                Text {
-                    text: Fmt.duration(root.pad.seconds);
-                    color: Theme.dim;
-                    font-size: Theme.font-small;
-                    vertical-alignment: center;
-                }
-            }
-        }
-    }
-    if root.pad.playing: Rectangle {
-        border-radius: Theme.radius-panel;
-        border-width: 2px;
-        // Зелёный только у звучащего: на паузе рамка серая.
-        border-color: root.pad.paused ? Theme.dim : Theme.accent;
-    }
-}
-
-component Line inherits PadCell {
-    in property <bool> wide;
-    radius: Theme.radius;
-
-    Rectangle {
-        border-radius: Theme.radius;
-        clip: root.pad.playing;
-        background: root.down ? Theme.press : root.hover ? Theme.hover : transparent;
-        animate background { duration: Theme.fast; easing: ease-out; }
-
-        if root.pad.playing: Played { index: root.index; paused: root.pad.paused; }
-
-        HorizontalLayout {
-            padding-left: Theme.m;
-            padding-right: Theme.m;
-            spacing: Theme.m;
-            cross-axis-alignment: center;
-            Text {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                text: root.pad.name;
-                color: Theme.text;
-                font-size: Theme.font;
-                font-weight: Theme.medium;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-            HorizontalLayout {
-                spacing: 6px;
-                cross-axis-alignment: center;
-                if root.pad.preview: Icon { name: IconName.headphones; size: 13px; color: Theme.accent; }
-                if root.pad.paused: Icon { name: IconName.pause; size: 11px; color: Theme.text; }
-                if root.pad.looped: Icon { name: IconName.loop; size: 13px; color: Theme.dim; }
-                if root.pad.favorite: Icon { name: IconName.star-filled; size: 12px; color: Theme.dim; }
-            }
-            if root.wide: Hint {
-                width: 84px;
-                text: Modes.name(root.pad.mode);
-                vertical-alignment: center;
-            }
-            Hint {
-                width: 60px;
-                text: abs(root.pad.gain-db) >= 0.05 ? Fmt.db(root.pad.gain-db) : "";
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-            Hint {
-                width: 116px;
-                text: root.pad.hotkey;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-                overflow: elide;
-                wrap: no-wrap;
-            }
-            Hint {
-                width: 48px;
-                text: Fmt.duration(root.pad.seconds);
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-        }
-    }
-    if root.pad.playing: Rectangle {
-        border-radius: Theme.radius;
-        border-width: 2px;
-        // Зелёный только у звучащего: на паузе рамка серая.
-        border-color: root.pad.paused ? Theme.dim : Theme.accent;
-    }
-}
-
 export component PadsView inherits Rectangle {
-    // Место для полей по краям; у прокрутки своё.
-    property <length> side: Theme.m;
-    // Сверху меньше: у верхней панели снизу уже есть своё поле.
-    property <length> top: Theme.xs;
-    property <length> gap: Pads.as-list ? 0px : Theme.s;
-    property <length> cell-height: Pads.as-list ? 40px : Pads.compact ? 48px : 64px;
-    property <length> least-width: Pads.compact ? 136px : 168px;
-    property <length> inner: root.width - 2 * root.side;
-    property <int> columns: Pads.as-list ? 1 : max(1, floor((root.inner + root.gap) / (root.least-width + root.gap)));
-    property <length> cell-width: (root.inner - (root.columns - 1) * root.gap) / root.columns;
-    property <length> pitch: root.cell-height + root.gap;
+    in property <bool> mini;
+    // As high as the list is, with nothing left to scroll.
+    out property <length> whole: max(0px, Theme.snap(root.rows * root.pitch) - Theme.gap);
+
+    property <Look> look: root.mini ? Look.mini : Pads.as-list ? Look.line : Pads.compact ? Look.compact : Look.tile;
+    property <length> least-width: Pads.compact ? Theme.tile-width-compact : Theme.tile-width;
+    property <length> least-height: Pads.as-list ? Theme.line-height : Pads.compact ? Theme.tile-height-compact : Theme.tile-height;
+    property <length> inner: root.width - 2 * Theme.edge;
+    property <int> columns: root.mini ? 2 : Pads.as-list ? 1 : max(1, floor((root.inner + Theme.gap) / (root.least-width + Theme.gap)));
+    // Tiles and rows grow so that a whole number of them fills the window.
+    property <int> fit: max(1, floor((root.height + Theme.gap) / (root.least-height + Theme.gap)));
+    // Not rounded: the edges of the rows are, below, and so the last one ends where it should.
+    property <length> pitch: root.mini ? Theme.tile-height-mini + Theme.gap : max(Theme.snap(root.least-height) + Theme.gap, (root.height + Theme.gap) / root.fit);
+    property <length> stride: (root.inner + Theme.gap) / root.columns;
     property <int> count: Pads.items.length;
     property <int> rows: ceil(root.count / root.columns);
-    property <int> first-row: max(0, floor((-area.offset - root.top) / root.pitch));
-    property <int> window-rows: ceil(root.height / root.pitch) + 1;
-    property <int> slots: root.window-rows * root.columns;
-    // Индекс плитки, у которой просят меню с клавиатуры.
+    property <int> first-row: max(0, floor(-area.offset / root.pitch + 0.001));
+    property <int> window-rows: ceil(root.height / root.pitch - 0.001) + 1;
+    // The tile whose menu is asked for from the keyboard.
     property <int> menu-at: -1;
     property <int> held: -1;
 
     callback leave-up;
 
-    // Выборка сократилась: Enter не должен нажимать то, чего в ней уже нет.
+    // Fewer sounds than before: Enter must not press what is not there any more.
     changed count => { Pads.current = Pads.current.clamp(0, max(0, root.count - 1)); }
 
     public function take-focus() { keys.focus(); }
-    // Нажать текущую плитку: Enter в поиске играет первый результат.
+    // Presses the current tile: Enter in the search plays the first one found.
     public function tap-current() {
         if root.count > 0 {
             Pads.down(Pads.items[Pads.current].id);
@@ -285,7 +465,7 @@ export component PadsView inherits Rectangle {
     }
     function go(index: int) {
         Pads.current = index.clamp(0, max(0, root.count - 1));
-        area.reveal(root.top + floor(Pads.current / root.columns) * root.pitch - root.gap, root.cell-height + 2 * root.gap);
+        area.reveal(floor(Pads.current / root.columns) * root.pitch, root.pitch - Theme.gap);
     }
 
     forward-focus: keys;
@@ -314,6 +494,7 @@ export component PadsView inherits Rectangle {
                 }
                 return accept;
             }
+            if root.mini { return reject; }
             if event.text == Key.F2 { Pads.edit(Pads.items[Pads.current].id); return accept; }
             if event.text == Key.Delete { Pads.remove(Pads.items[Pads.current].id); return accept; }
             if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
@@ -338,30 +519,22 @@ export component PadsView inherits Rectangle {
         }
 
         area := ScrollArea {
-            body-height: root.rows * root.pitch - root.gap + root.top + root.side;
+            body-height: root.whole;
 
-            for slot in Pads.as-list ? 0 : root.slots: tile := Tile {
-                x: root.side + self.column * (root.cell-width + root.gap);
-                y: root.top + self.at-row * root.pitch;
-                width: root.cell-width;
-                height: root.cell-height;
+            for slot in root.window-rows * root.columns: PadCell {
+                // The edges are rounded and not the widths: the gaps come out equal.
+                property <length> from: Theme.snap(self.column * root.stride);
+                x: Theme.edge + self.from;
+                y: Theme.snap(self.at-row * root.pitch);
+                width: Theme.snap((self.column + 1) * root.stride) - Theme.gap - self.from;
+                height: Theme.snap((self.at-row + 1) * root.pitch) - Theme.gap - self.y;
                 slot: slot;
                 columns: root.columns;
                 first-row: root.first-row;
                 window-rows: root.window-rows;
                 menu-at: root.menu-at;
-                compact: Pads.compact;
-                ring: keys.has-focus && Pads.current == self.index;
-            }
-            for slot in Pads.as-list ? root.slots : 0: Line {
-                x: root.side;
-                y: root.top + self.at-row * root.pitch;
-                width: root.cell-width;
-                height: root.cell-height;
-                slot: slot;
-                first-row: root.first-row;
-                window-rows: root.window-rows;
-                menu-at: root.menu-at;
+                has-menu: !root.mini;
+                look: root.look;
                 wide: root.width >= 760px;
                 ring: keys.has-focus && Pads.current == self.index;
             }

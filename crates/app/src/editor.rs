@@ -4,7 +4,7 @@
 //! откатывает: просто выбрасывает черновик.
 
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
@@ -13,7 +13,7 @@ use kvak_engine::{PlayMode, Playing, Press, Route, Voice};
 use kvak_library::model::{Sound, SoundId};
 use kvak_library::{ImportError, Loudness, Peaks, Prepared};
 use kvak_platform::hotkeys::Action;
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
 use crate::import::Queue;
@@ -34,11 +34,15 @@ pub struct Editing {
     /// Остальные файлы добавляются сами с этими настройками.
     batch: Option<Batch>,
     turn: u32,
+    /// How many bars the wave has room for.
+    pub bars: usize,
 }
 
 struct Preparing {
     path: PathBuf,
     cancel: Arc<AtomicBool>,
+    /// The sheet is open while the file is read, and all but the trim can be set already.
+    sound: Sound,
 }
 
 struct Batch {
@@ -67,20 +71,36 @@ impl Editing {
         !self.is_idle() && self.batch.is_none()
     }
 
+    /// The sheet of this sound is open, and its Save writes the sound as it was taken.
+    pub fn edits(&self, id: SoundId) -> bool {
+        self.draft.as_ref().is_some_and(|draft| draft.prepared.is_none() && draft.sound.id == id)
+    }
+
     pub fn set_hotkey(&mut self, combo: Option<String>) {
-        if let Some(draft) = &mut self.draft {
-            draft.sound.hotkey = combo;
+        if let Some(sound) = self.sound_mut() {
+            sound.hotkey = combo;
         }
+    }
+
+    /// The sound on the sheet, ready or not.
+    fn sound(&self) -> Option<&Sound> {
+        let draft = self.draft.as_ref().map(|d| &d.sound);
+        draft.or(self.preparing.as_ref().map(|p| &p.sound))
+    }
+
+    fn sound_mut(&mut self) -> Option<&mut Sound> {
+        let draft = self.draft.as_mut().map(|d| &mut d.sound);
+        draft.or(self.preparing.as_mut().map(|p| &mut p.sound))
     }
 }
 
 impl App {
     pub fn bind_editor(&self, window: &ui::AppWindow) {
         let e = window.global::<ui::Editor>();
-        e.on_wave_resized(|width, height| {
+        e.on_bars_wanted(|count| {
             with(move |a| {
-                a.live.wave_size.set((width, height));
-                a.draw_wave();
+                a.editing.bars = count.max(0) as usize;
+                a.show_bars();
             });
         });
         e.on_trim_changed(|| with(|a| a.trim_changed(false)));
@@ -111,9 +131,10 @@ impl App {
         let cancel = Arc::new(AtomicBool::new(false));
         self.editing.turn += 1;
         let turn = self.editing.turn;
-        self.editing.preparing = Some(Preparing { path: path.clone(), cancel: cancel.clone() });
+        let sound = Sound { name: stem(&path), ..self.blank_sound() };
+        self.editing.preparing = Some(Preparing { path: path.clone(), cancel: cancel.clone(), sound });
         if self.editing.batch.is_none() {
-            self.show_preparing(&path);
+            self.show_preparing();
         }
         let tmp = self.lib.tmp_dir();
         std::thread::spawn(move || {
@@ -150,7 +171,18 @@ impl App {
             Err(ImportError::Cancelled) => return,
             Err(e) => return self.preparation_failed(&preparing.path, &e),
         };
-        let sound = self.new_sound(&prepared);
+        // What the person has set while the file was read stays. The name from the file itself is
+        // better than the one of the file, unless somebody typed a third one.
+        let own = self.new_sound(&prepared);
+        let early = preparing.sound;
+        let sound = Sound {
+            name: if early.name == stem(&preparing.path) { own.name } else { early.name.clone() },
+            frames: own.frames,
+            channels: own.channels,
+            start: own.start,
+            end: own.end,
+            ..early
+        };
         let trimmed = trimmed(prepared.sound.clone(), prepared.frames);
         self.editing.draft = Some(Draft {
             sound,
@@ -168,7 +200,7 @@ impl App {
         }
     }
 
-    fn preparation_failed(&mut self, path: &std::path::Path, error: &ImportError) {
+    fn preparation_failed(&mut self, path: &Path, error: &ImportError) {
         // Один файл: объясняем прямо в листе. В очереди сообщаем и идём дальше.
         if self.editing.batch.is_some() || self.editing.queue.total > 1 || self.ui.is_none() {
             self.import_failed(path, error);
@@ -183,17 +215,24 @@ impl App {
         e.set_stage(ui::EditorStage::Failed);
     }
 
-    fn new_sound(&self, prepared: &Prepared) -> Sound {
-        let s = &self.lib.settings;
+    pub fn new_sound(&self, prepared: &Prepared) -> Sound {
         let whole = 0..prepared.frames;
-        let range = if s.new_trim_silence { prepared.sound.clone() } else { whole };
-        let group = self.ui.as_ref().map(|ui| ui.global::<ui::Pads>().get_group()).filter(|g| *g >= 0);
+        let range = if self.lib.settings.new_trim_silence { prepared.sound.clone() } else { whole };
         Sound {
             name: prepared.name.clone(),
             frames: prepared.frames,
             channels: prepared.channels,
             start: range.start,
             end: range.end,
+            ..self.blank_sound()
+        }
+    }
+
+    /// What a new sound is like before anything is known about its file.
+    fn blank_sound(&self) -> Sound {
+        let s = &self.lib.settings;
+        let group = self.ui.as_ref().map(|ui| ui.global::<ui::Pads>().get_group()).filter(|g| *g >= 0);
+        Sound {
             mode: s.new_mode,
             fade_in_ms: s.new_fade_in_ms,
             fade_out_ms: s.new_fade_out_ms,
@@ -240,6 +279,15 @@ impl App {
         });
     }
 
+    /// The sheet of a stored sound, to draw it: nothing plays and nothing is measured.
+    pub fn sheet_of(&self, sound: &Sound) -> Option<Editing> {
+        let (id, sound) = (sound.id, sound.clone());
+        let measured = (sound.lufs > FLOOR_DB).then_some(sound.start..sound.end);
+        let (wav, peaks) = (self.lib.wav_path(id), self.lib.peaks(id).ok()?);
+        let draft = Draft { sound, wav, peaks, prepared: None, trimmed: None, measured };
+        Some(Editing { draft: Some(draft), ..Editing::default() })
+    }
+
     // ---- Изменения черновика ----
 
     fn draft_edited(&mut self) {
@@ -258,9 +306,8 @@ impl App {
     }
 
     fn read_draft(&mut self) {
-        let (Some(ui), Some(draft)) = (&self.ui, &mut self.editing.draft) else { return };
+        let (Some(ui), Some(s)) = (&self.ui, self.editing.sound_mut()) else { return };
         let e = ui.global::<ui::Editor>();
-        let s = &mut draft.sound;
         let frame = |part: f32| ((part as f64 * s.frames as f64).round() as u64).min(s.frames);
         // Долю храним в f32: на длинном файле обратный пересчёт сдвинул бы
         // нетронутую границу на несколько кадров.
@@ -474,23 +521,50 @@ impl App {
         }
         if self.editing.draft.is_some() {
             self.show_draft();
-        } else if let Some(preparing) = &self.editing.preparing {
-            self.show_preparing(&preparing.path);
+        } else if self.editing.preparing.is_some() {
+            self.show_preparing();
         }
     }
 
-    fn show_preparing(&self, path: &std::path::Path) {
+    fn show_preparing(&self) {
         let Some(ui) = &self.ui else { return };
         let e = ui.global::<ui::Editor>();
         e.set_is_new(true);
         e.set_stage(ui::EditorStage::Preparing);
         e.set_prepared(0.0);
-        e.set_error(SharedString::default());
-        e.set_name(path.file_stem().unwrap_or_default().to_string_lossy().as_ref().into());
-        e.set_hotkey(ui::Hotkey::default());
-        e.set_wave(slint::Image::default());
-        self.show_queue();
+        e.set_total_seconds(0.0);
+        e.set_start(0.0);
+        e.set_end(1.0);
+        e.set_bars(ModelRc::default());
+        e.set_silence(ui::Silence::None);
+        e.set_measured(false);
+        self.show_form();
         e.set_open(true);
+    }
+
+    /// What does not depend on the file being ready.
+    fn show_form(&self) {
+        let (Some(ui), Some(s)) = (&self.ui, self.editing.sound()) else { return };
+        let e = ui.global::<ui::Editor>();
+        e.set_error(SharedString::default());
+        // The file may get ready in the middle of a word: a space typed last must not go.
+        if e.get_name().trim() != s.name {
+            e.set_name(s.name.as_str().into());
+        }
+        let group = s.group.and_then(|id| self.lib.groups().iter().position(|g| g.id == id));
+        e.set_group(group.map_or(0, |i| i as i32 + 1));
+        e.set_fade_in_ms(s.fade_in_ms as i32);
+        e.set_fade_out_ms(s.fade_out_ms as i32);
+        e.set_mode(mode_to_ui(s.mode));
+        e.set_looped(s.looped);
+        e.set_solo(s.solo);
+        e.set_gain_db(s.gain_db);
+        e.set_normalize(s.normalize);
+        e.set_normalize_available(self.lib.settings.normalize);
+        e.set_position(-1.0);
+        e.set_playing(false);
+        self.show_editor_hotkey();
+        self.show_queue();
     }
 
     pub fn show_queue(&self) {
@@ -511,37 +585,23 @@ impl App {
     fn show_draft(&self) {
         let (Some(ui), Some(draft)) = (&self.ui, &self.editing.draft) else { return };
         let e = ui.global::<ui::Editor>();
-        let s = &draft.sound;
         e.set_is_new(draft.prepared.is_some());
-        e.set_error(SharedString::default());
-        e.set_name(s.name.as_str().into());
-        let group = s.group.and_then(|id| self.lib.groups().iter().position(|g| g.id == id));
-        e.set_group(group.map_or(0, |i| i as i32 + 1));
-        e.set_total_seconds(s.frames as f32 / RATE as f32);
-        e.set_mode(mode_to_ui(s.mode));
-        e.set_looped(s.looped);
-        e.set_solo(s.solo);
-        e.set_gain_db(s.gain_db);
-        e.set_normalize(s.normalize);
-        e.set_normalize_available(self.lib.settings.normalize);
-        e.set_position(-1.0);
-        e.set_playing(false);
-        self.show_editor_hotkey();
-        self.show_queue();
+        e.set_total_seconds(draft.sound.frames as f32 / RATE as f32);
+        self.show_form();
         self.show_range();
         self.show_silence();
         self.show_loudness();
-        self.draw_wave();
+        self.show_bars();
         e.set_stage(ui::EditorStage::Ready);
         e.set_open(true);
     }
 
     pub fn show_editor_hotkey(&self) {
-        let (Some(ui), Some(draft)) = (&self.ui, &self.editing.draft) else { return };
-        let combo = draft.sound.hotkey.as_deref();
+        let (Some(ui), Some(sound)) = (&self.ui, self.editing.sound()) else { return };
+        let combo = sound.hotkey.as_deref();
         ui.global::<ui::Editor>().set_hotkey(ui::Hotkey {
             text: shown(combo),
-            conflict: self.conflict(combo, Action::PlaySound(draft.sound.id)),
+            conflict: self.conflict(combo, Action::PlaySound(sound.id)),
         });
     }
 
@@ -575,22 +635,15 @@ impl App {
         e.set_lufs_will(s.lufs + s.playback_gain_db(self.target_lufs()));
     }
 
-    fn draw_wave(&self) {
+    fn show_bars(&self) {
         let (Some(ui), Some(draft)) = (&self.ui, &self.editing.draft) else { return };
-        let (width, height) = self.live.wave_size.get();
-        if width <= 0.0 || height <= 0.0 {
-            return;
-        }
-        let scale = ui.window().scale_factor();
-        let image = wave::render(
-            &draft.peaks,
-            draft.sound.frames,
-            (width * scale).round() as u32,
-            (height * scale).round() as u32,
-            scale,
-        );
-        ui.global::<ui::Editor>().set_wave(image);
+        let bars = wave::bars(&draft.peaks, draft.sound.frames, self.editing.bars);
+        ui.global::<ui::Editor>().set_bars(ModelRc::new(VecModel::from(bars)));
     }
+}
+
+fn stem(path: &Path) -> String {
+    path.file_stem().unwrap_or_default().to_string_lossy().trim().to_owned()
 }
 
 fn trimmed(range: Range<u64>, frames: u64) -> Option<Range<u64>> {

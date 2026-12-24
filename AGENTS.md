@@ -21,7 +21,8 @@ What it does is in [`README.md`](README.md), how it is built in
 - `assets/icon.*`, `assets/starter` and `crates/app/ui/fonts` are made by scripts in
   `scripts/`. Change the script, not the file.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
-  the look and the motion of the window.
+  the look and the motion of the window, `docs/themes.md` about the file of a theme,
+  `docs/agents.md` about the commands.
 
 ## The Audio Thread
 
@@ -132,12 +133,13 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 scripts/i18n.py
 scripts/build-driver.sh --check                       # after a change in crates/driver, on macOS
+scripts/build-apo.sh --check                          # after a change in crates/apo, on Windows or with Wine
 cargo run -p kvak --example checks                    # mouse and keys in the window, without a window
 cargo run -p kvak --example shots -- "$(mktemp -d)"   # pictures of all screens, to look at
 ```
 
 - The tests of the import need `ffmpeg` and are skipped without it.
-- CI runs the first five on macOS, Windows and Linux, where they apply, and builds and
+- CI runs the first six on macOS, Windows and Linux, where they apply, and builds and
   checks the Windows installer.
 - A test does not prove that the other side of a call hears the sound. Say so when nobody
   has tried it.

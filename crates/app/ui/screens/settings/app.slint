@@ -1,36 +1,45 @@
-import { AboutSlint } from "std-widgets.slint";
-import { Theme, Button, ButtonKind, Fmt, Label, Panel, Row } from "../../kit/kit.slint";
-import { Prefs } from "../../state.slint";
-import { SwitchRow } from "parts.slint";
-
-component Fact inherits Label {
-    color: Theme.dim;
-}
+import { Theme, Button, Fmt, Section, Row } from "../../kit/kit.slint";
+import { Prefs, Setup } from "../../state.slint";
+import { Fact, SwitchRow } from "parts.slint";
 
 export component AppPage inherits VerticalLayout {
-    spacing: Theme.xl;
+    spacing: Theme.group;
 
-    Panel {
+    VerticalLayout {
+        spacing: Theme.gap;
         SwitchRow {
-            first: true;
+            // i18n: Tray: the icon area of the system panel or menu bar.
             title: @tr("Close to tray");
-            hint: @tr("The cross hides the window, hotkeys keep working");
+            // i18n: The cross: the button that closes a window.
+            hint: @tr("The close button hides the window, hotkeys keep working");
             checked <=> Prefs.close-to-tray;
         }
         SwitchRow {
+            // i18n: Start kvak when the computer starts.
             title: @tr("Start at login");
             checked <=> Prefs.autostart;
         }
-    }
-    Panel {
         Row {
-            first: true;
+            title: @tr("First setup");
+            hint: @tr("Microphone, headphones and Discord on one page");
+            Button {
+                text: @tr("button, opens a folder or a page" => "Open");
+                clicked => {
+                    Prefs.open = false;
+                    Prefs.page-shown();
+                    Setup.opened();
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.gap;
+        Row {
             title: @tr("Data folder");
             hint: Prefs.data-dir;
             Fact { text: Fmt.size(Prefs.data-mb); }
             Button {
-                text: @tr("Open");
-                on-surface: true;
+                text: @tr("button, opens a folder or a page" => "Open");
                 clicked => { Prefs.open-data-dir(); }
             }
         }
@@ -39,28 +48,18 @@ export component AppPage inherits VerticalLayout {
             Fact { text: Fmt.size(Prefs.memory-mb); }
         }
     }
-    Panel {
+    VerticalLayout {
+        spacing: Theme.gap;
         Row {
-            first: true;
-            title: @tr("Version");
+            title: @tr("version of kvak" => "Version");
             Fact { text: Prefs.version; }
         }
         Row {
             title: @tr("Licenses");
-            hint: @tr("kvak is free software under the MIT license");
+            hint: @tr("kvak is free software under the Apache License 2.0");
             Button {
-                text: @tr("Show");
-                on-surface: true;
+                text: @tr("button, shows the licenses" => "Show");
                 clicked => { Prefs.open-licenses(); }
-            }
-        }
-        Row {
-            title: @tr("About Slint");
-            hint: @tr("The interface is built with it");
-            // Единственный чужой элемент: его требует лицензия Slint.
-            AboutSlint {
-                width: 112px;
-                height: 100px;
             }
         }
     }

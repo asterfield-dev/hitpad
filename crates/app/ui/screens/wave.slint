@@ -1,86 +1,251 @@
-// Волна с ручками обрезки и фейдов. Столбики рисует Rust одной картинкой, поэтому
-// курсор и ручки перерисовывают узкие полоски, а не всю волну.
-import { Theme, FocusRing } from "../kit/kit.slint";
-import { Editor, EditorStage } from "../state.slint";
+// The wave with the handles of the trim and of the fades. A bar is a cell of its own that changes
+// only its place and size: Slint compares those by value, so a step of the playing sound repaints
+// the bars it has passed, and not the wave.
+import { Theme, Curve, Digits, Label, Tip } from "../kit/kit.slint";
+import { Editor, EditorStage, Prefs } from "../state.slint";
 
-// Невидимая зона захвата вокруг тонкой ручки. x: центр ручки.
-component Grip {
-    in property <length> center;
+// Where a handle is taken: wider than the handle. The owner gives the place and the size.
+component Grip inherits Rectangle {
+    // The point the handle stands for, on the same axis as `x`.
+    in property <length> at;
     in property <string> label;
-    in property <length> ring-radius: 4px;
-    out property <bool> active: touch.has-hover || touch.pressed || keys.has-focus;
-    // Новое место центра в px волны.
-    callback dragged(center: length);
-    callback nudged(direction: int);
-    callback dropped;
+    // What a screen reader says: the place as a number.
+    in property <float> value;
+    in property <float> maximum;
+    out property <bool> held: touch.pressed;
+    out property <bool> focused: keys.has-focus;
+    out property <bool> lit: touch.has-hover || touch.pressed || keys.has-focus;
+    callback dragged(to: length);
+    // In steps of 10 ms.
+    callback nudged(steps: int);
+    // A double click or Delete: back to where the handle was at first.
+    callback returned;
+    // The person let go of a handle that has moved.
+    callback settled;
 
-    x: root.center - self.width / 2;
+    property <length> grabbed;
+    property <bool> moved;
+
+    function settle() {
+        if root.moved {
+            root.moved = false;
+            root.settled();
+        }
+    }
+    function nudge(steps: int) {
+        root.moved = true;
+        root.nudged(steps);
+    }
+
     accessible-role: slider;
     accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: 0.01;
+    accessible-action-increment => { root.nudge(1); root.settle(); }
+    accessible-action-decrement => { root.nudge(-1); root.settle(); }
 
     touch := TouchArea {
         mouse-cursor: MouseCursor.ew-resize;
-        moved => { root.dragged(root.center + self.mouse-x - self.pressed-x); }
         pointer-event(event) => {
-            if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel { root.dropped(); }
+            if event.kind == PointerEventKind.down {
+                root.grabbed = root.at - root.x - self.mouse-x;
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                root.settle();
+            }
+        }
+        moved => {
+            root.moved = true;
+            root.dragged(root.x + self.mouse-x + root.grabbed);
+        }
+        double-clicked => {
+            root.returned();
+            root.settled();
         }
     }
     keys := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == Key.LeftArrow { root.nudged(-1); return accept; }
-            if event.text == Key.RightArrow { root.nudged(1); return accept; }
+            let steps = event.modifiers.shift ? 10 : 1;
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow { root.nudge(-steps); return accept; }
+            if event.text == Key.RightArrow || event.text == Key.UpArrow { root.nudge(steps); return accept; }
+            if event.text == Key.Delete || event.text == Key.Backspace {
+                root.moved = true;
+                root.returned();
+                return accept;
+            }
             return reject;
         }
         key-released(event) => {
-            if event.text == Key.LeftArrow || event.text == Key.RightArrow { root.dropped(); return accept; }
+            root.settle();
             return reject;
         }
     }
-    @children
-    if keys.has-focus: FocusRing { radius: root.ring-radius; }
+    if !touch.pressed: Tooltip { Tip { text: root.label; } }
 }
 
-component TrimGrip inherits Grip {
-    width: 16px;
+component Mark inherits Label {
+    color: Theme.field;
+    overflow: clip;
+    accessible-role: none;
+}
+
+component Part inherits Digits {
+    display: false;
+    still: true;
+    ink: Theme.field;
+    second: Theme.field;
+}
+
+// 0:03.42. The clock of the kit stops at tenths, and an arrow moves a handle by a hundredth.
+component Moment inherits HorizontalLayout {
+    in property <float> seconds;
+    property <int> hundredths: round(max(0, root.seconds) * 100);
+    Part { value: floor(root.hundredths / 6000); }
+    Mark { text: ":"; }
+    Part { value: floor(mod(root.hundredths, 6000) / 100); cells: 2; zeros: true; }
+    Mark { text: @tr("decimal mark" => "."); }
+    Part { value: mod(root.hundredths, 100); cells: 2; zeros: true; }
+}
+
+component Handle inherits Rectangle {
+    in property <bool> lit;
+    // The solid block that has been played stands behind it, and how solid the block still is.
+    in property <bool> covered;
+    in property <float> glow;
+    background: root.lit ? Theme.solid : Theme.ink;
+    animate background { duration: Theme.xs; }
     Rectangle {
-        width: 2px;
-        background: root.active ? Theme.text : Theme.dim;
-    }
-    Rectangle {
-        width: 6px;
-        height: 28px;
-        border-radius: 3px;
-        background: root.active ? Theme.text : Theme.dim;
+        width: root.covered ? root.width : 0px;
+        background: Theme.on-solid.with-alpha(root.glow);
     }
 }
 
-component FadeGrip inherits Grip {
-    width: 20px;
-    height: 20px;
-    ring-radius: 10px;
-    Rectangle {
-        width: 10px;
-        height: 10px;
-        border-radius: 5px;
-        border-width: 2px;
-        border-color: root.active ? Theme.text : Theme.dim;
-        background: Theme.well;
+// The end of the sound, a block as tall as the wave. The strip of the field round it keeps the cut
+// bars away.
+component Edge inherits Rectangle {
+    in property <bool> lit;
+    background: Theme.field;
+    Handle {
+        x: Theme.gap;
+        width: root.width - 2 * Theme.gap;
+        lit: root.lit;
+        for line in 2: Rectangle {
+            x: Theme.snap((parent.width - 3 * Theme.rim) / 2) + line * 2 * Theme.rim;
+            y: Theme.snap((parent.height - self.height) / 2);
+            width: Theme.rim;
+            height: Theme.icon;
+            background: Theme.field;
+        }
+    }
+}
+
+// What the handle under the hand says. It grows out of the handle: before it or after it, where
+// there is room. The end of the sound stays in sight beside it, the small handle of a fade becomes
+// this block.
+component Reading inherits Rectangle {
+    // It ends at `left` when it is before the handle and begins at `right` when it is after it.
+    in property <length> left;
+    in property <length> right;
+    in property <length> room;
+    in property <bool> before;
+    property <bool> fits-before: root.left >= root.width;
+    property <bool> fits-after: root.right + root.width <= root.room;
+    x: (root.before ? root.fits-before || !root.fits-after : root.fits-before && !root.fits-after) ? root.left - self.width : root.right;
+    width: body.preferred-width;
+    height: Theme.snap(24px);
+    background: Theme.solid;
+    body := HorizontalLayout {
+        x: 0;
+        padding-left: Theme.near;
+        padding-right: Theme.near;
+        @children
     }
 }
 
 export component Wave inherits Rectangle {
-    property <float> seconds: max(0.001, Editor.total-seconds);
-    // Меньше этого не обрезать: 50 мс.
-    property <float> least: min(1, 0.05 / root.seconds);
-    property <length> ms: root.width / (root.seconds * 1000);
-    property <length> from: root.width * Editor.start;
-    property <length> to: root.width * Editor.end;
-    property <length> fade-from: min(root.to, root.from + Editor.fade-in-ms * root.ms);
-    property <length> fade-to: max(root.from, root.to - Editor.fade-out-ms * root.ms);
-    // Высота линии громкости: под ручками фейдов.
-    property <length> top: 12px;
     property <bool> ready: Editor.stage == EditorStage.ready;
+    property <float> seconds: max(0.001, Editor.total-seconds);
+    // Nothing shorter than 50 ms is left.
+    property <float> least: min(1, 0.05 / root.seconds);
+
+    // ---- The grid, in whole pixels of the screen at any scale ----
+
+    property <length> thin: Theme.snap(1px);
+    property <length> bar: Theme.rim;
+    property <length> pitch: root.bar + root.thin;
+    // At both ends stands a handle.
+    property <length> grip: Theme.snap(12px);
+    property <int> count: max(1, floor((root.width - 2 * (root.grip + Theme.gap)) / root.pitch + 0.01));
+    property <length> line: root.count * root.pitch;
+    property <length> lead: Theme.snap((root.width - root.line) / 2);
+    property <length> middle: Theme.snap(root.height / 2);
+    // The tallest bar leaves room for the handles of the fades.
+    property <length> reach: root.middle - Theme.snap(15px);
+
+    // ---- What is shown ----
+
+    // Under the hand the wave follows at once, otherwise it glides to the new place.
+    property <bool> held: start.held || end.held || rise.held || fall.held || start.focused || end.focused || rise.focused || fall.focused;
+    property <float> start-part: root.ready ? Editor.start : 0;
+    property <float> end-part: root.ready ? Editor.end : 1;
+    property <float> rise-part: root.ready ? Editor.fade-in-ms / 1000 / root.seconds : 0;
+    property <float> fall-part: root.ready ? Editor.fade-out-ms / 1000 / root.seconds : 0;
+    animate start-part, end-part, rise-part, fall-part { enabled: !root.held; duration: Theme.m; easing: Curve.ease; }
+    property <length> from: root.lead + Theme.snap(root.start-part * root.line);
+    property <length> to: root.lead + Theme.snap(root.end-part * root.line);
+    property <length> rise-at: min(root.to, root.lead + Theme.snap((root.start-part + root.rise-part) * root.line));
+    property <length> fall-at: max(root.from, root.lead + Theme.snap((root.end-part - root.fall-part) * root.line));
+
+    // The small handles stand inside the trim, each on the loud side of its slope. A slope narrower
+    // than a bar cannot be seen: the handle then stands in the corner.
+    property <length> rise-left: root.rise-at < root.from + root.pitch ? root.from : max(root.from, min(root.rise-at, root.to - root.grip));
+    property <length> fall-right: root.fall-at > root.to - root.pitch ? root.to : max(root.from + root.grip, root.fall-at);
+
+    // The bars grow from the middle line, the first ones first.
+    property <float> grown: root.ready ? 1 : 0;
+    animate grown { duration: root.ready ? Theme.m : 0ms; }
+
+    // The sound has played as far as this bar. When it ends, the solid block goes out where it was.
+    // The glow is a color, and a color is painted again whenever what it is made of changes. So it is
+    // set only when the sound starts and ends, and is not bound to the position.
+    property <bool> sounding: Editor.position >= 0;
+    property <float> glow;
+    animate glow { duration: root.sounding ? 0ms : Theme.xs; }
+    changed sounding => { root.glow = self.sounding ? 1 : 0; }
+    property <int> last;
+    property <int> head: Editor.position >= 0 ? round(Editor.position * root.count) : root.glow > 0 ? root.last : 0;
+    changed head => { if Editor.position >= 0 { root.last = self.head; } }
+
+    // While the file is being read, a crest of bars runs along the line at the place it has come to.
+    property <float> ready-to: root.ready ? 1 : Editor.prepared;
+    animate ready-to { duration: root.ready || Editor.prepared == 0 ? 0ms : Theme.m; }
+    property <float> crest: root.ready-to * root.count;
+
+    // The solid block is behind a handle that begins here.
+    pure function over(x: length) -> bool {
+        return root.lead + root.head * root.pitch >= x + root.grip / 2;
+    }
+    // How loud the sound is at this place of the line: the slopes of the fades.
+    pure function envelope(part: float) -> float {
+        let up = root.rise-part * root.count < 1 ? 1 : (part - root.start-part) / root.rise-part;
+        let down = root.fall-part * root.count < 1 ? 1 : (root.end-part - part) / root.fall-part;
+        return min(up, down).clamp(0, 1);
+    }
+    // A little over the height and back.
+    pure function growth(index: int) -> float {
+        let left = 1 - (root.grown * 1.6 - index / root.count * 0.6).clamp(0, 1);
+        return 1 - 2.2 * left * left * left + 1.2 * left * left;
+    }
+    pure function swell(index: int) -> float {
+        let away = abs(index - root.crest) / 18;
+        if root.ready || away >= 1 { return 0; }
+        let beat = Theme.xs > 0ms ? abs(sin(animation-tick() / 1ms * 0.36deg + index * 97deg)) : 0.6;
+        return (1 - away * away) * (0.2 + 0.6 * beat);
+    }
+
+    // ---- Changes ----
 
     function set-start(part: float) {
         Editor.start = part.clamp(0, Editor.end - root.least);
@@ -92,7 +257,7 @@ export component Wave inherits Rectangle {
         root.fit-fades();
         Editor.trim-changed();
     }
-    // Фейды не длиннее того, что осталось после обрезки.
+    // The fades are no longer than what is left after the trim.
     function fit-fades() {
         let left = round((Editor.end - Editor.start) * root.seconds * 1000);
         if Editor.fade-in-ms + Editor.fade-out-ms > left {
@@ -101,118 +266,234 @@ export component Wave inherits Rectangle {
             Editor.fades-changed();
         }
     }
-    function set-fade-in(x: length) {
-        Editor.fade-in-ms = round(((x - root.from) / root.ms).clamp(0, (root.fade-to - root.from) / root.ms));
+    function set-rise(ms: float) {
+        Editor.fade-in-ms = round(ms.clamp(0, (Editor.end - Editor.start) * root.seconds * 1000 - Editor.fade-out-ms));
         Editor.fades-changed();
     }
-    function set-fade-out(x: length) {
-        Editor.fade-out-ms = round(((root.to - x) / root.ms).clamp(0, (root.to - root.fade-from) / root.ms));
+    function set-fall(ms: float) {
+        Editor.fade-out-ms = round(ms.clamp(0, (Editor.end - Editor.start) * root.seconds * 1000 - Editor.fade-in-ms));
         Editor.fades-changed();
     }
+    // The result is heard at once: the sound plays from its start, or just before its end.
+    function hear-start() {
+        Editor.trim-released();
+        Editor.seek(Editor.start);
+    }
+    function hear-end() {
+        Editor.trim-released();
+        let tail = max(1, Editor.fade-out-ms / 1000 + 0.4) / root.seconds;
+        Editor.seek(max(Editor.start, Editor.end - tail));
+    }
 
-    height: 140px;
-    vertical-stretch: 0;
-    init => { Editor.wave-resized(root.width, root.height); }
-    changed width => { Editor.wave-resized(root.width, root.height); }
+    init => {
+        root.glow = root.sounding ? 1 : 0;
+        Editor.bars-wanted(root.count);
+    }
+    changed count => { Editor.bars-wanted(root.count); }
 
-    Rectangle {
-        border-radius: Theme.radius;
-        background: Theme.well;
-        clip: true;
+    // ---- The cell and its bars ----
 
-        if root.ready: Image {
-            width: 100%;
-            height: 100%;
-            source: Editor.wave;
-            image-fit: fill;
-            colorize: Theme.dim;
+    if !root.ready: Rectangle {
+        background: Theme.deep;
+        accessible-role: progress-indicator;
+        accessible-label: @tr("Preparing the file…");
+        accessible-value: round(Editor.prepared * 100);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+    }
+
+    for column in root.count: Rectangle {
+        property <length> left: root.lead + column * root.pitch;
+        property <float> part: (column + 0.5) / root.count;
+        // The cell of the sound is as tall as the sound is loud here, and nothing outside the trim.
+        property <float> loud: root.envelope(self.part);
+        property <length> cell-left: max(self.left, root.from);
+        property <length> cell-width: max(0px, min(self.left + root.pitch, root.to) - self.cell-left);
+        property <length> cell-half: Theme.snap(root.middle * self.loud);
+        // A bar is there as a whole or not at all: under a handle it would show as a thin line.
+        property <bool> kept: root.ready ? self.left >= root.from && self.left + root.bar <= root.to : column < root.crest;
+        property <bool> clear: !root.ready || self.kept
+            || self.left + root.bar <= root.from - root.lead - Theme.gap
+            || self.left >= root.to + root.width - root.lead - root.line + Theme.gap;
+        property <bool> played: root.head > column;
+        property <length> tall: max(root.thin, root.reach * (Editor.bars[column] * root.growth(column) + root.swell(column)));
+        property <length> whole: Theme.snap(self.tall);
+        property <length> heard: self.kept ? Theme.snap(self.tall * self.loud) : 0px;
+
+        x: 0;
+        y: 0;
+        width: 0px;
+        height: 0px;
+
+        Rectangle {
+            x: parent.cell-left;
+            y: root.middle - parent.cell-half;
+            width: root.ready ? parent.cell-width : 0px;
+            height: 2 * parent.cell-half;
+            background: Theme.deep;
         }
-        if root.ready: Rectangle {
-            x: 0;
-            width: root.from;
-            background: Theme.veil;
+        // What is cut, what the fades take away, what is not read yet.
+        Rectangle {
+            x: parent.left;
+            y: root.middle - parent.whole;
+            width: root.bar;
+            height: parent.clear && parent.heard < parent.whole ? 2 * parent.whole : 0px;
+            background: Theme.faint;
         }
-        if root.ready: Rectangle {
-            x: root.to;
-            width: root.width - root.to;
-            background: Theme.veil;
+        Rectangle {
+            x: parent.left;
+            y: root.middle - parent.heard;
+            width: root.bar;
+            height: 2 * parent.heard;
+            background: Theme.ink;
+        }
+        Rectangle {
+            x: parent.cell-left;
+            y: root.middle - parent.cell-half;
+            width: parent.cell-width;
+            height: parent.played ? 2 * parent.cell-half : 0px;
+            background: Theme.solid.with-alpha(root.glow);
+        }
+        Rectangle {
+            x: parent.left;
+            y: root.middle - parent.heard;
+            width: root.bar;
+            height: parent.played ? 2 * parent.heard : 0px;
+            background: Theme.on-solid.with-alpha(root.glow);
         }
     }
+
+    // ---- Presses ----
 
     if root.ready: TouchArea {
+        x: root.lead;
+        width: root.line;
         clicked => { Editor.seek((self.pressed-x / self.width).clamp(0, 1)); }
+        Rectangle {
+            // From here a press plays.
+            visible: parent.has-hover && !root.held;
+            x: floor((parent.mouse-x / root.pitch).clamp(0, root.count - 1)) * root.pitch;
+            width: root.bar;
+            background: Theme.muted;
+        }
     }
 
-    // Линия громкости: подъём, полка, спад. Наклонные куски отдельными Path, потому что
-    // Path растеризуется целиком: один на всю ширину стоил бы дороже волны.
-    if root.ready && root.fade-from - root.from > 1px: Path {
-        x: root.from;
-        y: root.top;
-        width: root.fade-from - root.from;
-        height: root.height - root.top;
-        fit: fill;
-        viewbox-width: 1;
-        viewbox-height: 1;
-        commands: "M0 1 L1 0";
-        stroke: Theme.focus;
-        stroke-width: 1.5px;
+    if root.ready: Edge {
+        width: root.lead + Theme.gap;
+        x: root.from - self.width;
+        lit: start.lit;
     }
-    if root.ready: Rectangle {
-        x: root.fade-from;
-        y: root.top - 0.75px;
-        width: max(0px, root.fade-to - root.fade-from);
-        height: 1.5px;
-        background: Theme.focus;
+    if root.ready: Edge {
+        x: root.to;
+        width: root.width - root.lead - root.line + Theme.gap;
+        lit: end.lit;
     }
-    if root.ready && root.to - root.fade-to > 1px: Path {
-        x: root.fade-to;
-        y: root.top;
-        width: root.to - root.fade-to;
-        height: root.height - root.top;
-        fit: fill;
-        viewbox-width: 1;
-        viewbox-height: 1;
-        commands: "M0 0 L1 1";
-        stroke: Theme.focus;
-        stroke-width: 1.5px;
+    if root.ready: Handle {
+        x: root.rise-left;
+        y: 0;
+        width: root.grip;
+        height: root.grip;
+        lit: rise.lit;
+        covered: root.over(self.x);
+        glow: root.glow;
+    }
+    if root.ready: Handle {
+        x: root.fall-right - self.width;
+        y: 0;
+        width: root.grip;
+        height: root.grip;
+        lit: fall.lit;
+        covered: root.over(self.x);
+        glow: root.glow;
     }
 
-    if root.ready && Editor.position >= 0: Rectangle {
-        x: root.width * Editor.position - 1px;
-        width: 2px;
-        background: Theme.accent;
+    start := Grip {
+        visible: root.ready;
+        at: root.from;
+        x: root.from - root.grip - Theme.gap - 12px;
+        width: root.grip + Theme.gap + 16px;
+        label: @tr("trim handle" => "Start");
+        value: Editor.start * Editor.total-seconds;
+        maximum: Editor.total-seconds;
+        dragged(to) => { root.set-start((to - root.lead) / root.line); }
+        nudged(steps) => { root.set-start(Editor.start + steps * 0.01 / root.seconds); }
+        returned => { root.set-start(0); }
+        settled => { root.hear-start(); }
+    }
+    rise := Grip {
+        visible: root.ready;
+        at: root.rise-at;
+        x: root.rise-at - 4px;
+        y: -4px;
+        width: Theme.least + 4px;
+        height: Theme.least + 4px;
+        label: @tr("fade at the start of a sound" => "Fade in");
+        value: Editor.fade-in-ms / 1000;
+        maximum: Editor.total-seconds;
+        dragged(to) => { root.set-rise((to - root.from) / root.line * root.seconds * 1000); }
+        nudged(steps) => { root.set-rise(Editor.fade-in-ms + steps * 10); }
+        returned => { root.set-rise(Prefs.new-fade-in-ms); }
+        settled => { root.hear-start(); }
+    }
+    fall := Grip {
+        visible: root.ready;
+        at: root.fall-at;
+        x: root.fall-at - Theme.least;
+        y: -4px;
+        width: Theme.least + 4px;
+        height: Theme.least + 4px;
+        label: @tr("fade at the end of a sound" => "Fade out");
+        value: Editor.fade-out-ms / 1000;
+        maximum: Editor.total-seconds;
+        dragged(to) => { root.set-fall((root.to - to) / root.line * root.seconds * 1000); }
+        nudged(steps) => { root.set-fall(Editor.fade-out-ms - steps * 10); }
+        returned => { root.set-fall(Prefs.new-fade-out-ms); }
+        settled => { root.hear-end(); }
+    }
+    end := Grip {
+        visible: root.ready;
+        at: root.to;
+        x: root.to - 4px;
+        width: root.grip + Theme.gap + 16px;
+        label: @tr("trim handle" => "End");
+        value: Editor.end * Editor.total-seconds;
+        maximum: Editor.total-seconds;
+        dragged(to) => { root.set-end((to - root.lead) / root.line); }
+        nudged(steps) => { root.set-end(Editor.end + steps * 0.01 / root.seconds); }
+        returned => { root.set-end(1); }
+        settled => { root.hear-end(); }
     }
 
-    if root.ready: TrimGrip {
-        center: root.from;
-        height: root.height;
-        label: @tr("Start");
-        dragged(x) => { root.set-start(x / root.width); }
-        nudged(direction) => { root.set-start(Editor.start + direction * 0.01 / root.seconds); }
-        dropped => { Editor.trim-released(); }
+    // ---- The reading at the handle under the hand ----
+
+    if start.held || start.focused: Reading {
+        room: root.width;
+        before: true;
+        left: root.from - root.lead;
+        right: root.from - Theme.gap;
+        y: root.height - self.height;
+        Moment { seconds: Editor.start * Editor.total-seconds; }
     }
-    if root.ready: TrimGrip {
-        center: root.to;
-        height: root.height;
-        label: @tr("End");
-        dragged(x) => { root.set-end(x / root.width); }
-        nudged(direction) => { root.set-end(Editor.end + direction * 0.01 / root.seconds); }
-        dropped => { Editor.trim-released(); }
+    if end.held || end.focused: Reading {
+        room: root.width;
+        left: root.to + Theme.gap;
+        right: root.to + root.width - root.lead - root.line;
+        y: root.height - self.height;
+        Moment { seconds: Editor.end * Editor.total-seconds; }
     }
-    if root.ready: FadeGrip {
-        center: root.fade-from;
-        y: root.top - self.height / 2;
-        label: @tr("Fade in");
-        dragged(x) => { root.set-fade-in(x); }
-        nudged(direction) => { root.set-fade-in(root.fade-from + direction * 10 * root.ms); }
-        dropped => { Editor.trim-released(); }
+    if rise.held || rise.focused: Reading {
+        room: root.width;
+        left: root.rise-left + root.grip;
+        right: root.rise-left;
+        y: 0;
+        Part { value: Editor.fade-in-ms; unit: @tr("unit, milliseconds" => "ms"); }
     }
-    if root.ready: FadeGrip {
-        center: root.fade-to;
-        y: root.top - self.height / 2;
-        label: @tr("Fade out");
-        dragged(x) => { root.set-fade-out(x); }
-        nudged(direction) => { root.set-fade-out(root.fade-to + direction * 10 * root.ms); }
-        dropped => { Editor.trim-released(); }
+    if fall.held || fall.focused: Reading {
+        room: root.width;
+        before: true;
+        left: root.fall-right;
+        right: root.fall-right - root.grip;
+        y: 0;
+        Part { value: Editor.fade-out-ms; unit: @tr("unit, milliseconds" => "ms"); }
     }
 }

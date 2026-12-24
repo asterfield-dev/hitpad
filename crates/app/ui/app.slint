@@ -1,19 +1,23 @@
-// Окно и трей. Отсюда в Rust уходит всё, что объявлено `export`.
+// The windows and the tray. All that is exported here goes to Rust.
 import { Palette } from "std-widgets.slint";
-import { Theme, ThemeMode } from "theme.slint";
+import { Colors, Shape, Theme, ThemeMode } from "theme.slint";
+import { Icons } from "icons.slint";
 import { Tr } from "strings.slint";
 import {
-    Banner, BannerKind, DriverState, Editor, EditorStage, Group, Hotkey, Hotkeys, LinkState, Live, Mixer, Pad,
-    Pads, PlayMode, Prefs, SettingsPage, Silence, SoundHotkey, Toast, Toasts
+    Banner, BannerKind, Chrome, Dots, DriverState, DuckShape, Editor, EditorStage, FoundTheme, Group, Hotkey, Hotkeys, LinkState, Live,
+    MicSetup, Mini, Mixer, Pad, Pads, Parts, PlayMode, Prefs, SettingsPage, Setup, Silence, SoundHotkey, Toast, Toasts
 } from "state.slint";
 import { DropHint, MainScreen, ToastHost } from "screens/main.slint";
 import { EditorSheet } from "screens/editor.slint";
 import { SettingsSheet } from "screens/settings/sheet.slint";
-export { Tray } from "tray.slint";
+import { SetupSheet } from "screens/setup.slint";
+export { MiniWindow } from "mini.slint";
+export { Tray, TraySound } from "tray.slint";
 
 export {
-    Theme, ThemeMode, Tr, Banner, BannerKind, DriverState, Editor, EditorStage, Group, Hotkey, Hotkeys, LinkState,
-    Live, Mixer, Pad, Pads, PlayMode, Prefs, SettingsPage, Silence, SoundHotkey, Toast, Toasts
+    Colors, Icons, Shape, Theme, ThemeMode, Tr, Banner, BannerKind, Chrome, Dots, DriverState, DuckShape, Editor, EditorStage, FoundTheme, Group, Hotkey, Hotkeys,
+    LinkState, Live, MicSetup, Mini, Mixer, Pad, Pads, Parts, PlayMode, Prefs, SettingsPage, Setup, Silence, SoundHotkey,
+    Toast, Toasts
 }
 
 export component AppWindow inherits Window {
@@ -22,8 +26,9 @@ export component AppWindow inherits Window {
     preferred-height: 600px;
     min-width: 640px;
     min-height: 420px;
-    background: Theme.bg;
-    default-font-size: Theme.font;
+    background: Theme.field;
+    default-font-family: Theme.text-font;
+    default-font-size: Theme.text;
 
     forward-focus: keys;
 
@@ -31,10 +36,16 @@ export component AppWindow inherits Window {
         focus-on-tab-navigation: false;
 
         key-pressed(event) => {
-            if Editor.open || Prefs.open { return reject; }
-            // На русской раскладке та же клавиша приходит буквой «а», поэтому не @keys(Control + F).
+            if root.sheet { return reject; }
+            // With the Russian layout the same key comes as the letter «а», so not @keys(Control + F).
             if event.modifiers.control && (event.text.to-lowercase() == "f" || event.text.to-lowercase() == "а") {
                 main.find();
+                return accept;
+            }
+            // The settings open without their button too: a theme may leave it out.
+            if event.modifiers.control && (event.text == "," || event.text.to-lowercase() == "б") {
+                Prefs.open = true;
+                Prefs.page-shown();
                 return accept;
             }
             if event.modifiers.control || event.modifiers.meta || event.modifiers.alt { return reject; }
@@ -47,7 +58,7 @@ export component AppWindow inherits Window {
                 Pads.search();
                 return accept;
             }
-            // Буква, если у неё есть два регистра, или цифра: остальное не похоже на поиск.
+            // A letter, if it has two cases, or a digit: the rest does not look like a search.
             if event.text.character-count == 1
                 && (event.text.to-lowercase() != event.text.to-uppercase() || event.text.is-float()) {
                 main.type(event.text);
@@ -56,24 +67,32 @@ export component AppWindow inherits Window {
             return reject;
         }
 
-        // Настройки закрывают окно целиком: спрятанный экран не рисуется и не ловит Tab.
+        // Under a sheet as large as the window the screen is not drawn and does not catch Tab.
         main := MainScreen {
-            visible: !Prefs.open;
-            narrow: root.width < 760px;
+            visible: !Prefs.open && !Setup.open;
+            room: root.width;
             closed => { keys.focus(); }
         }
     }
 
     if Editor.open: EditorSheet { }
     if Prefs.open: SettingsSheet { }
-    ToastHost { }
-    if Pads.files-over: DropHint { }
+    if Setup.open: SetupSheet { }
+    ToastHost { bottom: main.bottom; }
+    property <float> dropping: Pads.files-over ? 1 : 0;
+    animate dropping { duration: Theme.xs; }
+    if root.dropping > 0: DropHint { part: root.dropping; }
 
     property <bool> system-dark: Palette.color-scheme != ColorScheme.light;
-    init => { Theme.system-dark = self.system-dark; }
+    property <float> scale: 1px / 1phx;
+    init => {
+        Theme.system-dark = self.system-dark;
+        Theme.scale = self.scale;
+    }
+    changed scale => { Theme.scale = self.scale; }
     changed system-dark => { Theme.system-dark = self.system-dark; }
 
-    // Лист закрылся: без этого клавиатура осталась бы ни у кого.
-    property <bool> sheet: Editor.open || Prefs.open;
+    // A sheet has closed: without this nobody would have the keyboard.
+    property <bool> sheet: Editor.open || Prefs.open || Setup.open;
     changed sheet => { if !self.sheet { keys.focus(); } }
 }

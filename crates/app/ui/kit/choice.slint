@@ -1,0 +1,267 @@
+import { Theme, Curve } from "../theme.slint";
+import { Icon } from "../icons.slint";
+import { FocusRing } from "press.slint";
+import { Label } from "label.slint";
+import { Block } from "block.slint";
+import { Dropdown } from "dropdown.slint";
+
+// What stands in a cell of a choice. The block shows it a second time in `on-solid`.
+export component OptionFace inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> icon;
+    // A quieter word or a number after the first.
+    in property <string> note;
+    in property <color> ink: Theme.ink;
+    in property <color> second: Theme.muted;
+    in property <bool> centered: true;
+
+    padding-left: Theme.pad;
+    padding-right: Theme.pad;
+    spacing: Theme.near;
+    alignment: root.centered ? center : stretch;
+    cross-axis-alignment: center;
+    if root.icon != "": Icon { path: root.icon; color: root.ink; }
+    // An icon alone stands in the very middle.
+    if root.text != "": Label {
+        horizontal-stretch: 1;
+        text: root.text;
+        color: root.ink;
+        accessible-role: none;
+    }
+    if root.note != "": Label {
+        text: root.note;
+        color: root.second;
+        font-size: Theme.small;
+        overflow: clip;
+        accessible-role: none;
+    }
+}
+
+// Where the block of a choice stands. The chosen cell says its place with `go`: gliding when the
+// choice changed, at once when the cells were only laid out anew.
+export component Traveller inherits Rectangle {
+    in property <length> area-width;
+    in property <length> area-height;
+    // Transparent when the copies inside bring the solid colour with them.
+    in property <brush> ground: Theme.solid;
+    property <bool> glide;
+    property <length> at-x;
+    property <length> at-y;
+    property <length> at-width;
+    property <length> at-height;
+    animate at-x, at-y, at-width, at-height { enabled: root.glide; duration: Theme.m; easing: Curve.ease; }
+
+    public function go(x: length, y: length, width: length, height: length, glide: bool) {
+        root.glide = glide;
+        root.at-x = x;
+        root.at-y = y;
+        root.at-width = width;
+        root.at-height = height;
+    }
+
+    x: 0;
+    y: 0;
+    width: root.area-width;
+    height: root.area-height;
+
+    Block {
+        visible: root.at-width > 0px;
+        x: Theme.snap(root.at-x);
+        y: Theme.snap(root.at-y);
+        width: Theme.snap(root.at-x + root.at-width) - self.x;
+        height: Theme.snap(root.at-y + root.at-height) - self.y;
+        area-width: root.area-width;
+        area-height: root.area-height;
+        background: root.ground;
+        @children
+    }
+}
+
+// A cell of a choice, for a screen that lays its choice out by itself (the groups of the header):
+// it says where it stands, and the owner passes that to a Traveller.
+export component OptionCell inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> note;
+    in property <bool> chosen;
+    in property <bool> enabled;
+    in property <bool> centered;
+    callback picked;
+    // The place of the cell changed, or the cell became the chosen one: then `glide`.
+    callback stands(glide: bool);
+
+    horizontal-stretch: 1;
+    min-width: root.centered ? face.preferred-width : 0px;
+    preferred-width: face.preferred-width;
+    min-height: Theme.row;
+    border-radius: Theme.radius;
+    background: !root.enabled ? Theme.deep : touch.pressed ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
+    accessible-role: radio-button;
+    accessible-label: root.note == "" ? root.text : root.text + " " + root.note;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.picked(); } }
+
+    init => { root.stands(false); }
+    changed chosen => { root.stands(true); }
+    changed x => { root.stands(false); }
+    changed y => { root.stands(false); }
+    changed width => { root.stands(false); }
+    changed height => { root.stands(false); }
+
+    face := OptionFace {
+        text: root.text;
+        icon: root.icon;
+        note: root.note;
+        centered: root.centered;
+        ink: root.enabled ? Theme.ink : Theme.faint;
+        second: root.enabled ? Theme.muted : Theme.faint;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.picked(); }
+    }
+}
+
+component Cells inherits Rectangle {
+    in property <[string]> options;
+    in property <[string]> icons;
+    in property <[string]> notes;
+    in-out property <int> current;
+    in property <bool> enabled;
+    in property <bool> column;
+    in property <string> label;
+    out property <bool> focused: scope.has-focus;
+    callback picked;
+
+    function pick(index: int) {
+        if index >= 0 && index < root.options.length && index != root.current {
+            root.current = index;
+            root.picked();
+        }
+    }
+
+    min-width: grid.min-width;
+    preferred-width: grid.preferred-width;
+    min-height: grid.min-height;
+    preferred-height: grid.min-height;
+    forward-focus: scope;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-value: root.options[root.current];
+
+    grid := GridLayout {
+        spacing: Theme.gap;
+        for option[index] in root.options: OptionCell {
+            row: root.column ? index : 0;
+            col: root.column ? 0 : index;
+            text: option;
+            icon: root.icons[index];
+            note: root.notes[index];
+            chosen: index == root.current;
+            enabled: root.enabled;
+            centered: !root.column;
+            picked => { root.pick(index); }
+            stands(glide) => { if self.chosen { block.go(self.x, self.y, self.width, self.height, glide); } }
+        }
+    }
+
+    block := Traveller {
+        visible: root.enabled && root.current >= 0;
+        area-width: root.width;
+        area-height: root.height;
+        GridLayout {
+            spacing: Theme.gap;
+            for option[index] in root.options: OptionFace {
+                row: root.column ? index : 0;
+                col: root.column ? 0 : index;
+                horizontal-stretch: 1;
+                min-width: self.centered ? self.preferred-width : 0px;
+                min-height: Theme.row;
+                text: option;
+                icon: root.icons[index];
+                note: root.notes[index];
+                centered: !root.column;
+                ink: Theme.on-solid;
+                second: Theme.on-solid;
+            }
+        }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || (root.column && event.text == Key.UpArrow) {
+                root.pick(max(0, root.current - 1));
+                return accept;
+            }
+            if event.text == Key.RightArrow || (root.column && event.text == Key.DownArrow) {
+                root.pick(root.current + 1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if scope.has-focus: FocusRing { solid: root.options.length == 1; }
+}
+
+// One of several: cells in a line, or in a column with `column`. The block lies over the option
+// chosen and travels to the next one. `current` is -1 when none fits. A line wider than `room`
+// becomes a drop-down.
+export component Choice inherits HorizontalLayout {
+    in property <[string]> options;
+    // Paths from Icons and quiet words after the names, in the order of `options`.
+    in property <[string]> icons;
+    in property <[string]> notes;
+    in-out property <int> current;
+    in property <bool> enabled: true;
+    in property <bool> column;
+    in property <string> label;
+    // How much room there is. Comes from above, from the width of the window: its own width
+    // depends on how the choice looks.
+    in property <length> room: 100000px;
+    out property <bool> focused;
+    callback picked;
+
+    property <bool> fits: root.column || probe.preferred-width <= root.room;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+
+    if root.fits: Cells {
+        horizontal-stretch: 1;
+        options: root.options;
+        icons: root.icons;
+        notes: root.notes;
+        current <=> root.current;
+        enabled: root.enabled;
+        column: root.column;
+        label: root.label;
+        picked => { root.picked(); }
+        changed focused => { root.focused = self.focused; }
+    }
+    if !root.fits: Dropdown {
+        horizontal-stretch: 1;
+        options: root.options;
+        current <=> root.current;
+        enabled: root.enabled;
+        label: root.label;
+        picked => { root.picked(); }
+        changed focused => { root.focused = self.focused; }
+    }
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        probe := HorizontalLayout {
+            x: 0;
+            spacing: Theme.gap;
+            for option[index] in root.options: OptionFace { text: option; icon: root.icons[index]; note: root.notes[index]; }
+        }
+    }
+}

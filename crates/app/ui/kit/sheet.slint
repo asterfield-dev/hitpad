@@ -1,38 +1,60 @@
-import { Theme } from "../theme.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Chrome } from "../state.slint";
+import { DragZone } from "drag.slint";
 
-// Лист поверх экрана: затемнение, выезд снизу, Esc и круговой Tab внутри листа.
+// The window is dragged by the top of a sheet too: under it there may be no bar of its own.
+component Handle inherits DragZone {
+    x: 0;
+    y: 0;
+    width: 100%;
+    height: Chrome.header;
+    dragged => { Chrome.drag(); }
+    double-clicked => { Chrome.double-clicked(); }
+}
+
+// Over the screen: the veil, the rise from below, Esc, and Tab that goes round inside.
 export component Sheet inherits Rectangle {
     in property <length> panel-width: root.width;
     in property <length> panel-height: root.height;
-    // Лист на всё окно: без затемнения и скруглений.
+    // Where the panel comes to stand.
+    out property <length> panel-x: Theme.snap((root.width - root.panel-width) / 2);
+    out property <length> panel-y: root.under-lights ? 0px : Theme.snap((root.height - root.panel-height) / 2);
+    // The corner of the panel comes under the lights of a Mac: it then hangs from the top of the
+    // window, its first row stands at Chrome.row-y and begins at Chrome.lead - panel-x.
+    out property <bool> under-lights: !root.full && Chrome.lead > 0px && root.panel-x < Chrome.lead;
+    // The whole window, without the veil.
     in property <bool> full;
     callback dismissed;
-    // Enter, если его не забрал элемент внутри.
+    // Enter, if nothing inside took it.
     callback confirmed;
-    // Пробел, если его не забрал элемент внутри.
+    // The space key, if nothing inside took it.
     callback spaced;
-    // Tab дошёл до края: хозяин ставит фокус на первый или последний элемент листа.
+    // Any other key while nothing inside has the focus.
+    callback key(event: KeyEvent) -> EventResult;
+    key(event) => { return reject; }
+    // Tab came to the end: the owner puts the focus on the first or the last part of the sheet.
     callback focus-first;
     callback focus-last;
 
     public function take-focus() { keys.focus(); }
 
-    property <length> shift: 16px;
+    property <length> shift: Theme.rise-sheet;
     property <float> shade: 0;
-    animate shift { duration: Theme.slow; easing: ease-out; }
-    animate shade { duration: Theme.slow; easing: ease-out; }
+    animate shift { duration: Theme.m; easing: Curve.ease; }
+    animate shade { duration: Theme.xs; }
     init => {
         root.shift = 0px;
         root.shade = 1;
         keys.focus();
     }
 
-    // Закрывает экран под листом от мыши.
+    // Keeps the mouse from the screen under the sheet.
     TouchArea {
         scroll-event(event) => { return accept; }
     }
+    if !root.full: Handle { }
     if !root.full: Rectangle {
-        background: Theme.scrim.with-alpha(Theme.scrim.alpha / 255 * root.shade);
+        background: Theme.veil.with-alpha(Theme.veil.alpha / 255 * root.shade);
     }
 
     FocusScope {
@@ -48,21 +70,23 @@ export component Sheet inherits Rectangle {
             if event.text == Key.Escape { root.dismissed(); return accept; }
             if event.text == Key.Return { root.confirmed(); return accept; }
             if event.text == " " { root.spaced(); return accept; }
+            if self.has-focus { return root.key(event); }
             return reject;
         }
 
         Rectangle {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2 + root.shift;
+            x: root.panel-x;
+            y: root.panel-y + root.shift;
             width: root.panel-width;
             height: root.panel-height;
-            background: root.full ? Theme.bg : Theme.surface;
-            border-radius: root.full ? 0px : Theme.radius-panel;
-            drop-shadow-blur: root.full ? 0px : 32px;
-            drop-shadow-offset-y: root.full ? 0px : 8px;
-            drop-shadow-color: Theme.shadow;
-            // Щелчок по пустому месту листа возвращает фокус ему, чтобы работали Esc и пробел.
+            border-radius: root.full ? 0px : Theme.radius;
+            background: Theme.field;
+            // A click on an empty place gives the focus back to the sheet, so that Esc and the
+            // space key work.
             TouchArea {
+                clicked => { keys.focus(); }
+            }
+            if root.full: Handle {
                 clicked => { keys.focus(); }
             }
             @children

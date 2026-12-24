@@ -1,23 +1,31 @@
 //! Виртуальный микрофон: есть ли он, установка, плашка над плитками.
 
+use std::time::Duration;
+
 use kvak_engine::{Health, Link, VirtualOut};
 use kvak_library::Notice;
 use kvak_library::model::Device;
-use kvak_platform::virtual_mic::{self, Error, State, Target};
-use slint::{ComponentHandle, SharedString};
+use kvak_platform::virtual_mic::{self, Error, Reason, State, Target};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 use crate::app::App;
 use crate::{post, ui, with};
 
+/// Как часто на Linux проверять, на месте ли устройство.
+const WATCH: Duration = Duration::from_secs(5);
+const WATCH_MAX: Duration = Duration::from_secs(60);
+
 pub struct VirtualMic {
-    state: State,
-    busy: bool,
+    pub state: State,
+    /// It is being installed or removed right now.
+    pub busy: bool,
     /// Почему не вышла последняя установка.
-    error: String,
+    error: Option<Error>,
     /// Микрофон только что поставили: объясняем, что выбрать в Discord.
     just_installed: bool,
     /// Плашка об устройстве, которую человек закрыл, до следующей перемены.
     hidden: Option<ui::BannerKind>,
+    watch: Timer,
 }
 
 impl VirtualMic {
@@ -25,9 +33,10 @@ impl VirtualMic {
         Self {
             state: virtual_mic::detect(),
             busy: false,
-            error: String::new(),
+            error: None,
             just_installed: false,
             hidden: None,
+            watch: Timer::default(),
         }
     }
 
@@ -44,28 +53,51 @@ impl App {
     /// На Linux устройство создаём сами при каждом запуске: пароль не нужен.
     pub fn prepare_virtual_mic(&mut self) {
         if cfg!(target_os = "linux") {
-            self.change_driver(virtual_mic::install);
+            self.install_driver();
+            self.mic.watch.start(TimerMode::Repeated, WATCH, || with(|a| a.revive_virtual_mic()));
+        }
+    }
+
+    /// Перезапуск pipewire-pulse уносит наши модули. Потерю уже заметил движок,
+    /// так что пока всё хорошо, проверка ничего не стоит.
+    fn revive_virtual_mic(&mut self) {
+        let lost = match &self.mic.state {
+            State::Ready { .. } => matches!(self.engine.snapshot().health.virtual_out, Link::Lost(_)),
+            State::Unsupported(Reason::NoSoundServer(_)) => true,
+            // Удалил сам человек, или ставить нечем.
+            _ => false,
+        };
+        // Не помогло: в следующий раз ждём вдвое дольше.
+        let wait = if lost { (self.mic.watch.interval() * 2).min(WATCH_MAX) } else { WATCH };
+        if wait != self.mic.watch.interval() {
+            self.mic.watch.set_interval(wait);
+        }
+        if lost {
+            self.install_driver();
         }
     }
 
     pub fn install_driver(&mut self) {
-        self.change_driver(virtual_mic::install);
+        self.change_driver(virtual_mic::install, |tr| tr.invoke_install_prompt());
     }
 
     pub fn remove_driver(&mut self) {
-        self.change_driver(virtual_mic::uninstall);
+        self.change_driver(virtual_mic::uninstall, |tr| tr.invoke_uninstall_prompt());
     }
 
-    fn change_driver(&mut self, job: fn() -> Result<(), Error>) {
+    /// `prompt`: чем macOS объяснит запрос пароля.
+    fn change_driver(&mut self, job: fn(&str) -> Result<(), Error>, prompt: fn(&ui::Tr) -> SharedString) {
         if self.mic.busy {
             return;
         }
         self.mic.busy = true;
-        self.mic.error.clear();
+        self.mic.error = None;
         self.show_driver();
+        // Без окна ставит только Linux, а там пароля не спрашивают.
+        let prompt = self.ui.as_ref().map(|ui| prompt(&ui.global::<ui::Tr>())).unwrap_or_default();
         // Человек вводит пароль: ждать этого в потоке интерфейса нельзя.
         std::thread::spawn(move || {
-            let result = job();
+            let result = job(&prompt);
             let state = virtual_mic::detect();
             post(move |a| a.driver_changed(result, state));
         });
@@ -75,7 +107,7 @@ impl App {
         self.mic.busy = false;
         match result {
             Ok(()) | Err(Error::Cancelled) => {}
-            Err(e) => self.mic.error = e.to_string(),
+            Err(e) => self.mic.error = Some(e),
         }
         let was_ready = matches!(self.mic.state, State::Ready { .. });
         self.set_driver_state(state);
@@ -118,11 +150,25 @@ impl App {
             State::Unsupported(_) => ui::DriverState::Unsupported,
         });
         prefs.set_driver_name(self.driver_name().into());
-        prefs.set_driver_error(match &self.mic.state {
-            State::Unsupported(reason) => reason.as_str().into(),
-            _ => self.mic.error.as_str().into(),
-        });
+        prefs.set_driver_error(self.driver_error());
         self.show_banner(&self.engine.snapshot().health);
+    }
+
+    /// Почему микрофона нет, словами. Виды ошибок описаны у `Tr.driver-error`.
+    fn driver_error(&self) -> SharedString {
+        let Some(ui) = &self.ui else { return SharedString::default() };
+        let (kind, detail) = match (&self.mic.state, &self.mic.error) {
+            (State::Unsupported(reason), _) => unsupported(reason),
+            (_, None) => return SharedString::default(),
+            (_, Some(Error::PayloadMissing(_))) => (0, String::new()),
+            (_, Some(Error::Failed(detail))) => (1, detail.clone()),
+            (_, Some(Error::DeviceNotAppeared)) => (2, String::new()),
+            (_, Some(Error::PayloadChanged)) => (4, String::new()),
+            (_, Some(Error::Unsupported(reason))) => unsupported(reason),
+            // The person closed the password dialog: nobody has to be told.
+            (_, Some(Error::Cancelled)) => return SharedString::default(),
+        };
+        ui.global::<ui::Tr>().invoke_driver_error(kind, detail.into())
     }
 
     fn driver_name(&self) -> &str {
@@ -171,7 +217,7 @@ impl App {
             (_, Link::Lost(_), _) => (MicLost, name(&self.lib.settings.mic)),
             (_, _, Link::Lost(_)) => (OutputLost, name(&self.lib.settings.monitor)),
             (State::Missing, ..) if !self.lib.settings.dismissed_mic_banner || self.mic.busy => {
-                (InstallMic, self.mic.error.as_str().into())
+                (InstallMic, self.driver_error())
             }
             _ => (None, SharedString::default()),
         }
@@ -225,9 +271,23 @@ impl App {
         self.show_banner(&self.engine.snapshot().health);
     }
 
+    pub fn discord_explained(&mut self) {
+        self.mic.just_installed = false;
+    }
+
     /// Устройства сменили в настройках: старую «закрыл» больше не помним.
     pub fn forget_hidden_banner(&mut self) {
         self.mic.hidden = None;
+    }
+}
+
+/// The kind for `Tr.driver-error` and what the system said.
+fn unsupported(reason: &Reason) -> (i32, String) {
+    match reason {
+        Reason::NoPactl => (5, String::new()),
+        Reason::NoSoundServer(detail) => (6, detail.clone()),
+        Reason::NoDeviceList(detail) => (7, detail.clone()),
+        Reason::OwnUninstaller => (8, String::new()),
     }
 }
 

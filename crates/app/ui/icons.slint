@@ -1,67 +1,55 @@
-// Иконки: сетка 16×16, линия 1,5 px, скруглённые концы. Новая иконка: имя в
-// перечислении и строка в `outline` (или в `solid`, если фигура залита).
+// One grid of 20 by 20 for all: filled, straight edges, whole numbers, as in framy and ranky.
+// Holes are cut by the even-odd rule. A new icon is one more line here. Properties, so that a theme
+// can put any path of an SVG in place of ours.
 import { Theme } from "theme.slint";
 
-export enum IconName {
-    none, search, close, plus, gear, grid, list, mic, mic-off, play, pause, stop,
-    star, star-filled, chevron-down, chevron-right, check, warning, info, trash,
-    reset, loop, volume, headphones, duck, keyboard, palette, app, drop,
+export global Icons {
+    in property <string> search: "M1 8A7 7 0 1 1 15 8A7 7 0 1 1 1 8ZM3 8A5 5 0 1 0 13 8A5 5 0 1 0 3 8ZM12.6 11.2L19 17.6L17.6 19L11.2 12.6Z";
+    in property <string> close: "M4 1.5L10 7.5L16 1.5L18.5 4L12.5 10L18.5 16L16 18.5L10 12.5L4 18.5L1.5 16L7.5 10L1.5 4Z";
+    in property <string> plus: "M8.5 2H11.5V8.5H18V11.5H11.5V18H8.5V11.5H2V8.5H8.5Z";
+    in property <string> settings: "M1 4H10V6H1ZM15 4H19V6H15ZM10 2H15V8H10ZM1 14H4V16H1ZM9 14H19V16H9ZM4 12H9V18H4Z";
+    in property <string> grid: "M2 2H9V9H2ZM11 2H18V9H11ZM2 11H9V18H2ZM11 11H18V18H11Z";
+    in property <string> list: "M2 3H18V5.5H2ZM2 8.75H18V11.25H2ZM2 14.5H18V17H2Z";
+    in property <string> mic: "M7 1H13V11H7ZM3 8H5V13H15V8H17V15H11V17H14V19H6V17H9V15H3Z";
+    in property <string> mic-off: "M13 1H7V3.34L13 9.34ZM19 17.6L2.4 1L1 2.4L17.6 19ZM15 11.34L17 13.34V8H15ZM6 19H14V17.66L13.34 17H11V15H11.34L9.34 13H5V8.66L4.34 8H3V15H9V17H6Z";
+    in property <string> play: "M4 2L18 10L4 18Z";
+    in property <string> pause: "M4 3H8V17H4ZM12 3H16V17H12Z";
+    in property <string> stop: "M3 3H17V17H3Z";
+    in property <string> star: "M10 1L12.5 7.5H19L14 11.8L16 19L10 15L4 19L6 11.8L1 7.5H7.5Z";
+    in property <string> chevron-down: "M3 7L10 14L17 7L15 5L10 10L5 5Z";
+    in property <string> chevron-right: "M7 3L14 10L7 17L5 15L10 10L5 5Z";
+    in property <string> check: "M8 16.5L1.5 10L3.6 7.9L8 12.3L16.4 3.9L18.5 6Z";
+    in property <string> warning: "M10 1L19 18H1ZM9 7V12H11V7ZM9 14V16H11V14Z";
+    in property <string> info: "M1 1H19V19H1ZM3 3V17H17V3ZM9 9H11V15H9ZM9 5H11V7H9Z";
+    in property <string> trash: "M7 1H13V3H18V5H2V3H7ZM4 6H16V19H4ZM6 8V17H8V8ZM12 8V17H14V8Z";
+    in property <string> edit: "M13 1L19 7L8 18H2V12ZM4 13V16H7Z";
+    in property <string> reset: "M17 3H7V0L1 5L7 10V7H13V14H5V18H17Z";
+    in property <string> loop: "M3 4H14V1L19 6L14 11V8H5V11H3ZM17 9H15V12H6V9L1 14L6 19V16H17Z";
+    in property <string> volume: "M1 7H5L10 3V17L5 13H1ZM12 7H14V13H12ZM16 4H18V16H16Z";
+    in property <string> headphones: "M1 19V6L6 1H14L19 6V19H13V11H17V7L13 3H7L3 7V11H7V19Z";
+    in property <string> duck: "M1 4H7L11 14H19V16H9.6L5.6 6H1Z";
+    in property <string> duck-off: "M1 4V6H5.6L6.95 9.38L8.52 7.81L7 4ZM19 2.4L17.6 1L1 17.6L2.4 19ZM19 14H11L10.62 13.04L9.05 14.62L9.6 16H19Z";
+    in property <string> keyboard: "M1 4H19V16H1ZM3 6V14H17V6ZM5 7.5H7V9.5H5ZM9 7.5H11V9.5H9ZM13 7.5H15V9.5H13ZM6 11H14V12.5H6Z";
+    in property <string> palette: "M1 1H19V19H1ZM3 3V10H10V3ZM10 10V17H17V10Z";
+    in property <string> app: "M1 3H19V17H1ZM3 8V15H17V8Z";
+    in property <string> drop: "M8 1H12V9H16L10 15L4 9H8ZM1 17H19V19H1Z";
+    in property <string> mini: "M1 3H19V10H17V5H3V15H9V17H1ZM11 12H19V18H11Z";
+    in property <string> pin: "M5 1H15V3H14V10H17V12H11V19H9V12H3V10H6V3H5Z";
+    in property <string> expand: "M10 1H19V10H17V4.5L9.5 12L8 10.5L15.5 3H10ZM1 5H8V7H3V17H13V12H15V19H1Z";
+    in property <string> more: "M2 8H6V12H2ZM8 8H12V12H8ZM14 8H18V12H14Z";
 }
 
-global Shapes {
-    public pure function outline(name: IconName) -> string {
-        if name == IconName.search { return "M7 2.5 A4.5 4.5 0 1 0 7 11.5 A4.5 4.5 0 1 0 7 2.5 M10.4 10.4 L13.75 13.75"; }
-        if name == IconName.close { return "M4 4 L12 12 M12 4 L4 12"; }
-        if name == IconName.plus { return "M8 3 L8 13 M3 8 L13 8"; }
-        if name == IconName.gear { return "M6.81 3.04 L6.95 1.38 L9.05 1.38 L9.19 3.04 L10.66 3.65 L11.94 2.58 L13.42 4.06 L12.35 5.34 L12.96 6.81 L14.62 6.95 L14.62 9.05 L12.96 9.19 L12.35 10.66 L13.42 11.94 L11.94 13.42 L10.66 12.35 L9.19 12.96 L9.05 14.62 L6.95 14.62 L6.81 12.96 L5.34 12.35 L4.06 13.42 L2.58 11.94 L3.65 10.66 L3.04 9.19 L1.38 9.05 L1.38 6.95 L3.04 6.81 L3.65 5.34 L2.58 4.06 L4.06 2.58 L5.34 3.65 Z M8 5.9 A2.1 2.1 0 1 0 8 10.1 A2.1 2.1 0 1 0 8 5.9"; }
-        if name == IconName.grid { return "M2.75 2.75 H6.5 V6.5 H2.75 Z M9.5 2.75 H13.25 V6.5 H9.5 Z M2.75 9.5 H6.5 V13.25 H2.75 Z M9.5 9.5 H13.25 V13.25 H9.5 Z"; }
-        if name == IconName.list { return "M2.5 4 H13.5 M2.5 8 H13.5 M2.5 12 H13.5"; }
-        if name == IconName.mic { return "M8 1.75 A2.25 2.25 0 0 0 5.75 4 V7.5 A2.25 2.25 0 0 0 10.25 7.5 V4 A2.25 2.25 0 0 0 8 1.75 M3.25 7.5 A4.75 4.75 0 0 0 12.75 7.5 M8 12.25 V14.25"; }
-        if name == IconName.mic-off { return "M10.25 6.25 V4 A2.25 2.25 0 0 0 5.9 3.2 M5.75 6 V7.5 A2.25 2.25 0 0 0 9.2 9.4 M3.25 7.5 A4.75 4.75 0 0 0 11 11.15 M12.75 7.5 A4.75 4.75 0 0 1 12.4 9.3 M8 12.25 V14.25 M2.5 2.5 L13.5 13.5"; }
-        if name == IconName.star { return "M8 1.9 L9.62 6.28 L14.28 6.46 L10.62 9.35 L11.88 13.84 L8 11.25 L4.12 13.84 L5.38 9.35 L1.72 6.46 L6.38 6.28 Z"; }
-        if name == IconName.star-filled { return "M8 1.9 L9.62 6.28 L14.28 6.46 L10.62 9.35 L11.88 13.84 L8 11.25 L4.12 13.84 L5.38 9.35 L1.72 6.46 L6.38 6.28 Z"; }
-        if name == IconName.chevron-down { return "M4 6.25 L8 10.25 L12 6.25"; }
-        if name == IconName.chevron-right { return "M6.25 4 L10.25 8 L6.25 12"; }
-        if name == IconName.check { return "M3.25 8.5 L6.5 11.75 L12.75 4.75"; }
-        if name == IconName.warning { return "M8 2.25 L14.25 13.25 H1.75 Z M8 6.5 V9.5 M8 11.4 V11.5"; }
-        if name == IconName.info { return "M8 1.9 A6.1 6.1 0 1 0 8 14.1 A6.1 6.1 0 1 0 8 1.9 M8 7.4 V11 M8 5 V5.1"; }
-        if name == IconName.trash { return "M2.75 4.25 H13.25 M6 4.25 V2.5 H10 V4.25 M4 4.25 L4.6 13.5 H11.4 L12 4.25 M6.75 7 V10.75 M9.25 7 V10.75"; }
-        if name == IconName.reset { return "M3 3 V6.25 H6.25 M3.2 6.1 A5.25 5.25 0 1 1 2.9 9.25"; }
-        if name == IconName.loop { return "M11 1.75 L13.25 4 L11 6.25 M13 4 H5 A2.5 2.5 0 0 0 2.5 6.5 V7.25 M5 14.25 L2.75 12 L5 9.75 M3 12 H11 A2.5 2.5 0 0 0 13.5 9.5 V8.75"; }
-        if name == IconName.volume { return "M2.25 6 V10 H4.75 L8 13 V3 L4.75 6 Z M10.75 5.75 A3 3 0 0 1 10.75 10.25 M12.5 3.75 A5.75 5.75 0 0 1 12.5 12.25"; }
-        if name == IconName.headphones { return "M2.5 10 V8 A5.5 5.5 0 0 1 13.5 8 V10 M2.5 9.25 H4.75 V13.25 H3.5 A1 1 0 0 1 2.5 12.25 Z M13.5 9.25 H11.25 V13.25 H12.5 A1 1 0 0 0 13.5 12.25 Z"; }
-        if name == IconName.duck { return "M1.75 4 H5 C7 4 7 11.5 9 11.5 H10 C12 11.5 12 4 14.25 4"; }
-        if name == IconName.keyboard { return "M2.75 3.75 H13.25 A1 1 0 0 1 14.25 4.75 V11.25 A1 1 0 0 1 13.25 12.25 H2.75 A1 1 0 0 1 1.75 11.25 V4.75 A1 1 0 0 1 2.75 3.75 Z M4.5 6.6 V6.7 M8 6.6 V6.7 M11.5 6.6 V6.7 M5.25 9.6 H10.75"; }
-        if name == IconName.palette { return "M8 1.9 A6.1 6.1 0 1 0 8 14.1 A6.1 6.1 0 1 0 8 1.9 M8 1.9 V14.1 M8 5 H12.9 M8 8 H14 M8 11 H12.9"; }
-        if name == IconName.app { return "M3 2.75 H13 A1.25 1.25 0 0 1 14.25 4 V12 A1.25 1.25 0 0 1 13 13.25 H3 A1.25 1.25 0 0 1 1.75 12 V4 A1.25 1.25 0 0 1 3 2.75 Z M1.75 6 H14.25"; }
-        if name == IconName.drop { return "M8 2 V9.75 M4.75 6.75 L8 10 L11.25 6.75 M2.5 10.5 V13.25 H13.5 V10.5"; }
-        return "";
-    }
-
-    public pure function solid(name: IconName) -> string {
-        if name == IconName.play { return "M5 2.9 L13 8 L5 13.1 Z"; }
-        if name == IconName.pause { return "M4.25 3 H6.75 V13 H4.25 Z M9.25 3 H11.75 V13 H9.25 Z"; }
-        if name == IconName.stop { return "M4 4 H12 V12 H4 Z"; }
-        if name == IconName.star-filled { return outline(name); }
-        return "";
-    }
-}
-
+// `Icon { path: Icons.play; }`
 export component Icon inherits Path {
-    in property <IconName> name;
-    in property <color> color: Theme.text;
+    in property <string> path;
+    in property <color> color: Theme.ink;
     in property <length> size: Theme.icon;
-
-    property <string> filled: Shapes.solid(root.name);
 
     width: root.size;
     height: root.size;
-    viewbox-width: 16;
-    viewbox-height: 16;
-    commands: root.filled != "" ? root.filled : Shapes.outline(root.name);
-    fill: root.filled != "" ? root.color : transparent;
-    stroke: root.color;
-    stroke-width: 1.5px * (root.size / Theme.icon);
-    stroke-line-cap: round;
-    stroke-line-join: round;
+    viewbox-width: 20;
+    viewbox-height: 20;
+    commands: root.path;
+    fill: root.color;
+    fill-rule: evenodd;
 }

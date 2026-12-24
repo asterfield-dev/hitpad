@@ -1,43 +1,46 @@
-import { Theme, Hint, HotkeyField, Panel, Row } from "../../kit/kit.slint";
+import { Theme, HotkeyField, Section, Row } from "../../kit/kit.slint";
 import { Hotkey, Prefs } from "../../state.slint";
-import { SwitchRow } from "parts.slint";
+import { Columns, SwitchRow } from "parts.slint";
 
 component KeyRow inherits Row {
     in property <string> target;
     in property <Hotkey> hotkey;
+    // i18n: Another sound or action has the same hotkey, {} is its name.
+    hint: root.hotkey.conflict != "" ? @tr("Also used by “{}”", root.hotkey.conflict) : "";
+    bad: root.hotkey.conflict != "";
     HotkeyField {
+        width: Columns.side;
         target: root.target;
-        hotkey: root.hotkey;
+        hotkey: { text: root.hotkey.text };
         label: root.title;
     }
 }
 
 export component HotkeysPage inherits VerticalLayout {
-    spacing: Theme.xl;
+    spacing: Theme.group;
 
-    Panel {
+    VerticalLayout {
         SwitchRow {
-            first: true;
             title: @tr("Hotkeys work in every window");
             hint: @tr("Turn off if they get in the way of a game");
             checked <=> Prefs.hotkeys-on;
         }
     }
-    Panel {
-        title: @tr("Actions");
-        KeyRow { first: true; title: @tr("Stop all sounds"); target: "stop-all"; hotkey: Prefs.key-stop-all; }
+    Section {
+        title: @tr("section, hotkeys of actions" => "Actions");
+        KeyRow { title: @tr("Stop all sounds"); target: "stop-all"; hotkey: Prefs.key-stop-all; }
         KeyRow { title: @tr("Microphone on and off"); target: "mic"; hotkey: Prefs.key-mic; }
         KeyRow { title: @tr("Show the window"); target: "show"; hotkey: Prefs.key-show; }
+        KeyRow { title: @tr("Show the mini panel"); target: "mini"; hotkey: Prefs.key-mini; }
         KeyRow { title: @tr("Ducking on and off"); target: "duck"; hotkey: Prefs.key-duck; }
     }
-    Panel {
-        title: @tr("Sounds");
-        if Prefs.sound-keys.length == 0: HorizontalLayout {
-            padding: Theme.l;
-            Hint { text: @tr("No sound has a hotkey yet. Set one with a right click, “Edit”"); }
+    Section {
+        title: @tr("section, hotkeys of sounds" => "Sounds");
+        if Prefs.sound-keys.length == 0: Row {
+            title: "";
+            hint: @tr("No sound has a hotkey yet. Set one with a right click, “Edit”");
         }
         for key[index] in Prefs.sound-keys: KeyRow {
-            first: index == 0;
             title: key.name;
             target: "sound:" + key.id;
             hotkey: key.hotkey;

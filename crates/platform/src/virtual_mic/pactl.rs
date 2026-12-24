@@ -1,5 +1,7 @@
 //! Разбор вывода `pactl` и решение, что загружать и снимать. Без побочных эффектов.
 
+use serde_json::Value;
+
 pub const SINK: &str = "kvak_feed";
 pub const SOURCE: &str = "kvak_microphone";
 
@@ -111,6 +113,47 @@ pub fn restore_default(current: Option<&str>, previous: Option<&str>, list: &str
         .map(str::to_owned)
 }
 
+/// Номер устройства из `pactl list short sources`.
+pub fn index_of(list: &str, name: &str) -> Option<u32> {
+    let line = list.lines().find(|line| line.split('\t').nth(1) == Some(name))?;
+    line.split('\t').next()?.trim().parse().ok()
+}
+
+fn source_outputs(json: &str) -> Vec<Value> {
+    serde_json::from_str(json).unwrap_or_default()
+}
+
+pub fn any(json: &str) -> bool {
+    !source_outputs(json).is_empty()
+}
+
+/// Кто пишет с устройства `source`, кроме процесса `me`: по `pactl -f json list source-outputs`.
+pub fn readers(json: &str, source: u32, me: u32) -> Vec<Option<String>> {
+    let text = |output: &Value, key: &str| {
+        Some(output["properties"][key].as_str()?.to_owned()).filter(|text| !text.is_empty())
+    };
+    source_outputs(json)
+        .iter()
+        .filter(|output| output["source"] == source && output["corked"] != true)
+        // Индикаторы уровня в настройках звука: они открыты на каждом устройстве.
+        .filter(|output| {
+            output["resample_method"] != "peaks"
+                && text(output, "media.name").as_deref() != Some("Peak detect")
+        })
+        .filter(|output| text(output, "application.process.id") != Some(me.to_string()))
+        .map(|output| {
+            let binary = text(output, "application.process.binary");
+            // Discord и Zoom называют себя «WEBRTC VoiceEngine» и «ZOOM VoiceEngine».
+            match text(output, "application.name") {
+                Some(name) if !name.ends_with("VoiceEngine") || binary.is_none() => {
+                    Some(name.strip_suffix(" input").unwrap_or(&name).to_owned())
+                }
+                _ => binary,
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,5 +206,33 @@ mod tests {
     fn descriptions_are_double_quoted() {
         assert_eq!(sink_args()[2], "sink_properties=\"device.description='Kvak Feed'\"");
         assert_eq!(source_args()[3], "source_properties=\"device.description='Kvak Microphone'\"");
+    }
+
+    #[test]
+    fn readers_of_our_microphone() {
+        let sources =
+            "55\tkvak_feed.monitor\tPipeWire\n57\tkvak_microphone\tPipeWire\tfloat32le 2ch 48000Hz\n";
+        assert_eq!(index_of(sources, SOURCE), Some(57));
+        assert_eq!(index_of(sources, "kvak"), None);
+
+        let output = |source: u32, corked: bool, method: &str, properties: &str| {
+            format!(
+                r#"{{"index":1,"source":{source},"corked":{corked},"resample_method":"{method}","properties":{{{properties}}}}}"#
+            )
+        };
+        let discord = r#""application.name":"WEBRTC VoiceEngine","application.process.binary":"Discord","application.process.id":"10""#;
+        let list = [
+            output(57, false, "n/a", discord),
+            output(57, false, "n/a", r#""application.name":"Google Chrome input""#),
+            output(57, false, "n/a", ""),
+            output(57, true, "n/a", r#""application.name":"на паузе""#),
+            output(57, false, "peaks", r#""application.name":"индикатор""#),
+            output(57, false, "n/a", r#""application.name":"pavucontrol","media.name":"Peak detect""#),
+            output(57, false, "n/a", r#""application.name":"kvak","application.process.id":"42""#),
+            output(55, false, "n/a", r#""application.name":"сам remap-source""#),
+        ];
+        let found = readers(&format!("[{}]", list.join(",")), 57, 42);
+        assert_eq!(found, [Some("Discord".into()), Some("Google Chrome".into()), None]);
+        assert!(any("[{}]") && !any("[]") && !any("") && !any("не json"));
     }
 }

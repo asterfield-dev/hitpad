@@ -27,21 +27,29 @@ The first version, to be tagged `v0.1.0-alpha.1`.
 - **Even volume.** Sounds are measured in LUFS and played at one loudness, −18 by default.
   "Match my voice" sets it by how loud you speak.
 - **Ducking.** The sounds get quieter for the others while you speak, by 6, 12 or 24 dB or
-  as you set it. The threshold follows the noise of the room and the echo of speakers.
+  as you set it. The threshold follows the noise of the room and the echo of speakers, and the
+  settings draw live what your voice does to the sounds.
 - **Two volumes**, for your headphones and for the others, and "Hear the same as others".
 - **The editor.** Trim, fades, volume, a loop, a hotkey, and what a second press does:
   restart, overlap, stop, pause, or play while held. Silence at the edges is cut on import.
-- **Import** of mp3, wav, ogg, opus, flac, m4a, aac and aiff, and of the sound of mp4, mov,
-  mkv and webm.
+- **Import** of mp3, wav, ogg, opus, flac, m4a, aac, aiff and caf, and of the sound of mp4,
+  mov, mkv and webm.
 - **Groups, favorites and search.** Search also finds a word typed in the wrong keyboard
   layout, English for Russian and the other way.
 - **Global hotkeys** for each sound, for stopping everything, the microphone, the ducking,
   the window and the mini panel.
 - **The mini panel** at the tray icon, with your favorite sounds, both volumes, the
   microphone and the ducking. It can be pinned above other windows.
-- **Commands**: `kvak play airhorn`, `kvak stop`, `kvak mic toggle` and others, for scripts
-  and for the hotkeys of a desktop.
-- **16 languages**, a dark and a light theme, start at login.
+- **Commands** for all that the window does: play, add and cut sounds, groups, every setting,
+  themes, a picture of the window. Text for a person, JSON and exit codes for a script or an AI
+  agent, and `kvak watch` for programs that show kvak in their own way. A command starts kvak in
+  the tray when it is not running.
+- **A skill for AI agents**: `kvak skill install`.
+- **Themes.** Dark, light and color, as in the system by default. A small file gives the window
+  other colors, sizes, fonts and icons and hides what you do not need; the window changes as you
+  save it.
+- **16 languages**, start at login.
+- **"Open With"** in the Finder and the Explorer opens a sound in the editor.
 - **A portable version for Windows** that keeps its data next to the program.
 
 ### Known Limitations

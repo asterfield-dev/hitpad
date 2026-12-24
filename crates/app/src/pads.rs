@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use kvak_engine::{Playing, Press};
-use kvak_library::Trash;
 use kvak_library::model::{Group, GroupId, Sound, SoundId, View};
+use kvak_library::{Library, Trash};
 use kvak_platform::system;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -31,8 +31,7 @@ pub struct PadList {
 impl App {
     pub fn bind_pads(&self, window: &ui::AppWindow) {
         let pads = window.global::<ui::Pads>();
-        pads.set_items(self.pads.items.clone().into());
-        pads.set_progress(self.pads.progress.clone().into());
+        self.pads.bind(&pads);
         pads.set_as_list(self.lib.settings.view == View::List);
         pads.set_compact(self.lib.settings.compact);
         let id = |id: i32| id as SoundId;
@@ -50,8 +49,8 @@ impl App {
         });
         pads.on_group_removed(move |group| with(move |a| a.remove_group(id(group))));
 
-        pads.on_down(move |s| with(move |a| a.press(id(s), Press::Down)));
-        pads.on_up(move |s| with(move |a| a.press(id(s), Press::Up)));
+        bind_presses(&pads);
+        pads.on_mini(|| with(|a| a.toggle_mini(None)));
         pads.on_preview(move |s| with(move |a| a.listen(id(s))));
         pads.on_edit(move |s| with(move |a| a.edit_sound(id(s))));
         pads.on_favorite_toggled(move |s| with(move |a| a.change(id(s), |x| x.favorite = !x.favorite)));
@@ -84,6 +83,8 @@ impl App {
 
     /// Собирает выборку заново: сменился запрос, группа или сама библиотека.
     pub fn refresh_pads(&mut self) {
+        self.tell_saved();
+        self.refresh_mini();
         let Some(window) = &self.ui else { return };
         let pads = window.global::<ui::Pads>();
         let (group, query) = (pads.get_group(), pads.get_query());
@@ -100,47 +101,30 @@ impl App {
             .collect();
         // Сортировка устойчивая: равные остаются в порядке библиотеки.
         found.sort_by_key(|(rank, _)| *rank);
+        self.pads.fill(found.into_iter().map(|(_, sound)| sound));
 
-        let list: Vec<ui::Pad> = found.iter().map(|(_, s)| pad(s)).collect();
-        self.pads.rows = found.iter().enumerate().map(|(row, (_, s))| (s.id, row)).collect();
-        self.pads.active.clear();
-        self.pads.progress.set_vec(vec![0.0; list.len()]);
-        self.pads.items.set_vec(list);
         pads.set_total(self.lib.sounds().len() as i32);
+        pads.set_favorites(self.lib.sounds().iter().filter(|s| s.favorite).count() as i32);
+        let groups = pads.get_groups();
+        for (row, mut group) in groups.iter().enumerate() {
+            let count = self.members(group.id as GroupId);
+            if group.count != count {
+                group.count = count;
+                groups.set_row_data(row, group);
+            }
+        }
         let current = pads.get_current();
         if current >= self.pads.items.row_count() as i32 || !query.is_empty() {
             pads.set_current(0);
         }
-        self.show_playing(&self.engine.snapshot().voices.clone());
-    }
-
-    /// Обновляет «играет» и прогресс. Зовётся до 30 раз в секунду, поэтому
-    /// трогает только строки, у которых что-то изменилось.
-    pub fn show_playing(&mut self, voices: &[Playing]) {
-        // Звук в несколько слоёв показываем по последнему.
-        let last: HashMap<SoundId, &Playing> = voices.iter().map(|v| (v.id, v)).collect();
-        let gone: Vec<SoundId> =
-            self.pads.active.iter().copied().filter(|id| !last.contains_key(id)).collect();
-        for id in gone {
-            if let Some(&row) = self.pads.rows.get(&id) {
-                self.pads.mark(row, None);
-                self.pads.progress.set_row_data(row, 0.0);
-            }
-        }
-        for (id, voice) in &last {
-            let (Some(&row), Some(sound)) = (self.pads.rows.get(id), self.lib.get(*id)) else { continue };
-            self.pads.mark(row, Some(voice));
-            let length = sound.end.saturating_sub(sound.start).max(1) as f32;
-            let part = (voice.frame.saturating_sub(sound.start) as f32 / length).clamp(0.0, 1.0);
-            // Мельче пикселя плитки не перерисовываем.
-            if self.pads.progress.row_data(row).is_some_and(|old| (old - part).abs() > 0.002) {
-                self.pads.progress.set_row_data(row, part);
-            }
-        }
-        self.pads.active = last.into_keys().collect();
+        self.pads.play(&self.lib, &self.engine.snapshot().voices);
     }
 
     // ---- Группы ----
+
+    fn members(&self, id: GroupId) -> i32 {
+        self.lib.sounds().iter().filter(|s| s.group == Some(id)).count() as i32
+    }
 
     pub fn show_groups(&self) {
         let Some(window) = &self.ui else { return };
@@ -148,7 +132,7 @@ impl App {
             .lib
             .groups()
             .iter()
-            .map(|g| ui::Group { id: g.id as i32, name: g.name.as_str().into() })
+            .map(|g| ui::Group { id: g.id as i32, name: g.name.as_str().into(), count: self.members(g.id) })
             .collect();
         window.global::<ui::Pads>().set_groups(ModelRc::new(VecModel::from(groups)));
         let mut names: Vec<SharedString> = vec![window.global::<ui::Tr>().invoke_no_group()];
@@ -175,7 +159,7 @@ impl App {
         self.groups_changed();
     }
 
-    fn remove_group(&mut self, id: GroupId) {
+    pub fn remove_group(&mut self, id: GroupId) {
         let Some(at) = self.lib.groups().iter().position(|g| g.id == id) else { return };
         let group: Group = self.lib.groups()[at].clone();
         let members: Vec<SoundId> =
@@ -232,6 +216,43 @@ impl App {
 }
 
 impl PadList {
+    pub fn bind(&self, pads: &ui::Pads) {
+        pads.set_items(self.items.clone().into());
+        pads.set_progress(self.progress.clone().into());
+    }
+
+    pub fn fill<'a>(&mut self, sounds: impl Iterator<Item = &'a Sound>) {
+        let list: Vec<ui::Pad> = sounds.map(pad).collect();
+        self.rows = list.iter().enumerate().map(|(row, pad)| (pad.id as SoundId, row)).collect();
+        self.active.clear();
+        self.progress.set_vec(vec![0.0; list.len()]);
+        self.items.set_vec(list);
+    }
+
+    /// Обновляет «играет» и прогресс. Зовётся до 30 раз в секунду, поэтому
+    /// трогает только строки, у которых что-то изменилось.
+    pub fn play(&mut self, lib: &Library, voices: &[Playing]) {
+        // Звук в несколько слоёв показываем по последнему.
+        let last: HashMap<SoundId, &Playing> = voices.iter().map(|v| (v.id, v)).collect();
+        for id in self.active.iter().filter(|id| !last.contains_key(id)) {
+            if let Some(&row) = self.rows.get(id) {
+                self.mark(row, None);
+                self.progress.set_row_data(row, 0.0);
+            }
+        }
+        for (id, voice) in &last {
+            let (Some(&row), Some(sound)) = (self.rows.get(id), lib.get(*id)) else { continue };
+            self.mark(row, Some(voice));
+            let length = sound.end.saturating_sub(sound.start).max(1) as f32;
+            let part = (voice.frame.saturating_sub(sound.start) as f32 / length).clamp(0.0, 1.0);
+            // Мельче пикселя плитки не перерисовываем.
+            if self.progress.row_data(row).is_some_and(|old| (old - part).abs() > 0.002) {
+                self.progress.set_row_data(row, part);
+            }
+        }
+        self.active = last.into_keys().collect();
+    }
+
     fn mark(&self, row: usize, voice: Option<&Playing>) {
         let Some(mut pad) = self.items.row_data(row) else { return };
         let state = voice.map_or((false, false, false), |v| (true, v.paused, v.only_me));
@@ -240,6 +261,12 @@ impl PadList {
             self.items.set_row_data(row, pad);
         }
     }
+}
+
+/// Нажатие плитки одинаково в обоих окнах.
+pub fn bind_presses(pads: &ui::Pads) {
+    pads.on_down(|id| with(move |a| a.press(id as SoundId, Press::Down)));
+    pads.on_up(|id| with(move |a| a.press(id as SoundId, Press::Up)));
 }
 
 fn pad(s: &Sound) -> ui::Pad {

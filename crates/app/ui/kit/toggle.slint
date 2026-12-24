@@ -1,65 +1,55 @@
-import { Theme } from "../theme.slint";
-import { FocusRing } from "press.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Press } from "press.slint";
 
-export component Toggle {
+// Only the look of a switch, 36 × 20. For a cell that is pressed as a whole.
+export component Knob inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    width: 36px;
+    height: 20px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: Theme.radius;
+    background: root.checked && root.enabled ? Theme.solid : Theme.line;
+    animate background { duration: Theme.xs; }
+    Rectangle {
+        x: root.checked ? root.width - self.width - 4px : 4px;
+        y: 4px;
+        width: 12px;
+        height: 12px;
+        border-radius: max(0px, Theme.radius - 4px);
+        background: !root.enabled ? Theme.faint : root.checked ? Theme.on-solid : Theme.ink;
+        animate x { duration: Theme.m; easing: Curve.spring; }
+        animate background { duration: Theme.xs; }
+    }
+}
+
+// A cell with a switch and nothing else. With a name: SwitchRow.
+export component Toggle inherits Rectangle {
     in-out property <bool> checked;
     in property <bool> enabled: true;
     in property <string> label;
     callback toggled;
 
-    function flip() {
-        root.checked = !root.checked;
-        root.toggled();
-    }
+    min-width: 36px + 2 * Theme.pad;
+    max-width: self.min-width;
+    min-height: Theme.row;
+    preferred-height: Theme.row;
+    border-radius: Theme.radius;
+    background: press.down ? Theme.line : press.hover ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
+    forward-focus: press;
 
-    width: 36px;
-    height: 20px;
-    forward-focus: scope;
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if root.enabled { root.flip(); } }
-
-    track := Rectangle {
-        border-radius: self.height / 2;
-        background: !root.enabled ? Theme.press
-            : root.checked ? Theme.accent : Theme.edge;
-        animate background { duration: Theme.fast; easing: ease-out; }
-
-        Rectangle {
-            x: root.checked ? parent.width - self.width - 3px : 3px;
-            width: 14px;
-            height: 14px;
-            border-radius: 7px;
-            background: !root.enabled ? Theme.faint
-                : root.checked ? Theme.on-accent : Theme.knob;
-            animate x { duration: Theme.fast; easing: ease-out; }
+    Knob { checked: root.checked; enabled: root.enabled; }
+    press := Press {
+        enabled: root.enabled;
+        label: root.label;
+        checkable: true;
+        checked: root.checked;
+        accessible-role: switch;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
         }
     }
-
-    // Зона нажатия шире самого переключателя: 28 px по высоте.
-    TouchArea {
-        x: -6px;
-        y: -6px;
-        width: parent.width + 12px;
-        height: parent.height + 12px;
-        enabled: root.enabled;
-        clicked => { root.flip(); }
-    }
-
-    scope := FocusScope {
-        enabled: root.enabled;
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " {
-                root.flip();
-                return accept;
-            }
-            return reject;
-        }
-    }
-
-    if scope.has-focus: FocusRing { radius: 10px; }
 }

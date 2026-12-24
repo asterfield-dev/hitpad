@@ -1,84 +1,153 @@
 import { Theme } from "../theme.slint";
-import { Hint } from "label.slint";
+import { Icon, Icons } from "../icons.slint";
+import { Label, Hint, Caps } from "label.slint";
+import { Cell } from "cell.slint";
 import { Press } from "press.slint";
+import { Knob } from "toggle.slint";
 
-// Группа строк: одна поверхность, строки разделены линией.
-export component Panel inherits VerticalLayout {
+// Rows one under another, with the label of the section over them.
+export component Section inherits VerticalLayout {
     in property <string> title;
-    spacing: Theme.s;
+    spacing: Theme.near;
     vertical-stretch: 0;
 
-    if root.title != "": Text {
-        text: root.title;
-        color: Theme.text;
-        font-size: Theme.font;
-        font-weight: Theme.semibold;
+    if root.title != "": Caps { title: root.title; height: Theme.hold(self.preferred-height); }
+    VerticalLayout {
+        spacing: Theme.gap;
+        @children
     }
+}
+
+component RowText inherits VerticalLayout {
+    in property <string> title;
+    in property <string> hint;
+    in property <color> ink;
+    in property <color> second;
+    padding-left: Theme.pad;
+    padding-right: Theme.pad;
+    // Two lines still fit a row of the usual height, so all rows are equally high.
+    padding-top: Theme.near - 2px;
+    padding-bottom: Theme.near - 2px;
+    spacing: 1px;
+    alignment: center;
+    horizontal-stretch: 1;
+    min-width: 120px;
+    Label {
+        text: root.title;
+        color: root.ink;
+        wrap: word-wrap;
+        overflow: clip;
+    }
+    if root.hint != "": Hint {
+        text: root.hint;
+        color: root.second;
+    }
+}
+
+// Something is wrong here: a bar of ink at the left edge of a cell, cut by the corners of the cell.
+export component FaultBar inherits Rectangle {
+    border-radius: Theme.radius;
+    clip: Theme.radius > 0px;
     Rectangle {
-        background: Theme.surface;
-        border-radius: Theme.radius-panel;
-        VerticalLayout {
-            @children
+        x: 0;
+        width: Theme.stripe;
+        background: Theme.ink;
+    }
+}
+
+// A row of the settings: a cell with a name and a second line, and the controls beside it, each
+// a cell of its own. They take the height of the row.
+export component Row inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> hint;
+    // Something is wrong here: a bar of ink at the left, the second line in ink.
+    in property <bool> bad;
+    in property <bool> enabled: true;
+    // The cell with the name opens and closes the details.
+    in property <bool> pressable;
+    in property <bool> expanded;
+    callback clicked;
+
+    spacing: Theme.gap;
+    vertical-stretch: 0;
+
+    name := Rectangle {
+        horizontal-stretch: 1;
+        min-height: max(Theme.bar, Theme.hold(words.min-height));
+        border-radius: Theme.radius;
+        background: press.down ? Theme.line : press.hover ? Theme.lift : Theme.deep;
+        animate background { duration: Theme.xs; }
+        words := HorizontalLayout {
+            RowText {
+                title: root.title;
+                hint: root.hint;
+                ink: root.enabled ? Theme.ink : Theme.faint;
+                second: !root.enabled ? Theme.faint : root.bad ? Theme.ink : Theme.muted;
+            }
+            if root.pressable: HorizontalLayout {
+                padding-right: Theme.pad;
+                cross-axis-alignment: center;
+                Icon {
+                    path: root.expanded ? Icons.chevron-down : Icons.chevron-right;
+                    size: Theme.icon-small;
+                    color: Theme.muted;
+                }
+            }
+        }
+        if root.bad: FaultBar { }
+        press := Press {
+            visible: root.pressable;
+            enabled: root.pressable && root.enabled;
+            label: root.title;
+            checkable: true;
+            checked: root.expanded;
+            clicked => { root.clicked(); }
+        }
+    }
+    @children
+}
+
+// On or off: the whole row is pressed.
+export component SwitchRow inherits Cell {
+    in property <string> title;
+    in property <string> hint;
+    callback toggled;
+
+    label: root.title;
+    checkable: true;
+    min-height: max(Theme.bar, Theme.hold(face.min-height));
+    vertical-stretch: 0;
+    horizontal-stretch: 1;
+    clicked => {
+        root.checked = !root.checked;
+        root.toggled();
+    }
+
+    face := HorizontalLayout {
+        RowText {
+            title: root.title;
+            hint: root.hint;
+            ink: root.enabled ? Theme.ink : Theme.faint;
+            second: root.enabled ? Theme.muted : Theme.faint;
+        }
+        HorizontalLayout {
+            padding-right: Theme.pad;
+            cross-axis-alignment: center;
+            Knob { checked: root.checked; enabled: root.enabled; }
         }
     }
 }
 
-// Строка настройки: название, пояснение, управление справа.
-export component Row inherits Rectangle {
-    in property <string> title;
-    in property <string> hint;
-    in property <color> hint-color: Theme.dim;
-    // У первой строки в панели линии сверху нет.
-    in property <bool> first;
-    in property <bool> enabled: true;
-    // Нажимается вся строка: раскрывает подробности.
-    in property <bool> pressable;
-    callback clicked;
-
-    vertical-stretch: 0;
-
-    if !root.first: Rectangle {
-        x: Theme.l;
-        y: 0;
-        width: parent.width - 2 * Theme.l;
-        height: 1px;
-        background: Theme.line;
-    }
-
+// A cell of a row for what is only looked at: a meter, a number.
+export component Slot inherits Rectangle {
+    border-radius: Theme.radius;
+    background: Theme.deep;
+    horizontal-stretch: 0;
     HorizontalLayout {
-        padding-left: Theme.l;
-        padding-right: Theme.l;
-        padding-top: Theme.m;
-        padding-bottom: Theme.m;
-        spacing: Theme.l;
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            min-width: 120px;
-            alignment: center;
-            spacing: 2px;
-            Text {
-                text: root.title;
-                color: root.enabled ? Theme.text : Theme.faint;
-                font-size: Theme.font;
-                wrap: word-wrap;
-            }
-            if root.hint != "": Hint {
-                text: root.hint;
-                color: root.enabled ? root.hint-color : Theme.faint;
-            }
-        }
-        HorizontalLayout {
-            horizontal-stretch: 0;
-            spacing: Theme.s;
-            cross-axis-alignment: center;
-            alignment: end;
-            @children
-        }
-    }
-
-    if root.pressable: Press {
-        label: root.title;
-        clicked => { root.clicked(); }
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        cross-axis-alignment: center;
+        @children
     }
 }

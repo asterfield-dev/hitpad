@@ -1,4 +1,4 @@
-import { Theme, Button, Fmt, HotkeyField, NumberField, Panel, Row } from "../../kit/kit.slint";
+import { Theme, Button, HotkeyField, Icons, NumberField, Section, Row } from "../../kit/kit.slint";
 import { Mixer, Prefs } from "../../state.slint";
 import { Modes } from "../modes.slint";
 import { Columns, ListRow, SliderRow, SwitchRow } from "parts.slint";
@@ -6,32 +6,31 @@ import { Columns, ListRow, SliderRow, SwitchRow } from "parts.slint";
 component FadeRow inherits Row {
     in-out property <int> value <=> field.value;
     field := NumberField {
-        unit: @tr("ms");
+        width: Theme.snap((Columns.side - Theme.gap) / 2);
+        unit: @tr("unit, milliseconds" => "ms");
         label: root.title;
         edited => { Prefs.edited(); Prefs.committed(); }
     }
 }
 
 export component PlaybackPage inherits VerticalLayout {
-    spacing: Theme.xl;
+    spacing: Theme.group;
 
-    Panel {
-        title: @tr("Stopping");
+    VerticalLayout {
+        spacing: Theme.gap;
         Row {
-            first: true;
             title: @tr("Stop all sounds");
             HorizontalLayout {
                 width: Columns.side;
-                spacing: Theme.s;
-                alignment: stretch;
-                cross-axis-alignment: start;
+                spacing: Theme.gap;
                 Button {
-                    text: @tr("Stop");
-                    on-surface: true;
+                    icon: Icons.stop;
+                    text: @tr("button, stops all sounds" => "Stop");
                     clicked => { Mixer.stop-all(); }
                 }
                 HotkeyField {
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     target: "stop-all";
                     hotkey: Prefs.key-stop-all;
                     label: @tr("Stop all sounds");
@@ -40,20 +39,20 @@ export component PlaybackPage inherits VerticalLayout {
         }
         SliderRow {
             title: @tr("Fade out when stopped");
-            hint: @tr("Zero cuts at once, with a click");
+            // i18n: Zero milliseconds of fade cut a sound at once, and a click is heard.
+            hint: @tr("At zero a sound is cut at once, with a click");
             value <=> Prefs.stop-fade-ms;
             minimum: 0;
             maximum: 1000;
             step: 10;
             initial: 80;
-            caption: Fmt.ms(Prefs.stop-fade-ms);
+            unit: @tr("unit, milliseconds" => "ms");
         }
     }
 
-    Panel {
+    Section {
         title: @tr("For new sounds");
         ListRow {
-            first: true;
             title: @tr("When pressed again");
             hint: Modes.hint(Prefs.new-mode);
             options: Modes.names;
@@ -65,11 +64,11 @@ export component PlaybackPage inherits VerticalLayout {
             checked <=> Prefs.new-trim-silence;
         }
         FadeRow {
-            title: @tr("Fade in");
+            title: @tr("fade at the start of a sound" => "Fade in");
             value <=> Prefs.new-fade-in-ms;
         }
         FadeRow {
-            title: @tr("Fade out");
+            title: @tr("fade at the end of a sound" => "Fade out");
             value <=> Prefs.new-fade-out-ms;
         }
     }

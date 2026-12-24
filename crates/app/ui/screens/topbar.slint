@@ -1,42 +1,51 @@
-import { Theme, Button, ButtonKind, IconButton, IconName, Chip, TextField } from "../kit/kit.slint";
-import { Pads, Prefs } from "../state.slint";
+import {
+    Theme, Curve, Button, DragZone, IconButton, Icons, OptionCell, OptionFace, Probe, TextField, Traveller
+} from "../kit/kit.slint";
+import { Chrome, Pads, Parts, Prefs } from "../state.slint";
 
-// Имя группы прямо в ряду: Enter сохраняет, Esc и уход фокуса отменяют.
-component GroupField {
-    in-out property <string> text <=> field.text;
+global Sizes {
+    // The field of a name in the row of groups.
+    out property <length> name: 150px;
+    // The search: less than this it does not get, wider than this it has no use for.
+    out property <length> search: 136px;
+    out property <length> search-wide: 280px;
+    // Groups narrower than this take the word from the button "Add".
+    out property <length> groups: 260px;
+}
+
+// The name of a group right in the row: Enter keeps it, Esc and leaving the field drop it.
+component GroupField inherits TextField {
     callback committed(name: string);
     callback cancelled;
-    // Закончили клавишей: поле сейчас исчезнет, клавиатуру надо кому-то отдать.
+    // Ended by a key: the field goes away now, and somebody has to take the keyboard.
     callback closed;
 
-    width: 150px;
-    height: Theme.control-small;
+    min-width: Sizes.name;
+    max-width: Sizes.name;
+    placeholder: @tr("Group name");
     init => {
-        field.focus();
-        field.select-all();
+        self.focus();
+        self.select-all();
     }
-    field := TextField {
-        height: Theme.control-small;
-        placeholder: @tr("Group name");
-        accepted => {
+    accepted => {
+        root.closed();
+        if self.text != "" { root.committed(self.text); } else { root.cancelled(); }
+    }
+    lost-focus => { root.cancelled(); }
+    key(event) => {
+        if event.text == Key.Escape {
             root.closed();
-            if self.text != "" { root.committed(self.text); } else { root.cancelled(); }
+            root.cancelled();
+            return accept;
         }
-        lost-focus => { root.cancelled(); }
-        key(event) => {
-            if event.text == Key.Escape {
-                root.closed();
-                root.cancelled();
-                return accept;
-            }
-            return reject;
-        }
+        return reject;
     }
 }
 
-// Группа, которую завёл человек: по правой кнопке переименовать и удалить.
+// A group the person made: a right click renames and deletes it.
 component OwnGroup inherits HorizontalLayout {
     in property <string> name;
+    in property <int> count;
     in property <bool> chosen;
     in property <bool> renaming;
     callback picked;
@@ -44,21 +53,28 @@ component OwnGroup inherits HorizontalLayout {
     callback renamed(name: string);
     callback rename-cancelled;
     callback removed;
-    // Поле имени появилось: ряд должен показать его целиком.
-    callback field-shown;
+    callback stands(glide: bool);
     callback closed;
 
+    changed x => { root.stands(false); }
+    changed width => { root.stands(false); }
+
     if !root.renaming: ContextMenuArea {
-        width: chip.width;
-        height: chip.height;
-        chip := Chip {
+        width: cell.preferred-width;
+        cell := OptionCell {
+            width: 100%;
+            height: 100%;
             text: root.name;
+            note: root.count;
             chosen: root.chosen;
-            clicked => { root.picked(); }
+            enabled: true;
+            centered: true;
+            picked => { root.picked(); }
+            stands(glide) => { root.stands(glide); }
         }
         Menu {
             MenuItem {
-                title: @tr("Rename");
+                title: @tr("menu, renames a group" => "Rename");
                 activated => { root.rename-started(); }
             }
             MenuItem {
@@ -68,7 +84,6 @@ component OwnGroup inherits HorizontalLayout {
         }
     }
     if root.renaming: GroupField {
-        init => { root.field-shown(); }
         text: root.name;
         committed(name) => { root.renamed(name); }
         cancelled => { root.rename-cancelled(); }
@@ -76,110 +91,155 @@ component OwnGroup inherits HorizontalLayout {
     }
 }
 
+// All, the favorites and own groups with the block that travels. What does not fit scrolls, and
+// the chosen one stays in sight.
 component GroupRow inherits Rectangle {
-    // Какую группу переименовывают; -1: никакую, -2: заводят новую.
+    // The group that is being renamed; -1: none, -2: a new one is being named.
     in-out property <int> editing: -1;
+    out property <length> wanted: row.preferred-width;
     callback closed;
-    property <bool> overflow: flick.content-width > flick.width + 1px;
 
-    min-width: 100px;
-    preferred-width: row.preferred-width;
-    max-width: row.preferred-width;
+    property <bool> overflow: root.wanted > root.width + 1px;
+    property <length> shift;
+    property <bool> glide;
+    animate shift { enabled: root.glide; duration: Theme.m; easing: Curve.ease; }
+    // Where the chosen group stands.
+    property <length> at;
+    property <length> size;
+
+    function scroll(to: length, glide: bool) {
+        root.glide = glide;
+        root.shift = min(0px, max(root.width - root.wanted, to));
+    }
+    // A piece of the neighbour stays visible: there is more on that side.
+    function reveal(glide: bool) {
+        let rest = 24px;
+        if root.at + root.shift < rest {
+            root.scroll(rest - root.at, glide);
+        } else if root.at + root.size + root.shift > root.width - rest {
+            root.scroll(root.width - rest - root.at - root.size, glide);
+        } else {
+            root.scroll(root.shift, glide);
+        }
+    }
+    function stand(x: length, width: length, glide: bool) {
+        root.at = x;
+        root.size = width;
+        block.go(x, 0px, width, Theme.row, glide);
+        root.reveal(glide);
+    }
+    function pick(group: int) {
+        if group != Pads.group {
+            Pads.group = group;
+            Pads.group-picked();
+        }
+    }
+    changed width => { root.reveal(false); }
+    changed wanted => { root.reveal(false); }
+
     clip: true;
+    accessible-role: radio-group;
 
-    // Родитель, а не сосед: чипы получают нажатия первыми, сюда доходит только колесо.
+    // Around the cells and not beside them: they get the presses first, only the wheel comes here.
     TouchArea {
         scroll-event(event) => {
             if !root.overflow { return reject; }
-            flick.content-x = (flick.content-x + event.delta-x + event.delta-y).clamp(flick.width - flick.content-width, 0px);
+            root.scroll(root.shift + event.delta-x + event.delta-y, false);
             return accept;
         }
 
-        flick := Flickable {
-            mouse-drag-pan-enabled: false;
-            content-width: max(self.width, row.preferred-width);
-            content-height: self.height;
+        Rectangle {
+            x: Theme.snap(root.shift);
+            width: root.wanted;
 
             row := HorizontalLayout {
-                width: self.preferred-width;
                 x: 0;
-                spacing: 2px;
+                width: self.preferred-width;
+                spacing: Theme.gap;
                 alignment: start;
-                cross-axis-alignment: center;
 
-                Chip {
-                    text: @tr("All");
+                all := OptionCell {
+                    text: @tr("filter, all sounds" => "All");
+                    note: Pads.total;
                     chosen: Pads.group == -1;
-                    clicked => { Pads.group = -1; Pads.group-picked(); }
+                    enabled: true;
+                    centered: true;
+                    picked => { root.pick(-1); }
+                    stands(glide) => { if self.chosen { root.stand(self.x, self.width, glide); } }
                 }
-                Chip {
-                    text: @tr("Favorites");
+                favorites := OptionCell {
+                    text: @tr("filter, favorite sounds" => "Favorites");
+                    note: Pads.favorites;
                     chosen: Pads.group == -2;
-                    clicked => { Pads.group = -2; Pads.group-picked(); }
+                    enabled: true;
+                    centered: true;
+                    picked => { root.pick(-2); }
+                    stands(glide) => { if self.chosen { root.stand(self.x, self.width, glide); } }
                 }
                 for group in Pads.groups: own := OwnGroup {
                     name: group.name;
+                    count: group.count;
                     chosen: Pads.group == group.id;
                     renaming: root.editing >= 0 && root.editing == group.id;
-                    picked => { Pads.group = group.id; Pads.group-picked(); }
+                    picked => { root.pick(group.id); }
                     rename-started => { root.editing = group.id; }
                     rename-cancelled => { root.editing = -1; }
                     renamed(name) => { root.editing = -1; Pads.group-renamed(group.id, name); }
                     removed => { Pads.group-removed(group.id); }
                     closed => { root.closed(); }
-                    field-shown => {
-                        flick.content-x = min(flick.content-x, flick.width - own.x - own.width).clamp(flick.width - row.preferred-width, 0px);
+                    stands(glide) => { if own.chosen { root.stand(own.x, own.width, glide); } }
+                }
+            }
+
+            block := Traveller {
+                // The field of a name must not be covered.
+                visible: root.editing < 0 || root.editing != Pads.group;
+                area-width: root.wanted;
+                area-height: root.height;
+                HorizontalLayout {
+                    x: 0;
+                    width: self.preferred-width;
+                    spacing: Theme.gap;
+                    alignment: start;
+                    OptionFace { text: all.text; note: all.note; ink: Theme.on-solid; second: Theme.on-solid; }
+                    OptionFace { text: favorites.text; note: favorites.note; ink: Theme.on-solid; second: Theme.on-solid; }
+                    for group in Pads.groups: HorizontalLayout {
+                        if root.editing != group.id: OptionFace {
+                            text: group.name;
+                            note: group.count;
+                            ink: Theme.on-solid;
+                            second: Theme.on-solid;
+                        }
+                        if root.editing == group.id: Rectangle { width: Sizes.name; }
                     }
                 }
             }
         }
     }
 
-    // Край ряда растворяется, если за ним есть ещё группы.
-    if root.overflow && flick.content-x < -1px: Rectangle {
+    // The end of the row melts away when there are more groups behind it.
+    if root.overflow && root.shift < -1px: Rectangle {
         x: 0;
-        width: 20px;
-        background: @linear-gradient(90deg, Theme.bg 0%, Theme.bg.with-alpha(0) 100%);
+        width: 24px;
+        background: @linear-gradient(90deg, Theme.field 0%, Theme.field.with-alpha(0) 100%);
     }
-    if root.overflow && flick.content-x > flick.width - flick.content-width + 1px: Rectangle {
+    if root.overflow && root.shift > root.width - root.wanted + 1px: Rectangle {
         x: root.width - self.width;
-        width: 20px;
-        background: @linear-gradient(90deg, Theme.bg.with-alpha(0) 0%, Theme.bg 100%);
+        width: 24px;
+        background: @linear-gradient(90deg, Theme.field.with-alpha(0) 0%, Theme.field 100%);
     }
 }
 
-component GroupBar inherits HorizontalLayout {
-    horizontal-stretch: 1;
-    spacing: 2px;
-    cross-axis-alignment: center;
-    callback closed;
-    row := GroupRow {
-        height: Theme.control-small;
-        closed => { root.closed(); }
-    }
-    // «+» и новое имя вне прокрутки: иначе при длинном ряде до них не добраться.
-    if row.editing == -2: GroupField {
-        committed(name) => { row.editing = -1; Pads.group-created(name); }
-        cancelled => { row.editing = -1; }
-        closed => { root.closed(); }
-    }
-    if row.editing != -2: IconButton {
-        icon: IconName.plus;
-        size: Theme.control-small;
-        tip: @tr("New group");
-        clicked => { row.editing = -2; }
-    }
-    Rectangle { horizontal-stretch: 1; }
-}
-
-export component TopBar {
-    in property <bool> narrow;
-    // Стрелка вниз в поиске: перейти к плиткам. Enter: сыграть первый результат.
+export component TopBar inherits Rectangle {
+    // The width of the window: how the bar looks depends on it, and its own width is made of that.
+    in property <length> room;
+    // The arrow down in the search: to the tiles. Enter: play the first one found.
     callback leave-down;
     callback submitted;
-    // Поле закрылось, клавиатура свободна.
+    // A field was closed, the keyboard is free.
     callback closed;
     public function start-search(text: string) {
+        if !Parts.search { return; }
         search.focus();
         if text != "" {
             Pads.query = Pads.query + text;
@@ -189,69 +249,135 @@ export component TopBar {
         search.cursor-to-end();
     }
     public function focus-search() {
+        if !Parts.search { return; }
         search.focus();
         search.select-all();
     }
 
-    height: 52px;
+    property <length> left: max(Theme.edge, Theme.snap(Chrome.lead));
+    property <int> squares: (Parts.list-switch ? 1 : 0) + (Parts.mini-button ? 1 : 0) + (Parts.settings-button ? 1 : 0);
+    property <length> tools: root.squares == 0 ? 0px : root.squares * (Theme.row + Theme.gap) - Theme.gap + Theme.group;
+    property <length> adding: !Parts.add-button ? 0px : (root.bare ? Theme.row : root.word) + Theme.group;
+    property <length> word: Theme.snap(add.preferred-width + 2 * Theme.pad + Theme.near + Theme.icon-small);
+    // What the groups and the search share.
+    property <length> free: root.room - root.left - Theme.edge - root.tools - root.adding + (Parts.groups || Parts.search ? 0px : Theme.group);
+    property <length> plus: (row.editing == -2 ? Sizes.name : Theme.row) + Theme.gap;
+    property <length> least: Parts.search ? Sizes.search + Theme.group : 0px;
+    property <bool> bare: Parts.groups && root.room - root.left - Theme.edge - root.tools - root.word - Theme.group - root.least
+        < min(Sizes.groups, row.wanted + Theme.gap + Theme.row);
+    property <length> groups: Parts.groups ? min(row.wanted, max(0px, root.free - root.least - root.plus)) : 0px;
+    property <length> before: Parts.groups ? root.groups + root.plus + Theme.group : 0px;
+
+    height: Chrome.header;
     vertical-stretch: 0;
 
-    HorizontalLayout {
-        padding-left: Theme.m;
-        // Шестерёнка внутри кнопки 32 px: так её край встаёт под край плиток.
-        padding-right: Theme.xs;
-        spacing: Theme.m;
-        cross-axis-alignment: center;
+    add := Probe { text: @tr("button, adds sounds" => "Add"); font-weight: Theme.bold; }
 
-        search := TextField {
-            width: root.narrow ? 168px : 220px;
-            icon: IconName.search;
-            placeholder: @tr("Search");
-            clearable: true;
-            text <=> Pads.query;
-            edited => {
-                Pads.current = 0;
-                Pads.search();
-            }
-            accepted => { root.submitted(); }
-            key(event) => {
-                if event.text == Key.DownArrow { root.leave-down(); return accept; }
-                if event.text == Key.Escape {
-                    root.closed();
-                    root.leave-down();
-                    return accept;
-                }
-                return reject;
-            }
+    DragZone {
+        dragged => { Chrome.drag(); }
+        double-clicked => { Chrome.double-clicked(); }
+    }
+
+    row := GroupRow {
+        visible: Parts.groups;
+        x: root.left;
+        y: Chrome.row-y;
+        width: root.groups;
+        height: Theme.row;
+        closed => { root.closed(); }
+    }
+    // The plus and the name of a new group stand outside of what scrolls: behind a long row
+    // nobody would find them.
+    if Parts.groups && row.editing != -2: IconButton {
+        x: root.left + root.groups + Theme.gap;
+        y: Chrome.row-y;
+        width: Theme.row;
+        height: Theme.row;
+        icon: Icons.plus;
+        tip: @tr("New group");
+        clicked => { row.editing = -2; }
+    }
+    if Parts.groups && row.editing == -2: GroupField {
+        x: root.left + root.groups + Theme.gap;
+        y: Chrome.row-y;
+        width: Sizes.name;
+        height: Theme.row;
+        committed(name) => { row.editing = -1; Pads.group-created(name); }
+        cancelled => { row.editing = -1; }
+        closed => { root.closed(); }
+    }
+
+    search := TextField {
+        visible: Parts.search;
+        x: root.left + root.before;
+        y: Chrome.row-y;
+        width: max(0px, min(Sizes.search-wide, root.free - root.before));
+        height: Theme.row;
+        icon: Icons.search;
+        placeholder: @tr("placeholder of the search field" => "Search");
+        clearable: true;
+        text <=> Pads.query;
+        edited => {
+            Pads.current = 0;
+            Pads.search();
         }
+        accepted => { root.submitted(); }
+        key(event) => {
+            if event.text == Key.DownArrow { root.leave-down(); return accept; }
+            if event.text == Key.Escape {
+                root.closed();
+                root.leave-down();
+                return accept;
+            }
+            return reject;
+        }
+    }
 
-        GroupBar { closed => { root.closed(); } }
+    HorizontalLayout {
+        x: root.room - Theme.edge - self.width;
+        y: Chrome.row-y;
+        width: self.preferred-width;
+        height: Theme.row;
+        spacing: Theme.group;
 
-        HorizontalLayout {
-            horizontal-stretch: 0;
-            spacing: Theme.xs;
-            cross-axis-alignment: center;
-            IconButton {
-                icon: Pads.as-list ? IconName.grid : IconName.list;
+        if root.squares > 0: HorizontalLayout {
+            spacing: Theme.gap;
+            if Parts.list-switch: IconButton {
+                icon: Pads.as-list ? Icons.grid : Icons.list;
                 tip: Pads.as-list ? @tr("Show as tiles") : @tr("Show as a list");
                 clicked => {
                     Pads.as-list = !Pads.as-list;
                     Pads.view-changed();
                 }
             }
-            Button {
-                text: @tr("Add");
-                icon: IconName.plus;
-                clicked => { Pads.add(); }
+            if Parts.mini-button: IconButton {
+                icon: Icons.mini;
+                tip: @tr("Mini panel");
+                clicked => { Pads.mini(); }
             }
-            IconButton {
-                icon: IconName.gear;
-                tip: @tr("Settings");
+            if Parts.settings-button: IconButton {
+                icon: Icons.settings;
+                tip: @tr("title and menu" => "Settings");
                 clicked => {
                     Prefs.open = true;
                     Prefs.page-shown();
                 }
             }
+        }
+        // On an empty screen the same button stands in the middle, and only one is the main one.
+        if Parts.add-button && root.bare: IconButton {
+            icon: Icons.plus;
+            solid: Pads.total > 0;
+            tip: @tr("button, adds sounds" => "Add");
+            clicked => { Pads.add(); }
+        }
+        if Parts.add-button && !root.bare: Button {
+            min-width: root.word;
+            max-width: root.word;
+            text: @tr("button, adds sounds" => "Add");
+            icon: Icons.plus;
+            main: Pads.total > 0;
+            clicked => { Pads.add(); }
         }
     }
 }

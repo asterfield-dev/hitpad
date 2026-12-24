@@ -67,8 +67,7 @@ jobs:
       - name: The installer and the portable version
         if: runner.os == 'Windows'
         run: |
-          cargo build --release --locked -p kvak
-          scripts/bundle-windows.sh target/release/kvak.exe
+          scripts/bundle-windows.sh --fast
           scripts/check-windows.sh
 
   advisories:

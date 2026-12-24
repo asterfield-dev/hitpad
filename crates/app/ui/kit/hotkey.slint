@@ -1,35 +1,43 @@
 import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
+import { Icon, Icons } from "../icons.slint";
 import { Hotkey, Hotkeys } from "../state.slint";
 import { FocusRing } from "press.slint";
-import { Hint } from "label.slint";
+import { Label, Hint } from "label.slint";
+import { Wipe } from "field.slint";
 import { Tip } from "tip.slint";
 
-// Поле клавиши. Само коды клавиш не знает: просит Rust начать захват и ждёт ответа.
+// It knows nothing about the codes of keys: it asks Rust to catch them and waits for the answer.
+// Solid while it waits.
 export component HotkeyField inherits VerticalLayout {
-    // Кого назначаем, см. Hotkeys.capturing.
+    // Whose keys these are, see Hotkeys.capturing.
     in property <string> target;
     in property <Hotkey> hotkey;
     in property <string> label;
+    // How low the box may be when the line about a conflict stands under it.
+    in property <length> least: Theme.row;
+    out property <bool> focused: scope.has-focus;
 
     property <bool> capturing: Hotkeys.capturing == root.target;
+    property <string> keys: root.capturing ? Hotkeys.pending : root.hotkey.text;
 
-    spacing: Theme.xs;
+    function wipe() {
+        if root.capturing { Hotkeys.cancel(); } else { Hotkeys.clear(root.target); }
+    }
+
+    spacing: Theme.near / 2;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     forward-focus: scope;
 
     box := Rectangle {
-        height: Theme.control;
-        min-width: 160px;
+        vertical-stretch: 1;
+        min-height: root.least;
+        preferred-height: root.least;
+        min-width: 110px;
         preferred-width: 200px;
         border-radius: Theme.radius;
-        border-width: 1px;
-        border-color: root.capturing ? Theme.focus
-            : root.hotkey.conflict != "" ? Theme.danger
-            : touch.has-hover ? Theme.edge : Theme.line;
-        background: Theme.well;
-        animate border-color { duration: Theme.fast; easing: ease-out; }
+        background: root.capturing ? Theme.solid : touch.pressed ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+        animate background { duration: Theme.xs; }
         accessible-role: button;
         accessible-label: root.label;
         accessible-value: root.hotkey.text;
@@ -45,7 +53,7 @@ export component HotkeyField inherits VerticalLayout {
                 self.focus();
                 Hotkeys.capture(root.target);
             }
-            // Пока идёт захват, глотаем всё: Tab и пробел тоже могут быть частью комбинации.
+            // While catching we swallow everything: Tab and the space key can be a part of it too.
             capture-key-pressed(event) => {
                 if root.capturing {
                     if event.text == Key.Escape { Hotkeys.cancel(); }
@@ -68,42 +76,44 @@ export component HotkeyField inherits VerticalLayout {
         }
 
         HorizontalLayout {
-            padding-left: 10px;
-            padding-right: 2px;
-            spacing: 6px;
+            // With an x the layout does not size the box: the cross is low and would hold it down.
+            x: 0;
+            padding-left: Theme.pad;
+            padding-right: (Theme.row - Theme.least) / 2;
+            spacing: Theme.near;
             cross-axis-alignment: center;
-            Text {
+            Label {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                text: root.capturing ? (Hotkeys.pending != "" ? Hotkeys.pending : @tr("Press the keys…"))
-                    : root.hotkey.text != "" ? root.hotkey.text : @tr("hotkey" => "Not set");
-                color: (root.capturing ? Hotkeys.pending : root.hotkey.text) != "" ? Theme.text : Theme.dim;
-                font-size: Theme.font;
-                vertical-alignment: center;
-                overflow: elide;
+                text: root.keys != "" ? root.keys
+                    : root.capturing ? @tr("Press the keys…") : @tr("hotkey" => "Not set");
+                color: root.capturing ? Theme.on-solid : root.keys != "" ? Theme.ink : Theme.muted;
             }
-            if root.hotkey.text != "" || root.capturing: Rectangle {
-                width: Theme.control-small;
-                height: Theme.control-small;
-                Icon {
-                    size: 12px;
-                    name: IconName.close;
-                    color: wipe.has-hover ? Theme.text : Theme.dim;
-                }
-                wipe := TouchArea {
-                    clicked => {
-                        if root.capturing { Hotkeys.cancel(); } else { Hotkeys.clear(root.target); }
-                    }
-                }
-                Tooltip { Tip { text: root.capturing ? @tr("Cancel") : @tr("Clear"); } }
+            if root.hotkey.text != "" || root.capturing: Wipe {
+                label: root.capturing ? @tr("button" => "Cancel") : @tr("button, empties a field" => "Clear");
+                ink: root.capturing ? Theme.on-solid : Theme.ink;
+                second: root.capturing ? Theme.on-solid : Theme.muted;
+                clicked => { root.wipe(); }
+                Tooltip { Tip { text: root.capturing ? @tr("button" => "Cancel") : @tr("button, empties a field" => "Clear"); } }
             }
         }
 
         if scope.has-focus && !root.capturing: FocusRing { }
     }
 
-    if root.hotkey.conflict != "" && !root.capturing: Hint {
-        text: @tr("Also used by “{}”", root.hotkey.conflict);
-        color: Theme.danger;
+    if root.hotkey.conflict != "" && !root.capturing: HorizontalLayout {
+        spacing: Theme.near / 2;
+        Icon {
+            y: 2px;
+            path: Icons.warning;
+            size: Theme.icon-small;
+            color: Theme.ink;
+        }
+        Hint {
+            horizontal-stretch: 1;
+            // i18n: Another sound or action has the same hotkey, {} is its name.
+            text: @tr("Also used by “{}”", root.hotkey.conflict);
+            color: Theme.ink;
+        }
     }
 }

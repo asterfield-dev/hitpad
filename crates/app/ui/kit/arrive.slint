@@ -1,0 +1,36 @@
+import { Theme, Curve } from "../theme.slint";
+
+// What is inside comes in when it appears: from `dx`, `dy` and from transparent. By default it is
+// a cell of a list; `order` is its place there. For a page: dx, span: Theme.m.
+export component Arrive inherits Rectangle {
+    in property <int> order;
+    in property <length> dx: 0px;
+    in property <length> dy: Theme.rise-cell;
+    in property <duration> span: Theme.s;
+
+    property <bool> set;
+    property <float> part: 0;
+    animate part { enabled: !root.set; duration: root.span; delay: Theme.turn(root.order); easing: Curve.ease; }
+
+    public function again() {
+        root.set = true;
+        root.part = 0;
+        root.set = false;
+        root.part = 1;
+    }
+    init => { root.part = 1; }
+
+    min-width: body.min-width;
+    preferred-width: body.preferred-width;
+    min-height: body.min-height;
+    preferred-height: body.preferred-height;
+
+    body := Rectangle {
+        x: root.dx * (1 - root.part);
+        y: root.dy * (1 - root.part);
+        width: root.width;
+        height: root.height;
+        opacity: root.part;
+        @children
+    }
+}

@@ -1,0 +1,67 @@
+import { Theme } from "../theme.slint";
+import { Press } from "press.slint";
+import { Tip } from "tip.slint";
+
+// A square that is pressed: the base of the buttons, and of anything a screen makes of its own.
+// What is inside takes `ink` and `second` from here.
+export component Cell inherits Rectangle {
+    in property <bool> enabled: true;
+    // Chosen, on, playing, or the main press of the screen.
+    in property <bool> solid;
+    in property <string> label;
+    // Shown after a while under the pointer.
+    in property <string> tip;
+    in property <bool> checkable;
+    in-out property <bool> checked;
+    out property <bool> hover: press.hover;
+    out property <bool> down: press.down;
+    out property <bool> focused: press.focused;
+    out property <bool> filled: root.solid && root.enabled;
+    out property <color> ink: !root.enabled ? Theme.faint : root.solid ? Theme.on-solid : Theme.ink;
+    out property <color> second: !root.enabled ? Theme.faint : root.solid ? Theme.on-solid : Theme.muted;
+    animate ink, second { duration: Theme.xs; }
+    callback clicked <=> press.clicked;
+
+    property <bool> set;
+    property <float> shaken: 1;
+    animate shaken { enabled: !root.set; duration: Theme.s; }
+
+    // 4 px left, right and back. A press on a cell that is turned off does it by itself.
+    public function shake() {
+        root.set = true;
+        root.shaken = 0;
+        root.set = false;
+        root.shaken = 1;
+    }
+
+    forward-focus: press;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: body.min-width;
+    preferred-width: body.preferred-width;
+    min-height: body.min-height;
+    preferred-height: body.preferred-height;
+
+    body := Rectangle {
+        x: -4px * sin(root.shaken * 360deg);
+        width: root.width;
+        height: root.height;
+        border-radius: Theme.radius;
+        background: root.filled ? (press.down ? Theme.solid-down : press.hover ? Theme.solid-over : Theme.solid)
+            : press.down ? Theme.line : press.hover ? Theme.lift : Theme.deep;
+        animate background { duration: Theme.xs; }
+        @children
+    }
+
+    press := Press {
+        enabled: root.enabled;
+        solid: root.filled;
+        label: root.label;
+        checkable: root.checkable;
+        checked: root.checked;
+        refused => { root.shake(); }
+    }
+
+    // After the press and not among the children: what lies under the press does not see the pointer.
+    if root.tip != "": Tooltip { Tip { text: root.tip; } }
+}

@@ -1,0 +1,24 @@
+// The empty place a window is dragged by. Goes under what stands in the bar: fields and buttons
+// take the presses first. A Rectangle for its size: an element without a base does not fill its parent.
+export component DragZone inherits Rectangle {
+    in property <bool> enabled: true;
+    callback dragged;
+    callback clicked <=> touch.clicked;
+    callback double-clicked <=> touch.double-clicked;
+
+    touch := TouchArea {
+        property <bool> gone;
+        enabled: root.enabled && !self.gone;
+        moved => {
+            if abs((self.mouse-x - self.pressed-x) / 1px) + abs((self.mouse-y - self.pressed-y) / 1px) > 3 {
+                // From here the system moves the window, and the release may never come. An area
+                // that is turned off lets go at the next event, whatever it is.
+                self.gone = true;
+                root.dragged();
+            }
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.cancel { self.gone = false; }
+        }
+    }
+}

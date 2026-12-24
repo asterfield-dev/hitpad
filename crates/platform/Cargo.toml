@@ -5,12 +5,18 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Связь kvak с системой: виртуальный микрофон, клавиши, автозапуск, один экземпляр"
+description = "What kvak needs from the system: virtual microphone, hotkeys, start at login, one instance"
 
 [dependencies]
 global-hotkey = "0.11"
 serde_json = "1"
 thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+kvak-dsp.workspace = true
+
+[dev-dependencies]
+kvak-dsp.workspace = true
 
 # Та же версия, что у cpal: второй экземпляр `windows` в сборке не нужен.
 [target.'cfg(windows)'.dependencies.windows]
@@ -20,11 +26,18 @@ features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_Security_Authorization",
     "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
+    "Win32_System_Memory",
     "Win32_System_ProcessStatus",
     "Win32_System_Registry",
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_Variant",
     "Win32_UI_Shell",

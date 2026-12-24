@@ -1,66 +1,35 @@
-import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
-import { Button, ButtonKind, IconButton } from "button.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Strip } from "notice.slint";
 
-export component ToastCard {
+export component ToastCard inherits Rectangle {
     in property <string> text;
     in property <string> action;
     in property <bool> error;
-    callback act;
-    callback dismiss;
+    // The row is about to be removed: the card goes down and out.
+    in property <bool> leaving;
+    callback act <=> strip.act;
+    callback dismiss <=> strip.dismiss;
 
-    // Выезжает снизу. Прозрачность не трогаем: программный рендер умножает её на каждый
-    // элемент отдельно, и сквозь карточку просвечивали бы её же слои.
-    property <length> shift: 16px;
-    init => { root.shift = 0px; }
-    animate shift { duration: Theme.slow; easing: ease-out; }
+    // Set and not bound: a binding is first asked after `init`, and would begin at the end.
+    property <float> part: 0;
+    init => { root.part = 1; }
+    changed leaving => { root.part = root.leaving ? 0 : 1; }
+    animate part { duration: root.leaving ? Theme.s : Theme.m; easing: root.leaving ? Curve.out : Curve.ease; }
 
-    preferred-width: min(row.preferred-width, 520px);
+    preferred-width: min(strip.preferred-width, 520px);
     max-width: 520px;
-    preferred-height: row.preferred-height;
+    preferred-height: strip.preferred-height;
 
-    Rectangle {
-        y: root.shift;
-        width: parent.width;
-        height: parent.height;
-        border-radius: Theme.radius-panel;
-        background: Theme.surface;
-        border-width: 1px;
-        border-color: Theme.edge;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-color: Theme.shadow;
-
-        row := HorizontalLayout {
-            padding: 6px;
-            padding-left: Theme.l;
-            spacing: Theme.m;
-            cross-axis-alignment: center;
-            if root.error: Icon {
-                name: IconName.warning;
-                color: Theme.danger;
-            }
-            Text {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                text: root.text;
-                color: Theme.text;
-                font-size: Theme.font;
-                vertical-alignment: center;
-                wrap: word-wrap;
-            }
-            if root.action != "": Button {
-                text: root.action;
-                small: true;
-                on-surface: true;
-                clicked => { root.act(); }
-            }
-            IconButton {
-                icon: IconName.close;
-                size: Theme.control-small;
-                tip: @tr("Hide");
-                clicked => { root.dismiss(); }
-            }
-        }
+    // Solid cells one beside another, so nothing shows through while they fade.
+    strip := Strip {
+        y: Theme.rise-toast * (1 - root.part);
+        width: root.width;
+        height: root.height;
+        opacity: root.part;
+        icon: root.error ? Icons.warning : "";
+        text: root.text;
+        action: root.action;
+        error: root.error;
     }
 }

@@ -16,6 +16,7 @@ pub enum Action {
     ToggleMic,
     ShowWindow,
     ToggleDuck,
+    ToggleMini,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,15 +29,15 @@ pub enum Support {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
-    #[error("Сочетание занято другой программой")]
+    #[error("the shortcut is taken by another program")]
     Busy,
-    #[error("Это сочетание уже назначено в kvak")]
+    #[error("the shortcut is already used in kvak")]
     Duplicate(Action),
     #[error(transparent)]
     Invalid(#[from] ComboError),
-    #[error("Глобальные клавиши в этой системе не поддерживаются")]
+    #[error("global shortcuts do not work on this system")]
     Unsupported,
-    #[error("Система не приняла сочетание: {0}")]
+    #[error("the system refused the shortcut: {0}")]
     Os(String),
 }
 

@@ -1,33 +1,33 @@
-// Значения по умолчанию, которые компилятор Slint подставляет сам: цвет текста без
-// указания цвета, фон окна, курсор в поле ввода, подсказка. Набор имён задан Slint.
+// What the compiler of Slint puts in by itself: the colour of a text that has none, the ground
+// of a window, the cursor of a field, the hint. The names are given by Slint.
 import { Theme } from "../theme.slint";
 
 export global StyleMetrics {
-    out property <length> layout-spacing: Theme.s;
-    out property <length> layout-padding: Theme.s;
-    out property <length> text-cursor-width: 1px;
-    out property <color> window-background: Theme.bg;
-    out property <color> default-text-color: Theme.text;
-    out property <color> textedit-background: Theme.well;
-    out property <color> textedit-text-color: Theme.text;
-    out property <color> textedit-background-disabled: Theme.well;
+    out property <length> layout-spacing: Theme.near;
+    out property <length> layout-padding: Theme.near;
+    out property <length> text-cursor-width: Theme.snap(1px);
+    out property <color> window-background: Theme.field;
+    out property <color> default-text-color: Theme.ink;
+    out property <color> textedit-background: Theme.deep;
+    out property <color> textedit-text-color: Theme.ink;
+    out property <color> textedit-background-disabled: Theme.deep;
     out property <color> textedit-text-color-disabled: Theme.faint;
     out property <bool> dark-color-scheme: Theme.dark;
 }
 
 export global Palette {
-    out property <brush> background: Theme.bg;
-    out property <brush> foreground: Theme.text;
-    // Этими двумя цветами Slint рисует только коробку вокруг подсказки. Карточку рисует
-    // kit/tip.slint, вторая рамка вокруг неё не нужна.
+    out property <brush> background: Theme.field;
+    out property <brush> foreground: Theme.ink;
+    // Slint draws only the box round a hint with these two. The card is in kit/tip.slint, and it
+    // needs no second frame.
     out property <brush> alternate-background: transparent;
     out property <brush> border: transparent;
-    out property <brush> alternate-foreground: Theme.text;
-    out property <brush> control-background: Theme.surface;
-    out property <brush> control-foreground: Theme.text;
-    out property <brush> accent-background: Theme.accent;
-    out property <brush> accent-foreground: Theme.on-accent;
-    out property <brush> selection-background: Theme.selection;
-    out property <brush> selection-foreground: Theme.text;
+    out property <brush> alternate-foreground: Theme.ink;
+    out property <brush> control-background: Theme.deep;
+    out property <brush> control-foreground: Theme.ink;
+    out property <brush> accent-background: Theme.solid;
+    out property <brush> accent-foreground: Theme.on-solid;
+    out property <brush> selection-background: Theme.solid;
+    out property <brush> selection-foreground: Theme.on-solid;
     in-out property <ColorScheme> color-scheme: Theme.dark ? ColorScheme.dark : ColorScheme.light;
 }

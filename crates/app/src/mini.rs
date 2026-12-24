@@ -1,0 +1,198 @@
+//! Мини-панель: плитки и ползунки у значка в трее или закреплённая поверх окон.
+
+use std::time::{Duration, Instant};
+
+use kvak_engine::Playing;
+use kvak_library::model::Sound;
+use slint::winit_030::winit::dpi::PhysicalPosition;
+use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::{EventResult, WinitWindowAccessor};
+use slint::{CloseRequestResponse, ComponentHandle, ModelRc, Timer, VecModel};
+
+use crate::app::App;
+use crate::pads::{PadList, bind_presses};
+use crate::shell::{self, Anchor};
+use crate::window::once_ready;
+use crate::{ui, with};
+
+/// Сколько звуков помещается в меню значка.
+const TRAY_SOUNDS: usize = 8;
+
+pub struct Mini {
+    pub window: ui::MiniWindow,
+    list: PadList,
+    /// Where it opens when it is not pinned.
+    anchor: Anchor,
+    /// Панель уже получала фокус. До того система успевает прислать «потеряла».
+    focused: bool,
+}
+
+impl App {
+    /// `anchor`: щёлкнули по значку в трее, панель встаёт рядом с ним.
+    pub fn toggle_mini(&mut self, anchor: Option<Anchor>) {
+        if self.mini.is_some() {
+            return self.close_mini();
+        }
+        // Щелчок по значку сначала отнимает у панели фокус и закрывает её, а
+        // потом приходит сюда: второй раз открывать не надо.
+        if anchor.is_some() && self.mini_closed.is_some_and(|at| at.elapsed() < Duration::from_millis(300)) {
+            return;
+        }
+        if let Err(e) = self.open_mini(anchor) {
+            eprintln!("kvak: cannot open the mini panel: {e}");
+        }
+    }
+
+    fn open_mini(&mut self, anchor: Option<Anchor>) -> Result<(), slint::PlatformError> {
+        self.make_mini(anchor)?;
+        if let Some(mini) = &self.mini {
+            once_ready(&mini.window, Self::present_mini);
+        }
+        self.wake_live();
+        Ok(())
+    }
+
+    /// Makes the panel and fills it, but does not show it.
+    pub fn make_mini(&mut self, anchor: Option<Anchor>) -> Result<(), slint::PlatformError> {
+        let window = shell::mini(ui::MiniWindow::new)?;
+        window.set_corner(shell::MINI_CORNER);
+        let list = PadList::default();
+        let pads = window.global::<ui::Pads>();
+        list.bind(&pads);
+        bind_presses(&pads);
+        self.bind_mixer(&window.global::<ui::Mixer>(), |a| Some(a.mini.as_ref()?.window.global()));
+
+        let mini = window.global::<ui::Mini>();
+        mini.set_pinned(self.lib.settings.mini_pinned);
+        mini.on_pin_toggled(|| with(|a| a.pin_mini()));
+        mini.on_open_main(|| with(|a| a.leave_mini(Self::show_window)));
+        mini.on_open_settings(|| with(|a| a.leave_mini(Self::open_settings)));
+        mini.on_quit(|| with(|a| a.quit()));
+        mini.on_close(|| with(|a| a.close_mini()));
+        mini.on_drag(|| {
+            with(|a| {
+                if let Some(mini) = &a.mini {
+                    mini.window.window().with_winit_window(|w| w.drag_window());
+                }
+            });
+        });
+        window.window().on_close_requested(|| {
+            Timer::single_shot(Duration::ZERO, || with(|a| a.close_mini()));
+            CloseRequestResponse::KeepWindowShown
+        });
+        window.window().on_winit_window_event(|_, event| {
+            if let WindowEvent::Focused(focused) = *event {
+                with(move |a| a.mini_focused(focused));
+            }
+            EventResult::Propagate
+        });
+        let anchor = anchor.unwrap_or_else(shell::tray_corner);
+        self.mini = Some(Mini { window, list, anchor, focused: false });
+        self.apply_language();
+        self.show_mixer();
+        self.show_look();
+        self.refresh_mini();
+        Ok(())
+    }
+
+    fn present_mini(&mut self) {
+        let Some(mini) = &self.mini else { return };
+        let window = mini.window.window();
+        let pinned_at = self.lib.settings.mini_at.filter(|_| self.lib.settings.mini_pinned);
+        window.with_winit_window(|w| {
+            shell::dress_mini(w);
+            let at = match pinned_at {
+                Some([x, y]) => Some(PhysicalPosition::new(x, y)),
+                None => shell::place(&mini.anchor, w),
+            };
+            if let Some(at) = at {
+                w.set_outer_position(at);
+            }
+        });
+        if let Err(e) = mini.window.show() {
+            eprintln!("kvak: cannot show the mini panel: {e}");
+        }
+        window.with_winit_window(shell::focus_mini);
+    }
+
+    /// Панель сделала своё дело: закрепленную оставляем, обычную убираем.
+    fn leave_mini(&mut self, then: fn(&mut Self)) {
+        if !self.lib.settings.mini_pinned {
+            self.close_mini();
+        }
+        then(self);
+    }
+
+    pub fn close_mini(&mut self) {
+        self.remember_mini();
+        if let Some(mini) = self.mini.take() {
+            let _ = mini.window.hide();
+            self.mini_closed = Some(Instant::now());
+        }
+    }
+
+    fn mini_focused(&mut self, focused: bool) {
+        let Some(mini) = &mut self.mini else { return };
+        let had = std::mem::replace(&mut mini.focused, focused);
+        if had && !focused && !self.lib.settings.mini_pinned {
+            self.close_mini();
+        }
+    }
+
+    fn pin_mini(&mut self) {
+        let Some(mini) = &self.mini else { return };
+        self.lib.settings.mini_pinned = mini.window.global::<ui::Mini>().get_pinned();
+        self.remember_mini();
+        self.save_settings();
+    }
+
+    pub fn remember_mini(&mut self) {
+        let Some(mini) = &self.mini else { return };
+        let at = mini.window.window().position();
+        let at = Some([at.x, at.y]);
+        if self.lib.settings.mini_pinned && self.lib.settings.mini_at != at {
+            self.lib.settings.mini_at = at;
+            self.save_settings();
+        }
+    }
+
+    pub fn refresh_mini(&mut self) {
+        self.show_tray_sounds();
+        let Some(mini) = &mut self.mini else { return };
+        mini.list.fill(favorites_first(self.lib.sounds()));
+        mini.list.play(&self.lib, &self.engine.snapshot().voices);
+        mini.window.global::<ui::Pads>().set_total(self.lib.sounds().len() as i32);
+    }
+
+    pub fn show_mini_playing(&mut self, voices: &[Playing]) {
+        if let Some(mini) = &mut self.mini {
+            mini.list.play(&self.lib, voices);
+        }
+    }
+
+    /// Меню значка: то же самое там, где панель не открыть щелчком.
+    pub fn show_tray_sounds(&self) {
+        let sounds: Vec<ui::TraySound> = favorites_first(self.lib.sounds())
+            .take(TRAY_SOUNDS)
+            .map(|s| ui::TraySound { id: s.id as i32, name: s.name.as_str().into(), playing: false })
+            .collect();
+        self.tray.set_sounds(ModelRc::new(VecModel::from(sounds)));
+    }
+}
+
+fn favorites_first(sounds: &[Sound]) -> impl Iterator<Item = &Sound> {
+    sounds.iter().filter(|s| s.favorite).chain(sounds.iter().filter(|s| !s.favorite))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn favorites_lead_and_keep_order() {
+        let sound = |id, favorite| Sound { id, favorite, ..Sound::default() };
+        let list = [sound(1, false), sound(2, true), sound(3, false), sound(4, true)];
+        let ids: Vec<_> = favorites_first(&list).map(|s| s.id).collect();
+        assert_eq!(ids, [2, 4, 1, 3]);
+    }
+}

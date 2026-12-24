@@ -17,13 +17,13 @@ pub struct Combo {
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ComboError {
-    #[error("Не указана клавиша")]
+    #[error("no key given")]
     NoKey,
-    #[error("Неизвестная клавиша «{0}»")]
+    #[error("unknown key \"{0}\"")]
     UnknownKey(String),
-    #[error("В сочетании может быть только одна обычная клавиша")]
+    #[error("a shortcut can have only one regular key")]
     TwoKeys,
-    #[error("Без Ctrl, Alt или {super_name} эта клавиша перестанет работать при наборе текста",
+    #[error("without Ctrl, Alt or {super_name} this key would stop working for typing",
         super_name = super_name(Os::current()))]
     NeedsModifier,
 }
@@ -98,6 +98,35 @@ impl Combo {
         parts.join(if os == Os::Mac { "" } else { " + " })
     }
 
+    /// As it is typed in a terminal: `Ctrl+Shift+K`, `Alt+Num1`, `Cmd+Up`. What the window
+    /// shows on macOS (`⌃⇧K`) and the names of the settings file do too.
+    pub fn from_words(text: &str) -> Result<Combo, ComboError> {
+        let mut words = text.trim().to_owned();
+        for (symbol, name) in [("⌃", "Ctrl+"), ("⌥", "Alt+"), ("⇧", "Shift+"), ("⌘", "Super+")] {
+            words = words.replace(symbol, name);
+        }
+        parse(&words, |word| {
+            parse_code(&code_name(word)).map_err(|e| match e {
+                ComboError::UnknownKey(_) => ComboError::UnknownKey(word.into()),
+                e => e,
+            })
+        })
+    }
+
+    /// The same in one spelling.
+    pub fn words(&self) -> String {
+        let command = if cfg!(target_os = "macos") { "Cmd" } else { super_name(Os::current()) };
+        let modifiers =
+            [(self.ctrl, "Ctrl"), (self.alt, "Alt"), (self.shift, "Shift"), (self.super_key, command)];
+        let mut words: Vec<&str> = modifiers.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect();
+        let name = self.code.to_string();
+        let numpad = name.strip_prefix("Numpad").map(|rest| format!("Num{rest}"));
+        let known = WORDS.iter().find(|(_, code)| *code == name).map(|(word, _)| *word);
+        let plain = name.strip_prefix("Key").or_else(|| name.strip_prefix("Digit"));
+        words.push(known.or(plain).or(numpad.as_deref()).unwrap_or(&name));
+        words.join("+")
+    }
+
     pub(crate) fn hotkey(&self) -> HotKey {
         let mut mods = Modifiers::empty();
         mods.set(Modifiers::CONTROL, self.ctrl);
@@ -105,6 +134,57 @@ impl Combo {
         mods.set(Modifiers::SHIFT, self.shift);
         mods.set(Modifiers::META, self.super_key);
         HotKey::new(Some(mods), self.code)
+    }
+}
+
+/// Words for keys that have another name in W3C.
+const WORDS: &[(&str, &str)] = &[
+    ("Up", "ArrowUp"),
+    ("Down", "ArrowDown"),
+    ("Left", "ArrowLeft"),
+    ("Right", "ArrowRight"),
+    ("Esc", "Escape"),
+    ("Del", "Delete"),
+    ("`", "Backquote"),
+    ("-", "Minus"),
+    ("=", "Equal"),
+    ("[", "BracketLeft"),
+    ("]", "BracketRight"),
+    ("\\", "Backslash"),
+    (";", "Semicolon"),
+    ("'", "Quote"),
+    (",", "Comma"),
+    (".", "Period"),
+    ("/", "Slash"),
+];
+
+/// The name in W3C of a key typed as a word.
+fn code_name(word: &str) -> String {
+    if let Some((_, code)) = WORDS.iter().find(|(known, _)| known.eq_ignore_ascii_case(word)) {
+        return (*code).into();
+    }
+    match word.as_bytes() {
+        [letter] if letter.is_ascii_alphabetic() => return format!("Key{}", word.to_ascii_uppercase()),
+        [digit] if digit.is_ascii_digit() => return format!("Digit{word}"),
+        _ => {}
+    }
+    let lower = word.to_ascii_lowercase();
+    let number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    if let Some(digit) = lower.strip_prefix("num").filter(|rest| number(rest)) {
+        return format!("Numpad{digit}");
+    }
+    if let Some(rest) = word.strip_prefix("Num").filter(|rest| !rest.starts_with("pad") && *rest != "Lock") {
+        return format!("Numpad{rest}");
+    }
+    if lower.strip_prefix('f').is_some_and(number) {
+        return word.to_ascii_uppercase();
+    }
+    match lower.as_str() {
+        "pageup" => "PageUp".into(),
+        "pagedown" => "PageDown".into(),
+        // space, tab, home
+        _ if word == lower && word.is_ascii() => word[..1].to_ascii_uppercase() + &word[1..],
+        _ => word.into(),
     }
 }
 
@@ -179,21 +259,25 @@ impl FromStr for Combo {
 
     /// "Ctrl+Shift+KeyA". Порядок модификаторов любой, печатаются в каноническом.
     fn from_str(text: &str) -> Result<Self, ComboError> {
-        let (mut ctrl, mut alt, mut shift, mut super_key, mut code) = (false, false, false, false, None);
-        for part in text.split('+').map(str::trim) {
-            match part.to_ascii_lowercase().as_str() {
-                "ctrl" | "control" => ctrl = true,
-                "alt" | "option" => alt = true,
-                "shift" => shift = true,
-                "super" | "cmd" | "command" | "meta" | "win" => super_key = true,
-                "" => return Err(ComboError::NoKey),
-                _ if code.is_some() => return Err(ComboError::TwoKeys),
-                _ => code = Some(parse_code(part)?),
-            }
-        }
-        let code = code.ok_or(ComboError::NoKey)?;
-        Ok(Combo { ctrl, alt, shift, super_key, code })
+        parse(text, parse_code)
     }
+}
+
+fn parse(text: &str, key: impl Fn(&str) -> Result<Code, ComboError>) -> Result<Combo, ComboError> {
+    let (mut ctrl, mut alt, mut shift, mut super_key, mut code) = (false, false, false, false, None);
+    for part in text.split('+').map(str::trim) {
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => ctrl = true,
+            "alt" | "option" => alt = true,
+            "shift" => shift = true,
+            "super" | "cmd" | "command" | "meta" | "win" => super_key = true,
+            "" => return Err(ComboError::NoKey),
+            _ if code.is_some() => return Err(ComboError::TwoKeys),
+            _ => code = Some(key(part)?),
+        }
+    }
+    let code = code.ok_or(ComboError::NoKey)?;
+    Ok(Combo { ctrl, alt, shift, super_key, code })
 }
 
 /// Вид для файла настроек.
@@ -224,6 +308,31 @@ mod tests {
             assert_eq!(combo(text).to_string(), text);
         }
         assert_eq!(combo("shift + cmd+control+KeyA").to_string(), "Ctrl+Shift+Super+KeyA");
+    }
+
+    #[test]
+    fn typed_words() {
+        for (typed, stored) in [
+            ("ctrl+shift+k", "Ctrl+Shift+KeyK"),
+            ("⌃⇧K", "Ctrl+Shift+KeyK"),
+            ("Alt + 5", "Alt+Digit5"),
+            ("f13", "F13"),
+            ("num7", "Numpad7"),
+            ("NumAdd", "NumpadAdd"),
+            ("Ctrl+up", "Ctrl+ArrowUp"),
+            ("Ctrl+=", "Ctrl+Equal"),
+            ("ctrl+space", "Ctrl+Space"),
+            ("ctrl+PageUp", "Ctrl+PageUp"),
+            ("Ctrl+KeyA", "Ctrl+KeyA"),
+        ] {
+            let combo = Combo::from_words(typed).unwrap_or_else(|e| panic!("{typed}: {e}"));
+            assert_eq!(combo.to_string(), stored, "{typed}");
+            assert_eq!(Combo::from_words(&combo.words()), Ok(combo), "{}", combo.words());
+        }
+        assert_eq!(Combo::from_words("ctrl+shift+k").unwrap().words(), "Ctrl+Shift+K");
+        assert_eq!(Combo::from_words("Ctrl+hello"), Err(ComboError::UnknownKey("hello".into())));
+        assert_eq!(Combo::from_words("Ctrl+я"), Err(ComboError::UnknownKey("я".into())));
+        assert_eq!(Combo::from_words("Ctrl+"), Err(ComboError::NoKey));
     }
 
     #[test]

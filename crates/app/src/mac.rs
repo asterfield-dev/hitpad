@@ -1,12 +1,16 @@
-//! Мелочи macOS, которых нет в Slint: значок в Dock и повторный запуск.
+//! Small things of macOS that Slint has not: the icon in the Dock, a second start and the files
+//! that the Finder gives us.
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 
 use objc2::rc::Retained;
 use objc2::runtime::NSObject;
-use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
-use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
-use objc2_foundation::{NSAppleEventDescriptor, NSAppleEventManager};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2_app_kit::{
+    NSApplication, NSApplicationActivationPolicy, NSApplicationWillFinishLaunchingNotification,
+};
+use objc2_foundation::{NSAppleEventDescriptor, NSAppleEventManager, NSNotification, NSNotificationCenter};
 
 /// Окно закрыто в трей: приложение исчезает и из Dock, и из Cmd+Tab.
 pub fn set_dock_icon(visible: bool) {
@@ -24,47 +28,135 @@ pub fn activate() {
     NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
 }
 
-thread_local! {
-    static HANDLER: RefCell<Option<Retained<Reopen>>> = const { RefCell::new(None) };
+/// What the system asks of a program that runs or is only starting.
+#[derive(Clone, Copy)]
+pub struct Requests {
+    /// Started once more from the Finder or the Dock. There is no second process then.
+    pub reopen: fn(),
+    /// Files from "Open With" or dropped on the icon in the Dock.
+    pub open: fn(Vec<PathBuf>),
 }
 
-struct Ivars {
-    action: fn(),
+thread_local! {
+    static HANDLER: RefCell<Option<Retained<Handler>>> = const { RefCell::new(None) };
+    /// Files that came before the program was ready for them.
+    static EARLY: RefCell<Option<Vec<PathBuf>>> = const { RefCell::new(Some(Vec::new())) };
 }
 
 define_class!(
-    // SAFETY: у NSObject нет требований к наследникам, Drop не реализован.
+    // SAFETY: NSObject asks nothing of its subclasses, and there is no Drop.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[ivars = Ivars]
-    struct Reopen;
+    #[ivars = Requests]
+    struct Handler;
 
-    impl Reopen {
+    impl Handler {
+        #[unsafe(method(starting:))]
+        fn starting(&self, _: &NSNotification) {
+            self.listen();
+        }
+
         #[unsafe(method(reopen:reply:))]
-        fn reopen(&self, _event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
-            (objc2::DefinedClass::ivars(self).action)();
+        fn reopen(&self, _: &NSAppleEventDescriptor, _: &NSAppleEventDescriptor) {
+            (self.ivars().reopen)();
+        }
+
+        #[unsafe(method(open:reply:))]
+        fn open(&self, event: &NSAppleEventDescriptor, _: &NSAppleEventDescriptor) {
+            let files = files_of(event);
+            let ready = EARLY.with_borrow_mut(|early| match early {
+                Some(early) => {
+                    early.extend_from_slice(&files);
+                    false
+                }
+                None => true,
+            });
+            if ready && !files.is_empty() {
+                (self.ivars().open)(files);
+            }
         }
     }
 );
 
-/// Запуск из Finder или Dock, когда kvak уже работает в трее. Второго процесса
-/// система не создаёт, а присылает событие «открыть заново».
-pub fn on_reopen(action: fn()) {
-    let Some(main) = MainThreadMarker::new() else { return };
-    let this = Reopen::alloc(main).set_ivars(Ivars { action });
-    // SAFETY: обычный init у NSObject.
-    let this: Retained<Reopen> = unsafe { msg_send![super(this), init] };
-    let code = |s: &[u8; 4]| u32::from_be_bytes(*s);
-    // SAFETY: у метода ровно такая сигнатура, а объект живёт до конца процесса.
-    unsafe {
+const fn code(s: &[u8; 4]) -> u32 {
+    u32::from_be_bytes(*s)
+}
+
+impl Handler {
+    fn listen(&self) {
         let manager = NSAppleEventManager::sharedAppleEventManager();
-        let () = msg_send![
-            &manager,
-            setEventHandler: &*this,
-            andSelector: sel!(reopen:reply:),
-            forEventClass: code(b"aevt"),
-            andEventID: code(b"rapp"),
-        ];
+        for (event, method) in [(b"rapp", sel!(reopen:reply:)), (b"odoc", sel!(open:reply:))] {
+            // SAFETY: both methods have the signature of a handler, and `HANDLER` keeps the
+            // object until the end of the process.
+            unsafe {
+                let () = msg_send![
+                    &manager,
+                    setEventHandler: self,
+                    andSelector: method,
+                    forEventClass: code(b"aevt"),
+                    andEventID: code(event),
+                ];
+            }
+        }
+    }
+}
+
+fn files_of(event: &NSAppleEventDescriptor) -> Vec<PathBuf> {
+    // SAFETY: `keyDirectObject` is four bytes, the result may be nil.
+    let list: Option<Retained<NSAppleEventDescriptor>> =
+        unsafe { msg_send![event, paramDescriptorForKeyword: code(b"----")] };
+    list.map(|list| files_in(&list)).unwrap_or_default()
+}
+
+fn files_in(list: &NSAppleEventDescriptor) -> Vec<PathBuf> {
+    // One file comes without a list, and the first in a list has the number 1.
+    let path = |item: &NSAppleEventDescriptor| Some(PathBuf::from(item.fileURLValue()?.path()?.to_string()));
+    match list.numberOfItems() {
+        0 => path(list).into_iter().collect(),
+        count => (1..=count).filter_map(|at| path(&*list.descriptorAtIndex(at)?)).collect(),
+    }
+}
+
+/// To be called before the event loop starts. The file kvak was started with comes before the
+/// first turn of the loop, and AppKit takes these events for itself just before that, so the
+/// handlers are set in between.
+pub fn listen(requests: Requests) {
+    let Some(main) = MainThreadMarker::new() else { return };
+    let this = Handler::alloc(main).set_ivars(requests);
+    // SAFETY: the plain `init` of NSObject.
+    let this: Retained<Handler> = unsafe { msg_send![super(this), init] };
+    // SAFETY: the method takes a notification, and `HANDLER` keeps the object alive.
+    unsafe {
+        NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+            &this,
+            sel!(starting:),
+            Some(NSApplicationWillFinishLaunchingNotification),
+            None,
+        );
     }
     HANDLER.with(|h| *h.borrow_mut() = Some(this));
+}
+
+/// The files kvak was started with. Those that come later go to `Requests::open`.
+pub fn early_files() -> Vec<PathBuf> {
+    EARLY.with_borrow_mut(Option::take).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use objc2_foundation::{NSString, NSURL};
+
+    use super::*;
+
+    #[test]
+    fn files_come_alone_and_in_a_list() {
+        let file = |path: &str| {
+            NSAppleEventDescriptor::descriptorWithFileURL(&NSURL::fileURLWithPath(&NSString::from_str(path)))
+        };
+        assert_eq!(files_in(&file("/tmp/a b/гудок.mp3")), [PathBuf::from("/tmp/a b/гудок.mp3")]);
+        let list = NSAppleEventDescriptor::listDescriptor();
+        list.insertDescriptor_atIndex(&file("/tmp/1.wav"), 1);
+        list.insertDescriptor_atIndex(&file("/tmp/2.wav"), 2);
+        assert_eq!(files_in(&list), [PathBuf::from("/tmp/1.wav"), PathBuf::from("/tmp/2.wav")]);
+    }
 }

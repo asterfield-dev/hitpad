@@ -1,103 +1,209 @@
-import { Theme, Button, Icon, IconName, IconButton, Slider, LevelMeter, Digits, Label } from "../kit/kit.slint";
-import { Live, LinkState, Mixer } from "../state.slint";
+import { Theme, Button, Cell, Digits, Hint, Icon, Icons, Level, Meter, Probe } from "../kit/kit.slint";
+import { Live, LinkState, Mixer, Parts, Prefs } from "../state.slint";
 
-component Volume inherits HorizontalLayout {
-    in property <string> title;
-    in-out property <float> value;
-    callback moved <=> slider.moved;
-    callback released <=> slider.released;
+// The microphone and its level. The same cells stand at the bottom of the mini panel.
+export component MicCell inherits Cell {
+    // How wide the meter is, zero: there is no room for it.
+    in property <length> meter: Theme.meter;
+    property <bool> lost: Mixer.mic-link == LinkState.lost || Mixer.mic-link == LinkState.denied;
+    property <bool> alive: Mixer.mic-on && Mixer.mic-link == LinkState.ok;
 
-    // Не шире нужного: на большом окне лишнее место уходит в пустоту справа.
-    horizontal-stretch: 0;
-    max-width: self.preferred-width;
-    spacing: Theme.s;
-    cross-axis-alignment: center;
-    Label {
-        horizontal-stretch: 0;
-        min-width: self.preferred-width;
-        text: root.title;
-        color: Theme.dim;
-        overflow: clip;
+    label: @tr("Microphone");
+    tip: Mixer.mic-on ? @tr("Turn the microphone off") : @tr("Turn the microphone on");
+    checkable: true;
+    checked: Mixer.mic-on;
+    clicked => {
+        Mixer.mic-on = !Mixer.mic-on;
+        Mixer.mic-toggled();
     }
-    slider := Slider {
-        value <=> root.value;
-        label: root.title;
-        initial: 1;
-        preferred-width: 200px;
-        min-width: 56px;
-    }
-    Digits {
-        value: round(root.value * 100);
-        cells: 3;
-        suffix: "%";
-        color: Theme.dim;
-        font-size: Theme.font-small;
+    HorizontalLayout {
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        alignment: center;
+        cross-axis-alignment: center;
+        Icon {
+            path: !Mixer.mic-on ? Icons.mic-off : root.lost ? Icons.warning : Icons.mic;
+            color: Mixer.mic-on ? Theme.ink : Theme.muted;
+        }
+        if Parts.meter && root.meter > 0px: Meter {
+            width: root.meter;
+            level: Live.mic;
+            active: root.alive;
+        }
     }
 }
 
-export component BottomBar inherits Rectangle {
-    in property <bool> narrow;
-    property <bool> alive: Mixer.mic-on && Mixer.mic-link == LinkState.ok;
+export component DuckCell inherits Cell {
+    // How deep, and in words what for.
+    in property <bool> number;
+    in property <bool> words;
 
-    height: 60px;
-    vertical-stretch: 0;
-    background: Theme.surface;
-
+    // i18n: Short name of ducking, a switch in the menu of the tray icon.
+    label: @tr("Lower sounds while I speak");
+    tip: Mixer.duck-on ? @tr("Don't lower sounds while I speak") : @tr("Lower sounds while I speak");
+    checkable: true;
+    checked: Mixer.duck-on;
+    clicked => {
+        Mixer.duck-on = !Mixer.duck-on;
+        Mixer.duck-toggled();
+    }
     HorizontalLayout {
-        // Значок стоит внутри кнопки 32 px: сдвигаем, чтобы он встал под край плиток.
-        padding-left: Theme.xs;
-        padding-right: Theme.m;
-        spacing: root.narrow ? Theme.l : Theme.xl;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        alignment: center;
         cross-axis-alignment: center;
+        Icon {
+            path: Mixer.duck-on ? Icons.duck : Icons.duck-off;
+            color: Mixer.duck-on ? Theme.ink : Theme.muted;
+        }
+        if root.number: Digits {
+            value: -Prefs.duck-depth-db;
+            ink: Mixer.duck-on ? Theme.ink : Theme.faint;
+        }
+        if root.words: Hint {
+            // i18n: Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
+            text: @tr("depth of ducking" => "dB while I speak");
+            color: Mixer.duck-on ? Theme.muted : Theme.faint;
+            wrap: no-wrap;
+        }
+    }
+}
 
-        HorizontalLayout {
-            horizontal-stretch: 0;
-            spacing: Theme.s;
-            cross-axis-alignment: center;
-            IconButton {
-                icon: Mixer.mic-on ? IconName.mic : IconName.mic-off;
-                ink: !Mixer.mic-on ? Theme.dim : root.alive ? Theme.accent
-                    : Mixer.mic-link == LinkState.lost || Mixer.mic-link == LinkState.denied ? Theme.danger : Theme.dim;
-                tip: Mixer.mic-on ? @tr("Turn the microphone off") : @tr("Turn the microphone on");
-                clicked => {
-                    Mixer.mic-on = !Mixer.mic-on;
-                    Mixer.mic-toggled();
-                }
-            }
-            LevelMeter {
-                width: root.narrow ? 48px : 88px;
-                level: Live.mic;
-                active: root.alive;
-            }
-        }
+export component MyVolume inherits Level {
+    // i18n: Volume slider: how loud sounds are for you.
+    title: @tr("volume" => "Me");
+    value <=> Mixer.monitor-volume;
+    initial: 1;
+    shown: root.value * 100;
+    moved => { Mixer.monitor-changed(); }
+    released => { Mixer.monitor-released(); }
+}
 
-        Volume {
-            title: @tr("volume" => "Me");
-            value <=> Mixer.monitor-volume;
-            moved => { Mixer.monitor-changed(); }
-            released => { Mixer.monitor-released(); }
-        }
-        Volume {
-            title: @tr("volume" => "Others");
-            value <=> Mixer.out-volume;
-            moved => { Mixer.out-changed(); }
-            released => { Mixer.out-released(); }
-        }
+export component OthersVolume inherits Level {
+    // i18n: Volume slider: how loud sounds are for people in the call.
+    title: @tr("volume" => "Others");
+    value <=> Mixer.out-volume;
+    initial: 1;
+    shown: root.value * 100;
+    moved => { Mixer.out-changed(); }
+    released => { Mixer.out-released(); }
+}
 
-        // Место под кнопку занято всегда: ползунки не должны ездить под рукой.
-        Rectangle {
-            horizontal-stretch: 1;
-            min-width: stop.preferred-width;
-            height: Theme.control;
-            stop := Button {
-                x: parent.width - self.width;
-                width: self.preferred-width;
-                visible: Mixer.playing;
-                on-surface: true;
-                icon: IconName.stop;
-                text: @tr("Stop");
-                clicked => { Mixer.stop-all(); }
-            }
-        }
+// Always there: a hand looks for it without the eyes, and nothing may move under it.
+export component StopCell inherits Button {
+    main: true;
+    enabled: Mixer.playing;
+    icon: Icons.stop;
+    text: @tr("button, stops all sounds" => "Stop");
+    clicked => { Mixer.stop-all(); }
+}
+
+// How wide the cells have to be, in the language and the letters of now.
+export component Needs inherits Rectangle {
+    out property <length> number: 3 * Theme.snap(digit.preferred-width);
+    out property <length> me: 2 * Theme.pad + me.preferred-width + Theme.near + root.number;
+    out property <length> others: 2 * Theme.pad + others.preferred-width + Theme.near + root.number;
+    out property <length> stop: 2 * Theme.pad + Theme.icon-small + Theme.near + stop.preferred-width;
+    // An icon alone: the microphone without its meter, the ducking without its number.
+    out property <length> icon: 2 * Theme.pad + Theme.icon;
+    out property <length> depth: Theme.near + depth.preferred-width;
+    out property <length> depth-words: Theme.near + words.preferred-width;
+
+    visible: false;
+    digit := Probe { text: "0"; font-family: Theme.display-font; font-size: Theme.number; font-weight: Theme.bold; }
+    depth := Probe { text: "−00"; font-family: Theme.display-font; font-size: Theme.number; font-weight: Theme.bold; }
+    me := Probe { text: @tr("volume" => "Me"); }
+    others := Probe { text: @tr("volume" => "Others"); }
+    stop := Probe { text: @tr("button, stops all sounds" => "Stop"); font-weight: Theme.bold; }
+    words := Probe { text: @tr("depth of ducking" => "dB while I speak"); font-size: Theme.small; }
+}
+
+// A place in the bar: `before` it stand so many cells, and so much of the width without the gaps.
+struct Place { shown: bool, before: int, from: length, size: length }
+
+export component BottomBar inherits Rectangle {
+    // The width of the window, see TopBar.room.
+    in property <length> room;
+
+    property <bool> metered: Parts.microphone && Parts.meter;
+    property <int> volumes: (Parts.my-volume ? 1 : 0) + (Parts.others-volume ? 1 : 0);
+    property <int> cells: root.volumes + (Parts.microphone ? 1 : 0) + (Parts.ducking ? 1 : 0) + (Parts.stop ? 1 : 0);
+    property <length> inner: root.room - 2 * Theme.edge - (root.cells - 1) * Theme.gap;
+    // Both volumes are equally wide, so the longer name sets the least width.
+    property <length> spare: root.inner
+        - (Parts.microphone ? needs.icon : 0px) - (root.metered ? Theme.near : 0px)
+        - (Parts.ducking ? needs.icon + needs.depth : 0px)
+        - (Parts.stop ? needs.stop : 0px)
+        - root.volumes * max(needs.me, needs.others);
+    // First the words of the ducking go, then the bars of the meter.
+    property <bool> words: root.spare >= (root.metered ? Theme.meter : 0px) + needs.depth-words + 60px;
+    property <length> meter: root.spare >= Theme.meter ? Theme.meter : root.spare >= Theme.meter-small ? Theme.meter-small : Theme.meter-least;
+
+    // The widths are counted here and not by a layout: only so all the gaps come out equal.
+    property <length> mic-least: !Parts.microphone ? 0px : needs.icon + (root.metered ? Theme.near + root.meter : 0px);
+    property <length> duck-least: !Parts.ducking ? 0px : needs.icon + needs.depth + (root.words ? needs.depth-words : 0px);
+    property <length> stop-least: !Parts.stop ? 0px : needs.stop;
+    property <length> rest: root.inner - root.mic-least - root.duck-least - root.stop-least;
+    // The volumes take what is left. Without them all the others share it.
+    property <length> volume: root.volumes == 0 ? 0px : root.rest / root.volumes;
+    property <length> extra: root.volumes > 0 ? 0px : root.rest / max(1, root.cells);
+    property <Place> mic: { shown: Parts.microphone, before: 0, from: 0px, size: root.mic-least + root.extra };
+    property <Place> duck: root.after(root.mic, Parts.ducking, root.duck-least + root.extra);
+    property <Place> me: root.after(root.duck, Parts.my-volume, root.volume);
+    property <Place> others: root.after(root.me, Parts.others-volume, root.volume);
+    property <Place> stop: root.after(root.others, Parts.stop, root.stop-least + root.extra);
+    pure function after(last: Place, shown: bool, size: length) -> Place {
+        return {
+            shown: shown,
+            before: last.before + (last.shown ? 1 : 0),
+            from: last.from + (last.shown ? last.size : 0px),
+            size: size,
+        };
+    }
+    pure function left(place: Place) -> length {
+        return Theme.edge + place.before * Theme.gap + Theme.snap(place.from);
+    }
+    pure function wide(place: Place) -> length {
+        return Theme.snap(place.from + place.size) - Theme.snap(place.from);
+    }
+
+    height: root.cells == 0 ? Theme.edge : Theme.group + Theme.bar + Theme.edge;
+    vertical-stretch: 0;
+    needs := Needs { }
+
+    if Parts.microphone: MicCell {
+        x: root.left(root.mic);
+        y: Theme.group;
+        width: root.wide(root.mic);
+        height: Theme.bar;
+        meter: root.meter;
+    }
+    if Parts.ducking: DuckCell {
+        x: root.left(root.duck);
+        y: Theme.group;
+        width: root.wide(root.duck);
+        height: Theme.bar;
+        number: true;
+        words: root.words;
+    }
+    if Parts.my-volume: MyVolume {
+        x: root.left(root.me);
+        y: Theme.group;
+        width: root.wide(root.me);
+        height: Theme.bar;
+    }
+    if Parts.others-volume: OthersVolume {
+        x: root.left(root.others);
+        y: Theme.group;
+        width: root.wide(root.others);
+        height: Theme.bar;
+    }
+    if Parts.stop: StopCell {
+        x: root.left(root.stop);
+        y: Theme.group;
+        width: root.wide(root.stop);
+        height: Theme.bar;
     }
 }

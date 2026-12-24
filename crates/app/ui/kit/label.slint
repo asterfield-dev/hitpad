@@ -1,36 +1,53 @@
 import { Theme } from "../theme.slint";
 
 export component Label inherits Text {
-    font-size: Theme.font;
-    font-weight: Theme.regular;
-    color: Theme.text;
+    font-family: Theme.text-font;
+    font-size: Theme.text;
+    font-weight: Theme.medium;
+    color: Theme.ink;
     vertical-alignment: center;
     overflow: elide;
 }
 
-// Пояснение: мельче и тише, переносится по словам.
+// A second line, a unit, an explanation: smaller and quieter, wraps by words.
 export component Hint inherits Text {
-    font-size: Theme.font-small;
-    color: Theme.dim;
+    font-family: Theme.text-font;
+    font-size: Theme.small;
+    font-weight: Theme.regular;
+    color: Theme.muted;
     wrap: word-wrap;
 }
 
-// Значение у ползунка, прижато вправо. Ширина постоянная, а сам текст с явным x вне
-// раскладки: иначе каждое движение ползунка пересчитывало бы и перерисовывало весь лист.
-export component Reading inherits Rectangle {
-    in property <string> text;
-    in property <color> ink: Theme.text;
-    width: 60px;
-    height: Theme.control-small;
-    horizontal-stretch: 0;
-    vertical-stretch: 0;
-    Label {
-        x: 0;
-        width: 100%;
-        height: 100%;
-        text: root.text;
-        color: root.ink;
-        horizontal-alignment: right;
-        overflow: clip;
-    }
+// Names of sounds, titles, large numbers: the narrow face. Set `font-size` to Theme.name, Theme.title…
+export component Display inherits Text {
+    font-family: Theme.display-font;
+    font-size: Theme.title;
+    font-weight: Theme.bold;
+    color: Theme.ink;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// The label of a section, the only thing in capitals.
+export component Caps inherits Text {
+    in property <string> title;
+    // In Turkish the capital of i has a dot too.
+    text: (Theme.language == "tr" ? root.title.replace-all("i", "İ") : root.title).to-uppercase();
+    font-family: Theme.text-font;
+    font-size: Theme.caps;
+    font-weight: Theme.bold;
+    letter-spacing: 0.08 * Theme.caps;
+    color: Theme.muted;
+    overflow: elide;
+}
+
+// An invisible word that tells how much room it needs: `probe.preferred-width`.
+export component Probe inherits Text {
+    x: 0;
+    y: 0;
+    visible: false;
+    accessible-role: none;
+    font-family: Theme.text-font;
+    font-size: Theme.text;
+    font-weight: Theme.medium;
 }
