@@ -119,7 +119,7 @@ fn plugin(selector: u32) -> Option<Value> {
         prop::BASE_CLASS => Value::U32(CLASS_OBJECT),
         prop::CLASS => Value::U32(CLASS_PLUGIN),
         prop::OWNER => Value::U32(0),
-        prop::MANUFACTURER => Value::Text("kvak"),
+        prop::MANUFACTURER => Value::Text("Asterfield"),
         prop::OWNED_OBJECTS | prop::DEVICE_LIST => Value::Ids([microphone.id, feed.id], 2),
         prop::BOX_LIST | prop::CLOCK_LIST | prop::CUSTOM_PROPERTIES => NONE,
         // Настоящий ответ зависит от UID в квалификаторе, его подставляет `translate`.
@@ -141,7 +141,7 @@ impl Device {
             prop::CLASS => Value::U32(CLASS_DEVICE),
             prop::OWNER => Value::U32(PLUGIN),
             prop::NAME => Value::Text(self.name),
-            prop::MANUFACTURER => Value::Text("kvak"),
+            prop::MANUFACTURER => Value::Text("Asterfield"),
             prop::DEVICE_UID => Value::Text(self.uid),
             prop::MODEL_UID => Value::Text(self.model_uid),
             prop::TRANSPORT => Value::U32(TRANSPORT_VIRTUAL),

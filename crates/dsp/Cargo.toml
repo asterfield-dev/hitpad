@@ -1,6 +1,6 @@
 [package]
 name = "kvak-dsp"
-description = "Звуковое ядро kvak: LUFS, ресемплер, даккинг, лимитер, очереди без блокировок"
+description = "Signal processing of kvak: LUFS, resampler, ducking, limiter, queues without locks"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
