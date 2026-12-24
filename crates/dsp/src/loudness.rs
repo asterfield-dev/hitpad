@@ -172,11 +172,13 @@ impl TruePeak {
         line[self.at] = x;
         line[self.at + Self::TAPS] = x;
         self.max = self.max.max(x.abs());
-        // Между тихими отсчётами рекорда не будет: выброс sinc ограничен.
-        if x.abs() * 2.0 < self.max {
+        let window = &line[self.at + 1..][..Self::TAPS];
+        // Ядро ищет пик между двумя средними отсчётами окна. Между тихими
+        // рекорда не будет: выброс sinc ограничен.
+        let near = window[Self::TAPS / 2 - 1].abs().max(window[Self::TAPS / 2].abs());
+        if near * 2.0 < self.max {
             return;
         }
-        let window = &line[self.at + 1..][..Self::TAPS];
         for row in self.table.chunks_exact(Self::TAPS).take(Self::OVER).skip(1) {
             let v: f32 = window.iter().zip(row).map(|(a, b)| a * b).sum();
             self.max = self.max.max(v.abs());
@@ -243,10 +245,13 @@ mod tests {
 
     #[test]
     fn finds_peak_between_samples() {
-        // 12 кГц со сдвигом 45°: отсчёты не выше −3 dBFS, волна доходит до 0.
-        let d: Vec<f32> = (0..RATE as usize).map(|i| (PI / 2.0 * i as f64 + PI / 4.0).sin() as f32).collect();
-        let l = measure(&d, 1);
-        assert!(l.peak_db.abs() < 0.4, "{l:?}");
+        // 12 кГц со сдвигом 45° и 8 кГц: отсчёты не выше −3 и −1,25 dBFS,
+        // волна доходит до 0.
+        for (step, shift) in [(PI / 2.0, PI / 4.0), (PI / 3.0, 0.0), (PI / 3.0, PI)] {
+            let d: Vec<f32> = (0..RATE as usize).map(|i| (step * i as f64 + shift).sin() as f32).collect();
+            let l = measure(&d, 1);
+            assert!(l.peak_db.abs() < 0.4, "{step}: {l:?}");
+        }
     }
 
     #[test]

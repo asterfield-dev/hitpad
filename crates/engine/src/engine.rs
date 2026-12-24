@@ -79,7 +79,8 @@ impl Engine {
         let _ = self.deck.send(deck::Msg::Press(Box::new(voice), press));
     }
 
-    /// Меняет громкость, фейды, обрезку и повтор у играющего.
+    /// Меняет громкость, фейды, обрезку и повтор у голосов с тем же `id` и
+    /// `route`.
     pub fn update(&self, voice: Voice) {
         let _ = self.deck.send(deck::Msg::Update(Box::new(voice)));
     }

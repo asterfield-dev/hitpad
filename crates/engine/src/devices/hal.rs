@@ -12,10 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::{Dir, Found, InFn, MicAccess, OpenError, OutFn, Trouble};
-use crate::DeviceInfo;
-
-/// О смене устройства по умолчанию система сообщает сама.
-pub const POLL_DEFAULT: bool = false;
+use crate::{DeviceInfo, Loss};
 
 type Id = u32;
 pub type Device = Id;
@@ -236,6 +233,12 @@ unsafe fn buffers<'a>(list: *const BufferList) -> &'a [Buffer] {
 
 // ---- Поиск ----
 
+/// Запасной звуковой системы здесь нет, забывать нечего.
+pub fn forget_lost() {
+    #[cfg(test)]
+    super::tests::FORGOTTEN.set(true);
+}
+
 pub fn list(dir: Dir) -> Vec<DeviceInfo> {
     let default: Id =
         get(SYSTEM, at(if dir == Dir::In { DEFAULT_IN } else { DEFAULT_OUT }, GLOBAL), 0).unwrap_or(0);
@@ -252,18 +255,17 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
 
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let uid = id.strip_prefix("coreaudio:").unwrap_or(id);
-    let device = by_uid(uid).ok_or_else(|| "устройство не подключено".to_string())?;
-    let f: Format = get(device, at(FORMAT, scope(dir)), Format::default())
-        .ok_or_else(|| "устройство не отвечает".to_string())?;
+    let device = by_uid(uid).ok_or(Loss::NotFound)?;
+    let f: Format = get(device, at(FORMAT, scope(dir)), Format::default()).ok_or(Loss::NotResponding)?;
     // Программам система всегда отдаёт f32, если устройство не захвачено
     // кем-то целиком.
     if f.kind != code(b"lpcm") || f.flags & 1 == 0 || f.bits != 32 || !(8000.0..=768_000.0).contains(&f.rate)
     {
-        return Err("устройство занято другой программой в особом режиме".to_string().into());
+        return Err(Loss::Busy.into());
     }
     let rate = f.rate.round() as u32;
     let block = set_block(device, (block as f64 * f.rate / 48_000.0) as u32);
-    Ok(Found { device, id: id.to_string(), rate, block })
+    Ok(Found { device, id: id.to_string(), rate, block, tells_default: true })
 }
 
 /// Размер блока у каждой программы свой, другим это не мешает.
@@ -325,7 +327,7 @@ impl Stream {
         let status = unsafe { AudioDeviceCreateIOProcID(device, io_proc, context.cast(), &mut proc_id) };
         let stream = Self { device, proc_id, context, _watch: Watch::device(device, trouble) };
         if status != 0 {
-            return Err(status_text(status).into());
+            return Err(loss(status).into());
         }
         // У гарнитуры вход и выход часто одно устройство. Без этого вывод в
         // наушники включал бы и микрофон вместе с оранжевой точкой.
@@ -337,7 +339,7 @@ impl Stream {
             return Err(OpenError::Denied);
         }
         if status != 0 {
-            return Err(status_text(status).into());
+            return Err(loss(status).into());
         }
         Ok(stream)
     }
@@ -415,7 +417,7 @@ unsafe fn play(list: &[Buffer], scratch: &mut [f32], f: &mut OutFn) {
         && only.channels == 2
         && !only.data.is_null()
     {
-        return f(unsafe { std::slice::from_raw_parts_mut(only.data.cast(), samples(only)) });
+        return f(unsafe { std::slice::from_raw_parts_mut(only.data.cast(), samples(only)) }, 0);
     }
     let frames = list.iter().filter(used).map(|b| samples(b) / b.channels as usize).min().unwrap_or(0);
     let total: u32 = list.iter().filter(used).map(|b| b.channels).sum();
@@ -423,7 +425,7 @@ unsafe fn play(list: &[Buffer], scratch: &mut [f32], f: &mut OutFn) {
     while done < frames {
         let n = (frames - done).min(scratch.len() / 2);
         let stereo = &mut scratch[..n * 2];
-        f(stereo);
+        f(stereo, frames - done - n);
         let mut channel = 0;
         for b in list.iter().filter(used) {
             let ch = b.channels as usize;
@@ -462,12 +464,15 @@ unsafe fn record(list: &[Buffer], scratch: &mut [f32], f: &mut InFn) {
     }
 }
 
-fn status_text(status: i32) -> String {
+fn loss(status: i32) -> Loss {
     let bytes = status.to_be_bytes();
-    if bytes.iter().all(|b| b.is_ascii_graphic() || *b == b' ') {
-        format!("ошибка CoreAudio «{}»", String::from_utf8_lossy(&bytes))
-    } else {
-        format!("ошибка CoreAudio {status}")
+    match &bytes {
+        b"!hog" => Loss::Busy,
+        b"!dev" | b"!obj" => Loss::NotFound,
+        _ if bytes.iter().all(|b| b.is_ascii_graphic() || *b == b' ') => {
+            Loss::Other(format!("CoreAudio error '{}'", String::from_utf8_lossy(&bytes)))
+        }
+        _ => Loss::Other(format!("CoreAudio error {status}")),
     }
 }
 
@@ -505,7 +510,7 @@ impl Watch {
             what,
             Box::new(move |id, selector| match selector {
                 ALIVE if get(id, at(ALIVE, GLOBAL), 1u32) != Some(1) => {
-                    trouble(Trouble::Gone("устройство отключили".into()));
+                    trouble(Trouble::Gone(Loss::Unplugged));
                 }
                 RATE => trouble(Trouble::Changed),
                 _ => {}

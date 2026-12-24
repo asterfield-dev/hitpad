@@ -25,7 +25,7 @@ impl Wav {
         let mut head = [0u8; 12];
         file.read_exact(&mut head)?;
         if &head[..4] != b"RIFF" || &head[8..] != b"WAVE" {
-            return Err(bad("это не WAV"));
+            return Err(bad("not a WAV file"));
         }
         let mut channels = 0;
         let mut at = 12;
@@ -36,7 +36,7 @@ impl Wav {
             let len = u32::from_le_bytes(chunk[4..].try_into().unwrap()) as u64;
             match &chunk[..4] {
                 b"fmt " => channels = read_format(&mut file, len)?,
-                b"data" if channels == 0 => return Err(bad("нет описания формата")),
+                b"data" if channels == 0 => return Err(bad("no format chunk before the data")),
                 b"data" => {
                     // Недописанный файл обещает больше, чем в нём есть, а
                     // потоковая запись ставит в длину 0 или 0xFFFFFFFF.
@@ -64,7 +64,7 @@ fn read_format(file: &mut File, len: u64) -> io::Result<usize> {
     let mut f = [0u8; 40];
     let n = (len as usize).min(f.len());
     if n < 16 {
-        return Err(bad("описание формата обрезано"));
+        return Err(bad("format chunk is truncated"));
     }
     file.read_exact(&mut f[..n])?;
     let u16_at = |i: usize| u16::from_le_bytes([f[i], f[i + 1]]);
@@ -73,7 +73,7 @@ fn read_format(file: &mut File, len: u64) -> io::Result<usize> {
     let rate = u32::from_le_bytes(f[4..8].try_into().unwrap());
     let channels = u16_at(2) as usize;
     if code != 1 || u16_at(14) != 16 || rate != RATE || !(1..=2).contains(&channels) {
-        return Err(bad("нужен PCM 16 бит, 48 кГц, 1 или 2 канала"));
+        return Err(bad("expected 16-bit PCM, 48 kHz, 1 or 2 channels"));
     }
     Ok(channels)
 }

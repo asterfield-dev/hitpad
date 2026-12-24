@@ -3,7 +3,7 @@
 use std::sync::atomic::{Ordering, fence};
 
 use kvak_dsp::ring::Consumer;
-use kvak_dsp::smooth::Smooth;
+use kvak_dsp::smooth::{Smooth, Tail};
 
 use crate::Route;
 
@@ -98,6 +98,10 @@ pub struct Slot {
     gain: Smooth,
     tune: Tune,
     ramp: Ramp,
+    /// Разница между прежней и новой громкостью по месту в файле. Сходит на
+    /// нет: фейды и конец правят, пока звук играет.
+    bend: Ramp,
+    tail: Tail,
     phase: Phase,
     /// Сколько кадров голос ждёт первого звука. `None`: уже звучал.
     pub waited: Option<u32>,
@@ -125,6 +129,8 @@ impl Slot {
             gain: Smooth::new(tune.gain, 15.0),
             tune,
             ramp: Ramp::at(1.0),
+            bend: Ramp::at(0.0),
+            tail: Tail::default(),
             phase: Phase::Playing,
             waited: Some(0),
         }
@@ -153,7 +159,20 @@ impl Slot {
 
     pub fn tune(&mut self, t: Tune) {
         self.gain.set(t.gain);
+        let was = self.level();
         self.tune = t;
+        self.bend_from(was);
+    }
+
+    fn level(&self) -> f32 {
+        self.edge(self.feed.pos) + self.bend.value
+    }
+
+    fn bend_from(&mut self, was: f32) {
+        if self.waited.is_none() {
+            self.bend = Ramp::at(was - self.edge(self.feed.pos));
+            self.bend.go(0.0, CUT);
+        }
     }
 
     pub fn pause(&mut self) {
@@ -192,12 +211,24 @@ impl Slot {
     /// Возвращает то, что больше не нужно.
     pub fn swap(&mut self, mut feed: Box<Feed>, align: bool) -> Option<Box<Feed>> {
         feed.first_pass = self.feed.first_pass;
+        if self.waited.is_some() {
+            if feed.pos > feed.start && self.phase == Phase::Playing {
+                self.ramp = Ramp::at(0.0);
+                self.ramp.go(1.0, CUT);
+            }
+            return Some(std::mem::replace(&mut self.feed, feed));
+        }
         if align && self.next.is_none() && self.feed.pos >= feed.pos {
             let skip = (self.feed.pos - feed.pos) as usize;
-            if self.feed.pos < feed.end && skip * feed.channels <= feed.rx.len() {
+            // Перед самым концом громкость не успеет сойтись.
+            let min_left = if feed.looped { 0 } else { CUT as u64 };
+            if self.feed.pos + min_left < feed.end && skip * feed.channels <= feed.rx.len() {
                 feed.rx.skip(skip * feed.channels);
                 feed.pos = self.feed.pos;
-                return Some(std::mem::replace(&mut self.feed, feed));
+                let was = self.level();
+                let old = std::mem::replace(&mut self.feed, feed);
+                self.bend_from(was);
+                return Some(old);
             }
         }
         if self.phase != Phase::Stopping {
@@ -244,6 +275,7 @@ impl Slot {
         junk: &mut impl FnMut(Box<Feed>),
     ) -> bool {
         self.waited = None;
+        self.tail.add(bus, 2);
         let frames = bus.len() / 2;
         let mut at = 0;
         while at < frames {
@@ -265,30 +297,25 @@ impl Slot {
                 want = want.min(self.ramp.left as usize);
             }
             let got = self.feed.rx.pop_slice(&mut scratch.pcm[..want * ch]) / ch;
-            self.mix(&mut bus[at * 2..(at + got) * 2], scratch, got < want);
+            self.mix(&mut bus[at * 2..(at + got) * 2], scratch);
             self.feed.advance(got);
             at += got;
             if got < want {
-                return self.starved();
+                self.starved();
+                self.tail.add(&mut bus[at * 2..], 2);
+                return true;
             }
         }
         true
     }
 
-    fn mix(&mut self, bus: &mut [f32], scratch: &mut Scratch, last: bool) {
+    fn mix(&mut self, bus: &mut [f32], scratch: &mut Scratch) {
         const TO_F32: f32 = 1.0 / 32768.0;
         let n = bus.len() / 2;
         let gains = &mut scratch.gains[..n];
         for (i, g) in gains.iter_mut().enumerate() {
             *g = self.gain.tick() * self.ramp.tick() * TO_F32;
-            *g *= self.edge(self.feed.pos + i as u64);
-        }
-        if last {
-            // Диск не успел: гасим то, что есть, вместо щелчка.
-            let tail = n.min(64);
-            for (i, g) in gains[n - tail..].iter_mut().enumerate() {
-                *g *= 1.0 - (i + 1) as f32 / tail as f32;
-            }
+            *g *= self.edge(self.feed.pos + i as u64) + self.bend.tick();
         }
         if self.feed.channels == 1 {
             for ((out, &x), &g) in bus.chunks_exact_mut(2).zip(&scratch.pcm).zip(&*gains) {
@@ -301,6 +328,11 @@ impl Slot {
                 out[0] += x[0] as f32 * g;
                 out[1] += x[1] as f32 * g;
             }
+        }
+        if let Some(&g) = gains.last() {
+            let ch = self.feed.channels;
+            let x = &scratch.pcm[(n - 1) * ch..n * ch];
+            self.tail.keep(&[x[0] as f32 * g, x[ch - 1] as f32 * g]);
         }
     }
 
@@ -322,17 +354,18 @@ impl Slot {
     }
 
     /// Очередь опустела раньше времени.
-    fn starved(&mut self) -> bool {
+    fn starved(&mut self) {
+        self.tail.cut();
+        self.ramp.value = 0.0;
+        self.ramp.go(self.ramp.target, CUT);
         if !self.feed.rx.is_connected() {
             // Читатель ушёл из-за ошибки диска. Всё, что он успел записать
             // перед уходом, ещё надо доиграть.
             fence(Ordering::Acquire);
             if self.feed.rx.is_empty() {
-                return false;
+                self.phase = Phase::Stopping;
+                self.ramp = Ramp::at(0.0);
             }
         }
-        self.ramp.value = 0.0;
-        self.ramp.go(self.ramp.target, CUT);
-        true
     }
 }

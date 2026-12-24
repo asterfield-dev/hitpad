@@ -121,6 +121,14 @@ struct Track {
     stopping: bool,
 }
 
+impl Track {
+    /// Прослушивание и тот же звук для собеседников живут отдельно: нажатие
+    /// одного не трогает другое.
+    fn same(&self, v: &Voice) -> bool {
+        self.voice.id == v.id && self.voice.route == v.route
+    }
+}
+
 pub struct Deck {
     shared: Arc<Shared>,
     tracks: Vec<Track>,
@@ -143,11 +151,11 @@ impl Deck {
     pub fn press(&mut self, v: Voice, press: Press) {
         // Сначала узнать, кто уже доиграл: иначе Toggle «остановит» тишину.
         self.collect();
-        let live = self.tracks.iter().rposition(|t| t.voice.id == v.id && !t.stopping);
+        let live = self.tracks.iter().rposition(|t| t.same(&v) && !t.stopping);
         match (press, v.mode, live) {
-            (Press::Up, PlayMode::Hold, Some(_)) => self.stop(v.id),
+            (Press::Up, PlayMode::Hold, Some(_)) => self.stop_where(None, |t| t.same(&v)),
             (Press::Up, ..) => {}
-            (_, PlayMode::Toggle, Some(_)) => self.stop(v.id),
+            (_, PlayMode::Toggle, Some(_)) => self.stop_where(None, |t| t.same(&v)),
             (_, PlayMode::Pause, Some(at)) => self.toggle_pause(at),
             (_, PlayMode::Hold, Some(at)) if self.tracks[at].paused => self.toggle_pause(at),
             // Автоповтор клавиатуры.
@@ -163,7 +171,7 @@ impl Deck {
         reader.fill(FIRST, &mut self.buf);
         // Прежний затихает в том же блоке, в котором начинается новый.
         if restart {
-            self.stop_where(Some(CUT), |t| t.voice.id == voice.id);
+            self.stop_where(Some(CUT), |t| t.same(&voice));
         }
         let key = self.next_key;
         self.next_key = key.wrapping_add(1);
@@ -187,6 +195,7 @@ impl Deck {
         self.send(Cmd::Resume(key));
     }
 
+    /// Останавливает звук и у себя, и у собеседников.
     pub fn stop(&mut self, id: u32) {
         self.stop_where(None, |t| t.voice.id == id);
     }
@@ -212,7 +221,7 @@ impl Deck {
         self.collect();
         for at in 0..self.tracks.len() {
             let t = &mut self.tracks[at];
-            if t.voice.id != v.id || t.stopping {
+            if !t.same(&v) || t.stopping {
                 continue;
             }
             let old = std::mem::replace(&mut t.voice, v.clone());
@@ -360,7 +369,7 @@ fn open(v: &Voice) -> io::Result<(Reader, Tune)> {
     let wav = Wav::open(&v.path)?;
     let (start, end) = bounds(v, wav.frames);
     if start == end {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "играть нечего"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "nothing to play"));
     }
     Ok((Reader { wav, start, end, looped: v.looped, at: start, tx: None }, tune(v)))
 }

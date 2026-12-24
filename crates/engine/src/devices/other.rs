@@ -5,14 +5,12 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{BufferSize, ErrorKind, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
+use cpal::{
+    BufferSize, ErrorKind, FromSample, Sample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize,
+};
 
 use super::{Dir, Found, InFn, MicAccess, OpenError, OutFn, Trouble};
-use crate::DeviceInfo;
-
-/// WASAPI сообщает о смене устройства по умолчанию ошибкой потока, если поток
-/// открыт как «по умолчанию». На Linux cpal об этом молчит.
-pub const POLL_DEFAULT: bool = cfg!(not(windows));
+use crate::{DeviceInfo, Loss};
 
 pub type Device = cpal::Device;
 
@@ -33,7 +31,7 @@ fn with_host<R>(f: impl FnOnce(&cpal::Host) -> R) -> R {
 /// бы до конца программы вместе с сокетом и мегабайтным буфером. У погибшей
 /// связи он уже завершился сам. Запасной ALSA забываем всегда: PulseAudio мог
 /// вернуться.
-fn forget_lost() {
+pub fn forget_lost() {
     let mut host = HOST.lock().unwrap_or_else(|e| e.into_inner());
     if host.as_ref().is_some_and(|h| h.id().name() != "PulseAudio" || h.devices().is_err()) {
         *host = None;
@@ -70,24 +68,39 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
 }
 
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
-    let device = with_host(|host| {
-        let default = default_device(host, dir);
-        // Открытое «по умолчанию» само сообщит о смене устройства.
-        if let Some(d) = default
+    let found = with_host(|host| {
+        // WASAPI сообщает о смене устройства по умолчанию ошибкой потока, если
+        // поток открыт как «по умолчанию». На Linux cpal об этом молчит.
+        if let Some(d) = default_device(host, dir)
             && d.id().is_ok_and(|i| i.to_string() == id)
         {
-            return Some(d);
+            return Some((d, cfg!(windows)));
         }
-        host.device_by_id(&cpal::DeviceId::from_str(id).ok()?)
+        Some((host.device_by_id(&cpal::DeviceId::from_str(id).ok()?)?, false))
     });
-    let Some(device) = device else {
+    let Some((device, tells_default)) = found else {
         forget_lost();
-        return Err("устройство не подключено".to_string().into());
+        return Err(Loss::NotFound.into());
     };
     let config = default_config(&device, dir)?;
     let rate = config.sample_rate();
-    let block = (block as u64 * rate as u64 / 48_000) as u32;
-    Ok(Found { device, id: id.to_string(), rate, block })
+    let block = if cfg!(windows) {
+        wasapi_period(config.buffer_size(), rate)
+    } else {
+        (block as u64 * rate as u64 / 48_000) as u32
+    };
+    Ok(Found { device, id: id.to_string(), rate, block, tells_default })
+}
+
+/// Блок в общем режиме задаёт система, а не мы. По нему считается запас в
+/// мостах: с меньшим звук рвался бы.
+fn wasapi_period(size: &SupportedBufferSize, rate: u32) -> u32 {
+    match size {
+        SupportedBufferSize::Range { min, max } if min == max => *max,
+        // Пределы аппаратного буфера, о периоде они ничего не говорят. Обычно
+        // он 10 мс.
+        _ => rate / 100,
+    }
 }
 
 fn default_config(device: &Device, dir: Dir) -> Result<cpal::SupportedStreamConfig, OpenError> {
@@ -104,7 +117,16 @@ fn open_error(e: cpal::Error) -> OpenError {
     if e.kind() == ErrorKind::PermissionDenied || e.to_string().contains("-2147024891") {
         return OpenError::Denied;
     }
-    OpenError::Failed(e.to_string())
+    OpenError::Lost(loss(e, Loss::NotFound))
+}
+
+/// `gone`: чем считать пропажу устройства, смотря работало ли оно.
+fn loss(e: cpal::Error, gone: Loss) -> Loss {
+    match e.kind() {
+        ErrorKind::DeviceNotAvailable => gone,
+        ErrorKind::DeviceBusy => Loss::Busy,
+        _ => Loss::Other(e.to_string()),
+    }
 }
 
 pub struct Stream(#[allow(dead_code)] cpal::Stream);
@@ -133,7 +155,7 @@ impl Found {
             SampleFormat::I24 => job.build::<cpal::I24>(),
             SampleFormat::I32 => job.build::<i32>(),
             SampleFormat::U8 => job.build::<u8>(),
-            other => return Err(format!("формат {other} не поддерживается").into()),
+            other => return Err(Loss::Other(format!("unsupported sample format {other}")).into()),
         }
         .map_err(open_error)?;
         stream.play().map_err(open_error)?;
@@ -166,7 +188,7 @@ impl Job<'_> {
             // Поток жив, это просто новости. Xrun приходит из аудиопотока.
             ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged => {}
             ErrorKind::StreamInvalidated => trouble(Trouble::Changed),
-            _ => trouble(Trouble::Gone(e.to_string())),
+            _ => trouble(Trouble::Gone(loss(e, Loss::Unplugged))),
         };
         let ch = self.config.channels as usize;
         let mut scratch = vec![0.0f32; 1024];
@@ -188,9 +210,11 @@ impl Job<'_> {
 }
 
 fn play<T: Sample + FromSample<f32>>(data: &mut [T], ch: usize, scratch: &mut [f32], f: &mut OutFn) {
+    let mut left = data.len() / ch;
     for part in data.chunks_mut(scratch.len() / 2 * ch) {
+        left -= part.len() / ch;
         let stereo = &mut scratch[..part.len() / ch * 2];
-        f(stereo);
+        f(stereo, left);
         for (frame, s) in part.chunks_exact_mut(ch).zip(stereo.chunks_exact(2)) {
             if let [only] = frame {
                 *only = T::from_sample((s[0] + s[1]) * 0.5);
@@ -231,4 +255,26 @@ pub fn watch_system(_: impl Fn() + Send + 'static) -> Watch {
 /// Отказ виден сразу при открытии, отдельно спрашивать нечего.
 pub fn mic_access() -> MicAccess {
     MicAccess::Granted
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn block_on_windows_is_the_period_of_the_system() {
+        let range = |min, max| SupportedBufferSize::Range { min, max };
+        assert_eq!(wasapi_period(&range(144, 144), 48_000), 144);
+        assert_eq!(wasapi_period(&range(480, 96_000), 48_000), 480);
+        assert_eq!(wasapi_period(&SupportedBufferSize::Unknown, 44_100), 441);
+    }
+
+    #[test]
+    fn long_callback_tells_what_is_left() {
+        let mut data = [1.0f32; 1200 * 2];
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut f: OutFn = Box::new(move |out, later| tx.send((out.len() / 2, later)).unwrap());
+        play(&mut data, 2, &mut [0.0; 1024], &mut f);
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), [(512, 688), (512, 176), (176, 0)]);
+    }
 }

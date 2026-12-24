@@ -169,10 +169,40 @@ pub enum Link {
     Off,
     Starting,
     Ok,
-    /// Причина словами. Переподключаемся сами.
-    Lost(String),
+    /// Переподключаемся сами.
+    Lost(Loss),
     /// Нет разрешения на микрофон.
     Denied,
+}
+
+/// Почему устройства нет. Слова для людей подбирает интерфейс, `Display`
+/// нужен журналу.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Loss {
+    /// Выбранного устройства нет в системе, или нет ни одного.
+    NotFound,
+    /// Работало, и его отключили.
+    Unplugged,
+    /// Другая программа держит его в монопольном режиме.
+    Busy,
+    /// Открыто, но звук не идёт.
+    NotResponding,
+    /// Выбрано устройство самого kvak: получилась бы петля.
+    OwnDevice,
+    Other(String),
+}
+
+impl std::fmt::Display for Loss {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::NotFound => "device not found",
+            Self::Unplugged => "device disconnected",
+            Self::Busy => "device is in exclusive use by another app",
+            Self::NotResponding => "device is not responding",
+            Self::OwnDevice => "this is a virtual device of kvak itself",
+            Self::Other(why) => why,
+        })
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
