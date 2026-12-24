@@ -3,6 +3,8 @@
 #   scripts/bundle-macos.sh [--universal] [--dmg] [--fast]
 # --fast: release profile instead of dist, to skip the wait for full LTO.
 # KVAK_SIGN_IDENTITY: a Developer ID certificate; without it the signature is local (ad-hoc).
+# KVAK_NOTARY: how notarytool signs in, "--keychain-profile NAME" or "--key FILE --key-id ID
+# --issuer ID". With it Apple checks the app and the image, and macOS opens them without a warning.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,6 +17,12 @@ for arg in "$@"; do
     *) echo "unknown argument: $arg" >&2; exit 2 ;;
     esac
 done
+
+[ -z "${KVAK_NOTARY:-}" ] || [ -n "${KVAK_SIGN_IDENTITY:-}" ] ||
+    { echo "Apple checks only what is signed: set KVAK_SIGN_IDENTITY" >&2; exit 2; }
+read -ra notary <<<"${KVAK_NOTARY:-}"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
 
 export MACOSX_DEPLOYMENT_TARGET=11.0
 # The strip of rustc breaks files for dyld of new macOS, use the system one (see build-driver.sh).
@@ -47,6 +55,13 @@ python3 scripts/i18n.py macos "$app/Contents"
 sed -i '' -e "s/@VERSION@/$version/" -e "s/@BUILD@/${version%%-*}/" "$app/Contents/Info.plist"
 plutil -lint -s "$app/Contents/Info.plist"
 cp assets/icon.icns "$app/Contents/Resources/"
+# The icon with glass and light for macOS 26. Older systems take icon.icns.
+xcrun actool "$PWD/assets/macos/kvak.icon" --compile "$PWD/$app/Contents/Resources" --app-icon kvak \
+    --platform macosx --target-device mac --minimum-deployment-target 26.0 \
+    --output-partial-info-plist "$stage/icon.plist" >"$stage/icon.log" 2>&1 || true
+rm -f "$app/Contents/Resources/kvak.icns"
+[ -f "$app/Contents/Resources/Assets.car" ] ||
+    echo "no icon for macOS 26: actool of Xcode 26 or later is needed" >&2
 cp -R dist/Kvak.driver "$app/Contents/Resources/"
 python3 scripts/licenses.py "$app/Contents/Resources/LICENSES.txt" "${targets[0]}"
 
@@ -58,11 +73,26 @@ codesign --verify --strict "$app"
 "$app/Contents/MacOS/kvak" version
 du -sh "$app"
 
+# What Apple says stays with the file, so the first start needs no network.
+notarize() {
+    xcrun notarytool submit "$1" "${notary[@]}" --wait
+    xcrun stapler staple "$2"
+}
+if [ ${#notary[@]} -gt 0 ]; then
+    ditto -c -k --keepParent "$app" "$stage/app.zip"
+    notarize "$stage/app.zip" "$app"
+fi
+
 if [ -n "$dmg" ]; then
-    stage=$(mktemp -d)
-    trap 'rm -rf "$stage"' EXIT
-    cp -R "$app" "$stage/"
-    ln -s /Applications "$stage/Applications"
-    hdiutil create -quiet -ov -volname kvak -srcfolder "$stage" -format ULFO "dist/kvak-$version.dmg"
-    echo "dist/kvak-$version.dmg"
+    # The window of the image is made by scripts/dmg.py. It finds its picture by the name of the volume.
+    volume=$stage/volume image=dist/kvak-$version.dmg
+    mkdir -p "$volume/.background"
+    ditto "$app" "$volume/kvak.app"
+    ln -s /Applications "$volume/Applications"
+    cp assets/macos/dmg/background.tiff "$volume/.background/"
+    cp assets/macos/dmg/DS_Store "$volume/.DS_Store"
+    hdiutil create -quiet -ov -volname kvak -fs HFS+ -srcfolder "$volume" -format ULMO "$image"
+    [ -z "${KVAK_SIGN_IDENTITY:-}" ] || codesign --sign "$KVAK_SIGN_IDENTITY" --timestamp "$image"
+    [ ${#notary[@]} -eq 0 ] || notarize "$image" "$image"
+    du -h "$image"
 fi
