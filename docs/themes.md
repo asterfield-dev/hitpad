@@ -52,5 +52,5 @@ a theme cannot lock you out.
 - **Another shape of a button or a tile**: `crates/app/ui/kit` holds one file for each part, and
   a change there is a change everywhere. `cargo run -p hitpad --example shots` draws every screen
   to files.
-- **Another window**: [agents.md](agents.md#events) has the events and the commands. hitpad then
+- **Another window**: [commands.md](commands.md#events) has the events and the commands. hitpad then
   stays in the tray without a window of its own.

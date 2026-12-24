@@ -1,4 +1,4 @@
-//! The skill, docs/agents.md and the tables in the code say the same, or a test here fails.
+//! The skill, docs/commands.md and the tables in the code say the same, or a test here fails.
 
 use std::collections::BTreeSet;
 
@@ -7,7 +7,7 @@ use hitpad_platform::instance::{CODES, COMMANDS, COMMON, Cli, Command, parse_arg
 use super::fields::{SETTINGS, SOUND};
 use super::skill;
 
-const PAGE: &str = include_str!("../../../../docs/agents.md");
+const PAGE: &str = include_str!("../../../../docs/commands.md");
 
 /// What stands between backticks, line by line, and the lines of the blocks of code.
 fn code(text: &str) -> Vec<String> {
@@ -26,7 +26,7 @@ fn code(text: &str) -> Vec<String> {
 }
 
 fn page_and_skill() -> [(&'static str, String); 2] {
-    [("docs/agents.md", PAGE.to_owned()), ("SKILL.md", skill::text())]
+    [("docs/commands.md", PAGE.to_owned()), ("SKILL.md", skill::text())]
 }
 
 #[test]
@@ -37,11 +37,11 @@ fn every_command_is_on_the_page() {
         let named = |text: &String| {
             text.strip_prefix(&command).is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric()))
         };
-        assert!(code.iter().any(named), "docs/agents.md does not know {command}");
+        assert!(code.iter().any(named), "docs/commands.md does not know {command}");
         for flag in spec.flags {
             let known =
                 PAGE.contains(&format!("`{}`", flag.name)) || PAGE.contains(&format!("`{} ", flag.name));
-            assert!(known, "docs/agents.md does not know {} of {command}", flag.name);
+            assert!(known, "docs/commands.md does not know {} of {command}", flag.name);
         }
     }
 }
@@ -103,7 +103,7 @@ fn every_field_in_the_text_exists() {
 fn the_page_lists_the_fields() {
     let row = |title: &str| {
         let row = PAGE.lines().find(|line| line.starts_with(&format!("| {title} |")));
-        let row = row.unwrap_or_else(|| panic!("docs/agents.md has no row {title}"));
+        let row = row.unwrap_or_else(|| panic!("docs/commands.md has no row {title}"));
         code(row).into_iter().collect::<BTreeSet<_>>()
     };
     for (title, table) in [("A sound", SOUND), ("The settings", SETTINGS)] {

@@ -20,7 +20,10 @@
   <a href="#docs">Docs</a>
 </p>
 
-![The main window with sound tiles](docs/img/main.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-dark.png">
+  <img src="docs/img/readme-light.png" alt="The window of hitpad: tiles with sounds, two of them playing, and the volumes below">
+</picture>
 
 ---
 
@@ -142,7 +145,7 @@ hitpad help                # the rest
 ```
 
 `hitpad skill install` teaches your AI agents to use it. For programs of your own there is JSON
-and a stream of events, see [`docs/agents.md`](docs/agents.md).
+and a stream of events, see [`docs/commands.md`](docs/commands.md).
 
 | System | Where `hitpad` is |
 |:--|:--|
@@ -186,7 +189,7 @@ the driver, which comes with the package or from `scripts/build-driver.sh`.
 | [Architecture](docs/architecture.md) | The crates, the way of the sound, the rules of the audio thread |
 | [Virtual microphone](docs/driver.md) | What it is on each system, how it is installed, checked and removed |
 | [Themes](docs/themes.md) | A look of your own, from a color to the icons |
-| [Commands and agents](docs/agents.md) | Everything `hitpad` understands in a terminal, JSON, events |
+| [Commands and agents](docs/commands.md) | Everything `hitpad` understands in a terminal, JSON, events |
 | [Design](docs/design.md) | How the window looks and moves |
 | [Translating](docs/translating.md) | How to correct a translation or add a language |
 | [Versioning](docs/versioning.md) | What a version number means here |

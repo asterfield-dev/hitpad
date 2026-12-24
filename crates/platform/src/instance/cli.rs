@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::closest::closest;
 
-/// A command as `hitpad help` and `docs/agents.md` list it.
+/// A command as `hitpad help` and `docs/commands.md` list it.
 pub struct Spec {
     pub name: &'static str,
     /// What follows the name.

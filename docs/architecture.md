@@ -168,7 +168,7 @@ TCP on 127.0.0.1 with a random token, kept in a file next to the data. A second 
 command over and exits. The protocol is lines of JSON,
 `crates/platform/src/instance/protocol.rs`.
 
-What the commands are is in [agents.md](agents.md), how they are done in `crates/app/src/cli`:
+What the commands are is in [commands.md](commands.md), how they are done in `crates/app/src/cli`:
 
 - `client` asks: it finds the running hitpad or starts it in the tray, waits for it and prints the
   answer. `serve` answers. A request has a thread of its own, reads and measures files there, and
