@@ -27,6 +27,8 @@ pub struct Core {
     patches: Consumer<Patch>,
     mic_rx: Option<Box<BridgeRx>>,
     monitor_tx: Option<Box<BridgeTx>>,
+    /// The microphone the last loudness came from.
+    told_by: u64,
     mic: [f32; PULL],
     monitor: [f32; PULL * 2],
 }
@@ -39,6 +41,7 @@ impl Core {
             patches,
             mic_rx: None,
             monitor_tx: None,
+            told_by: 0,
             mic: [0.0; PULL],
             monitor: [0.0; PULL * 2],
         }
@@ -48,6 +51,15 @@ impl Core {
     pub fn idle(&mut self) {
         self.apply_patches();
         self.mixer.idle();
+    }
+
+    /// The loudness of a voice from the effect. `mic`: any number that stays with a microphone.
+    pub fn hear_level(&mut self, mic: u64, power: f32) {
+        if self.told_by != mic {
+            self.told_by = mic;
+            self.mixer.new_mic();
+        }
+        self.mixer.hear_level(power);
     }
 
     fn apply_patches(&mut self) {
@@ -69,6 +81,7 @@ impl Core {
     /// сколько ещё попросит тот же колбэк.
     fn render(&mut self, lead: Lead, out: &mut [f32], later: usize) {
         self.apply_patches();
+        self.mixer.apart = lead == Lead::Effect;
         let n = out.len() / 2;
         // Пока мост копит запас, микрофона как бы нет: детектор речи не
         // должен знакомиться с тишиной, которой в комнате не было.

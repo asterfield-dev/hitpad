@@ -241,9 +241,21 @@ impl Ducker {
         self.speaking = false;
         self.recent = 0;
         self.level_db = FLOOR_DB;
+        self.coast(gains);
+    }
+
+    /// Volume of the sounds without new samples of the voice: its loudness comes to
+    /// [`Ducker::hear`].
+    pub fn coast(&mut self, gains: &mut [f32]) {
         for g in gains {
             *g = self.next_gain();
         }
+    }
+
+    /// The mean square of the voice in the next 5 ms, measured by somebody else in the same
+    /// band.
+    pub fn hear(&mut self, power: f32) {
+        self.detect(power);
     }
 
     fn detect(&mut self, power: f32) {

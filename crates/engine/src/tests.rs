@@ -50,7 +50,7 @@ unsafe impl GlobalAlloc for Guard {
 static GUARD: Guard = Guard;
 
 /// Выполняет `f` как в аудиопотоке: любое обращение к куче это провал.
-fn realtime<R>(f: impl FnOnce() -> R) -> R {
+pub(crate) fn realtime<R>(f: impl FnOnce() -> R) -> R {
     CAUGHT.set(0);
     FORBIDDEN.set(true);
     let r = f();
@@ -535,6 +535,43 @@ fn ducking_touches_only_what_it_should() {
         let snap = rig.shared.snapshot();
         assert!(snap.speaking && snap.mic_db > snap.threshold_db && snap.duck_db < -11.0, "{snap:?}");
     }
+}
+
+/// With the effect the voice reaches the others by itself, and only its loudness comes to us.
+#[test]
+fn effect_gets_the_sounds_alone_and_still_ducks() {
+    let mix = MixParams { duck_monitor: true, hear_mix: true, duck: DuckParams::default(), ..plain() };
+    let mut rig = Rig::new(mix);
+    rig.mixer.apart = true;
+    // Our own stream in the settings: the sounds are already in it, so the samples are no use.
+    rig.mic = Some(Box::new(|_| 0.5));
+    rig.down(&Voice { gain_db: -12.0, looped: true, ..voice(1, sine(480.0, 48_000)) });
+    let run = |rig: &mut Rig, seconds: usize, power: Option<f32>| {
+        let mut out = (Vec::new(), Vec::new());
+        for _ in 0..seconds * 100 {
+            if let Some(power) = power {
+                realtime(|| (0..2).for_each(|_| rig.mixer.hear_level(power)));
+            }
+            let (heard, sent) = rig.run(BLOCK);
+            out.0.extend(heard);
+            out.1.extend(sent);
+        }
+        out
+    };
+    run(&mut rig, 2, Some(1e-7));
+    let (_, quiet) = run(&mut rig, 1, Some(1e-7));
+    assert!((rms(&quiet) - 0.5 * db_to_gain(-12.0) * 0.707).abs() < 0.02, "{}", rms(&quiet));
+    run(&mut rig, 1, Some(1e-2));
+    let (heard, sent) = run(&mut rig, 1, Some(1e-2));
+    let change = gain_to_db(rms(&sent) / rms(&quiet));
+    assert!((change + 12.0).abs() < 0.7, "{change}");
+    assert!(heard.iter().zip(&sent).all(|(a, b)| (a - b).abs() < 1e-6));
+    assert!(rig.shared.snapshot().speaking);
+    // Nobody listens any more, and we have no microphone of our own: the sounds are back.
+    rig.mic = None;
+    run(&mut rig, 3, None);
+    let (_, sent) = run(&mut rig, 1, None);
+    assert!(!rig.shared.snapshot().speaking && (rms(&sent) / rms(&quiet) - 1.0).abs() < 0.02);
 }
 
 #[test]

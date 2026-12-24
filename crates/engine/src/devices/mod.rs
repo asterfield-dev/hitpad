@@ -2,6 +2,8 @@
 //! вход отдаёт моно `f32`, частота остаётся родной. Число каналов и формат
 //! отсчётов спрятаны внутри.
 
+use std::path::PathBuf;
+
 use crate::{DeviceInfo, Devices, Loss};
 
 #[cfg_attr(target_os = "macos", path = "hal.rs")]
@@ -27,6 +29,8 @@ pub enum Which {
     Default,
     Id(String),
     Name(String),
+    /// Not a device: the files of the effect, see [`crate::effect`].
+    Effect(Vec<PathBuf>),
 }
 
 /// Что случилось с открытым потоком.
@@ -113,7 +117,7 @@ fn resolve(list: &[DeviceInfo], which: &Which) -> Result<String, Loss> {
             list.iter().find(|d| matches_name(name, d)).map(|d| d.id.clone()).ok_or(Loss::NotFound)
         }
         // Своё «по умолчанию» есть только у микрофона и наушников.
-        Which::Default => Err(Loss::NotFound),
+        Which::Default | Which::Effect(_) => Err(Loss::NotFound),
     }
 }
 
