@@ -1,7 +1,7 @@
-//! Живая проверка клавиш: регистрация и снятие на настоящей системе.
+//! A live check of keys: registering and removing on a real system.
 //!
-//! `cargo run -p kvak-platform --example hotkeys -- [сочетание] [секунды]`
-//! С секундами держит регистрацию и печатает нажатия.
+//! `cargo run -p kvak-platform --example hotkeys -- [combo] [seconds]`
+//! With seconds it keeps the registration and prints the presses.
 
 use kvak_platform::hotkeys::{Action, Manager};
 
@@ -12,21 +12,21 @@ mod run_loop {
         fn RunApplicationEventLoop();
     }
 
-    /// Крутит цикл приложения в главном потоке, потом завершает процесс.
+    /// Runs the application loop on the main thread, then ends the process.
     pub fn hold(seconds: u64) {
         std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(seconds));
-            println!("время вышло");
+            println!("time is up");
             std::process::exit(0);
         });
-        // SAFETY: вызывается из главного потока.
+        // SAFETY: called from the main thread.
         unsafe { RunApplicationEventLoop() }
     }
 }
 
 #[cfg(not(target_os = "macos"))]
 mod run_loop {
-    /// На Windows без цикла сообщений нажатия не придут: проверяется только регистрация.
+    /// Without a message loop presses do not arrive on Windows: only registration is checked.
     pub fn hold(seconds: u64) {
         std::thread::sleep(std::time::Duration::from_secs(seconds));
     }
@@ -43,16 +43,16 @@ fn main() {
 
     let mut manager = match Manager::new(|action, down| println!("{action:?} down={down}")) {
         Ok(manager) => manager,
-        Err(error) => return println!("менеджер: {error}"),
+        Err(error) => return println!("manager: {error}"),
     };
     let errors = manager.set(vec![(Action::StopAll, combo)]);
-    println!("{} зарегистрировано: {} {errors:?}", combo.display(), errors.is_empty());
+    println!("{} registered: {} {errors:?}", combo.display(), errors.is_empty());
     if let Some(seconds) = seconds {
         run_loop::hold(seconds);
     } else {
         manager.suspend();
-        println!("снято");
+        println!("removed");
         let errors = manager.resume();
-        println!("снова зарегистрировано: {} {errors:?}", errors.is_empty());
+        println!("registered again: {} {errors:?}", errors.is_empty());
     }
 }

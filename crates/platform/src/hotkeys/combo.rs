@@ -1,16 +1,16 @@
-//! Сочетание клавиш: разбор, печать, проверка.
+//! A shortcut: reading, writing and checking it.
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use std::fmt;
 use std::str::FromStr;
 
-/// Модификаторы и одна клавиша с кодом W3C (`KeyboardEvent.code`).
+/// Modifiers and one key with its W3C code (`KeyboardEvent.code`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Combo {
     pub ctrl: bool,
     pub alt: bool,
     pub shift: bool,
-    /// Command на macOS, Win на Windows.
+    /// Command on macOS, Win on Windows.
     pub super_key: bool,
     pub code: Code,
 }
@@ -56,7 +56,7 @@ fn super_name(os: Os) -> &'static str {
 }
 
 impl Combo {
-    /// Из физической клавиши winit: `format!("{:?}", key_code)` совпадает с кодом W3C.
+    /// From a physical key of winit: `format!("{:?}", key_code)` is the same as the W3C code.
     pub fn from_winit(
         key: &str,
         ctrl: bool,
@@ -67,8 +67,8 @@ impl Combo {
         Ok(Combo { ctrl, alt, shift, super_key, code: parse_code(key)? })
     }
 
-    /// Можно ли отдать это сочетание системе целиком. Shift не считается:
-    /// Shift+A это обычная заглавная буква.
+    /// Whether the system can have this shortcut all to itself. Shift does not count:
+    /// Shift+A is a plain capital letter.
     pub fn check(&self) -> Result<(), ComboError> {
         if self.ctrl || self.alt || self.super_key || works_alone(self.code) {
             Ok(())
@@ -77,7 +77,7 @@ impl Combo {
         }
     }
 
-    /// Подпись для человека.
+    /// The label for a person.
     pub fn display(&self) -> String {
         self.display_for(Os::current())
     }
@@ -200,7 +200,7 @@ fn parse_code(name: &str) -> Result<Code, ComboError> {
     Ok(code)
 }
 
-/// Клавиши, которыми не набирают текст: их можно занять без модификаторов.
+/// Keys nobody types text with: they can be taken without modifiers.
 fn works_alone(code: Code) -> bool {
     let name = code.to_string();
     let function = name.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
@@ -257,7 +257,7 @@ fn key_label(code: Code) -> String {
 impl FromStr for Combo {
     type Err = ComboError;
 
-    /// "Ctrl+Shift+KeyA". Порядок модификаторов любой, печатаются в каноническом.
+    /// "Ctrl+Shift+KeyA". Modifiers are read in any order and written in one.
     fn from_str(text: &str) -> Result<Self, ComboError> {
         parse(text, parse_code)
     }
@@ -280,7 +280,7 @@ fn parse(text: &str, key: impl Fn(&str) -> Result<Code, ComboError>) -> Result<C
     Ok(Combo { ctrl, alt, shift, super_key, code })
 }
 
-/// Вид для файла настроек.
+/// The spelling in the settings file.
 impl fmt::Display for Combo {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         for (on, name) in
