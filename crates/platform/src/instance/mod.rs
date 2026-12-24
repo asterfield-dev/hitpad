@@ -22,7 +22,8 @@ use std::time::{Duration, Instant};
 use transport::{Listener, Stream};
 
 const TIMEOUT: Duration = Duration::from_secs(1);
-const MAX_REQUEST: u64 = 4096;
+/// Хватит на сотню путей в `add`.
+const MAX_REQUEST: u64 = 64 * 1024;
 /// Список большой библиотеки длиннее запроса.
 const MAX_REPLY: u64 = 1 << 20;
 /// Больше одновременных клиентов взяться неоткуда, а чужие не должны плодить потоки.

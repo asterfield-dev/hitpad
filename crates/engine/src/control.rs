@@ -644,7 +644,8 @@ mod tests {
         }
     }
 
-    const IDLE: Facts = Facts { active: false, listen: false, hear_mix: false, virtual_fails: false, monitor_fails: false };
+    const IDLE: Facts =
+        Facts { active: false, listen: false, hear_mix: false, virtual_fails: false, monitor_fails: false };
 
     #[test]
     fn without_virtual_everything_sleeps_in_silence() {

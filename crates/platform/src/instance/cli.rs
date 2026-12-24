@@ -1,4 +1,6 @@
-//! Разбор командной строки. `clap` ради восьми команд не нужен.
+//! Разбор командной строки. `clap` ради девяти команд не нужен.
+
+use std::path::Path;
 
 use super::{Command, Switch};
 use crate::system::Lang;
@@ -63,7 +65,11 @@ fn parse_command(name: &str, rest: &[String]) -> Result<Cli, ArgsError> {
         };
         Ok(Cli::Send(make(value)))
     };
+    // Из протокола список файлов приходит одним аргументом.
+    let files = || rest.iter().flat_map(|arg| arg.lines()).map(str::to_owned).collect::<Vec<_>>();
     match name {
+        "add" if rest.is_empty() => Err(ArgsError::Missing("add")),
+        "add" => Ok(Cli::Send(Command::Add(files()))),
         "--hidden" => bare(Cli::Run { hidden: true }),
         "play" => joined.map(|sound| Cli::Send(Command::Play(sound))).ok_or(ArgsError::Missing("play")),
         "stop" => Ok(Cli::Send(Command::Stop(joined))),
@@ -74,6 +80,10 @@ fn parse_command(name: &str, rest: &[String]) -> Result<Cli, ArgsError> {
         "duck" => switch(Command::Duck),
         "help" | "-h" | "--help" => Ok(Cli::Help),
         "version" | "-V" | "--version" => bare(Cli::Version),
+        // «Открыть с помощью»: система передаёт просто пути.
+        path if Path::new(path).exists() => {
+            Ok(Cli::Send(Command::Add(std::iter::once(path.to_owned()).chain(files()).collect())))
+        }
         other => Err(ArgsError::Unknown(other.into())),
     }
 }
@@ -85,6 +95,7 @@ pub fn help(lang: Lang) -> &'static str {
          \n\
          kvak                      открыть окно\n\
          kvak --hidden             запустить свёрнутым\n\
+         kvak add <файлы>          добавить звуки\n\
          kvak play <имя или id>    сыграть звук\n\
          kvak stop [имя]           остановить звук или все звуки\n\
          kvak show                 показать окно\n\
@@ -98,6 +109,7 @@ pub fn help(lang: Lang) -> &'static str {
          \n\
          kvak                      open the window\n\
          kvak --hidden             start in the background\n\
+         kvak add <files>          add sounds\n\
          kvak play <name or id>    play a sound\n\
          kvak stop [name]          stop one sound or all of them\n\
          kvak show                 show the window\n\
@@ -125,6 +137,8 @@ mod tests {
         assert_eq!(parse("--hidden"), Ok(Cli::Run { hidden: true }));
         assert_eq!(parse("-psn_0_1234"), Ok(Cli::Run { hidden: false }));
         assert_eq!(parse("play big  horn"), send(Command::Play("big horn".into())));
+        assert_eq!(parse("add a.mp3 b.wav"), send(Command::Add(vec!["a.mp3".into(), "b.wav".into()])));
+        assert_eq!(parse("Cargo.toml src"), send(Command::Add(vec!["Cargo.toml".into(), "src".into()])));
         assert_eq!(parse("stop"), send(Command::Stop(None)));
         assert_eq!(parse("stop 3"), send(Command::Stop(Some("3".into()))));
         assert_eq!(parse("mic"), send(Command::Mic(Switch::Toggle)));
@@ -135,6 +149,7 @@ mod tests {
 
     #[test]
     fn errors() {
+        assert_eq!(parse("add"), Err(ArgsError::Missing("add")));
         assert_eq!(parse("play"), Err(ArgsError::Missing("play")));
         assert_eq!(parse("show now"), Err(ArgsError::Extra("now".into())));
         assert_eq!(parse("mic maybe"), Err(ArgsError::BadSwitch("maybe".into())));
@@ -145,7 +160,7 @@ mod tests {
     #[test]
     fn help_lists_every_command_in_both_languages() {
         for lang in [Lang::Ru, Lang::En] {
-            for word in ["play", "stop", "show", "mic", "duck", "list", "status", "help", "version"] {
+            for word in ["add", "play", "stop", "show", "mic", "duck", "list", "status", "help", "version"] {
                 assert!(help(lang).contains(&format!("kvak {word}")), "{word}");
             }
         }
