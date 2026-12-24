@@ -81,6 +81,52 @@ fn mac(size: (u32, u32)) -> Stage {
     stage
 }
 
+/// The picture at the top of README.md: `shots -- docs/img readme`.
+fn readme(name: &str, theme: ThemeMode) {
+    const NAMES: [&str; 24] = [
+        "Drum roll",
+        "Crickets",
+        "Sad trombone",
+        "Applause",
+        "Honk",
+        "Whoosh",
+        "Airhorn",
+        "Bruh",
+        "Modem dialing in",
+        "Glass breaking",
+        "Doorbell",
+        "Hungry cat",
+        "Creaky door",
+        "Elevator music",
+        "Laugh track",
+        "Dramatic pause",
+        "Record scratch",
+        "Recording on",
+        "Fanfare",
+        "Thunder",
+        "Whisper",
+        "Cork pop",
+        "Typewriter",
+        "Final chord",
+    ];
+    slint::select_bundled_translation("en").unwrap();
+    let mut list = common::pads();
+    for (pad, name) in list.iter_mut().zip(NAMES) {
+        pad.name = name.into();
+    }
+    let stage = Stage::new(NORMAL, list);
+    stage.ui.global::<Theme>().set_mode(theme);
+    stage.ui.global::<Chrome>().set_lead(LEAD);
+    stage.ui.global::<Pads>().set_groups(ModelRc::new(VecModel::from(vec![
+        Group { id: 0, name: "Memes".into(), count: 9 },
+        Group { id: 1, name: "Games".into(), count: 5 },
+    ])));
+    stage.play(2, 0.62, |_| {});
+    stage.play(13, 0.2, |_| {});
+    stage.wait(300);
+    stage.save_with_lights(&png(name));
+}
+
 /// The first setup before one press of "Install".
 fn setup(stage: &Stage, change: impl FnOnce(&Setup, &Prefs)) {
     let (setup, prefs) = (stage.ui.global::<Setup>(), stage.ui.global::<Prefs>());
@@ -583,6 +629,8 @@ const SCENES: &[Scene] = &[
         slint::select_bundled_translation("en").unwrap();
         settings(name, SettingsPage::Devices, NORMAL);
     }),
+    ("readme-dark", |name| readme(name, ThemeMode::Dark)),
+    ("readme-light", |name| readme(name, ThemeMode::Light)),
     ("chrome-main", |name| {
         let stage = mac(NORMAL);
         stage.save_with_lights(&png(name));

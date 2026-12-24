@@ -25,7 +25,7 @@ What it does is in [`README.md`](README.md), how it is built in
   is pushed there is live.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
   the look and the motion of the window, `docs/themes.md` about the file of a theme,
-  `docs/agents.md` about the commands.
+  `docs/commands.md` about the commands.
 
 ## The Audio Thread
 

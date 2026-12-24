@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 /// The answer to a command: its data, or why there is none.
 pub type Answer = Result<Value, Failure>;
 
-/// Every code with the exit code it gives and what it means. `docs/agents.md` and the skill
+/// Every code with the exit code it gives and what it means. `docs/commands.md` and the skill
 /// are checked against this table.
 pub const CODES: &[(&str, u8, &str)] = &[
     ("failed", 1, "hitpad could not do it"),
