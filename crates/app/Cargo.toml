@@ -5,3 +5,34 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+kvak-dsp.workspace = true
+kvak-engine.workspace = true
+kvak-library.workspace = true
+kvak-platform.workspace = true
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSObject"] }
+
+[dependencies.slint]
+version = "1.19"
+default-features = false
+features = [
+    "compat-1-2",
+    "std",
+    "backend-winit",
+    "renderer-software",
+    "system-tray",
+    "unstable-winit-030",
+]
+
+[build-dependencies]
+slint-build = "1.19"
+
+[dev-dependencies]
+png = "0.18"

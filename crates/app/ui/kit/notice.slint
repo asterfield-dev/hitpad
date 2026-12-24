@@ -1,0 +1,54 @@
+import { Theme } from "../theme.slint";
+import { Icon, IconName } from "../icons.slint";
+import { Button, ButtonKind, IconButton } from "button.slint";
+
+// Плашка: что случилось и одна кнопка, которая это исправляет.
+export component Notice inherits Rectangle {
+    in property <IconName> icon: IconName.info;
+    in property <bool> error;
+    in property <string> text;
+    in property <string> action;
+    in property <bool> busy;
+    in property <bool> closable: true;
+    callback act;
+    callback dismiss;
+
+    vertical-stretch: 0;
+    border-radius: Theme.radius-panel;
+    background: Theme.hover;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: Theme.s;
+        padding-top: Theme.s;
+        padding-bottom: Theme.s;
+        spacing: Theme.m;
+        cross-axis-alignment: center;
+
+        Icon {
+            name: root.icon;
+            color: root.error ? Theme.danger : Theme.dim;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.font;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        if root.action != "": Button {
+            text: root.action;
+            kind: ButtonKind.primary;
+            small: true;
+            enabled: !root.busy;
+            clicked => { root.act(); }
+        }
+        if root.closable: IconButton {
+            icon: IconName.close;
+            size: Theme.control-small;
+            tip: @tr("Hide");
+            clicked => { root.dismiss(); }
+        }
+    }
+}

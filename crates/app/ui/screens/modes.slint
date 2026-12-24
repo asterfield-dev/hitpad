@@ -1,0 +1,30 @@
+import { PlayMode } from "../state.slint";
+
+// Режимы повторного нажатия: названия и пояснения. Нужны в списке, редакторе и настройках.
+export global Modes {
+    out property <[string]> names: [
+        @tr("play mode" => "Restart"),
+        @tr("play mode" => "Overlap"),
+        @tr("play mode" => "Start/stop"),
+        @tr("play mode" => "Pause"),
+        @tr("play mode" => "Hold"),
+    ];
+    property <[string]> hints: [
+        @tr("The sound starts over"),
+        @tr("One more copy plays on top"),
+        @tr("The first press starts it, the second one stops it"),
+        @tr("The sound pauses, then goes on from the same place"),
+        @tr("Plays while the key is held down"),
+    ];
+
+    public pure function index(mode: PlayMode) -> int {
+        return mode == PlayMode.restart ? 0 : mode == PlayMode.overlap ? 1
+            : mode == PlayMode.toggle ? 2 : mode == PlayMode.pause ? 3 : 4;
+    }
+    public pure function at(index: int) -> PlayMode {
+        return index == 0 ? PlayMode.restart : index == 1 ? PlayMode.overlap
+            : index == 2 ? PlayMode.toggle : index == 3 ? PlayMode.pause : PlayMode.hold;
+    }
+    public pure function name(mode: PlayMode) -> string { return names[index(mode)]; }
+    public pure function hint(mode: PlayMode) -> string { return hints[index(mode)]; }
+}

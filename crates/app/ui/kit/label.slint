@@ -1,0 +1,36 @@
+import { Theme } from "../theme.slint";
+
+export component Label inherits Text {
+    font-size: Theme.font;
+    font-weight: Theme.regular;
+    color: Theme.text;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// Пояснение: мельче и тише, переносится по словам.
+export component Hint inherits Text {
+    font-size: Theme.font-small;
+    color: Theme.dim;
+    wrap: word-wrap;
+}
+
+// Значение у ползунка, прижато вправо. Ширина постоянная, а сам текст с явным x вне
+// раскладки: иначе каждое движение ползунка пересчитывало бы и перерисовывало весь лист.
+export component Reading inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Theme.text;
+    width: 60px;
+    height: Theme.control-small;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    Label {
+        x: 0;
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.ink;
+        horizontal-alignment: right;
+        overflow: clip;
+    }
+}

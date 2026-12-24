@@ -1,0 +1,257 @@
+import { Theme, Button, ButtonKind, IconButton, IconName, Chip, TextField } from "../kit/kit.slint";
+import { Pads, Prefs } from "../state.slint";
+
+// Имя группы прямо в ряду: Enter сохраняет, Esc и уход фокуса отменяют.
+component GroupField {
+    in-out property <string> text <=> field.text;
+    callback committed(name: string);
+    callback cancelled;
+    // Закончили клавишей: поле сейчас исчезнет, клавиатуру надо кому-то отдать.
+    callback closed;
+
+    width: 150px;
+    height: Theme.control-small;
+    init => {
+        field.focus();
+        field.select-all();
+    }
+    field := TextField {
+        height: Theme.control-small;
+        placeholder: @tr("Group name");
+        accepted => {
+            root.closed();
+            if self.text != "" { root.committed(self.text); } else { root.cancelled(); }
+        }
+        lost-focus => { root.cancelled(); }
+        key(event) => {
+            if event.text == Key.Escape {
+                root.closed();
+                root.cancelled();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// Группа, которую завёл человек: по правой кнопке переименовать и удалить.
+component OwnGroup inherits HorizontalLayout {
+    in property <string> name;
+    in property <bool> chosen;
+    in property <bool> renaming;
+    callback picked;
+    callback rename-started;
+    callback renamed(name: string);
+    callback rename-cancelled;
+    callback removed;
+    // Поле имени появилось: ряд должен показать его целиком.
+    callback field-shown;
+    callback closed;
+
+    if !root.renaming: ContextMenuArea {
+        width: chip.width;
+        height: chip.height;
+        chip := Chip {
+            text: root.name;
+            chosen: root.chosen;
+            clicked => { root.picked(); }
+        }
+        Menu {
+            MenuItem {
+                title: @tr("Rename");
+                activated => { root.rename-started(); }
+            }
+            MenuItem {
+                title: @tr("Delete group");
+                activated => { root.removed(); }
+            }
+        }
+    }
+    if root.renaming: GroupField {
+        init => { root.field-shown(); }
+        text: root.name;
+        committed(name) => { root.renamed(name); }
+        cancelled => { root.rename-cancelled(); }
+        closed => { root.closed(); }
+    }
+}
+
+component GroupRow inherits Rectangle {
+    // Какую группу переименовывают; -1: никакую, -2: заводят новую.
+    in-out property <int> editing: -1;
+    callback closed;
+    property <bool> overflow: flick.content-width > flick.width + 1px;
+
+    min-width: 100px;
+    preferred-width: row.preferred-width;
+    max-width: row.preferred-width;
+    clip: true;
+
+    // Родитель, а не сосед: чипы получают нажатия первыми, сюда доходит только колесо.
+    TouchArea {
+        scroll-event(event) => {
+            if !root.overflow { return reject; }
+            flick.content-x = (flick.content-x + event.delta-x + event.delta-y).clamp(flick.width - flick.content-width, 0px);
+            return accept;
+        }
+
+        flick := Flickable {
+            mouse-drag-pan-enabled: false;
+            content-width: max(self.width, row.preferred-width);
+            content-height: self.height;
+
+            row := HorizontalLayout {
+                width: self.preferred-width;
+                x: 0;
+                spacing: 2px;
+                alignment: start;
+                cross-axis-alignment: center;
+
+                Chip {
+                    text: @tr("All");
+                    chosen: Pads.group == -1;
+                    clicked => { Pads.group = -1; Pads.group-picked(); }
+                }
+                Chip {
+                    text: @tr("Favorites");
+                    chosen: Pads.group == -2;
+                    clicked => { Pads.group = -2; Pads.group-picked(); }
+                }
+                for group in Pads.groups: own := OwnGroup {
+                    name: group.name;
+                    chosen: Pads.group == group.id;
+                    renaming: root.editing >= 0 && root.editing == group.id;
+                    picked => { Pads.group = group.id; Pads.group-picked(); }
+                    rename-started => { root.editing = group.id; }
+                    rename-cancelled => { root.editing = -1; }
+                    renamed(name) => { root.editing = -1; Pads.group-renamed(group.id, name); }
+                    removed => { Pads.group-removed(group.id); }
+                    closed => { root.closed(); }
+                    field-shown => {
+                        flick.content-x = min(flick.content-x, flick.width - own.x - own.width).clamp(flick.width - row.preferred-width, 0px);
+                    }
+                }
+            }
+        }
+    }
+
+    // Край ряда растворяется, если за ним есть ещё группы.
+    if root.overflow && flick.content-x < -1px: Rectangle {
+        x: 0;
+        width: 20px;
+        background: @linear-gradient(90deg, Theme.bg 0%, Theme.bg.with-alpha(0) 100%);
+    }
+    if root.overflow && flick.content-x > flick.width - flick.content-width + 1px: Rectangle {
+        x: root.width - self.width;
+        width: 20px;
+        background: @linear-gradient(90deg, Theme.bg.with-alpha(0) 0%, Theme.bg 100%);
+    }
+}
+
+component GroupBar inherits HorizontalLayout {
+    horizontal-stretch: 1;
+    spacing: 2px;
+    cross-axis-alignment: center;
+    callback closed;
+    row := GroupRow {
+        height: Theme.control-small;
+        closed => { root.closed(); }
+    }
+    // «+» и новое имя вне прокрутки: иначе при длинном ряде до них не добраться.
+    if row.editing == -2: GroupField {
+        committed(name) => { row.editing = -1; Pads.group-created(name); }
+        cancelled => { row.editing = -1; }
+        closed => { root.closed(); }
+    }
+    if row.editing != -2: IconButton {
+        icon: IconName.plus;
+        size: Theme.control-small;
+        tip: @tr("New group");
+        clicked => { row.editing = -2; }
+    }
+    Rectangle { horizontal-stretch: 1; }
+}
+
+export component TopBar {
+    in property <bool> narrow;
+    // Стрелка вниз в поиске: перейти к плиткам. Enter: сыграть первый результат.
+    callback leave-down;
+    callback submitted;
+    // Поле закрылось, клавиатура свободна.
+    callback closed;
+    public function start-search(text: string) {
+        search.focus();
+        if text != "" {
+            Pads.query = Pads.query + text;
+            Pads.current = 0;
+            Pads.search();
+        }
+        search.cursor-to-end();
+    }
+    public function focus-search() {
+        search.focus();
+        search.select-all();
+    }
+
+    height: 52px;
+    vertical-stretch: 0;
+
+    HorizontalLayout {
+        padding-left: Theme.m;
+        // Шестерёнка внутри кнопки 32 px: так её край встаёт под край плиток.
+        padding-right: Theme.xs;
+        spacing: Theme.m;
+        cross-axis-alignment: center;
+
+        search := TextField {
+            width: root.narrow ? 168px : 220px;
+            icon: IconName.search;
+            placeholder: @tr("Search");
+            clearable: true;
+            text <=> Pads.query;
+            edited => {
+                Pads.current = 0;
+                Pads.search();
+            }
+            accepted => { root.submitted(); }
+            key(event) => {
+                if event.text == Key.DownArrow { root.leave-down(); return accept; }
+                if event.text == Key.Escape {
+                    root.closed();
+                    root.leave-down();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+
+        GroupBar { closed => { root.closed(); } }
+
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: Theme.xs;
+            cross-axis-alignment: center;
+            IconButton {
+                icon: Pads.as-list ? IconName.grid : IconName.list;
+                tip: Pads.as-list ? @tr("Show as tiles") : @tr("Show as a list");
+                clicked => {
+                    Pads.as-list = !Pads.as-list;
+                    Pads.view-changed();
+                }
+            }
+            Button {
+                text: @tr("Add");
+                icon: IconName.plus;
+                clicked => { Pads.add(); }
+            }
+            IconButton {
+                icon: IconName.gear;
+                tip: @tr("Settings");
+                clicked => {
+                    Prefs.open = true;
+                    Prefs.page-shown();
+                }
+            }
+        }
+    }
+}

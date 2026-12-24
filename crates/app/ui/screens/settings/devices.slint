@@ -1,0 +1,91 @@
+import { Theme, Button, ButtonKind, Fmt, LevelMeter, Panel, Row } from "../../kit/kit.slint";
+import { DriverState, LinkState, Live, Prefs } from "../../state.slint";
+import { Columns, ListRow, SliderRow, SwitchRow } from "parts.slint";
+
+global Links {
+    public pure function hint(link: LinkState, idle: string) -> string {
+        if link == LinkState.lost { return @tr("Disconnected. It will come back once you plug it in"); }
+        if link == LinkState.denied { return @tr("The system does not allow it: turn the microphone on in the privacy settings"); }
+        return idle;
+    }
+}
+
+export component DevicesPage inherits VerticalLayout {
+    spacing: Theme.xl;
+
+    Panel {
+        title: @tr("Virtual microphone");
+        Row {
+            first: true;
+            title: Prefs.driver == DriverState.ready ? @tr("Installed: {}", Prefs.driver-name)
+                : Prefs.driver == DriverState.restart ? @tr("Restart the computer to finish")
+                : Prefs.driver == DriverState.unsupported ? @tr("Does not work on this system")
+                : @tr("Not installed");
+            hint: Prefs.driver-error != "" ? Prefs.driver-error
+                : Prefs.driver == DriverState.ready ? @tr("Pick it as the microphone in Discord and turn noise suppression off there")
+                : @tr("Without it only you hear the sounds");
+            hint-color: Prefs.driver-error != "" ? Theme.danger : Theme.dim;
+            if Prefs.driver == DriverState.ready: Button {
+                text: @tr("Uninstall");
+                kind: ButtonKind.danger;
+                on-surface: true;
+                clicked => { Prefs.driver-remove(); }
+            }
+            if Prefs.driver == DriverState.missing || Prefs.driver == DriverState.installing: Button {
+                text: Prefs.driver == DriverState.installing ? @tr("Installing…") : @tr("Install");
+                kind: ButtonKind.primary;
+                enabled: Prefs.driver == DriverState.missing;
+                clicked => { Prefs.driver-install(); }
+            }
+        }
+    }
+
+    Panel {
+        title: @tr("Your voice");
+        ListRow {
+            first: true;
+            title: @tr("Microphone");
+            hint: Links.hint(Prefs.mic-link, "");
+            hint-color: Theme.danger;
+            options: Prefs.mics;
+            current <=> Prefs.mic;
+        }
+        Row {
+            title: @tr("Level");
+            hint: @tr("Say something: the bar should move");
+            LevelMeter {
+                width: Columns.side;
+                level: Live.mic;
+                active: Prefs.mic-link == LinkState.ok;
+            }
+        }
+        SliderRow {
+            title: @tr("Gain");
+            hint: @tr("If others can barely hear you");
+            value <=> Prefs.mic-gain-db;
+            minimum: -12;
+            maximum: 24;
+            step: 0.5;
+            initial: 0;
+            origin: 0;
+            caption: Fmt.db(Prefs.mic-gain-db);
+        }
+    }
+
+    Panel {
+        title: @tr("What you hear");
+        ListRow {
+            first: true;
+            title: @tr("Headphones");
+            hint: Links.hint(Prefs.output-link, "");
+            hint-color: Theme.danger;
+            options: Prefs.outputs;
+            current <=> Prefs.output;
+        }
+        SwitchRow {
+            title: @tr("Hear the same as others");
+            hint: @tr("Your own voice and the ducking included");
+            checked <=> Prefs.hear-mix;
+        }
+    }
+}

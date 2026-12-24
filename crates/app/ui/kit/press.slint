@@ -1,0 +1,66 @@
+// Основа всего нажимаемого: мышь, пробел и Enter, кольцо фокуса, доступность.
+// Кладётся последним ребёнком поверх фона и содержимого.
+import { Theme } from "../theme.slint";
+
+// Кольцо снаружи элемента: внутри его не видно на светлой главной кнопке.
+export component FocusRing inherits Rectangle {
+    in property <length> radius: Theme.radius;
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: root.radius + 3px;
+        border-width: 2px;
+        border-color: Theme.focus;
+    }
+}
+
+export component Press inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <length> radius: Theme.radius;
+    in property <string> label;
+    in property <MouseCursor> cursor: MouseCursor.default;
+    out property <bool> hover: touch.has-hover && root.enabled;
+    out property <bool> down: (touch.pressed || root.key-down) && root.enabled;
+    out property <bool> focused: scope.has-focus;
+    private property <bool> key-down;
+
+    callback clicked;
+
+    forward-focus: scope;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.cursor;
+        clicked => { root.clicked(); }
+    }
+
+    // Мышь фокус не забирает: щелчок по кнопке не должен гасить поле поиска и рисовать кольцо.
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.key-down = true;
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if root.key-down && (event.text == Key.Return || event.text == " ") {
+                root.key-down = false;
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        focus-lost => { root.key-down = false; }
+    }
+
+    if scope.has-focus: FocusRing { radius: root.radius; }
+}

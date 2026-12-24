@@ -1,0 +1,67 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Button, ButtonKind, Fmt, Label, Panel, Row } from "../../kit/kit.slint";
+import { Prefs } from "../../state.slint";
+import { SwitchRow } from "parts.slint";
+
+component Fact inherits Label {
+    color: Theme.dim;
+}
+
+export component AppPage inherits VerticalLayout {
+    spacing: Theme.xl;
+
+    Panel {
+        SwitchRow {
+            first: true;
+            title: @tr("Close to tray");
+            hint: @tr("The cross hides the window, hotkeys keep working");
+            checked <=> Prefs.close-to-tray;
+        }
+        SwitchRow {
+            title: @tr("Start at login");
+            checked <=> Prefs.autostart;
+        }
+    }
+    Panel {
+        Row {
+            first: true;
+            title: @tr("Data folder");
+            hint: Prefs.data-dir;
+            Fact { text: Fmt.size(Prefs.data-mb); }
+            Button {
+                text: @tr("Open");
+                on-surface: true;
+                clicked => { Prefs.open-data-dir(); }
+            }
+        }
+        Row {
+            title: @tr("Memory in use");
+            Fact { text: Fmt.size(Prefs.memory-mb); }
+        }
+    }
+    Panel {
+        Row {
+            first: true;
+            title: @tr("Version");
+            Fact { text: Prefs.version; }
+        }
+        Row {
+            title: @tr("Licenses");
+            hint: @tr("kvak is free software under the MIT license");
+            Button {
+                text: @tr("Show");
+                on-surface: true;
+                clicked => { Prefs.open-licenses(); }
+            }
+        }
+        Row {
+            title: @tr("About Slint");
+            hint: @tr("The interface is built with it");
+            // Единственный чужой элемент: его требует лицензия Slint.
+            AboutSlint {
+                width: 112px;
+                height: 100px;
+            }
+        }
+    }
+}

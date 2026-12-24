@@ -1,0 +1,377 @@
+import {
+    Theme, Button, ButtonKind, Clock, Dropdown, Fmt, Hint, HotkeyField, Icon, IconButton, IconName, Label,
+    NumberField, Progress, Reading, ScrollArea, Segments, Sheet, Slider, TextField, Toggle
+} from "../kit/kit.slint";
+import { Editor, EditorStage, Silence } from "../state.slint";
+import { Modes } from "modes.slint";
+import { Wave } from "wave.slint";
+
+// Строка формы: подпись слева, элемент справа.
+component Field inherits HorizontalLayout {
+    in property <string> title;
+    spacing: Theme.m;
+    vertical-stretch: 0;
+    Label {
+        width: 84px;
+        height: Theme.control;
+        text: root.title;
+        color: Theme.dim;
+        overflow: clip;
+    }
+    @children
+}
+
+component Switch inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> hint;
+    in-out property <bool> checked <=> toggle.checked;
+    in property <bool> enabled: true;
+    callback toggled <=> toggle.toggled;
+
+    spacing: Theme.m;
+    vertical-stretch: 0;
+    VerticalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        toggle := Toggle {
+            label: root.title;
+            enabled: root.enabled;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        Label {
+            height: Theme.control;
+            text: root.title;
+            color: root.enabled ? Theme.text : Theme.faint;
+        }
+        if root.hint != "": Hint { text: root.hint; }
+    }
+}
+
+component Transport inherits HorizontalLayout {
+    property <bool> ready: Editor.stage == EditorStage.ready;
+    height: Theme.control;
+    spacing: Theme.m;
+    cross-axis-alignment: center;
+
+    Button {
+        // Ширина под длинную подпись: кнопка не должна дёргаться при каждом нажатии.
+        width: 116px;
+        icon: Editor.playing ? IconName.pause : IconName.play;
+        text: Editor.playing ? @tr("Pause") : @tr("Play");
+        enabled: root.ready;
+        on-surface: true;
+        clicked => { Editor.play-toggled(); }
+    }
+    HorizontalLayout {
+        spacing: Theme.xs;
+        Clock {
+            seconds: max(0, (Editor.position < 0 ? 0 : Editor.position - Editor.start) * Editor.total-seconds);
+            color: root.ready ? Theme.text : Theme.faint;
+        }
+        Label { text: "/"; color: root.ready ? Theme.dim : Theme.faint; }
+        Clock {
+            seconds: (Editor.end - Editor.start) * Editor.total-seconds;
+            color: root.ready ? Theme.dim : Theme.faint;
+        }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    if root.ready && Editor.silence == Silence.removed: Label {
+        text: @tr("{} of silence removed", Fmt.ms(Editor.silence-seconds * 1000));
+        color: Theme.dim;
+    }
+    if root.ready && Editor.silence != Silence.none: Button {
+        text: Editor.silence == Silence.removed ? @tr("Put back") : @tr("Remove silence");
+        on-surface: true;
+        clicked => { Editor.silence-toggled(); }
+    }
+    Button {
+        text: @tr("Reset");
+        on-surface: true;
+        enabled: root.ready;
+        clicked => { Editor.reset(); }
+    }
+}
+
+component Identity inherits VerticalLayout {
+    spacing: Theme.s;
+    alignment: start;
+    Field {
+        title: @tr("Name");
+        TextField {
+            horizontal-stretch: 1;
+            text <=> Editor.name;
+            label: @tr("Name");
+            edited => { Editor.edited(); }
+            accepted => { Editor.accept(); }
+        }
+    }
+    Field {
+        title: @tr("Group");
+        Dropdown {
+            horizontal-stretch: 1;
+            options: Editor.groups;
+            current <=> Editor.group;
+            label: @tr("Group");
+            picked => { Editor.edited(); }
+        }
+    }
+    Field {
+        title: @tr("Hotkey");
+        HotkeyField {
+            horizontal-stretch: 1;
+            target: "editor";
+            hotkey: Editor.hotkey;
+            label: @tr("Hotkey");
+        }
+    }
+}
+
+component Behavior inherits VerticalLayout {
+    alignment: start;
+    spacing: Theme.s;
+    Label {
+        height: Theme.control;
+        text: @tr("When pressed again");
+        color: Theme.dim;
+    }
+    HorizontalLayout {
+        Segments {
+            horizontal-stretch: 1;
+            options: Modes.names;
+            current: Modes.index(Editor.mode);
+            label: @tr("When pressed again");
+            picked => {
+                Editor.mode = Modes.at(self.current);
+                Editor.edited();
+            }
+        }
+    }
+    Hint { text: Modes.hint(Editor.mode); }
+    VerticalLayout {
+        Switch {
+            title: @tr("Repeat in a loop");
+            checked <=> Editor.looped;
+            toggled => { Editor.edited(); }
+        }
+        Switch {
+            title: @tr("Stop other sounds");
+            checked <=> Editor.solo;
+            toggled => { Editor.edited(); }
+        }
+    }
+}
+
+component Loudness inherits VerticalLayout {
+    alignment: start;
+    spacing: Theme.s;
+    Field {
+        title: @tr("Volume");
+        Slider {
+            horizontal-stretch: 1;
+            height: Theme.control;
+            value <=> Editor.gain-db;
+            minimum: -24;
+            maximum: 12;
+            step: 0.5;
+            initial: 0;
+            origin: 0;
+            label: @tr("Volume");
+            moved => { Editor.gain-changed(); }
+            released => { Editor.gain-released(); }
+        }
+        Reading {
+            height: Theme.control;
+            text: Fmt.db(Editor.gain-db);
+        }
+    }
+    Switch {
+        title: @tr("Even out the volume");
+        enabled: Editor.normalize-available;
+        checked <=> Editor.normalize;
+        toggled => { Editor.edited(); }
+        hint: !Editor.measured ? @tr("Measuring…")
+            : abs(Editor.lufs-was - Editor.lufs-will) < 0.05 ? @tr("{} LUFS", Fmt.level(Editor.lufs-was))
+            : @tr("Was {0} LUFS, will be {1}", Fmt.level(Editor.lufs-was), Fmt.level(Editor.lufs-will));
+    }
+}
+
+component Fades inherits HorizontalLayout {
+    spacing: Theme.xl;
+    alignment: start;
+    Field {
+        title: @tr("Fade in");
+        NumberField {
+            width: 108px;
+            value <=> Editor.fade-in-ms;
+            unit: @tr("ms");
+            label: @tr("Fade in");
+            edited => { Editor.fades-changed(); }
+            accepted => { Editor.accept(); }
+        }
+    }
+    Field {
+        title: @tr("Fade out");
+        NumberField {
+            width: 108px;
+            value <=> Editor.fade-out-ms;
+            unit: @tr("ms");
+            label: @tr("Fade out");
+            edited => { Editor.fades-changed(); }
+            accepted => { Editor.accept(); }
+        }
+    }
+}
+
+export component EditorSheet inherits Sheet {
+    property <bool> wide: root.panel-width >= 720px;
+    property <length> pad: Theme.xl;
+    property <length> chrome: 56px + 64px;
+
+    panel-width: min(root.width - 2 * Theme.l, 860px);
+    panel-height: min(root.height - 2 * Theme.l, root.tall);
+
+    // Копия через `changed`: пересчёт раскладки с тем же итогом до тени листа не доходит,
+    // а тень перерисовывается только целиком, вместе со всем окном.
+    property <length> wanted: root.chrome + body.preferred-height;
+    property <length> tall;
+    init => { root.tall = root.wanted; }
+    changed wanted => { root.tall = root.wanted; }
+
+    dismissed => { Editor.cancel(); }
+    confirmed => { if Editor.stage == EditorStage.ready { Editor.accept(); } }
+    spaced => { if Editor.stage == EditorStage.ready { Editor.play-toggled(); } }
+    focus-first => { shut.focus(); }
+    focus-last => { if accept.enabled { accept.focus(); } else { cancel.focus(); } }
+
+    VerticalLayout {
+        HorizontalLayout {
+            height: 56px;
+            padding-left: root.pad;
+            padding-right: Theme.m;
+            spacing: Theme.m;
+            cross-axis-alignment: center;
+            Text {
+                text: Editor.is-new ? @tr("New sound") : @tr("Edit sound");
+                color: Theme.text;
+                font-size: Theme.font-title;
+                font-weight: Theme.semibold;
+                vertical-alignment: center;
+            }
+            if Editor.queue-total > 1: Label {
+                text: @tr("{0} of {1}", Editor.queue-index, Editor.queue-total);
+                color: Theme.dim;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            shut := IconButton {
+                icon: IconName.close;
+                tip: @tr("Close");
+                clicked => { Editor.cancel(); }
+            }
+        }
+
+        area := ScrollArea {
+            vertical-stretch: 1;
+            body-height: body.preferred-height;
+
+            body := VerticalLayout {
+                y: 0;
+                height: self.preferred-height;
+                padding-left: root.pad;
+                padding-right: root.pad;
+                padding-bottom: Theme.l;
+                spacing: Theme.m;
+
+                Rectangle {
+                    height: 140px;
+                    Wave { }
+                    if Editor.stage != EditorStage.ready: VerticalLayout {
+                        alignment: center;
+                        spacing: Theme.m;
+                        padding-left: root.pad;
+                        padding-right: root.pad;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: Theme.s;
+                            cross-axis-alignment: center;
+                            if Editor.stage == EditorStage.failed: Icon { name: IconName.warning; color: Theme.danger; }
+                            Label {
+                                text: Editor.stage == EditorStage.failed ? Editor.error : @tr("Preparing the file… {}", Fmt.percent(Editor.prepared));
+                            }
+                        }
+                        if Editor.stage == EditorStage.preparing: HorizontalLayout {
+                            alignment: center;
+                            Progress { width: 240px; value: Editor.prepared; }
+                        }
+                    }
+                }
+                Transport { }
+
+                if root.wide: HorizontalLayout {
+                    padding-top: Theme.xs;
+                    spacing: 32px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        spacing: Theme.l;
+                        alignment: start;
+                        Identity { }
+                        Loudness { }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        width: 432px;
+                        spacing: Theme.l;
+                        alignment: start;
+                        Behavior { }
+                        Fades { }
+                    }
+                }
+                if !root.wide: VerticalLayout {
+                    padding-top: Theme.xs;
+                    spacing: Theme.l;
+                    Identity { }
+                    Loudness { }
+                    Behavior { }
+                    Fades { }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        HorizontalLayout {
+            height: 63px;
+            padding-left: root.pad;
+            padding-right: root.pad;
+            spacing: Theme.s;
+            cross-axis-alignment: center;
+            cancel := Button {
+                text: @tr("Cancel");
+                on-surface: true;
+                clicked => { Editor.cancel(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if Editor.queue-total > 1: Button {
+                text: @tr("Skip");
+                on-surface: true;
+                clicked => { Editor.skip(); }
+            }
+            if Editor.queue-total > 1: Button {
+                text: @tr("Add all with these settings");
+                on-surface: true;
+                enabled: Editor.stage == EditorStage.ready;
+                clicked => { Editor.accept-all(); }
+            }
+            accept := Button {
+                text: Editor.is-new ? @tr("Add") : @tr("Save");
+                kind: ButtonKind.primary;
+                enabled: Editor.stage == EditorStage.ready;
+                clicked => { Editor.accept(); }
+            }
+        }
+    }
+}

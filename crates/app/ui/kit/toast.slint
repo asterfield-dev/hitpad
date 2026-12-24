@@ -1,0 +1,66 @@
+import { Theme } from "../theme.slint";
+import { Icon, IconName } from "../icons.slint";
+import { Button, ButtonKind, IconButton } from "button.slint";
+
+export component ToastCard {
+    in property <string> text;
+    in property <string> action;
+    in property <bool> error;
+    callback act;
+    callback dismiss;
+
+    // Выезжает снизу. Прозрачность не трогаем: программный рендер умножает её на каждый
+    // элемент отдельно, и сквозь карточку просвечивали бы её же слои.
+    property <length> shift: 16px;
+    init => { root.shift = 0px; }
+    animate shift { duration: Theme.slow; easing: ease-out; }
+
+    preferred-width: min(row.preferred-width, 520px);
+    max-width: 520px;
+    preferred-height: row.preferred-height;
+
+    Rectangle {
+        y: root.shift;
+        width: parent.width;
+        height: parent.height;
+        border-radius: Theme.radius-panel;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.edge;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow;
+
+        row := HorizontalLayout {
+            padding: 6px;
+            padding-left: Theme.l;
+            spacing: Theme.m;
+            cross-axis-alignment: center;
+            if root.error: Icon {
+                name: IconName.warning;
+                color: Theme.danger;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.text;
+                color: Theme.text;
+                font-size: Theme.font;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            if root.action != "": Button {
+                text: root.action;
+                small: true;
+                on-surface: true;
+                clicked => { root.act(); }
+            }
+            IconButton {
+                icon: IconName.close;
+                size: Theme.control-small;
+                tip: @tr("Hide");
+                clicked => { root.dismiss(); }
+            }
+        }
+    }
+}

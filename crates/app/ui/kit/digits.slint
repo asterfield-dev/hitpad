@@ -1,0 +1,72 @@
+// Числа, которые меняются на глазах. У системного шрифта macOS цифры разной ширины,
+// и «11%» прыгает рядом с «88%»: каждая цифра стоит в своей ячейке.
+import { Theme } from "../theme.slint";
+
+export component Digits {
+    in property <int> value;
+    // Сколько ячеек занято всегда; лишние слева пустые.
+    in property <int> cells: 1;
+    // Дополнять нулями, а не пустотой: секунды в «0:05».
+    in property <bool> zeros;
+    in property <color> color: Theme.text;
+    in property <length> font-size: Theme.font;
+    in property <string> suffix;
+
+    pure function digit(cell: int) -> string {
+        let power = pow(10, root.cells - 1 - cell);
+        if !root.zeros && root.value < power && cell < root.cells - 1 { return ""; }
+        return mod(floor(root.value / power), 10);
+    }
+
+    horizontal-stretch: 0;
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
+    preferred-height: probe.preferred-height;
+
+    // Ноль: самая широкая цифра в системных шрифтах.
+    probe := Text {
+        text: "0";
+        font-size: root.font-size;
+        visible: false;
+    }
+
+    row := HorizontalLayout {
+        // Цифра с явным x не участвует в раскладке. Иначе каждая новая цифра пересчитывает
+        // её до самого верха, и вместо цифры перерисовывается весь лист.
+        for cell in root.cells: Rectangle {
+            width: probe.preferred-width;
+            Text {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                text: root.digit(cell);
+                color: root.color;
+                font-size: root.font-size;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        if root.suffix != "": Text {
+            text: root.suffix;
+            color: root.color;
+            font-size: root.font-size;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// «0:03.4»: минуты, секунды, десятые.
+export component Clock {
+    in property <float> seconds;
+    in property <color> color: Theme.text;
+    property <int> tenths: floor(max(0, root.seconds) * 10 + 0.001);
+
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        Digits { value: floor(root.tenths / 600); color: root.color; }
+        Text { text: ":"; color: root.color; font-size: Theme.font; vertical-alignment: center; }
+        Digits { value: mod(floor(root.tenths / 10), 60); cells: 2; zeros: true; color: root.color; }
+        Text { text: @tr("decimal mark" => "."); color: root.color; font-size: Theme.font; vertical-alignment: center; }
+        Digits { value: mod(root.tenths, 10); color: root.color; }
+    }
+}

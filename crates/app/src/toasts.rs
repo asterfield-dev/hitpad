@@ -1,0 +1,106 @@
+//! Короткие сообщения внизу окна и «Отменить».
+
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+use kvak_library::Trash;
+use kvak_library::model::{Group, SoundId};
+use slint::{ComponentHandle, Model, SharedString, VecModel};
+
+use crate::app::App;
+use crate::{ui, with};
+
+/// Больше трёх сообщений человек не читает.
+const MAX: usize = 3;
+
+pub enum Undo {
+    Sound(Box<Trash>),
+    Group { group: Group, at: usize, members: Vec<SoundId> },
+}
+
+#[derive(Default)]
+pub struct ToastList {
+    items: Rc<VecModel<ui::Toast>>,
+    meta: Vec<Meta>,
+    next_id: i32,
+}
+
+struct Meta {
+    id: i32,
+    until: Instant,
+    undo: Option<Undo>,
+}
+
+impl App {
+    pub fn bind_toasts(&self, window: &ui::AppWindow) {
+        let toasts = window.global::<ui::Toasts>();
+        toasts.set_items(self.toasts.items.clone().into());
+        toasts.on_act(|id| with(move |a| a.toast_acted(id)));
+        toasts.on_dismiss(|id| with(move |a| drop(a.toasts.take(id))));
+    }
+
+    pub fn toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString) {
+        self.push_toast(text, None, false);
+    }
+
+    pub fn toast_error(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString) {
+        self.push_toast(text, None, true);
+    }
+
+    pub fn toast_undo(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Undo) {
+        self.push_toast(text, Some(undo), false);
+    }
+
+    fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Option<Undo>, error: bool) {
+        // Окна нет: показать негде, а в трей с мелочами не лезем.
+        let Some(window) = &self.ui else { return };
+        let tr = window.global::<ui::Tr>();
+        let text = text(&tr);
+        if self.toasts.items.iter().any(|t| t.text == text && undo.is_none()) {
+            return;
+        }
+        let action = if undo.is_some() { tr.invoke_undo() } else { SharedString::default() };
+        while self.toasts.meta.len() >= MAX {
+            let oldest = self.toasts.meta[0].id;
+            self.toasts.take(oldest);
+        }
+        let id = self.toasts.next_id;
+        self.toasts.next_id += 1;
+        let seconds = if undo.is_some() || error { 7 } else { 4 };
+        self.toasts.meta.push(Meta { id, until: Instant::now() + Duration::from_secs(seconds), undo });
+        self.toasts.items.push(ui::Toast { id, text, action, error });
+        self.wake_live();
+    }
+
+    fn toast_acted(&mut self, id: i32) {
+        match self.toasts.take(id).and_then(|m| m.undo) {
+            Some(Undo::Sound(trash)) => self.restore_sound(*trash),
+            Some(Undo::Group { group, at, members }) => self.restore_group(group, at, members),
+            None => {}
+        }
+    }
+}
+
+impl ToastList {
+    pub fn is_empty(&self) -> bool {
+        self.meta.is_empty()
+    }
+
+    pub fn expire(&mut self) {
+        let now = Instant::now();
+        while let Some(id) = self.meta.iter().find(|m| m.until <= now).map(|m| m.id) {
+            self.take(id);
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.meta.clear();
+        self.items.set_vec(Vec::new());
+    }
+
+    fn take(&mut self, id: i32) -> Option<Meta> {
+        let at = self.meta.iter().position(|m| m.id == id)?;
+        self.items.remove(at);
+        Some(self.meta.remove(at))
+    }
+}
