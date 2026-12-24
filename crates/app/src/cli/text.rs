@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What a person at a terminal reads: help, and answers as short text.
 //!
 //! An answer nobody has thought of here is printed as names and values, so a new one is never

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! One sounding voice: takes samples from its queue and drives the volume.
 
 use std::sync::atomic::{Ordering, fence};

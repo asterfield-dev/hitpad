@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A few functions of CoreFoundation: they do not need the `core-foundation` crate.
 
 use std::ffi::{CStr, CString, c_char, c_void};

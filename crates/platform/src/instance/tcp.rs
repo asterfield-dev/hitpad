@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows: TCP on 127.0.0.1. Any program of this machine can connect,
 //! so commands are accepted only with the token from a file in the user's folder.
 

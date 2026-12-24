@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The installer brings hitpad along, starts it with [`SWITCH`] and waits. hitpad shows the window and
 //! calls the same installer again, this time without its pages: the files, the shortcuts and the
 //! registry are its work.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A shortcut: reading, writing and checking it.
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};

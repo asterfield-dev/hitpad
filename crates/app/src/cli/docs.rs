@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The skill, docs/commands.md and the tables in the code say the same, or a test here fails.
 
 use std::collections::BTreeSet;

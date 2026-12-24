@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! macOS: the lights in our row, the panel above full screen windows, the icon.
 
 use std::cell::{Cell, RefCell};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows: the frame in the background colour, the panel by the taskbar.
 
 use std::cell::{Cell, RefCell};

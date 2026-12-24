@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The ring between Feed and Microphone, addressed by device time.
 //!
 //! Every frame keeps the moment it belongs to, so the reader needs neither a "written up

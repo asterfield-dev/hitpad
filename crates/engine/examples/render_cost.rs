@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What the mixer costs: the share of one core in real time.
 //!
 //! The median over blocks is taken, so other processes do not spoil the picture.

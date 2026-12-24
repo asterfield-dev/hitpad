@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds dist/hitpad-<version>-linux-<arch>.tar.gz: program, shortcut, icon, install to ~/.local.
 set -euo pipefail
 cd "$(dirname "$0")/.."

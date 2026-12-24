@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The state of the program and the actions that do not depend on where they were called
 //! from: the window, a key, the tray or the console.
 

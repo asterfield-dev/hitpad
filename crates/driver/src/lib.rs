@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The virtual microphone of hitpad: a plug-in of the macOS audio server (AudioServerPlugIn).
 //!
 //! The plug-in shows "Hitpad Microphone" (input only) and hides "Hitpad Feed" (output only,

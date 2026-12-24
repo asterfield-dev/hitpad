@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A bridge between two devices with different clocks.
 //!
 //! The microphone, the headphones and the virtual cable each have their own crystal: in an

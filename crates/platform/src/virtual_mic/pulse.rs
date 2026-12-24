@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A connection to PulseAudio or pipewire-pulse for one question: who records from the virtual
 //! microphone. It speaks the native protocol. `pactl subscribe` would tell the same, but as a
 //! process beside hitpad for all its life, with 2 MB of its own.

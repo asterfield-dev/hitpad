@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Devices. Outside they are the same on every OS: an output asks for stereo `f32`, an
 //! input gives mono `f32`, the rate stays native. The number of channels and the sample
 //! format are hidden inside.

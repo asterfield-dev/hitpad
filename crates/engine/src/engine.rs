@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The public API. It does nothing itself: it hands orders to two threads and reads
 //! atomics.
 

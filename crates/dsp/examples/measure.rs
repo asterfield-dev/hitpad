@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Measures raw s16le 48 kHz stereo: `measure file.raw`. To compare with ffmpeg.
 fn main() {
     let raw = std::fs::read(std::env::args().nth(1).expect("a file is needed")).unwrap();

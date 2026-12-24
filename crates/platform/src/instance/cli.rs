@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What is typed after `hitpad`. The same words go over the socket, so the running hitpad reads
 //! them with the same rules. `clap` is not worth its size for this.
 

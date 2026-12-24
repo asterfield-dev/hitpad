@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The effect that adds the sounds of hitpad to a microphone: an Audio Processing Object.
 //!
 //! Windows loads this DLL into the process that carries the sound of every program, and calls

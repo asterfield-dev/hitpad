@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows: our own effect on the real microphone of the person, `crates/apo`. Nothing has to be
 //! chosen in Discord, and no driver of somebody else is needed.
 //!

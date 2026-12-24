@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Parsing the output of `pactl` and deciding what to load and unload. No side effects.
 
 pub const SINK: &str = "hitpad_feed";

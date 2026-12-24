@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The sound library of hitpad: importing files and storing them on disk.
 
 mod guard;

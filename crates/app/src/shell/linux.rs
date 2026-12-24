@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Linux: the frame is the system's, on X11 we place the panel, on Wayland the compositor does.
 
 use slint::winit_030::winit::dpi::PhysicalPosition;

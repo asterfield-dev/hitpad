@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Plays into the real microphones of the person, through the effect in `crates/apo` (Windows).
 //!
 //! The effect adds our sounds to a voice that goes its own way, so while hitpad is silent nothing

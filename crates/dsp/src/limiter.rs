@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A limiter with look-ahead: peaks do not go over the ceiling, without crackle.
 
 use crate::{RATE, db_to_gain};

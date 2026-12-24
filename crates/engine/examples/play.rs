@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Plays a WAV through real devices and prints snapshots of the state.
 //!
 //!     cargo run -p hitpad-engine --example play -- file.wav [flags]

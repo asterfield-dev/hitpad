@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Small things of macOS that Slint has not: the icon in the Dock, a second start and the files
 //! that the Finder gives us.
 

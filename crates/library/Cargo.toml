@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 [package]
 name = "hitpad-library"
 description = "The library of sounds of hitpad: import, settings of a sound, storage"

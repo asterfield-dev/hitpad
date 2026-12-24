@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """hitpad translations. Strings live in the code in English, translations in crates/app/lang.
 
     scripts/i18n.py                 check all languages, an error fails CI

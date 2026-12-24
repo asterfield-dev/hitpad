@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The sound core of hitpad. No dependencies and no calls into the OS.
 //!
 //! What the audio thread calls does not allocate, block or panic. The app has one

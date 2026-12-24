@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The parts of Windows this DLL touches, declared here from the documentation. The harness
 //! talks to the finished file through the declarations of Microsoft, so a mistake shows there.
 

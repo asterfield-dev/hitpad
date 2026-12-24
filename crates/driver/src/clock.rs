@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The shared clock of the two devices: mach_absolute_time drives it, the timeline starts
 //! at zero on the first StartIO of either device and lives until the last StopIO.
 

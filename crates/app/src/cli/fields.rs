@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Every field of a sound and every setting, once: name, limits, meaning. `hitpad sound`,
 //! `hitpad settings`, `hitpad help`, the checks of values and `watch` are made from these tables.
 //!

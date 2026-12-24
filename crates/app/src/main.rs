@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! hitpad: a soundboard. Only the start is here; all the rest is in the modules.
 //!
 //! The whole interface and state live on the main thread. Other threads (import,

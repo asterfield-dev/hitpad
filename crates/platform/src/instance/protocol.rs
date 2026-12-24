@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! One line there, lines back.
 //!
 //! A request is the words of a command. As JSON:

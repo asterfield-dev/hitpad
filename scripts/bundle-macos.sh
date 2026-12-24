@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds dist/hitpad.app together with the virtual microphone driver.
 #   scripts/bundle-macos.sh [--universal] [--dmg] [--fast]
 # --fast: release profile instead of dist, to skip the wait for full LTO.

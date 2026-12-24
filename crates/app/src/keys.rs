@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Keys: the global ones and recording a new shortcut in a field.
 
 mod layout;

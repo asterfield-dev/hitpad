@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The part that runs as administrator: puts the effect into microphones and takes it out.
 //!
 //! What stood in the registry is written down before the first change, and files are there

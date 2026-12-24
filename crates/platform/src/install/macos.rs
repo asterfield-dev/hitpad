@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! From the disk image or the downloads into the Applications folder.
 
 use std::ffi::{CStr, OsStr, c_char, c_void};

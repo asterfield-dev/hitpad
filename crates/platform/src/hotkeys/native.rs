@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Global hotkeys of macOS and Windows.
 
 use super::{Backend, Combo, Error, Events, lock};

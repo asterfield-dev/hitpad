@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Linux: a null-sink and a remap-source through `pactl`. Works on PulseAudio and pipewire-pulse.
 
 use super::pactl::{self, SINK};

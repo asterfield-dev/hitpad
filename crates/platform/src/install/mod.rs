@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! hitpad that puts itself where programs live: from the disk image on macOS, for its installer on
 //! Windows. The window for it is in the app.
 

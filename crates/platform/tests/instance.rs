@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Live checks: a real socket and real processes.
 
 use std::ffi::OsString;

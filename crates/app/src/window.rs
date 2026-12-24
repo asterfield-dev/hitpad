@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The window: creation, closing to the tray, events of the system.
 
 use std::path::PathBuf;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The registry, with the values as bytes.
 
 use windows::Win32::Foundation::{

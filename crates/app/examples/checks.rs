@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! How the window behaves, without a window: `cargo run -p hitpad --example checks [part of a name]`.
 //! Each check presses the mouse and the keys as a person does, and looks at what reaches Rust.
 

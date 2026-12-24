@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows (WASAPI) and Linux (PulseAudio, PipeWire through it, ALSA) through cpal.
 
 use std::str::FromStr;

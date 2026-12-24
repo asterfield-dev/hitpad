@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The sheet of a sound: adding a new one and changing an old one.
 //!
 //! The draft (`Draft`) lives apart from the library, so "Cancel" has nothing to roll back:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A resampler with a fractional step: polyphase sinc with a Kaiser window.
 //!
 //! The same code converts files to 48 kHz on import and adapts a stream to the clock of

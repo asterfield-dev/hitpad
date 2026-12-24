@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Ties the mixer to the callbacks of the devices: who leads, where the microphone
 //! comes from, where the copy for the headphones goes.
 

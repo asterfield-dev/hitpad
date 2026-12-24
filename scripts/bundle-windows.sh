@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Makes the portable zip and the installer for Windows:
 #   scripts/bundle-windows.sh [--fast] [path to hitpad.exe]
 # --fast  the profile release instead of dist, without the long full LTO

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The file of a theme, see docs/themes.md. It only reads and checks: what the window does with
 //! a theme is in `look`.
 

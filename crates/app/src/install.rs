@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The window that installs, shown when hitpad is started from the disk image or by its installer on
 //! Windows. The program itself does not run yet: no library, no tray, only the four tiles and the bubble.
 

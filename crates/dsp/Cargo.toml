@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 [package]
 name = "hitpad-dsp"
 description = "Signal processing of hitpad: LUFS, resampler, ducking, limiter, queues without locks"

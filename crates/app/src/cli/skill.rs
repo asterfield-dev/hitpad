@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! `hitpad skill`: puts the skill for agents where they look for it. The file is a part of the
 //! program, so the skill and the commands are always of the same version.
 

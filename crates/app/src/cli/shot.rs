@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! `hitpad shot`: a picture of the window without the window.
 //!
 //! A window is made, filled the way the real one is, drawn into memory and thrown away, all in

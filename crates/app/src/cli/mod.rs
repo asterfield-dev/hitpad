@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! hitpad from a terminal, for people, agents and other programs. The contract is
 //! docs/commands.md; what may be typed is in `hitpad_platform::instance`.
 //!

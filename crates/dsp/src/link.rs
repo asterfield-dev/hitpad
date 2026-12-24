@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The memory that joins hitpad with its effect on a microphone. Windows only, though nothing
 //! here asks the system for anything.
 //!

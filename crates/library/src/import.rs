@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Importing a file: decoding, downmix, 48 kHz, WAV i16. All streamed: memory does not
 //! depend on the length of the file.
 

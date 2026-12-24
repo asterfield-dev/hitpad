@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Live checks of the keys on a real X server.
 //!
 //! Every test starts an Xvfb of its own and runs in a process of its own: the keyboard and the

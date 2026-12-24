@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The keyboard layout of the person.
 //!
 //! A shortcut is kept under the name of a place on a US keyboard, and the systems understand that

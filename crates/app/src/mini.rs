@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The mini panel: tiles and sliders by the icon in the tray, or pinned above windows.
 
 use std::time::{Duration, Instant};

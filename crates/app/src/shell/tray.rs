@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The Windows icon in the tray, drawn for the size of the taskbar. Slint gives a ready picture
 //! as it is, the taskbar shrinks it, and the edges of the tiles smear.
 //!

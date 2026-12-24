@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A real window with mock data: `cargo run --example preview`.
 //! No sound, no files are touched; the rest behaves as in the app.
 

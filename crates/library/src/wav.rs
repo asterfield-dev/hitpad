@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! WAV i16 48 kHz: the only format the library stores sounds in.
 
 use std::fs::File;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The `hitpad-io` thread: decides what a press does, reads files and drops all that has
 //! finished playing in the mixer.
 

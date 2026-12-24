@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! `hitpad.com`: hitpad for the console of Windows.
 //!
 //! `hitpad.exe` has windows and therefore no console: a terminal does not wait for it and gets

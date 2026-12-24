@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Languages of the interface. build.rs gathers the list from the lang folder.
 
 include!(concat!(env!("OUT_DIR"), "/languages.rs"));

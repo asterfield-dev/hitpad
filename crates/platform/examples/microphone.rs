@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The effect in the microphone of Windows, without the window of hitpad.
 //!
 //!     microphone list

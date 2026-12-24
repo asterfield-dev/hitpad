@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Tries the effect of hitpad in a microphone of a real Windows, and puts everything back.
 #
 #   powershell -ExecutionPolicy Bypass -File check-apo.ps1 -Tools <folder> [-Microphone <part of its name>] [-Yes]

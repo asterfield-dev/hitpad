@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The dots of the main window: still on an empty screen, rings while files are over it.
 
 use std::time::{Duration, Instant};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows: how our effect joins the other effects of a microphone, and how it leaves them. Only
 //! arithmetic with the values of `FxProperties`, so the tests run everywhere.
 //!

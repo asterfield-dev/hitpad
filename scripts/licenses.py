@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Writes the licenses of everything that goes into a build: licenses.py OUT.txt [TARGET]
 
 First come NOTICE and LICENSE of the program itself, then what is bundled outside crates,

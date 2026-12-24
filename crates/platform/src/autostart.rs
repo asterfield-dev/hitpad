@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Start with the system: a LaunchAgent, XDG autostart or the Run key.
 
 use std::io;

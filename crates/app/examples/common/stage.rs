@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A window with no window: a software render into memory, time and input driven by the stage.
 #![allow(dead_code)] // a module shared by shots and checks, each needs its own part
 

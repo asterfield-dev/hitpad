@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The starter sounds from `assets/starter` (built by `scripts/sounds.py`) must be read
 //! by our decoder.
 

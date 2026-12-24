@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The side that asks: finds the running hitpad or starts it, and prints what it says. Nothing
 //! here needs a window, so `hitpad.com`, the program for the console of Windows, is made of it.
 

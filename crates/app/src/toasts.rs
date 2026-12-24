@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Short messages at the bottom of the window, and "Undo".
 
 use std::rc::Rc;

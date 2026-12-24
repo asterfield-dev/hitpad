@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A check of `shell` on a plain window of its own: `cargo run --example shell -- <what>`.
 //!
 //! - `main`: the main window, `main dark` and `main light` in the given theme;
