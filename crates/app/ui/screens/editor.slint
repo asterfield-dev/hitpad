@@ -1,377 +1,554 @@
 import {
-    Theme, Button, ButtonKind, Clock, Dropdown, Fmt, Hint, HotkeyField, Icon, IconButton, IconName, Label,
-    NumberField, Progress, Reading, ScrollArea, Segments, Sheet, Slider, TextField, Toggle
+    Theme, Button, Choice, Clock, Digits, Display, Dropdown, Fmt, Hint, HotkeyField, Icon, IconButton, Icons,
+    Label, Level, NumberField, Probe, Row, ScrollArea, Sheet, SwitchRow, TextField
 } from "../kit/kit.slint";
-import { Editor, EditorStage, Silence } from "../state.slint";
+import { Chrome, Editor, EditorStage, Pads, Silence } from "../state.slint";
 import { Modes } from "modes.slint";
 import { Wave } from "wave.slint";
 
-// Строка формы: подпись слева, элемент справа.
-component Field inherits HorizontalLayout {
+// A name and what it names, each a cell.
+component Line inherits HorizontalLayout {
     in property <string> title;
-    spacing: Theme.m;
+    // How wide the cell of the name is.
+    in property <length> titles;
+    spacing: Theme.gap;
     vertical-stretch: 0;
-    Label {
-        width: 84px;
-        height: Theme.control;
-        text: root.title;
-        color: Theme.dim;
-        overflow: clip;
+    Rectangle {
+        min-width: root.titles;
+        max-width: root.titles;
+        min-height: Theme.bar;
+        background: Theme.deep;
+        Label {
+            x: Theme.pad;
+            width: parent.width - Theme.pad - Theme.near / 2;
+            text: root.title;
+            color: Theme.muted;
+        }
     }
     @children
 }
 
-component Switch inherits HorizontalLayout {
-    in property <string> title;
-    in property <string> hint;
-    in-out property <bool> checked <=> toggle.checked;
-    in property <bool> enabled: true;
-    callback toggled <=> toggle.toggled;
+// ---- The line under the wave ----
 
-    spacing: Theme.m;
-    vertical-stretch: 0;
-    VerticalLayout {
-        padding-top: 6px;
-        padding-bottom: 6px;
-        toggle := Toggle {
-            label: root.title;
-            enabled: root.enabled;
-        }
-    }
-    VerticalLayout {
-        horizontal-stretch: 1;
-        Label {
-            height: Theme.control;
-            text: root.title;
-            color: root.enabled ? Theme.text : Theme.faint;
-        }
-        if root.hint != "": Hint { text: root.hint; }
-    }
-}
-
-component Transport inherits HorizontalLayout {
+// The cell between the buttons: the clock, or how far the file has been read.
+component Status inherits Rectangle {
     property <bool> ready: Editor.stage == EditorStage.ready;
-    height: Theme.control;
-    spacing: Theme.m;
-    cross-axis-alignment: center;
+    // What the file says while it is read. A short file is ready before anybody could read it.
+    property <bool> slow;
 
-    Button {
-        // Ширина под длинную подпись: кнопка не должна дёргаться при каждом нажатии.
-        width: 116px;
-        icon: Editor.playing ? IconName.pause : IconName.play;
-        text: Editor.playing ? @tr("Pause") : @tr("Play");
-        enabled: root.ready;
-        on-surface: true;
-        clicked => { Editor.play-toggled(); }
+    clip: true;
+    background: Theme.deep;
+
+    Timer {
+        interval: Theme.l;
+        running: !root.ready && !root.slow;
+        triggered => { root.slow = true; }
     }
-    HorizontalLayout {
-        spacing: Theme.xs;
+    changed ready => { if self.ready { self.slow = false; } }
+
+    if root.ready: HorizontalLayout {
+        x: 0;
+        width: root.width;
+        height: root.height;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        cross-axis-alignment: center;
         Clock {
+            display: true;
+            still: Editor.playing;
             seconds: max(0, (Editor.position < 0 ? 0 : Editor.position - Editor.start) * Editor.total-seconds);
-            color: root.ready ? Theme.text : Theme.faint;
         }
-        Label { text: "/"; color: root.ready ? Theme.dim : Theme.faint; }
+        Display {
+            text: "/";
+            font-size: Theme.number;
+            color: Theme.muted;
+        }
         Clock {
+            display: true;
             seconds: (Editor.end - Editor.start) * Editor.total-seconds;
-            color: root.ready ? Theme.dim : Theme.faint;
+            ink: Theme.muted;
+        }
+        Label {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: right;
+            // i18n: {} is a duration, such as 1.2 s.
+            text: Editor.silence == Silence.removed ? @tr("{} of silence removed", Fmt.ms(Editor.silence-seconds * 1000)) : "";
+            color: Theme.muted;
+            font-weight: Theme.regular;
         }
     }
-    Rectangle { horizontal-stretch: 1; }
-    if root.ready && Editor.silence == Silence.removed: Label {
-        text: @tr("{} of silence removed", Fmt.ms(Editor.silence-seconds * 1000));
-        color: Theme.dim;
-    }
-    if root.ready && Editor.silence != Silence.none: Button {
-        text: Editor.silence == Silence.removed ? @tr("Put back") : @tr("Remove silence");
-        on-surface: true;
-        clicked => { Editor.silence-toggled(); }
-    }
-    Button {
-        text: @tr("Reset");
-        on-surface: true;
-        enabled: root.ready;
-        clicked => { Editor.reset(); }
-    }
-}
-
-component Identity inherits VerticalLayout {
-    spacing: Theme.s;
-    alignment: start;
-    Field {
-        title: @tr("Name");
-        TextField {
-            horizontal-stretch: 1;
-            text <=> Editor.name;
-            label: @tr("Name");
-            edited => { Editor.edited(); }
-            accepted => { Editor.accept(); }
+    if !root.ready && root.slow: HorizontalLayout {
+        x: 0;
+        width: root.width;
+        height: root.height;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        cross-axis-alignment: center;
+        Digits {
+            value: round(Editor.prepared * 100);
+            unit: "%";
         }
-    }
-    Field {
-        title: @tr("Group");
-        Dropdown {
+        Label {
             horizontal-stretch: 1;
-            options: Editor.groups;
-            current <=> Editor.group;
-            label: @tr("Group");
-            picked => { Editor.edited(); }
-        }
-    }
-    Field {
-        title: @tr("Hotkey");
-        HotkeyField {
-            horizontal-stretch: 1;
-            target: "editor";
-            hotkey: Editor.hotkey;
-            label: @tr("Hotkey");
+            min-width: 0px;
+            text: @tr("Preparing the file…");
+            color: Theme.muted;
+            font-weight: Theme.regular;
         }
     }
 }
 
-component Behavior inherits VerticalLayout {
-    alignment: start;
-    spacing: Theme.s;
-    Label {
-        height: Theme.control;
-        text: @tr("When pressed again");
-        color: Theme.dim;
-    }
+component Transport inherits Rectangle {
+    // The place of Status.
+    out property <length> status-x: room.x;
+    out property <length> status-width: room.width;
+
+    property <bool> ready: Editor.stage == EditorStage.ready;
+    property <string> play-word: @tr("button, plays the edited sound" => "Play");
+    property <string> pause-word: @tr("button, pauses the edited sound" => "Pause");
+
+    play-probe := Probe { text: root.play-word; font-weight: Theme.bold; }
+    pause-probe := Probe { text: root.pause-word; font-weight: Theme.bold; }
+
     HorizontalLayout {
-        Segments {
+        x: 0;
+        width: root.width;
+        height: root.height;
+        spacing: Theme.gap;
+        Button {
+            // The letters are heavier while it is solid: the button is as wide as the widest word.
+            min-width: max(play-probe.preferred-width, pause-probe.preferred-width) + 2 * Theme.pad + Theme.icon-small + Theme.near;
+            main: Editor.playing;
+            icon: Editor.playing ? Icons.pause : Icons.play;
+            text: Editor.playing ? root.pause-word : root.play-word;
+            enabled: root.ready;
+            tip: @tr("Only you hear it");
+            clicked => { Editor.play-toggled(); }
+        }
+        room := Rectangle {
             horizontal-stretch: 1;
-            options: Modes.names;
-            current: Modes.index(Editor.mode);
-            label: @tr("When pressed again");
-            picked => {
-                Editor.mode = Modes.at(self.current);
-                Editor.edited();
+            min-width: 0px;
+        }
+        if root.ready && Editor.silence != Silence.none: Button {
+            text: Editor.silence == Silence.removed ? @tr("button, returns the removed silence" => "Put back") : @tr("button" => "Remove silence");
+            clicked => { Editor.silence-toggled(); }
+        }
+        Button {
+            text: @tr("button, resets trimming and fades" => "Reset");
+            enabled: root.ready;
+            clicked => { Editor.reset(); }
+        }
+    }
+}
+
+// ---- The form ----
+
+// The rows are the same height in both columns, so all of it is one grid. In a narrow sheet the
+// second column goes under the first.
+component Form inherits Rectangle {
+    in property <length> room;
+    in property <bool> wide;
+    // The page scrolls: the wheel is for the page.
+    in property <bool> scrolls;
+    // A control got the focus: where it stands.
+    callback seen(y: length, height: length);
+
+    property <length> half: Theme.snap((root.room - Theme.group) / 2);
+    property <length> right: root.wide ? root.room - root.half - Theme.group : root.room;
+    // As wide as the longest of the three names in this language.
+    property <length> titles: Theme.snap(max(name.preferred-width, group.preferred-width, hotkey.preferred-width).clamp(56px, 130px) + 2 * Theme.pad);
+    property <length> number: 88px;
+    // The two fades share what is left after the trim. A file that is being read has no length yet.
+    property <int> kept-ms: Editor.total-seconds > 0 ? round((Editor.end - Editor.start) * Editor.total-seconds * 1000) : 10000;
+    property <length> fade: Theme.snap((root.right - Theme.gap) / 2);
+    // The line about the mode takes two rows in some languages: the height is kept for the longest.
+    property <length> about: root.room - 2 * Theme.pad - (root.wide ? mode.width + Theme.gap : 0px);
+    property <length> tallest: Theme.near * 2 + 1px + press.preferred-height + hints.preferred-height;
+
+    preferred-height: all.preferred-height;
+    min-height: all.preferred-height;
+
+    name := Probe { text: @tr("field, name of a sound" => "Name"); }
+    group := Probe { text: @tr("field, group of a sound" => "Group"); }
+    hotkey := Probe { text: @tr("field, hotkey of a sound" => "Hotkey"); }
+    press := Probe { text: @tr("When pressed again"); }
+    hints := HorizontalLayout {
+        x: 0;
+        y: 0;
+        visible: false;
+        for index in 5: Hint {
+            width: root.about;
+            text: Modes.hint(Modes.at(index));
+        }
+    }
+
+    all := VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.room;
+        spacing: Theme.group;
+
+        GridLayout {
+            spacing-horizontal: Theme.group;
+            spacing-vertical: Theme.gap;
+            Line {
+                row: 0;
+                col: 0;
+                width: root.wide ? root.half : root.room;
+                title: @tr("field, name of a sound" => "Name");
+                titles: root.titles;
+                TextField {
+                    horizontal-stretch: 1;
+                    text <=> Editor.name;
+                    label: @tr("field, name of a sound" => "Name");
+                    edited => { Editor.edited(); }
+                    accepted => { Editor.accept(); }
+                    changed has-focus => { if self.has-focus { root.seen(self.absolute-position.y, self.height); } }
+                }
+            }
+            Line {
+                row: 1;
+                col: 0;
+                title: @tr("field, group of a sound" => "Group");
+                titles: root.titles;
+                Dropdown {
+                    horizontal-stretch: 1;
+                    options: Editor.groups;
+                    current <=> Editor.group;
+                    label: @tr("field, group of a sound" => "Group");
+                    picked => { Editor.edited(); }
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
+            }
+            Line {
+                row: 2;
+                col: 0;
+                title: @tr("field, hotkey of a sound" => "Hotkey");
+                titles: root.titles;
+                HotkeyField {
+                    horizontal-stretch: 1;
+                    target: "editor";
+                    hotkey: Editor.hotkey;
+                    // The row stays as high as it was.
+                    least: Theme.least;
+                    label: @tr("field, hotkey of a sound" => "Hotkey");
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
+            }
+            // The width of the number does not reach the grid: a new layout paints all icons of the form again.
+            Rectangle {
+                row: root.wide ? 0 : 3;
+                col: root.wide ? 1 : 0;
+                min-height: Theme.bar;
+                Level {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    title: @tr("loudness of one sound" => "Volume");
+                    value <=> Editor.gain-db;
+                    minimum: -24;
+                    maximum: 12;
+                    step: 0.5;
+                    initial: 0;
+                    origin: 0;
+                    decimals: 1;
+                    signed: true;
+                    unit: @tr("unit" => "dB");
+                    wheel: !root.scrolls;
+                    moved => { Editor.gain-changed(); }
+                    released => { Editor.gain-released(); }
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
+            }
+            SwitchRow {
+                row: root.wide ? 1 : 4;
+                col: root.wide ? 1 : 0;
+                // i18n: A switch in the sound editor.
+                title: @tr("Even out the volume");
+                enabled: Editor.normalize-available;
+                checked <=> Editor.normalize;
+                toggled => { Editor.edited(); }
+                hint: !Editor.normalize-available ? @tr("Turned off in the settings")
+                    : !Editor.measured ? @tr("loudness of the file" => "Measuring…")
+                    : abs(Editor.lufs-was - Editor.lufs-will) < 0.05 ? @tr("unit" => "{} LUFS", Fmt.level(Editor.lufs-was))
+                    // i18n: Loudness of the file and loudness after leveling.
+                    : @tr("Was {0} LUFS, will be {1}", Fmt.level(Editor.lufs-was), Fmt.level(Editor.lufs-will));
+                changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+            }
+            HorizontalLayout {
+                row: root.wide ? 2 : 5;
+                col: root.wide ? 1 : 0;
+                spacing: Theme.gap;
+                Line {
+                    title: @tr("fade at the start of a sound" => "Fade in");
+                    titles: root.fade - Theme.gap - root.number;
+                    NumberField {
+                        min-width: root.number;
+                        max-width: root.number;
+                        value <=> Editor.fade-in-ms;
+                        maximum: max(self.value, root.kept-ms - Editor.fade-out-ms);
+                        unit: @tr("unit, milliseconds" => "ms");
+                        label: @tr("fade at the start of a sound" => "Fade in");
+                        edited => { Editor.fades-changed(); }
+                        accepted => { Editor.accept(); }
+                        changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                    }
+                }
+                Line {
+                    title: @tr("fade at the end of a sound" => "Fade out");
+                    titles: root.right - root.fade - 2 * Theme.gap - root.number;
+                    NumberField {
+                        min-width: root.number;
+                        max-width: root.number;
+                        value <=> Editor.fade-out-ms;
+                        maximum: max(self.value, root.kept-ms - Editor.fade-in-ms);
+                        unit: @tr("unit, milliseconds" => "ms");
+                        label: @tr("fade at the end of a sound" => "Fade out");
+                        edited => { Editor.fades-changed(); }
+                        accepted => { Editor.accept(); }
+                        changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: Theme.gap;
+            GridLayout {
+                spacing: Theme.gap;
+                Row {
+                    row: 0;
+                    col: 0;
+                    horizontal-stretch: 1;
+                    min-height: max(Theme.bar, root.tallest);
+                    title: @tr("When pressed again");
+                    hint: Modes.hint(Editor.mode);
+                }
+                mode := Choice {
+                    row: root.wide ? 0 : 1;
+                    col: root.wide ? 1 : 0;
+                    min-height: root.wide ? Theme.bar : Theme.row;
+                    room: root.wide ? root.room - 240px : root.room;
+                    options: Modes.names;
+                    current: Modes.index(Editor.mode);
+                    label: @tr("When pressed again");
+                    picked => {
+                        Editor.mode = Modes.at(self.current);
+                        Editor.edited();
+                    }
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.gap;
+                SwitchRow {
+                    width: Theme.snap((root.room - Theme.gap) / 2);
+                    title: @tr("Repeat in a loop");
+                    checked <=> Editor.looped;
+                    toggled => { Editor.edited(); }
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
+                SwitchRow {
+                    title: @tr("Stop other sounds");
+                    checked <=> Editor.solo;
+                    toggled => { Editor.edited(); }
+                    changed focused => { if self.focused { root.seen(self.absolute-position.y, self.height); } }
+                }
             }
         }
     }
-    Hint { text: Modes.hint(Editor.mode); }
+}
+
+// Instead of everything: why there is no sound, and what to do.
+component Failure inherits Rectangle {
+    background: Theme.deep;
     VerticalLayout {
-        Switch {
-            title: @tr("Repeat in a loop");
-            checked <=> Editor.looped;
-            toggled => { Editor.edited(); }
+        alignment: center;
+        spacing: Theme.group;
+        padding: 2 * Theme.group;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                path: Icons.warning;
+                size: 40px;
+            }
         }
-        Switch {
-            title: @tr("Stop other sounds");
-            checked <=> Editor.solo;
-            toggled => { Editor.edited(); }
+        // The name of the file is in it, so it may be long.
+        Display {
+            text: Editor.error;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            overflow: clip;
         }
-    }
-}
-
-component Loudness inherits VerticalLayout {
-    alignment: start;
-    spacing: Theme.s;
-    Field {
-        title: @tr("Volume");
-        Slider {
-            horizontal-stretch: 1;
-            height: Theme.control;
-            value <=> Editor.gain-db;
-            minimum: -24;
-            maximum: 12;
-            step: 0.5;
-            initial: 0;
-            origin: 0;
-            label: @tr("Volume");
-            moved => { Editor.gain-changed(); }
-            released => { Editor.gain-released(); }
-        }
-        Reading {
-            height: Theme.control;
-            text: Fmt.db(Editor.gain-db);
-        }
-    }
-    Switch {
-        title: @tr("Even out the volume");
-        enabled: Editor.normalize-available;
-        checked <=> Editor.normalize;
-        toggled => { Editor.edited(); }
-        hint: !Editor.measured ? @tr("Measuring…")
-            : abs(Editor.lufs-was - Editor.lufs-will) < 0.05 ? @tr("{} LUFS", Fmt.level(Editor.lufs-was))
-            : @tr("Was {0} LUFS, will be {1}", Fmt.level(Editor.lufs-was), Fmt.level(Editor.lufs-will));
-    }
-}
-
-component Fades inherits HorizontalLayout {
-    spacing: Theme.xl;
-    alignment: start;
-    Field {
-        title: @tr("Fade in");
-        NumberField {
-            width: 108px;
-            value <=> Editor.fade-in-ms;
-            unit: @tr("ms");
-            label: @tr("Fade in");
-            edited => { Editor.fades-changed(); }
-            accepted => { Editor.accept(); }
-        }
-    }
-    Field {
-        title: @tr("Fade out");
-        NumberField {
-            width: 108px;
-            value <=> Editor.fade-out-ms;
-            unit: @tr("ms");
-            label: @tr("Fade out");
-            edited => { Editor.fades-changed(); }
-            accepted => { Editor.accept(); }
+        Hint {
+            // i18n: Shown when a file could not be added. The names of the formats stay as they are.
+            text: @tr("Any file with sound will do: {}", "MP3, WAV, OGG, Opus, FLAC, M4A, AIFF, MP4, MOV, MKV, WebM");
+            horizontal-alignment: center;
         }
     }
 }
 
 export component EditorSheet inherits Sheet {
+    property <bool> ready: Editor.stage == EditorStage.ready;
+    property <bool> failed: Editor.stage == EditorStage.failed;
+    property <bool> queue: Editor.queue-total > 1;
     property <bool> wide: root.panel-width >= 720px;
-    property <length> pad: Theme.xl;
-    property <length> chrome: 56px + 64px;
+    property <length> inner: root.panel-width - 2 * Theme.edge;
 
-    panel-width: min(root.width - 2 * Theme.l, 860px);
-    panel-height: min(root.height - 2 * Theme.l, root.tall);
+    // The names of the four buttons do not fit in one line everywhere.
+    property <length> buttons: cancel-word.preferred-width + skip-word.preferred-width + all-word.preferred-width
+        + accept-word.preferred-width + 8 * Theme.pad + 2 * Theme.gap + Theme.group;
+    property <bool> crowded: root.queue && root.buttons > root.inner;
 
-    // Копия через `changed`: пересчёт раскладки с тем же итогом до тени листа не доходит,
-    // а тень перерисовывается только целиком, вместе со всем окном.
-    property <length> wanted: root.chrome + body.preferred-height;
-    property <length> tall;
-    init => { root.tall = root.wanted; }
-    changed wanted => { root.tall = root.wanted; }
+    // The first row, and what is under it.
+    property <length> row-y: root.under-lights ? Chrome.row-y : Theme.edge;
+    property <length> body-y: root.row-y + Theme.row + Theme.group;
+    // Everything but the wave and the form, from the edge to the edge of the sheet.
+    property <length> frame: root.body-y + Theme.gap + Theme.row + Theme.group
+        + Theme.group + Theme.row + Theme.edge + (root.crowded ? Theme.row + Theme.gap : 0px);
+    property <length> free: root.height - (root.under-lights ? 1 : 2) * Theme.edge - root.frame;
+    // First the wave gives way, then the form scrolls. What is left of a window only a little higher
+    // than the sheet goes to the wave too: a strip of the screen under it would show at the edges.
+    property <length> spare: root.free - form.preferred-height;
+    // Even, so that it has a middle.
+    property <length> wave: 2 * Theme.snap((root.spare < 164px ? max(96px, root.spare) : 140px) / 2);
+    property <length> page: min(form.preferred-height, root.free - root.wave);
+    property <bool> scrolls: form.preferred-height > root.page + 1px;
+
+    panel-width: min(root.width - 2 * Theme.edge, 876px);
+    panel-height: root.frame + root.wave + root.page;
 
     dismissed => { Editor.cancel(); }
-    confirmed => { if Editor.stage == EditorStage.ready { Editor.accept(); } }
-    spaced => { if Editor.stage == EditorStage.ready { Editor.play-toggled(); } }
+    confirmed => { if root.ready { Editor.accept(); } else if root.failed { Pads.add(); } }
+    spaced => { if root.ready { Editor.play-toggled(); } }
     focus-first => { shut.focus(); }
     focus-last => { if accept.enabled { accept.focus(); } else { cancel.focus(); } }
+    // What was pressed may be gone with the old stage.
+    property <EditorStage> stage: Editor.stage;
+    changed stage => { if self.failed { root.take-focus(); } }
 
-    VerticalLayout {
-        HorizontalLayout {
-            height: 56px;
-            padding-left: root.pad;
-            padding-right: Theme.m;
-            spacing: Theme.m;
-            cross-axis-alignment: center;
-            Text {
-                text: Editor.is-new ? @tr("New sound") : @tr("Edit sound");
-                color: Theme.text;
-                font-size: Theme.font-title;
-                font-weight: Theme.semibold;
-                vertical-alignment: center;
-            }
-            if Editor.queue-total > 1: Label {
-                text: @tr("{0} of {1}", Editor.queue-index, Editor.queue-total);
-                color: Theme.dim;
-            }
-            Rectangle { horizontal-stretch: 1; }
-            shut := IconButton {
-                icon: IconName.close;
-                tip: @tr("Close");
-                clicked => { Editor.cancel(); }
-            }
+    cancel-word := Probe { text: cancel.text; }
+    skip-word := Probe { text: @tr("button, skips this file" => "Skip"); }
+    all-word := Probe { text: @tr("Add all with these settings"); }
+    accept-word := Probe { text: accept.text; font-weight: Theme.bold; }
+
+    HorizontalLayout {
+        x: root.under-lights ? Chrome.lead - root.panel-x : Theme.edge;
+        y: root.row-y;
+        width: root.panel-width - self.x - Theme.edge;
+        height: Theme.row;
+        spacing: Theme.near;
+        Display {
+            text: Editor.is-new ? @tr("New sound") : @tr("Edit sound");
+            min-width: 0px;
         }
-
-        area := ScrollArea {
-            vertical-stretch: 1;
-            body-height: body.preferred-height;
-
-            body := VerticalLayout {
-                y: 0;
-                height: self.preferred-height;
-                padding-left: root.pad;
-                padding-right: root.pad;
-                padding-bottom: Theme.l;
-                spacing: Theme.m;
-
-                Rectangle {
-                    height: 140px;
-                    Wave { }
-                    if Editor.stage != EditorStage.ready: VerticalLayout {
-                        alignment: center;
-                        spacing: Theme.m;
-                        padding-left: root.pad;
-                        padding-right: root.pad;
-                        HorizontalLayout {
-                            alignment: center;
-                            spacing: Theme.s;
-                            cross-axis-alignment: center;
-                            if Editor.stage == EditorStage.failed: Icon { name: IconName.warning; color: Theme.danger; }
-                            Label {
-                                text: Editor.stage == EditorStage.failed ? Editor.error : @tr("Preparing the file… {}", Fmt.percent(Editor.prepared));
-                            }
-                        }
-                        if Editor.stage == EditorStage.preparing: HorizontalLayout {
-                            alignment: center;
-                            Progress { width: 240px; value: Editor.prepared; }
-                        }
-                    }
-                }
-                Transport { }
-
-                if root.wide: HorizontalLayout {
-                    padding-top: Theme.xs;
-                    spacing: 32px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        preferred-width: 0px;
-                        spacing: Theme.l;
-                        alignment: start;
-                        Identity { }
-                        Loudness { }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 0;
-                        width: 432px;
-                        spacing: Theme.l;
-                        alignment: start;
-                        Behavior { }
-                        Fades { }
-                    }
-                }
-                if !root.wide: VerticalLayout {
-                    padding-top: Theme.xs;
-                    spacing: Theme.l;
-                    Identity { }
-                    Loudness { }
-                    Behavior { }
-                    Fades { }
-                }
-            }
+        if root.queue: Display {
+            text: @tr("file number in the queue" => "{0} of {1}", Editor.queue-index, Editor.queue-total);
+            color: Theme.muted;
+            overflow: clip;
         }
-
-        Rectangle {
-            height: 1px;
-            background: Theme.line;
+        Rectangle { horizontal-stretch: 1; }
+        shut := IconButton {
+            icon: Icons.close;
+            tip: @tr("button" => "Close");
+            clicked => { Editor.cancel(); }
         }
-        HorizontalLayout {
-            height: 63px;
-            padding-left: root.pad;
-            padding-right: root.pad;
-            spacing: Theme.s;
-            cross-axis-alignment: center;
-            cancel := Button {
-                text: @tr("Cancel");
-                on-surface: true;
-                clicked => { Editor.cancel(); }
-            }
-            Rectangle { horizontal-stretch: 1; }
-            if Editor.queue-total > 1: Button {
-                text: @tr("Skip");
-                on-surface: true;
-                clicked => { Editor.skip(); }
-            }
-            if Editor.queue-total > 1: Button {
-                text: @tr("Add all with these settings");
-                on-surface: true;
-                enabled: Editor.stage == EditorStage.ready;
-                clicked => { Editor.accept-all(); }
-            }
-            accept := Button {
-                text: Editor.is-new ? @tr("Add") : @tr("Save");
-                kind: ButtonKind.primary;
-                enabled: Editor.stage == EditorStage.ready;
-                clicked => { Editor.accept(); }
-            }
+    }
+
+    if root.failed: Failure {
+        x: Theme.edge;
+        y: root.body-y;
+        width: root.inner;
+        height: root.panel-height - self.y - Theme.group - Theme.row - Theme.edge;
+    }
+
+    Rectangle {
+        visible: !root.failed;
+        x: Theme.edge;
+        y: root.body-y;
+        width: root.inner;
+        height: root.wave + Theme.gap + Theme.row;
+        // Before the wave, though it stands under it: Slint keeps three rectangles to paint again and
+        // joins the rest with the nearest. The digits of the clock take theirs, and what is left are
+        // the bars side by side. The other way round the joined one is half of the wave.
+        Status {
+            x: transport.status-x;
+            y: transport.y;
+            width: transport.status-width;
+            height: Theme.row;
+        }
+        Wave {
+            y: 0;
+            height: root.wave;
+        }
+        transport := Transport {
+            x: 0;
+            y: root.wave + Theme.gap;
+            width: root.inner;
+            height: Theme.row;
+        }
+    }
+
+    // To the very edge of the sheet: the bar stands in its margin.
+    area := ScrollArea {
+        visible: !root.failed;
+        x: Theme.edge;
+        y: root.body-y + root.wave + Theme.gap + Theme.row + Theme.group;
+        width: root.inner + Theme.edge;
+        height: root.page;
+        body-height: form.preferred-height;
+
+        form := Form {
+            x: 0;
+            y: 0;
+            width: root.inner;
+            height: self.preferred-height;
+            room: root.inner;
+            wide: root.wide;
+            scrolls: root.scrolls;
+            seen(y, height) => { area.reveal(y - self.absolute-position.y, height); }
+        }
+    }
+
+    if root.crowded: Button {
+        x: Theme.edge;
+        y: root.panel-height - Theme.edge - 2 * Theme.row - Theme.gap;
+        width: root.inner;
+        height: Theme.row;
+        text: @tr("Add all with these settings");
+        enabled: root.ready;
+        clicked => { Editor.accept-all(); }
+    }
+    HorizontalLayout {
+        x: Theme.edge;
+        y: root.panel-height - Theme.edge - Theme.row;
+        width: root.inner;
+        height: Theme.row;
+        spacing: Theme.gap;
+        cancel := Button {
+            text: @tr("button" => "Cancel");
+            clicked => { Editor.cancel(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.queue: Button {
+            text: @tr("button, skips this file" => "Skip");
+            clicked => { Editor.skip(); }
+        }
+        if root.queue && !root.crowded: Button {
+            text: @tr("Add all with these settings");
+            enabled: root.ready;
+            clicked => { Editor.accept-all(); }
+        }
+        accept := Button {
+            main: true;
+            enabled: root.ready || root.failed;
+            text: root.failed ? @tr("button" => "Choose another file")
+                : Editor.is-new ? @tr("button, adds sounds" => "Add") : @tr("button" => "Save");
+            clicked => { if root.failed { Pads.add(); } else { Editor.accept(); } }
         }
     }
 }

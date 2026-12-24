@@ -81,8 +81,13 @@ fn connect_pads(ui: &AppWindow, data: &common::Data) {
         let tr = ui.global::<Tr>();
         let pad = list.remove(row);
         progress.remove(row);
-        let toast =
-            Toast { id, text: tr.invoke_sound_removed(pad.name), action: tr.invoke_undo(), error: false };
+        let toast = Toast {
+            id,
+            text: tr.invoke_sound_removed(pad.name),
+            action: tr.invoke_undo(),
+            error: false,
+            leaving: false,
+        };
         ui.global::<Toasts>().set_items(ModelRc::new(VecModel::from(vec![toast])));
     });
     let weak = ui.as_weak();

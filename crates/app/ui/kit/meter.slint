@@ -1,47 +1,69 @@
 import { Theme } from "../theme.slint";
 
-// Уровень 0..1. Двигается только заливка: перерисовывается полоска, а не панель.
-export component LevelMeter {
-    in property <float> level;
-    // Метка порога на той же шкале, меньше нуля: не рисовать.
-    in property <float> mark: -1;
-    in property <bool> active: true;
-
-    height: 4px;
-    min-width: 40px;
-    horizontal-stretch: 1;
-
-    Rectangle {
-        border-radius: 2px;
-        background: Theme.press;
-    }
-    if root.active: Rectangle {
-        x: 0;
-        width: parent.width * root.level.clamp(0, 1);
-        border-radius: 2px;
-        background: Theme.accent;
-    }
-    if root.mark >= 0: Rectangle {
-        x: parent.width * root.mark.clamp(0, 1) - 1px;
-        y: -4px;
-        width: 2px;
-        height: parent.height + 8px;
-        background: Theme.text;
+component Bars inherits Rectangle {
+    in property <int> count;
+    in property <length> pitch;
+    in property <color> ink;
+    for bar in root.count: Rectangle {
+        x: bar * root.pitch;
+        y: 0;
+        width: root.pitch - Theme.rim;
+        height: root.height;
+        background: root.ink;
     }
 }
 
-// Готовность 0..1.
-export component Progress {
-    in property <float> value;
-    height: 4px;
-    Rectangle {
-        border-radius: 2px;
-        background: Theme.press;
-    }
+// A level from 0 to 1 in bars of 4 px, 2 px apart; as many as the width takes. The lit bars lie
+// over the unlit ones and are cut, so a step repaints the meter once and not bar by bar.
+export component Meter inherits Rectangle {
+    in property <float> level;
+    // A line on the same scale, less than zero: none.
+    in property <float> mark: -1;
+    in property <bool> active: true;
+
+    property <length> pitch: Theme.snap(4px) + Theme.rim;
+    property <int> count: floor((root.width + Theme.rim) / root.pitch + 0.01);
+    property <int> lit: root.active ? round(root.level.clamp(0, 1) * root.count) : 0;
+
+    height: 18px;
+    min-width: 40px;
+    preferred-width: 94px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+
+    Bars { count: root.count; pitch: root.pitch; ink: Theme.line; }
     Rectangle {
         x: 0;
-        width: max(4px, parent.width * root.value.clamp(0, 1));
-        border-radius: 2px;
-        background: Theme.dim;
+        width: root.lit * root.pitch;
+        clip: true;
+        Bars { x: 0; width: root.width; count: root.count; pitch: root.pitch; ink: Theme.ink; }
+    }
+    if root.mark >= 0: Rectangle {
+        // Between two bars, over the edge of both.
+        x: round(root.mark.clamp(0, 1) * root.count) * root.pitch - Theme.rim;
+        y: -4px;
+        width: Theme.rim;
+        height: root.height + 8px;
+        background: Theme.ink;
+    }
+}
+
+// How much is ready, 0 to 1.
+export component Progress inherits Rectangle {
+    in property <float> value;
+    in property <string> label;
+    height: Theme.stripe;
+    min-width: 40px;
+    vertical-stretch: 0;
+    background: Theme.line;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: round(root.value * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    Rectangle {
+        x: 0;
+        width: Theme.snap(parent.width * root.value.clamp(0, 1));
+        background: Theme.ink;
     }
 }

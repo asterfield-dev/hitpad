@@ -1,81 +1,214 @@
-// Единственное место с цветами, отступами, кеглями и длительностями.
+// The only place with colours, sizes, durations and curves. What they mean: docs/design.md.
+import "fonts/SofiaSans-400.ttf";
+import "fonts/SofiaSans-500.ttf";
+import "fonts/SofiaSans-700.ttf";
+import "fonts/SofiaSansExtraCondensed-700.ttf";
 
-export enum ThemeMode { system, dark, light }
+// `color` is the field of the mark with white ink.
+export enum ThemeMode { system, dark, light, color }
+
+export struct Colors {
+    // Light letters on a dark ground: what the frame and the buttons of the system go by.
+    dark: bool,
+    // The window.
+    field: color,
+    // A cell.
+    deep: color,
+    // A cell under the pointer, the filled part of a volume, the key on a tile.
+    lift: color,
+    // A cell pressed, the unlit part of a meter. Only ink reads on it, muted does not.
+    line: color,
+    ink: color,
+    // Second lines, units, hints.
+    muted: color,
+    // What is turned off.
+    faint: color,
+    // The block of what is chosen, on or playing, and the letters on it.
+    solid: color,
+    on-solid: color,
+    // The same block under the pointer and pressed.
+    solid-over: color,
+    solid-down: color,
+    // Over the screen under a sheet and over the cut parts of a wave.
+    veil: color,
+}
+
+export struct Shape {
+    // Between cells; between groups of cells; from the edge of the window; the corners of all cells.
+    gap: length,
+    group: length,
+    edge: length,
+    radius: length,
+    // The header; a button or a field; a cell of the bottom bar and a row of the settings.
+    header: length,
+    row: length,
+    bar: length,
+    // The least size of a tile. Tiles grow from here to fill the window.
+    tile-width: length,
+    tile-height: length,
+    // Names of fonts, empty: the font of the system.
+    text-font: string,
+    display-font: string,
+    // Sizes of letters against ours: a wide font has to be set smaller than our narrow one.
+    text-scale: float,
+    display-scale: float,
+    // How long motion lasts against ours: 0 is at once, 2 is twice as long.
+    pace: float,
+}
+
+// Apart from Theme: a curve cannot go out to Rust, and the compiler complains when it is offered.
+export global Curve {
+    // Coming in and moving; leaving; a thing with weight; digits.
+    out property <easing> ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    out property <easing> out: cubic-bezier(0.32, 0, 0.75, 0.45);
+    out property <easing> spring: cubic-bezier(0.28, 1.12, 0.42, 1);
+    out property <easing> tick: cubic-bezier(0.25, 1.08, 0.46, 1);
+}
 
 export global Theme {
-    // Задаёт Rust из настроек.
+    // Rust sets these from the settings.
     in property <ThemeMode> mode: ThemeMode.system;
-    in property <bool> reduce-motion: false;
-    // Тема системы. Ставит само окно (app.slint): отсюда взять Palette нельзя, его меню
-    // красится этими же цветами, и импорт замкнулся бы в кольцо.
+    in property <bool> reduce-motion;
+    // The code of the language on the screen, as in the folders of lang.
+    in property <string> language;
+    // A theme of the person instead of ours. To change only a part, start from one of the sets below.
+    in property <bool> custom;
+    in property <Colors> custom-colors: dark-colors;
+    in property <Shape> custom-shape: own-shape;
+    // The theme of the system. The window sets it (app.slint): Palette takes its colours from
+    // here, and importing it back would close a ring.
     in-out property <bool> system-dark: true;
+    // Pixels of the screen in one of ours. A global cannot ask, so the window says it too.
+    in-out property <float> scale: 1;
 
-    out property <bool> dark: mode == ThemeMode.system
-        ? system-dark
-        : mode == ThemeMode.dark;
+    out property <Colors> dark-colors: {
+        dark: true, field: #15133A, deep: #25254B, lift: #323359, line: #414168,
+        ink: #DCDAF7, muted: #A8A8C9, faint: #A8A8C98C,
+        solid: #B3AEEF, on-solid: #15133A, solid-over: #C7C3F3, solid-down: #DCDAF7, veil: #0A0920B8,
+    };
+    out property <Colors> light-colors: {
+        dark: false, field: #DCDAF7, deep: #C8C7E7, lift: #B9B8DB, line: #A8A8CD,
+        ink: #1B1850, muted: #434578, faint: #4345788C,
+        solid: #443CB0, on-solid: #DCDAF7, solid-over: #352E93, solid-down: #1B1850, veil: #1B185066,
+    };
+    out property <Colors> mark-colors: {
+        dark: true, field: #443CB0, deep: #312B7F, lift: #3A3497, line: #5C5EBF,
+        ink: #FFFFFF, muted: #CCD0EF, faint: #CCD0EF8C,
+        solid: #FFFFFF, on-solid: #443CB0, solid-over: #DCDAF7, solid-down: #CCD0EF, veil: #1E1A56B8,
+    };
+    out property <Shape> own-shape: {
+        gap: 2px, group: 12px, edge: 12px, radius: 0px,
+        header: 60px, row: 36px, bar: 48px, tile-width: 160px, tile-height: 84px,
+        text-font: "Sofia Sans", display-font: "Sofia Sans Extra Condensed",
+        text-scale: 1, display-scale: 1, pace: 1,
+    };
 
-    // Фоны: чем ближе к человеку, тем светлее. Теней нет, кроме всплывающего.
-    out property <color> bg: dark ? #151718 : #F4F5F5;
-    out property <color> surface: dark ? #1C1F20 : #FFFFFF;
-    out property <color> hover: dark ? #24282A : #ECEEEE;
-    out property <color> press: dark ? #2D3234 : #DCE0E0;
-    out property <color> line: dark ? #2D3234 : #DCE0E0;
-    // Граница полей и дорожки ползунков: линия заметнее обычной, иначе не видно, куда жать.
-    out property <color> edge: dark ? #454C4F : #B4BBBC;
+    property <Colors> colors: custom ? custom-colors
+        : mode == ThemeMode.color ? mark-colors
+        : (mode == ThemeMode.system ? system-dark : mode == ThemeMode.dark) ? dark-colors : light-colors;
+    property <Shape> shape: custom ? custom-shape : own-shape;
 
-    out property <color> text: dark ? #E7EAEA : #1A1D1E;
-    out property <color> dim: dark ? #98A1A3 : #5C6567;
-    // Только для выключенного: на него контраст 4.5:1 не распространяется.
-    out property <color> faint: dark ? #5E6769 : #A3ABAC;
+    // ---- Colours, see Colors ----
 
-    // Зелёный: «звучит или включено», красный: удаление и ошибка. Больше ни для чего.
-    out property <color> accent: dark ? #5BBB7B : #1E7B45;
-    out property <color> accent-fill: dark ? #22372B : #D5EADD;
-    out property <color> accent-fill-hover: dark ? #294233 : #C6E2D1;
-    out property <color> on-accent: dark ? #10180F : #FFFFFF;
-    out property <color> danger: dark ? #E5695E : #C23B30;
+    out property <bool> dark: colors.dark;
+    out property <color> field: colors.field;
+    out property <color> deep: colors.deep;
+    out property <color> lift: colors.lift;
+    out property <color> line: colors.line;
+    out property <color> ink: colors.ink;
+    out property <color> muted: colors.muted;
+    out property <color> faint: colors.faint;
+    out property <color> solid: colors.solid;
+    out property <color> on-solid: colors.on-solid;
+    out property <color> solid-over: colors.solid-over;
+    out property <color> solid-down: colors.solid-down;
+    out property <color> veil: colors.veil;
 
-    // Главная кнопка: перевёрнутая пара «текст и фон», чтобы не тратить на неё зелёный.
-    out property <color> strong: text;
-    out property <color> strong-hover: dark ? #FFFFFF : #33393B;
-    out property <color> on-strong: dark ? #151718 : #FFFFFF;
+    // ---- Sizes ----
 
-    out property <color> focus: dark ? #C3CACB : #40484A;
-    out property <color> scrim: dark ? #0B0C0DB8 : #1A1D1E66;
-    out property <color> shadow: dark ? #00000080 : #1A1D1E33;
-    // Утопленный фон полей и дорожек; кружок выключенного переключателя.
-    out property <color> well: dark ? #111314 : #EBEEEE;
-    out property <color> raised: dark ? #33393C : #FFFFFF;
-    out property <color> knob: dark ? #D3D8D9 : #FFFFFF;
-    out property <color> selection: dark ? #4A5255 : #C9D0D1;
-    out property <color> slider-knob: dark ? #C9CFD0 : #4A5254;
-    // Почти глухая накладка «отпустите файлы»: экран под ней угадывается, но не спорит с текстом.
-    out property <color> cover: dark ? #151718EB : #F4F5F5EB;
-    // Вуаль над отрезанными краями волны.
-    out property <color> veil: dark ? #151718CC : #F4F5F5CC;
+    // Every edge is rounded to whole pixels of the screen, so equal gaps stay equal only when
+    // the gap itself is whole: at 125% it is 3 pixels everywhere and not 2 here and 3 there.
+    public pure function snap(size: length) -> length { return round(size / 1px * scale) / scale * 1px; }
+    // The same, rounded up: for a cell as large as its words, or the gap after it is off by a pixel.
+    public pure function hold(size: length) -> length { return ceil(size / 1px * scale - 0.01) / scale * 1px; }
 
-    out property <length> xs: 4px;
-    out property <length> s: 8px;
-    out property <length> m: 12px;
-    out property <length> l: 16px;
-    out property <length> xl: 24px;
+    out property <length> gap: snap(shape.gap);
+    out property <length> group: snap(shape.group);
+    out property <length> edge: snap(shape.edge);
+    out property <length> radius: shape.radius;
+    // The line round what is in focus, and the line of ink under a volume.
+    out property <length> rim: snap(2px);
+    out property <length> stripe: snap(3px);
+    // Inside a cell: from its sides, and between an icon and a word.
+    out property <length> pad: 14px;
+    out property <length> near: 8px;
 
-    out property <length> radius: 6px;
-    out property <length> radius-panel: 10px;
+    // The header, and a button or a field in it.
+    out property <length> header: snap(shape.header);
+    out property <length> row: snap(shape.row);
+    // A cell of the bottom bar and a row of the settings.
+    out property <length> bar: snap(shape.bar);
+    // Nothing that is pressed is lower.
+    out property <length> least: 28px;
+    out property <length> icon: 16px;
+    out property <length> icon-small: 12px;
 
-    out property <length> font-small: 12px;
-    out property <length> font: 13px;
-    out property <length> font-title: 15px;
-    out property <length> font-page: 20px;
+    out property <length> tile-width: shape.tile-width;
+    out property <length> tile-height: shape.tile-height;
+    out property <length> tile-width-compact: 0.825 * shape.tile-width;
+    out property <length> tile-height-compact: snap(shape.tile-height * 2 / 3);
+    out property <length> tile-height-mini: snap(shape.tile-height * 0.738);
+    out property <length> line-height: snap(44px);
+    // From the edge of a tile to its text, and round the letters of a key.
+    out property <length> tile-pad: 12px;
+    out property <length> key-pad: 6px;
+    // The first meters: 16, 12 and 8 bars.
+    out property <length> meter: 94px;
+    out property <length> meter-small: 70px;
+    out property <length> meter-least: 46px;
+
+    // From one dot to the next, as in src/dots.rs.
+    out property <length> dots: snap(12px);
+
+    // ---- Letters ----
+
+    // Our fonts have no letters for these, and a word must not mix two fonts.
+    out property <bool> system-font: language == "vi" || language == "zh_CN" || language == "ja" || language == "ko";
+    out property <string> text-font: system-font ? "" : shape.text-font;
+    out property <string> display-font: system-font ? "" : shape.display-font;
     out property <int> regular: 400;
     out property <int> medium: 500;
-    out property <int> semibold: 600;
+    out property <int> bold: 700;
 
-    // Высота обычного элемента управления; меньше 28 цель нажатия не бывает.
-    out property <length> control: 32px;
-    out property <length> control-small: 28px;
-    out property <length> icon: 16px;
+    property <float> text-scale: system-font ? 1 : shape.text-scale;
+    // The font of the system is wider and taller: set smaller, it keeps the height of the lines.
+    property <float> display-scale: system-font ? 0.74 : shape.display-scale;
+    out property <length> text: 14px * text-scale;
+    out property <length> small: 12.5px * text-scale;
+    out property <length> caps: 11.5px * text-scale;
+    out property <length> key: 11px * text-scale;
+    out property <length> name: 22px * display-scale;
+    out property <length> name-mini: 20px * display-scale;
+    out property <length> name-compact: 18px * display-scale;
+    out property <length> number: 24px * display-scale;
+    out property <length> title: 28px * display-scale;
 
-    out property <duration> fast: reduce-motion ? 0ms : 120ms;
-    out property <duration> slow: reduce-motion ? 0ms : 180ms;
+    // ---- Motion ----
+
+    property <float> pace: reduce-motion ? 0 : shape.pace;
+    // xs: a thing leaving, a colour, a hint. s: a small thing coming in.
+    // m: a block moving, a number rolling. l: a sheet, a panel, a whole form.
+    out property <duration> xs: 100ms * pace;
+    out property <duration> s: 170ms * pace;
+    out property <duration> m: 220ms * pace;
+    out property <duration> l: 300ms * pace;
+    // Cells come in one after another, and the last does not wait longer than the sixth.
+    public pure function turn(order: int) -> duration { return clamp(order, 0, 6) * 12ms * pace; }
+
+    // How far things travel.
+    out property <length> rise-cell: 6px;
+    out property <length> rise-sheet: 16px;
+    out property <length> rise-toast: 12px;
+    out property <length> rise-tip: 4px;
+    out property <length> slide-page: 14px;
 }

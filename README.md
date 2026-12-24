@@ -1,99 +1,188 @@
-<img src="assets/icon.png" width="96" align="right" alt="">
+<p align="center"><img src="assets/icon.png" width="96" height="96" alt=""></p>
 
-# kvak
+<h1 align="center">kvak</h1>
 
-A free soundboard for macOS, Windows and Linux. You press a tile, and the people in your
-call hear the sound together with your voice.
+<p align="center"><strong>A soundboard for calls, games and streams.</strong><br/>Press a tile, and the people in your call hear the sound together with your voice.<br/>macOS, Windows and Linux.</p>
 
-[Русская версия](README.ru.md)
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/status-not%20released-DCD6F2?style=for-the-badge&labelColor=0f172a" alt="status: not released"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.92-DEA584?style=for-the-badge&logo=rust&logoColor=white&labelColor=0f172a" alt="rust version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-334155?style=for-the-badge&labelColor=0f172a" alt="license"></a>
+</p>
 
-![Main window](docs/img/main.png)
+<p align="center">
+  <a href="#what-it-does">What It Does</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#set-up-discord">Set Up Discord</a> ·
+  <a href="#hotkeys-and-commands">Hotkeys And Commands</a> ·
+  <a href="#limits">Limits</a> ·
+  <a href="#build-it">Build It</a> ·
+  <a href="#docs">Docs</a>
+</p>
 
-- **Even volume.** Every sound is measured in LUFS when you add it and played at the same
-  loudness. The original file is never changed.
-- **Ducking.** While you talk, the sound gets 12 dB quieter for the others and comes back
+![The main window with sound tiles](docs/img/main.png)
+
+---
+
+## What It Does
+
+kvak mixes your microphone with the sounds and gives the result to other programs as a
+microphone of its own. Discord, OBS and games see it in their list of devices.
+
+- **Even volume.** Every sound is measured in LUFS when you add it and played equally
+  loud. The file you added stays as it was.
+- **Ducking.** While you talk, the sounds get 12 dB quieter for the others and come back
   when you stop. The threshold follows the noise in your room.
-- **Two volumes.** One slider for your headphones, one for everybody else.
-- **Editor on import.** Trim, fades, volume, hotkey and what a second press does: restart,
-  overlap, stop, pause or play while held. Silence at the edges is cut for you.
-- **Mini panel** in the tray or menu bar with your favorite sounds and both sliders.
-- **Global hotkeys** and a command line: `kvak play airhorn`.
-- Opens mp3, wav, ogg, opus, flac, m4a, aiff and the sound of mp4, mov, mkv and webm.
+- **Two volumes.** One for your headphones, one for everyone else.
+- **An editor for each sound.** Trim, fades, volume, a hotkey, and what a second press
+  does: start over, overlap, stop, pause, or play only while the key is held.
+- **A mini panel** in the menu bar or tray, with your favorite sounds and both volumes.
+- **Your own look.** Colors, sizes, icons and the parts to hide are in a small file, and the
+  window changes as you save it: [`docs/themes.md`](docs/themes.md).
+- **Sound from audio and video files**: mp3, wav, ogg, opus, flac, m4a, aac, aiff, caf,
+  mp4, mov, mkv and webm.
 
-There is no account, no telemetry and no network access.
+There is no account and no telemetry, and kvak never goes online.
 
-## How much it takes
+On an Apple Silicon Mac the release build takes 15 MB of memory in the tray, 31 MB with
+the window open, and about 0.2% of the CPU when idle.
 
-Measured on an Apple M-series Mac, release build:
-
-| | |
-|---|---|
-| Memory in the tray | 15 MB |
-| Memory with the window open | 31 MB |
-| CPU when idle | about 0.2 % |
+---
 
 ## Install
 
-Nothing is released yet, so build it from source. You need Rust 1.92 or newer.
+There is no release yet. Until the first one, [build it from source](#build-it). These
+are the files a release will have:
+
+| System | File | Needs |
+|:--|:--|:--|
+| macOS | `kvak-<version>.dmg` | macOS 11 or later, Apple Silicon or Intel |
+| Windows | `kvak-<version>-windows-x64-setup.exe`, or `-portable.zip` to run without installing | Windows 10 or later, 64-bit |
+| Linux | `kvak-<version>-linux-x86_64.tar.gz`, unpack and run `./install.sh` | glibc 2.35 or later, PipeWire or PulseAudio, `pactl` |
+
+The Windows and Linux installers put kvak in your own user folder and need no
+administrator rights.
+
+The files are not signed with a paid certificate, so the system warns about them once. On
+macOS allow the app in **System Settings → Privacy & Security → Open Anyway**. On Windows
+press **More info → Run anyway**.
+
+---
+
+## Set Up Discord
+
+The first page of kvak asks for your microphone and headphones and sets up the virtual
+microphone, the device that other programs listen to.
+
+| System | Virtual microphone | What you do |
+|:--|:--|:--|
+| macOS | a driver that comes with kvak | press **Install** and enter your password; the sound of all programs stops for about two seconds |
+| Windows | [VB-CABLE](https://vb-audio.com/Cable/), a free program by VB-Audio | download it from its site and run its installer |
+| Linux | a device that kvak adds to PipeWire or PulseAudio while it runs | nothing |
+
+Then, in Discord:
+
+1. Open **User Settings → Voice & Video**.
+2. Choose **Kvak Microphone** as the input device. On Windows it is called **CABLE Output**.
+3. Turn noise suppression off. It removes everything that is not speech, your sounds too.
+
+In OBS, a game or another call, choose the same microphone. Keep kvak running: your voice
+goes through it, so without it the others hear silence.
+
+---
+
+## Hotkeys And Commands
+
+No hotkeys are set at first. A sound gets one in its editor; the ones for stopping
+everything, the microphone, the ducking, the window and the mini panel are in
+**Settings → Hotkeys**. They work while another program is in front. Letters and digits
+need Ctrl, Alt or ⌘ (Win); F1 to F24 and the numpad work alone.
+
+In the window, start typing to search and press Enter to play what was found. The arrows
+move between tiles, F2 edits a sound, Delete removes it.
+
+All that the window does can be typed too, by you, a script or an AI agent. kvak starts in the
+tray when it is not running:
 
 ```sh
-scripts/bundle-macos.sh     # dist/kvak.app
-scripts/bundle-linux.sh     # dist/kvak-*.tar.gz with install.sh
-scripts/bundle-windows.sh   # installer and portable zip from a built kvak.exe
+kvak play airhorn        # a name, a part of it, or an id from the list
+kvak play airhorn --me   # only in your headphones
+kvak stop                # all sounds, or one: kvak stop airhorn
+kvak mic toggle          # or on, off
+kvak add horn.mp3        # without the window, kvak open horn.mp3 for the editor
+kvak set horn start=0.35 fade_out=200ms hotkey=Ctrl+Shift+K
+kvak settings duck_depth 12
+kvak shot window.png     # a picture of the window
+kvak help                # the rest
 ```
 
-On Linux you need the headers first: `libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev`.
+`kvak skill install` teaches your AI agents to use it. For programs of your own there is JSON
+and a stream of events, see [`docs/agents.md`](docs/agents.md).
 
-### The virtual microphone
+| System | Where `kvak` is |
+|:--|:--|
+| macOS | `/Applications/kvak.app/Contents/MacOS/kvak` |
+| Windows | `%LOCALAPPDATA%\Programs\kvak\kvak.exe` |
+| Linux | `~/.local/bin/kvak` |
 
-Other programs hear kvak through a virtual microphone. The first screen sets it up.
+---
 
-| System | What it is | What you do |
-|---|---|---|
-| macOS 11+ | our own driver, comes with the app | press Install, enter your password |
-| Linux | a PipeWire or PulseAudio device made at start | nothing |
-| Windows 10+ | [VB-CABLE](https://vb-audio.com/Cable/), a separate free program | download and install it once |
+## Limits
 
-Then pick **Kvak Microphone** (**CABLE Output** on Windows) in Discord, OBS or the game. Turn
-off noise suppression there: it removes everything that is not speech.
+- Wayland does not let a program listen for keys pressed in other windows. Bind the
+  commands above to keys in the settings of your desktop.
+- GNOME shows tray icons only with an extension, such as AppIndicator.
+- Windows loads only signed drivers, and kvak has none of its own there. That is why it
+  needs VB-CABLE.
+- AAC sound with more than two channels is not supported.
+- A file can be up to three hours long.
 
-## Command line
+---
 
-```sh
-kvak add horn.mp3        # open the editor with this file
-kvak play airhorn        # by name, part of the name or id
-kvak stop                # stop everything
-kvak mic toggle
-kvak mini                # show or hide the mini panel
-kvak list
-```
+## Build It
 
-On Wayland programs cannot listen to global keys. Bind these commands in your desktop settings.
+You need Rust 1.92 or later, and Python 3 for the packages.
 
-## Known limits
+| System | Also needed | Package |
+|:--|:--|:--|
+| macOS | Xcode Command Line Tools | `scripts/bundle-macos.sh` makes `dist/kvak.app` |
+| Windows | NSIS 3 and Git Bash | `scripts/bundle-windows.sh` makes the installer and the zip |
+| Linux | `libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev` | `scripts/bundle-linux.sh` makes the `tar.gz` |
 
-- The tray icon needs an extension on GNOME.
-- On Windows the virtual microphone is a third-party driver, because Windows only loads
-  signed ones.
-- 5.1 AAC files are not supported.
+To run it without a package: `cargo run --release`. On macOS the virtual microphone needs
+the driver, which comes with the package or from `scripts/build-driver.sh`.
 
-## How it is built
+---
 
-| Crate | What it does |
-|---|---|
-| `kvak-dsp` | loudness, limiter, ducker, resampler; no I/O, no allocation while playing |
-| `kvak-engine` | mixer and devices |
-| `kvak-library` | import, peaks, storage |
-| `kvak-platform` | hotkeys, autostart, virtual microphone, command socket |
-| `kvak-driver` | the macOS audio driver |
-| `kvak` | the window, written in [Slint](https://slint.dev) |
+## Docs
 
-Interface pieces live in `crates/app/ui/kit`, colors and sizes in `crates/app/ui/theme.slint`.
-More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DESIGN.md](docs/DESIGN.md) (in Russian).
+| Document | Purpose |
+|:--|:--|
+| [Architecture](docs/architecture.md) | The crates, the way of the sound, the rules of the audio thread |
+| [Virtual microphone](docs/driver.md) | What it is on each system, how it is installed, checked and removed |
+| [Themes](docs/themes.md) | A look of your own, from a color to the icons |
+| [Commands and agents](docs/agents.md) | Everything `kvak` understands in a terminal, JSON, events |
+| [Design](docs/design.md) | How the window looks and moves |
+| [Translating](docs/translating.md) | How to correct a translation or add a language |
+| [Versioning](docs/versioning.md) | What a version number means here |
+| [Releases](docs/releases.md) | How a release is made |
+| [Changelog](CHANGELOG.md) | What changed |
+| [Security](SECURITY.md) | How to report a vulnerability |
+| [AGENTS.md](AGENTS.md) | Rules for coding agents and contributors |
 
-## License
+---
 
-MIT, see [LICENSE](LICENSE). The starter sounds are synthesized by `scripts/sounds.py` and
-come under the same license. Licenses of the libraries are shipped with the app.
+<p align="center">
+  <a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-dark.svg"><img alt="#MadeWithSlint" src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="48"></picture></a>
+</p>
 
-<a href="https://slint.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-dark.svg"><img alt="#MadeWithSlint" src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg" height="48"></picture></a>
+<p align="center">
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="LICENSE">Apache-2.0</a> ·
+  <a href="NOTICE">NOTICE</a>
+</p>
+
+<p align="center">
+  kvak is open source software by Asterfield.<br/>
+  Copyright 2026 Asterfield.
+</p>

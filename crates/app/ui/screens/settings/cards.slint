@@ -1,0 +1,281 @@
+// One of several, each a card with a picture of what it does. The block of the choice travels over
+// them as in the kit.
+import { Theme, Digits, FocusRing, Icon, Icons, Label, Probe, Traveller } from "../../kit/kit.slint";
+import { Colors } from "../../theme.slint";
+import { DuckShape, FoundTheme } from "../../state.slint";
+import { DuckSketch } from "graph.slint";
+
+export struct Card {
+    name: string,
+    // The number at the right.
+    counted: bool,
+    figure: float,
+    // The ducking in bars, a depth of 0: none.
+    duck: DuckShape,
+    // A window in the colours of a theme; two halves for the one that follows the system.
+    looks: [Colors],
+}
+
+// A small window: a chosen cell, a volume, cells with their names.
+component Sample inherits Rectangle {
+    in property <Colors> colors;
+    // Which half of the picture, when two themes share it.
+    in property <length> whole;
+    in property <length> from;
+
+    clip: true;
+    background: root.colors.field;
+    property <length> cell: Theme.snap((root.whole - 2 * Theme.near + Theme.gap) / 3) - Theme.gap;
+    property <length> line: Theme.snap((root.height - 2 * Theme.near - Theme.gap) / 2);
+    for index in 6: Rectangle {
+        property <bool> chosen: index == 0;
+        x: Theme.snap(Theme.near) + mod(index, 3) * (root.cell + Theme.gap) - root.from;
+        y: Theme.snap(Theme.near) + floor(index / 3) * (root.line + Theme.gap);
+        width: root.cell;
+        height: root.line;
+        background: self.chosen ? root.colors.solid : root.colors.deep;
+        if index == 5: Rectangle {
+            x: 0;
+            width: Theme.snap(parent.width * 0.6);
+            background: root.colors.lift;
+            Rectangle { y: parent.height - self.height; height: Theme.rim; background: root.colors.ink; }
+        }
+        if index != 5: Rectangle {
+            x: Theme.near / 2;
+            y: Theme.near / 2;
+            width: parent.width * (0.35 + 0.09 * mod(index * 2, 5));
+            height: Theme.rim;
+            background: parent.chosen ? root.colors.on-solid : root.colors.ink;
+        }
+    }
+}
+
+component Face inherits Rectangle {
+    in property <Card> card;
+    in property <length> picture;
+    in property <length> line;
+    in property <color> ink;
+    in property <color> second;
+    in property <color> pale;
+    property <int> halves: max(1, root.card.looks.length);
+
+    for look[index] in root.card.looks: Sample {
+        x: index * Theme.snap(root.width / root.halves);
+        y: 0;
+        width: index == root.halves - 1 ? root.width - self.x : Theme.snap(root.width / root.halves);
+        height: root.picture;
+        whole: root.width;
+        from: self.x;
+        colors: look;
+    }
+    HorizontalLayout {
+        x: 0;
+        y: root.card.looks.length > 0 ? root.picture : 0px;
+        width: root.width;
+        height: root.line;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        cross-axis-alignment: center;
+        Label {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.card.name;
+            color: root.ink;
+            accessible-role: none;
+        }
+        if root.card.counted: Digits {
+            value: root.card.figure;
+            ink: root.ink;
+            second: root.second;
+        }
+    }
+    if root.card.duck.depth-db > 0: DuckSketch {
+        x: Theme.pad;
+        y: root.line;
+        width: root.width - 2 * Theme.pad;
+        height: root.picture - Theme.edge;
+        room: self.width;
+        shape: root.card.duck;
+        ink: root.ink;
+        pale: root.pale;
+    }
+}
+
+component Place inherits Rectangle {
+    in property <Card> card;
+    in property <length> picture;
+    in property <length> line;
+    in property <bool> chosen;
+    in property <bool> enabled;
+    callback picked;
+    // The place changed, or the card became the chosen one: then `glide`.
+    callback stands(glide: bool);
+
+    border-radius: Theme.radius;
+    clip: Theme.radius > 0px;
+    background: !root.enabled ? Theme.deep : touch.pressed ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
+    accessible-role: radio-button;
+    accessible-label: root.card.counted ? root.card.name + " " + root.card.figure : root.card.name;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.picked(); } }
+
+    init => { root.stands(false); }
+    changed chosen => { root.stands(true); }
+    changed x => { root.stands(false); }
+    changed y => { root.stands(false); }
+    changed width => { root.stands(false); }
+    changed height => { root.stands(false); }
+
+    Face {
+        card: root.card;
+        picture: root.picture;
+        line: root.line;
+        ink: root.enabled ? Theme.ink : Theme.faint;
+        second: root.enabled ? Theme.muted : Theme.faint;
+        pale: Theme.line;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.picked(); }
+    }
+}
+
+export component Cards inherits Rectangle {
+    in property <[Card]> cards;
+    // Themes of the person after ours.
+    in property <[FoundTheme]> more;
+    in-out property <int> current;
+    in property <bool> enabled: true;
+    in property <string> label;
+    // The width of the page, see Columns, and how many cards it takes when the names fit.
+    in property <length> room;
+    in property <int> wide: 4;
+    // The height of the picture, 0: names and numbers only.
+    in property <length> picture: 0px;
+    in property <length> line: Theme.bar;
+    callback picked;
+
+    property <length> need: names.preferred-width + 2 * Theme.pad + (root.cards[0].counted ? Theme.near + figure.preferred-width : 0px);
+    property <int> columns: root.need * root.wide + Theme.gap * (root.wide - 1) <= root.room ? root.wide : max(1, ceil(root.wide / 2));
+    property <int> count: root.cards.length + root.more.length;
+    property <int> lines: ceil(root.count / root.columns);
+    property <length> tall: root.picture + root.line;
+    property <bool> pictured: root.cards[0].looks.length > 0;
+
+    function pick(index: int) {
+        if index >= 0 && index < root.count && index != root.current {
+            root.current = index;
+            root.picked();
+        }
+    }
+    // Edges on whole pixels, so all gaps are one.
+    pure function edge(column: int) -> length { return Theme.snap(column * (root.room + Theme.gap) / root.columns); }
+    pure function left(index: int) -> length { return root.edge(mod(index, root.columns)); }
+    pure function top(index: int) -> length { return floor(index / root.columns) * (root.tall + Theme.gap); }
+    pure function span(index: int) -> length { return root.edge(mod(index, root.columns) + 1) - Theme.gap - root.left(index); }
+
+    height: root.lines * (root.tall + Theme.gap) - Theme.gap;
+    vertical-stretch: 0;
+    forward-focus: scope;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-value: root.current < 0 ? "" : root.current < root.cards.length ? root.cards[root.current].name
+        : root.more[root.current - root.cards.length].name;
+
+    Rectangle {
+        width: 0px;
+        height: 0px;
+        visible: false;
+        names := VerticalLayout {
+            x: 0;
+            for card in root.cards: Label { text: card.name; accessible-role: none; }
+        }
+        figure := Probe { text: "−00"; font-family: Theme.display-font; font-size: Theme.number; font-weight: Theme.bold; }
+    }
+
+    for card[index] in root.cards: Place {
+        x: root.left(index);
+        y: root.top(index);
+        width: root.span(index);
+        height: root.tall;
+        card: card;
+        picture: root.picture;
+        line: root.line;
+        chosen: index == root.current;
+        enabled: root.enabled;
+        picked => { root.pick(index); }
+        stands(glide) => { if self.chosen { block.go(self.x, self.y, self.width, self.height, glide); } }
+    }
+    for theme[at] in root.more: Place {
+        property <int> index: root.cards.length + at;
+        x: root.left(self.index);
+        y: root.top(self.index);
+        width: root.span(self.index);
+        height: root.tall;
+        card: { name: theme.name, looks: [theme.colors] };
+        picture: root.picture;
+        line: root.line;
+        chosen: self.index == root.current;
+        enabled: root.enabled;
+        picked => { root.pick(self.index); }
+        stands(glide) => { if self.chosen { block.go(self.x, self.y, self.width, self.height, glide); } }
+    }
+
+    block := Traveller {
+        visible: root.enabled && root.current >= 0 && root.current < root.count;
+        area-width: root.width;
+        area-height: root.height;
+        // Under a picture the solid colour would show at the rounded corners, so there it lies
+        // only under the names.
+        ground: root.pictured ? transparent : Theme.solid;
+        for line in root.pictured ? root.lines : 0: Rectangle {
+            x: 0;
+            y: line * (root.tall + Theme.gap) + root.picture;
+            width: root.width;
+            height: root.line;
+            background: Theme.solid;
+        }
+        for card[index] in root.cards: Face {
+            x: root.left(index);
+            y: root.top(index);
+            width: root.span(index);
+            height: root.tall;
+            card: card;
+            picture: root.picture;
+            line: root.line;
+            ink: Theme.on-solid;
+            second: Theme.on-solid;
+            pale: Theme.on-solid.with-alpha(0.25);
+        }
+        for theme[at] in root.more: Face {
+            property <int> index: root.cards.length + at;
+            x: root.left(self.index);
+            y: root.top(self.index);
+            width: root.span(self.index);
+            height: root.tall;
+            card: { name: theme.name, looks: [theme.colors] };
+            picture: root.picture;
+            line: root.line;
+            ink: Theme.on-solid;
+            second: Theme.on-solid;
+        }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow { root.pick(max(0, root.current - 1)); return accept; }
+            if event.text == Key.RightArrow { root.pick(root.current + 1); return accept; }
+            if event.text == Key.UpArrow { root.pick(root.current - root.columns); return accept; }
+            if event.text == Key.DownArrow { root.pick(root.current + root.columns); return accept; }
+            return reject;
+        }
+    }
+    if scope.has-focus: FocusRing { }
+}

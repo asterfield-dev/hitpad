@@ -1,0 +1,25 @@
+import { Theme } from "../theme.slint";
+
+// The solid block. Inside goes a copy of what it covers in the colour of the field, and the copy
+// lies exactly over the original, so a word changes colour at the very edge of the block.
+// x, y, width and height say what part of the original is covered.
+// A block that fills a cell step by step has `border-radius: 0px`: the cell clips it to its own corners.
+export component Block inherits Rectangle {
+    // The size of the original.
+    in property <length> area-width;
+    in property <length> area-height;
+    // How far to the right the parent of the block already is.
+    in property <length> offset;
+
+    clip: true;
+    border-radius: Theme.radius;
+    background: Theme.solid;
+
+    Rectangle {
+        x: -root.x - root.offset;
+        y: -root.y;
+        width: root.area-width;
+        height: root.area-height;
+        @children
+    }
+}

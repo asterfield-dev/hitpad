@@ -2,30 +2,38 @@
 //! вызвали: из окна, клавишей, из трея или из консоли.
 
 use std::io;
+use std::time::Instant;
 
 use kvak_dsp::RATE;
 use kvak_engine as engine;
 use kvak_engine::{DeviceChoice, DuckParams, Engine, EngineConfig, MixParams, Press, Route, Voice};
-use kvak_library::Library;
 use kvak_library::model::{Device, PlayMode, Sound, SoundId};
+use kvak_library::{Library, Trash};
 use kvak_platform::hotkeys::Action;
 use kvak_platform::{paths, system};
 use slint::{ComponentHandle, PlatformError};
 
+use crate::cli::watch::Hub;
+use crate::dots::Rings;
 use crate::editor::Editing;
 use crate::keys::Keys;
 use crate::live::Live;
+use crate::look::Look;
 use crate::mic::VirtualMic;
+use crate::mini::Mini;
 use crate::pads::PadList;
 use crate::prefs::Calibration;
+use crate::setup::Setup;
 use crate::toasts::ToastList;
-use crate::ui;
+use crate::{shell, ui, with};
 
 pub struct App {
     pub lib: Library,
     pub engine: Engine,
     /// Окна нет, пока приложение в трее: так память занимает только движок.
     pub ui: Option<ui::AppWindow>,
+    pub mini: Option<Mini>,
+    pub mini_closed: Option<Instant>,
     pub tray: ui::Tray,
     pub keys: Keys,
     pub pads: PadList,
@@ -33,8 +41,18 @@ pub struct App {
     pub editing: Editing,
     pub mic: VirtualMic,
     pub live: Live,
+    /// Значок в трее есть куда поставить.
+    pub has_tray: bool,
     pub calibration: Option<Calibration>,
+    pub setup: Setup,
     pub hear_mix: bool,
+    /// Files are held over the window.
+    pub rings: Option<Rings>,
+    /// Removed with a command. `kvak restore` brings them back until kvak closes.
+    pub removed: Vec<Trash>,
+    /// Who listens to `kvak watch`.
+    pub watch: Hub,
+    pub look: Look,
 }
 
 impl App {
@@ -47,6 +65,9 @@ impl App {
             lib,
             engine,
             ui: None,
+            mini: None,
+            mini_closed: None,
+            setup: Setup::default(),
             tray,
             keys: Keys::default(),
             pads: PadList::default(),
@@ -54,19 +75,23 @@ impl App {
             editing: Editing::default(),
             mic,
             live: Live::default(),
+            has_tray: shell::has_tray(),
             calibration: None,
             hear_mix: false,
+            rings: None,
+            removed: Vec::new(),
+            watch: Hub::default(),
+            look: Look::default(),
         };
         app.apply_language();
         Ok(app)
     }
 
     /// Цикл событий пошёл.
-    pub fn launched(&mut self, hidden: bool) {
-        #[cfg(target_os = "macos")]
-        crate::mac::on_reopen(|| crate::with(|a| a.show_window()));
+    /// `adding`: запустили, чтобы добавить файлы, первая настройка подождёт.
+    pub fn launched(&mut self, hidden: bool, adding: bool) {
         if let Err(e) = self.start_tray() {
-            eprintln!("kvak: значок в трее не появился: {e}");
+            eprintln!("kvak: no tray icon: {e}");
         }
         self.keys.start();
         self.apply_hotkeys(false);
@@ -75,20 +100,59 @@ impl App {
             self.dock(false);
         } else {
             self.show_window();
+            if !self.lib.settings.setup_done && !adding {
+                self.open_setup();
+            }
+        }
+        if self.lib.settings.mini_pinned {
+            self.toggle_mini(None);
         }
     }
 
     fn start_tray(&self) -> Result<(), PlatformError> {
-        self.tray.on_open(|| crate::with(|a| a.show_window()));
-        self.tray.on_mic_toggled(|| crate::with(|a| a.set_mic(!a.lib.settings.mic_on)));
-        self.tray.on_stop_all(|| crate::with(|a| a.engine.stop_all()));
-        self.tray.on_quit(|| crate::with(|a| a.quit()));
-        self.tray.set_mic_on(self.lib.settings.mic_on);
-        self.tray.show()
+        let tray = &self.tray;
+        // На macOS меню нет: оба щелчка открывают панель, а всё остальное есть в ней.
+        tray.set_has_menu(!cfg!(target_os = "macos"));
+        tray.on_icon_clicked(|| {
+            // Где щёлкнули, известно только сейчас, внутри события.
+            let anchor = shell::tray_clicked();
+            with(move |a| a.toggle_mini(Some(anchor)));
+        });
+        tray.on_mini(|| with(|a| a.toggle_mini(None)));
+        tray.on_open(|| with(|a| a.show_window()));
+        tray.on_settings(|| with(|a| a.open_settings()));
+        tray.on_play(|id| {
+            with(move |a| {
+                a.press(id as SoundId, Press::Down);
+                a.press(id as SoundId, Press::Up);
+            });
+        });
+        tray.on_mic_toggled(|| with(|a| a.set_mic(!a.lib.settings.mic_on)));
+        tray.on_duck_toggled(|| with(|a| a.set_duck(!a.lib.settings.duck)));
+        tray.on_stop_all(|| with(|a| a.engine.stop_all()));
+        tray.on_quit(|| with(|a| a.quit()));
+        tray.set_mic_on(self.lib.settings.mic_on);
+        self.show_duck();
+        self.show_tray_sounds();
+        let weak = tray.as_weak();
+        shell::tray_icon(move |icon| {
+            if let Some(tray) = weak.upgrade() {
+                tray.set_drawn(icon);
+            }
+        });
+        tray.show()?;
+        shell::dress_tray();
+        Ok(())
+    }
+
+    pub fn open_settings(&mut self) {
+        self.show_window();
+        self.open_prefs(ui::SettingsPage::Devices);
     }
 
     pub fn quit(&mut self) {
         self.remember_window();
+        self.remember_mini();
         self.engine.stop_all();
         let _ = slint::quit_event_loop();
     }
@@ -160,14 +224,15 @@ impl App {
             Action::ToggleMic => self.set_mic(!self.lib.settings.mic_on),
             Action::ShowWindow => self.show_window(),
             Action::ToggleDuck => self.set_duck(!self.lib.settings.duck),
+            Action::ToggleMini => self.toggle_mini(None),
         }
     }
 
     pub fn set_mic(&mut self, on: bool) {
         self.lib.settings.mic_on = on;
         self.tray.set_mic_on(on);
-        if let Some(ui) = &self.ui {
-            ui.global::<ui::Mixer>().set_mic_on(on);
+        for mixer in self.mixers() {
+            mixer.set_mic_on(on);
         }
         self.apply_mix();
         self.save_settings();
@@ -175,11 +240,27 @@ impl App {
 
     pub fn set_duck(&mut self, on: bool) {
         self.lib.settings.duck = on;
+        self.show_duck();
+        self.apply_mix();
+        self.save_settings();
+    }
+
+    /// Даккинг переключается из четырёх мест, показываем везде одинаково.
+    pub fn show_duck(&self) {
+        let on = self.lib.settings.duck;
+        for mixer in self.mixers() {
+            mixer.set_duck_on(on);
+        }
         if let Some(ui) = &self.ui {
             ui.global::<ui::Prefs>().set_duck(on);
         }
-        self.apply_mix();
-        self.save_settings();
+        self.tray.set_duck_on(on);
+    }
+
+    /// Микшер есть в обоих окнах, и у каждого окна свой экземпляр глобала.
+    pub fn mixers(&self) -> impl Iterator<Item = ui::Mixer<'_>> {
+        let main = self.ui.iter().map(|w| w.global::<ui::Mixer>());
+        main.chain(self.mini.iter().map(|m| m.window.global::<ui::Mixer>()))
     }
 
     /// Ползунки и переключатели: дёшево, без пересборки устройств.
@@ -192,9 +273,13 @@ impl App {
         self.engine.configure(engine_config(&self.lib, &self.mic, self.hear_mix));
     }
 
+    /// The language on the screen, as the folder in lang.
+    pub fn language(&self) -> &'static str {
+        crate::lang::choose(&self.lib.settings.language, &system::languages())
+    }
+
     pub fn apply_language(&self) {
-        let chosen = self.lib.settings.language.as_str();
-        let language = if chosen.is_empty() { system::language().code() } else { chosen };
+        let language = self.language();
         // Английский вшит как исходный: для него перевод снимается.
         let _ = slint::select_bundled_translation(if language == "en" { "" } else { language });
     }
@@ -202,11 +287,13 @@ impl App {
     pub fn save(&mut self) {
         let result = self.lib.save();
         self.report(result);
+        self.tell_saved();
     }
 
     pub fn save_settings(&mut self) {
         let result = self.lib.save_settings();
         self.report(result);
+        self.tell_saved();
     }
 
     pub fn report(&mut self, result: io::Result<()>) {

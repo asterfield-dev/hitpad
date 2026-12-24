@@ -1,0 +1,1426 @@
+msgid ""
+msgstr ""
+"Language: vi\n"
+"X-Language-Name: Tiếng Việt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: kit/digits.slint
+#: screens/wave.slint
+#: strings.slint
+msgctxt "decimal mark"
+msgid "."
+msgstr ","
+
+#: kit/field.slint
+#: kit/hotkey.slint
+msgctxt "button, empties a field"
+msgid "Clear"
+msgstr "Xóa"
+
+#: kit/hotkey.slint
+msgid "Press the keys…"
+msgstr "Nhấn tổ hợp phím…"
+
+#: kit/hotkey.slint
+msgctxt "hotkey"
+msgid "Not set"
+msgstr "Chưa đặt"
+
+#: kit/hotkey.slint
+#: screens/editor.slint
+#: screens/settings/loudness.slint
+msgctxt "button"
+msgid "Cancel"
+msgstr "Hủy"
+
+#. Another sound or action has the same hotkey, {} is its name.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+msgid "Also used by “{}”"
+msgstr "Cũng đang dùng cho “{}”"
+
+#: kit/notice.slint
+msgctxt "button, hides a message"
+msgid "Hide"
+msgstr "Ẩn"
+
+#: mini.slint
+#: screens/topbar.slint
+msgctxt "filter, all sounds"
+msgid "All"
+msgstr "Tất cả"
+
+#: mini.slint
+msgctxt "button, mini panel"
+msgid "Unpin"
+msgstr "Bỏ ghim"
+
+#: mini.slint
+msgctxt "button, mini panel"
+msgid "Keep above other windows"
+msgstr "Luôn ở trên"
+
+#: mini.slint
+#: tray.slint
+msgid "Open kvak"
+msgstr "Mở kvak"
+
+#: mini.slint
+#: screens/settings/sheet.slint
+#: screens/topbar.slint
+#: tray.slint
+msgctxt "title and menu"
+msgid "Settings"
+msgstr "Cài đặt"
+
+#: mini.slint
+#: tray.slint
+msgctxt "menu, quits kvak"
+msgid "Quit"
+msgstr "Thoát"
+
+#: mini.slint
+msgctxt "button, opens a menu"
+msgid "Menu"
+msgstr "Menu"
+
+#: mini.slint
+msgid "No sounds yet"
+msgstr "Chưa có âm thanh nào"
+
+#: screens/bottombar.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+#: tray.slint
+msgid "Microphone"
+msgstr "Micrô"
+
+#: screens/bottombar.slint
+msgid "Turn the microphone off"
+msgstr "Tắt micrô"
+
+#: screens/bottombar.slint
+msgid "Turn the microphone on"
+msgstr "Bật micrô"
+
+#. Short name of ducking, a switch in the menu of the tray icon.
+#: screens/bottombar.slint
+#: tray.slint
+msgid "Lower sounds while I speak"
+msgstr "Giảm âm khi tôi nói"
+
+#: screens/bottombar.slint
+msgid "Don't lower sounds while I speak"
+msgstr "Không giảm âm khi tôi nói"
+
+#. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
+#: screens/bottombar.slint
+msgctxt "depth of ducking"
+msgid "dB while I speak"
+msgstr "dB khi tôi nói"
+
+#. Volume slider: how loud sounds are for you.
+#: screens/bottombar.slint
+msgctxt "volume"
+msgid "Me"
+msgstr "Tôi"
+
+#. Volume slider: how loud sounds are for people in the call.
+#: screens/bottombar.slint
+msgctxt "volume"
+msgid "Others"
+msgstr "Người nghe"
+
+#: screens/bottombar.slint
+#: screens/settings/playback.slint
+msgctxt "button, stops all sounds"
+msgid "Stop"
+msgstr "Dừng"
+
+#. {} is a duration, such as 1.2 s.
+#: screens/editor.slint
+msgid "{} of silence removed"
+msgstr "Đã cắt {} khoảng lặng"
+
+#: screens/editor.slint
+#: screens/wave.slint
+msgid "Preparing the file…"
+msgstr "Đang chuẩn bị tệp…"
+
+#: screens/editor.slint
+msgctxt "button, plays the edited sound"
+msgid "Play"
+msgstr "Phát"
+
+#: screens/editor.slint
+msgctxt "button, pauses the edited sound"
+msgid "Pause"
+msgstr "Tạm dừng"
+
+#: screens/editor.slint
+msgid "Only you hear it"
+msgstr "Chỉ bạn nghe thấy"
+
+#: screens/editor.slint
+msgctxt "button, returns the removed silence"
+msgid "Put back"
+msgstr "Khôi phục"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Remove silence"
+msgstr "Bỏ khoảng lặng"
+
+#: screens/editor.slint
+msgctxt "button, resets trimming and fades"
+msgid "Reset"
+msgstr "Đặt lại"
+
+#: screens/editor.slint
+msgctxt "field, name of a sound"
+msgid "Name"
+msgstr "Tên"
+
+#: screens/editor.slint
+msgctxt "field, group of a sound"
+msgid "Group"
+msgstr "Nhóm"
+
+#: screens/editor.slint
+msgctxt "field, hotkey of a sound"
+msgid "Hotkey"
+msgstr "Phím tắt"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+msgid "When pressed again"
+msgstr "Khi nhấn lần nữa"
+
+#: screens/editor.slint
+msgctxt "loudness of one sound"
+msgid "Volume"
+msgstr "Âm lượng"
+
+#: screens/editor.slint
+#: screens/settings/devices.slint
+#: screens/settings/ducking.slint
+#: screens/settings/graph.slint
+msgctxt "unit"
+msgid "dB"
+msgstr "dB"
+
+#. A switch in the sound editor.
+#: screens/editor.slint
+msgid "Even out the volume"
+msgstr "Cân bằng âm lượng"
+
+#: screens/editor.slint
+msgid "Turned off in the settings"
+msgstr "Đã tắt trong cài đặt"
+
+#: screens/editor.slint
+msgctxt "loudness of the file"
+msgid "Measuring…"
+msgstr "Đang đo…"
+
+#: screens/editor.slint
+msgctxt "unit"
+msgid "{} LUFS"
+msgstr "{} LUFS"
+
+#. Loudness of the file and loudness after leveling.
+#: screens/editor.slint
+msgid "Was {0} LUFS, will be {1}"
+msgstr "Trước là {0} LUFS, sẽ thành {1}"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "fade at the start of a sound"
+msgid "Fade in"
+msgstr "To dần"
+
+#: screens/editor.slint
+#: screens/settings/ducking.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "unit, milliseconds"
+msgid "ms"
+msgstr "ms"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "fade at the end of a sound"
+msgid "Fade out"
+msgstr "Nhỏ dần"
+
+#: screens/editor.slint
+msgid "Repeat in a loop"
+msgstr "Lặp liên tục"
+
+#: screens/editor.slint
+msgid "Stop other sounds"
+msgstr "Dừng các âm thanh khác"
+
+#. Shown when a file could not be added. The names of the formats stay as they are.
+#: screens/editor.slint
+msgid "Any file with sound will do: {}"
+msgstr "Tệp nào có âm thanh cũng được: {}"
+
+#: screens/editor.slint
+msgctxt "button, skips this file"
+msgid "Skip"
+msgstr "Bỏ qua"
+
+#: screens/editor.slint
+msgid "Add all with these settings"
+msgstr "Thêm tất cả với cài đặt này"
+
+#: screens/editor.slint
+msgid "New sound"
+msgstr "Âm thanh mới"
+
+#: screens/editor.slint
+msgid "Edit sound"
+msgstr "Sửa âm thanh"
+
+#: screens/editor.slint
+msgctxt "file number in the queue"
+msgid "{0} of {1}"
+msgstr "{0}/{1}"
+
+#: screens/editor.slint
+#: screens/settings/sheet.slint
+msgctxt "button"
+msgid "Close"
+msgstr "Đóng"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Choose another file"
+msgstr "Chọn tệp khác"
+
+#: screens/editor.slint
+#: screens/main.slint
+#: screens/topbar.slint
+msgctxt "button, adds sounds"
+msgid "Add"
+msgstr "Thêm"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Save"
+msgstr "Lưu"
+
+#: screens/main.slint
+msgid "Others can't hear you through kvak yet"
+msgstr "Người khác chưa nghe được bạn qua kvak"
+
+#: screens/main.slint
+msgid "The virtual microphone was not installed: {}"
+msgstr "Không cài được micrô ảo: {}"
+
+#: screens/main.slint
+msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
+msgstr "Trong Discord, chọn micrô {} và tắt khử tiếng ồn: nó cắt mất âm thanh"
+
+#: screens/main.slint
+msgid "Restart the computer and the virtual microphone will appear"
+msgstr "Khởi động lại máy tính là micrô ảo sẽ xuất hiện"
+
+#: screens/main.slint
+msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
+msgstr "Hệ thống chặn kvak dùng micrô: mọi người nghe được âm thanh, không nghe được bạn"
+
+#: screens/main.slint
+msgid "Microphone disconnected: {}. It will come back once you plug it in"
+msgstr "Micrô đã ngắt kết nối: {}. Cắm lại là dùng được"
+
+#: screens/main.slint
+msgid "Headphones disconnected: {}. They will come back once you plug them in"
+msgstr "Tai nghe đã ngắt kết nối: {}. Cắm lại là dùng được"
+
+#: screens/main.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Installing…"
+msgstr "Đang cài…"
+
+#: screens/main.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Install"
+msgstr "Cài"
+
+#: screens/main.slint
+msgctxt "button, closes a message"
+msgid "Got it"
+msgstr "Đã hiểu"
+
+#: screens/main.slint
+msgctxt "button, opens the settings of the system"
+msgid "Open settings"
+msgstr "Mở cài đặt"
+
+#: screens/main.slint
+msgid "Drop a sound or a video here"
+msgstr "Thả âm thanh hoặc video vào đây"
+
+#: screens/main.slint
+msgid "Nothing found"
+msgstr "Không tìm thấy gì"
+
+#: screens/main.slint
+msgid "No favorites yet: right-click a sound to add one"
+msgstr "Chưa có mục yêu thích: nhấp chuột phải vào âm thanh để thêm"
+
+#: screens/main.slint
+msgid "Nothing in this group yet"
+msgstr "Nhóm này chưa có gì"
+
+#. Shown while files are dragged over the window.
+#: screens/main.slint
+msgid "Drop to add"
+msgstr "Thả để thêm"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Restart"
+msgstr "Từ đầu"
+
+#. One more copy of the same sound plays on top.
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Overlap"
+msgstr "Chồng âm"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Start/stop"
+msgstr "Bật/tắt"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Pause"
+msgstr "Tạm dừng"
+
+#. As a play mode: plays while the key is held down.
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Hold"
+msgstr "Nhấn giữ"
+
+#: screens/modes.slint
+msgid "The sound starts over"
+msgstr "Âm thanh phát lại từ đầu"
+
+#: screens/modes.slint
+msgid "One more copy plays on top"
+msgstr "Thêm một bản nữa phát chồng lên"
+
+#: screens/modes.slint
+msgid "The first press starts it, the second one stops it"
+msgstr "Nhấn lần đầu để phát, lần nữa để dừng"
+
+#: screens/modes.slint
+msgid "The sound pauses, then goes on from the same place"
+msgstr "Âm thanh tạm dừng, rồi phát tiếp từ chỗ cũ"
+
+#: screens/modes.slint
+msgid "Plays while the key is held down"
+msgstr "Phát trong lúc bạn giữ phím"
+
+#: screens/pads.slint
+msgctxt "menu, plays a sound only to yourself"
+msgid "Play only to me"
+msgstr "Chỉ mình tôi nghe"
+
+#: screens/pads.slint
+msgctxt "menu, edits a sound"
+msgid "Edit"
+msgstr "Sửa"
+
+#: screens/pads.slint
+msgid "Remove from favorites"
+msgstr "Bỏ khỏi yêu thích"
+
+#: screens/pads.slint
+msgid "Add to favorites"
+msgstr "Thêm vào yêu thích"
+
+#: screens/pads.slint
+msgid "Move to group"
+msgstr "Chuyển vào nhóm"
+
+#: screens/pads.slint
+#: strings.slint
+msgctxt "sound is in no group"
+msgid "No group"
+msgstr "Không nhóm"
+
+#: screens/pads.slint
+msgid "Show file"
+msgstr "Hiện tệp"
+
+#: screens/pads.slint
+msgctxt "menu, deletes a sound"
+msgid "Delete"
+msgstr "Xóa"
+
+#. Tray: the icon area of the system panel or menu bar.
+#: screens/settings/app.slint
+msgid "Close to tray"
+msgstr "Đóng xuống khay hệ thống"
+
+#. The cross: the button that closes a window.
+#: screens/settings/app.slint
+msgid "The close button hides the window, hotkeys keep working"
+msgstr "Nút X chỉ ẩn cửa sổ, phím tắt vẫn hoạt động"
+
+#. Start kvak when the computer starts.
+#: screens/settings/app.slint
+msgid "Start at login"
+msgstr "Mở khi đăng nhập"
+
+#: screens/settings/app.slint
+#: screens/setup.slint
+msgid "First setup"
+msgstr "Thiết lập ban đầu"
+
+#: screens/settings/app.slint
+msgid "Microphone, headphones and Discord on one page"
+msgstr "Micrô, tai nghe và Discord trên một trang"
+
+#: screens/settings/app.slint
+msgctxt "button, opens a folder or a page"
+msgid "Open"
+msgstr "Mở"
+
+#: screens/settings/app.slint
+msgid "Data folder"
+msgstr "Thư mục dữ liệu"
+
+#: screens/settings/app.slint
+msgid "Memory in use"
+msgstr "Bộ nhớ đang dùng"
+
+#: screens/settings/app.slint
+msgctxt "version of kvak"
+msgid "Version"
+msgstr "Phiên bản"
+
+#: screens/settings/app.slint
+msgid "Licenses"
+msgstr "Giấy phép"
+
+#: screens/settings/app.slint
+msgid "kvak is free software under the Apache License 2.0"
+msgstr "kvak là phần mềm tự do theo Giấy phép Apache 2.0"
+
+#: screens/settings/app.slint
+msgctxt "button, shows the licenses"
+msgid "Show"
+msgstr "Xem"
+
+#: screens/settings/devices.slint
+msgid "Disconnected. It will come back once you plug it in"
+msgstr "Đã ngắt kết nối. Cắm lại là dùng được"
+
+#: screens/settings/devices.slint
+msgid "The system does not allow it: turn the microphone on in the privacy settings"
+msgstr "Hệ thống không cho phép: bật micrô trong cài đặt quyền riêng tư"
+
+#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Virtual microphone"
+msgstr "Micrô ảo"
+
+#. It: the virtual microphone.
+#: screens/settings/devices.slint
+msgid "Pick it as the microphone in Discord and turn noise suppression off there"
+msgstr "Chọn nó làm micrô trong Discord và tắt khử tiếng ồn ở đó"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Restart the computer to finish"
+msgstr "Khởi động lại máy tính để hoàn tất"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Does not work on this system"
+msgstr "Không hoạt động trên hệ thống này"
+
+#. It: the virtual microphone.
+#: screens/settings/devices.slint
+msgid "Without it only you hear the sounds"
+msgstr "Không có nó thì chỉ bạn nghe được âm thanh"
+
+#: screens/settings/devices.slint
+msgctxt "button, removes the virtual microphone"
+msgid "Uninstall"
+msgstr "Gỡ cài đặt"
+
+#: screens/settings/devices.slint
+#: screens/settings/graph.slint
+msgid "Your voice"
+msgstr "Giọng của bạn"
+
+#: screens/settings/devices.slint
+msgctxt "microphone"
+msgid "Level"
+msgstr "Mức"
+
+#: screens/settings/devices.slint
+msgid "Say something: the bar should move"
+msgstr "Nói gì đó đi: thanh mức phải nhúc nhích"
+
+#: screens/settings/devices.slint
+msgctxt "microphone"
+msgid "Gain"
+msgstr "Khuếch đại"
+
+#: screens/settings/devices.slint
+msgid "If others can barely hear you"
+msgstr "Nếu người khác khó nghe thấy bạn"
+
+#: screens/settings/devices.slint
+msgid "What you hear"
+msgstr "Âm thanh bạn nghe"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Headphones"
+msgstr "Tai nghe"
+
+#: screens/settings/devices.slint
+msgid "Hear the same as others"
+msgstr "Nghe giống như người khác"
+
+#: screens/settings/devices.slint
+msgid "Your own voice and the ducking included"
+msgstr "Gồm cả giọng của bạn và hiệu ứng giảm âm"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Soft"
+msgstr "Nhẹ"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Normal"
+msgstr "Vừa"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Strong"
+msgstr "Mạnh"
+
+#: screens/settings/ducking.slint
+msgid "Lower the sounds while I speak"
+msgstr "Giảm âm thanh khi tôi nói"
+
+#: screens/settings/ducking.slint
+msgid "Others hear your words, not a sound on top of them"
+msgstr "Người khác nghe rõ lời bạn, không bị âm thanh đè lên"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Strength"
+msgstr "Mức độ"
+
+#. Them: the sounds.
+#: screens/settings/ducking.slint
+msgid "Lower them in my headphones too"
+msgstr "Giảm cả trong tai nghe của tôi"
+
+#: screens/settings/ducking.slint
+msgid "Fine tuning"
+msgstr "Tinh chỉnh"
+
+#. Depth in dB, then attack / hold / release.
+#: screens/settings/ducking.slint
+msgid "{0}, {1} / {2} / {3} ms"
+msgstr "{0}, {1} / {2} / {3} ms"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Depth"
+msgstr "Độ sâu"
+
+#: screens/settings/ducking.slint
+msgid "How much quieter the sounds get"
+msgstr "Âm thanh nhỏ đi bao nhiêu"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Sensitivity"
+msgstr "Độ nhạy"
+
+#. Hint under the Sensitivity slider.
+#: screens/settings/ducking.slint
+msgid "The higher, the quieter a voice can be"
+msgstr "Càng cao, giọng càng nhỏ cũng kích hoạt được"
+
+#. How fast sounds go quiet when the voice starts.
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Attack"
+msgstr "Giảm"
+
+#: screens/settings/ducking.slint
+msgid "How fast the sounds go down"
+msgstr "Âm thanh nhỏ đi nhanh hay chậm"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Hold"
+msgstr "Giữ"
+
+#. They: the sounds. A pause between words.
+#: screens/settings/ducking.slint
+msgid "How long they stay quiet in a pause"
+msgstr "Giữ nhỏ bao lâu khi bạn ngừng giữa câu"
+
+#. How fast sounds come back after the voice.
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Release"
+msgstr "Hồi lại"
+
+#. They: the sounds. How fast their volume returns.
+#: screens/settings/ducking.slint
+msgid "How fast they come back"
+msgstr "Âm thanh to trở lại nhanh hay chậm"
+
+#: screens/settings/graph.slint
+msgid "Volume of sounds"
+msgstr "Âm lượng âm thanh"
+
+#: screens/settings/graph.slint
+#: screens/setup.slint
+msgid "Say something"
+msgstr "Nói gì đó đi"
+
+#: screens/settings/graph.slint
+msgctxt "ducking, level of voice"
+msgid "Threshold"
+msgstr "Ngưỡng"
+
+#: screens/settings/hotkeys.slint
+msgid "Hotkeys work in every window"
+msgstr "Phím tắt hoạt động ở mọi cửa sổ"
+
+#: screens/settings/hotkeys.slint
+msgid "Turn off if they get in the way of a game"
+msgstr "Tắt nếu gây vướng khi chơi game"
+
+#: screens/settings/hotkeys.slint
+msgctxt "section, hotkeys of actions"
+msgid "Actions"
+msgstr "Thao tác"
+
+#: screens/settings/hotkeys.slint
+#: screens/settings/playback.slint
+#: strings.slint
+#: tray.slint
+msgid "Stop all sounds"
+msgstr "Dừng mọi âm thanh"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Microphone on and off"
+msgstr "Bật/tắt micrô"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Show the window"
+msgstr "Hiện cửa sổ"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Show the mini panel"
+msgstr "Hiện bảng mini"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Ducking on and off"
+msgstr "Bật/tắt giảm âm"
+
+#: screens/settings/hotkeys.slint
+msgctxt "section, hotkeys of sounds"
+msgid "Sounds"
+msgstr "Âm thanh"
+
+#: screens/settings/hotkeys.slint
+msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
+msgstr "Chưa âm thanh nào có phím tắt. Đặt bằng chuột phải, “Sửa”"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "As in system"
+msgstr "Hệ thống"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Dark"
+msgstr "Tối"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "Sáng"
+
+#. The theme with a coloured window.
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Color"
+msgstr "Màu"
+
+#: screens/settings/look.slint
+msgid "Theme"
+msgstr "Chủ đề"
+
+#: screens/settings/look.slint
+msgid "Your own themes"
+msgstr "Chủ đề của bạn"
+
+#: screens/settings/look.slint
+msgid "A small file changes colors, sizes and the font"
+msgstr "Một tệp nhỏ đổi được màu sắc, kích thước và phông chữ"
+
+#. The folder with the themes of the person.
+#: screens/settings/look.slint
+msgid "Open the folder"
+msgstr "Mở thư mục"
+
+#: screens/settings/look.slint
+#: screens/setup.slint
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+#. Tiles: the buttons that play sounds.
+#: screens/settings/look.slint
+msgid "Tile size"
+msgstr "Kích thước ô"
+
+#: screens/settings/look.slint
+msgctxt "tiles"
+msgid "Normal"
+msgstr "Thường"
+
+#: screens/settings/look.slint
+msgctxt "tiles"
+msgid "Compact"
+msgstr "Thu gọn"
+
+#: screens/settings/look.slint
+msgid "Less motion"
+msgstr "Giảm chuyển động"
+
+#: screens/settings/look.slint
+msgid "Panels and buttons change at once"
+msgstr "Bảng và nút đổi ngay, không hiệu ứng"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Quieter"
+msgstr "Nhỏ hơn"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Normal"
+msgstr "Vừa"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Louder"
+msgstr "To hơn"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
+#: screens/settings/loudness.slint
+msgid "Even out the volume of sounds"
+msgstr "Cân bằng âm lượng các âm thanh"
+
+#: screens/settings/loudness.slint
+msgid "Quiet and loud files play equally loud"
+msgstr "Tệp nhỏ hay to đều phát to như nhau"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness, before a number in LUFS"
+msgid "Level, LUFS"
+msgstr "Mức, LUFS"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness"
+msgid "Level"
+msgstr "Mức"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness"
+msgid "Custom level"
+msgstr "Mức tùy chỉnh"
+
+#. Measures the voice and sets the loudness of sounds to the same level.
+#: screens/settings/loudness.slint
+msgid "Match my voice"
+msgstr "Theo giọng tôi"
+
+#: screens/settings/loudness.slint
+msgid "Speak as you usually do…"
+msgstr "Hãy nói như bình thường…"
+
+#: screens/settings/loudness.slint
+msgid "Your voice is {} LUFS, the level is set to match"
+msgstr "Giọng bạn là {} LUFS, đã đặt mức tương ứng"
+
+#: screens/settings/loudness.slint
+msgid "Speak for 5 seconds and the level is set for you"
+msgstr "Nói 5 giây, mức sẽ được đặt tự động"
+
+#: screens/settings/loudness.slint
+msgctxt "button, measures the voice once more"
+msgid "Again"
+msgstr "Đo lại"
+
+#: screens/settings/loudness.slint
+msgctxt "button, starts measuring the voice"
+msgid "Start"
+msgstr "Bắt đầu"
+
+#: screens/settings/playback.slint
+msgid "Fade out when stopped"
+msgstr "Nhỏ dần khi dừng"
+
+#. Zero milliseconds of fade cut a sound at once, and a click is heard.
+#: screens/settings/playback.slint
+msgid "At zero a sound is cut at once, with a click"
+msgstr "Đặt 0 thì âm thanh ngắt ngay, kèm tiếng tách"
+
+#: screens/settings/playback.slint
+msgid "For new sounds"
+msgstr "Cho âm thanh mới"
+
+#: screens/settings/playback.slint
+msgid "Remove silence at the edges"
+msgstr "Cắt khoảng lặng ở đầu và cuối"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Devices"
+msgstr "Thiết bị"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Loudness"
+msgstr "Âm lượng"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Ducking"
+msgstr "Giảm âm"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Playback"
+msgstr "Phát âm thanh"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Hotkeys"
+msgstr "Phím tắt"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Look"
+msgstr "Giao diện"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "App"
+msgstr "Ứng dụng"
+
+#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#: screens/setup.slint
+msgid "Sounds in your microphone"
+msgstr "Âm thanh trong micrô của bạn"
+
+#. {} is the name of the microphone the person uses.
+#: screens/setup.slint
+msgid "“{}” now carries the sounds too"
+msgstr "“{}” giờ truyền cả âm thanh"
+
+#. {} is the name of the microphone the person uses.
+#: screens/setup.slint
+msgctxt "microphone"
+msgid "{} is ready"
+msgstr "{} đã sẵn sàng"
+
+#: screens/setup.slint
+msgid "Others hear the sounds together with your voice"
+msgstr "Người khác nghe chúng cùng với giọng của bạn"
+
+#: screens/setup.slint
+msgid "Install VB-CABLE and kvak will notice it"
+msgstr "Cài VB-CABLE, kvak sẽ tự nhận ra"
+
+#. It: the virtual microphone. Others: people in the call.
+#: screens/setup.slint
+msgid "Others hear you and the sounds through it"
+msgstr "Người khác nghe bạn và âm thanh qua nó"
+
+#: screens/setup.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turning on…"
+msgstr "Đang bật…"
+
+#: screens/setup.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turn on"
+msgstr "Bật"
+
+#: screens/setup.slint
+msgid "Download VB-CABLE"
+msgstr "Tải VB-CABLE"
+
+#. There: in Discord, a game or OBS.
+#: screens/setup.slint
+msgid "Nothing to change there: keep your usual microphone"
+msgstr "Ở đó không cần đổi gì: cứ dùng micrô quen thuộc"
+
+#. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
+#: screens/setup.slint
+msgid "Pick the {} microphone there"
+msgstr "Chọn micrô {} ở đó"
+
+#: screens/setup.slint
+msgid "A program is already listening"
+msgstr "Micrô đang được dùng"
+
+#. {} is the name of a program, such as Discord.
+#: screens/setup.slint
+msgctxt "one program uses the microphone"
+msgid "{} is listening"
+msgstr "{} đang nghe"
+
+#. {} is a list of programs, such as Discord, OBS.
+#: screens/setup.slint
+msgctxt "several programs use the microphone"
+msgid "{} are listening"
+msgstr "{} đang nghe"
+
+#: screens/setup.slint
+msgid "Everything is already chosen, and any row can be skipped"
+msgstr "Mọi thứ đã chọn sẵn, mục nào cũng có thể bỏ qua"
+
+#: screens/setup.slint
+msgid "kvak hears you"
+msgstr "kvak nghe thấy bạn"
+
+#: screens/setup.slint
+msgid "No sound? Try another device"
+msgstr "Không nghe thấy? Thử thiết bị khác"
+
+#: screens/setup.slint
+msgid "Play a short sound"
+msgstr "Phát một âm ngắn"
+
+#: screens/setup.slint
+msgctxt "button, plays a sound in the headphones"
+msgid "Test"
+msgstr "Nghe thử"
+
+#: screens/setup.slint
+msgid "Discord, a game or OBS"
+msgstr "Discord, game hoặc OBS"
+
+#: screens/setup.slint
+msgid "Add six sounds to start with"
+msgstr "Thêm sáu âm thanh để bắt đầu"
+
+#: screens/setup.slint
+msgctxt "button, ends the first setup"
+msgid "Done"
+msgstr "Xong"
+
+#: screens/topbar.slint
+msgid "Group name"
+msgstr "Tên nhóm"
+
+#: screens/topbar.slint
+msgctxt "menu, renames a group"
+msgid "Rename"
+msgstr "Đổi tên"
+
+#: screens/topbar.slint
+msgid "Delete group"
+msgstr "Xóa nhóm"
+
+#: screens/topbar.slint
+msgctxt "filter, favorite sounds"
+msgid "Favorites"
+msgstr "Yêu thích"
+
+#: screens/topbar.slint
+msgid "New group"
+msgstr "Nhóm mới"
+
+#: screens/topbar.slint
+msgctxt "placeholder of the search field"
+msgid "Search"
+msgstr "Tìm kiếm"
+
+#: screens/topbar.slint
+msgid "Show as tiles"
+msgstr "Hiện dạng ô"
+
+#: screens/topbar.slint
+msgid "Show as a list"
+msgstr "Hiện dạng danh sách"
+
+#: screens/topbar.slint
+#: tray.slint
+msgid "Mini panel"
+msgstr "Bảng mini"
+
+#: screens/wave.slint
+msgctxt "trim handle"
+msgid "Start"
+msgstr "Đầu"
+
+#: screens/wave.slint
+msgctxt "trim handle"
+msgid "End"
+msgstr "Cuối"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} dB"
+msgstr "{} dB"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{}%"
+msgstr "{}%"
+
+#: strings.slint
+msgctxt "unit, seconds"
+msgid "{} s"
+msgstr "{} giây"
+
+#: strings.slint
+msgctxt "unit, milliseconds"
+msgid "{} ms"
+msgstr "{} ms"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} GB"
+msgstr "{} GB"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} MB"
+msgstr "{} MB"
+
+#: strings.slint
+msgctxt "button, brings a deleted sound back"
+msgid "Undo"
+msgstr "Hoàn tác"
+
+#. A sound was deleted, {} is its name.
+#: strings.slint
+msgid "“{}” deleted"
+msgstr "Đã xóa “{}”"
+
+#. {} is the name of the group.
+#: strings.slint
+msgid "Group “{}” deleted, its sounds are still here"
+msgstr "Đã xóa nhóm “{}”, âm thanh trong đó vẫn còn"
+
+#: strings.slint
+msgid "{n} sound added"
+msgid_plural "{n} sounds added"
+msgstr[0] "Đã thêm {n} âm thanh"
+
+#: strings.slint
+msgid "“{}” has no sound in it"
+msgstr "“{}” không có âm thanh"
+
+#: strings.slint
+msgid "The file for “{}” is gone"
+msgstr "Tệp của “{}” không còn nữa"
+
+#: strings.slint
+msgid "Could not save: {}"
+msgstr "Không lưu được: {}"
+
+#: strings.slint
+msgid "Could not read “{}”: this format is not supported"
+msgstr "Không đọc được “{}”: định dạng này không được hỗ trợ"
+
+#: strings.slint
+msgid "“{}” is longer than three hours"
+msgstr "“{}” dài hơn ba giờ"
+
+#: strings.slint
+msgid "Could not open “{0}”: {1}"
+msgstr "Không mở được “{0}”: {1}"
+
+#: strings.slint
+msgid "“{}” is damaged"
+msgstr "“{}” bị hỏng"
+
+#. {} is a path to a file.
+#: strings.slint
+msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
+msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
+msgstr[0] "Danh sách âm thanh bị hỏng, đã khôi phục {n} âm thanh. Tệp cũ: {}"
+
+#: strings.slint
+msgid "The settings were damaged and have been reset. The old file: {}"
+msgstr "Cài đặt bị hỏng và đã được đặt lại. Tệp cũ: {}"
+
+#: strings.slint
+msgid "Part of the sound list could not be read. The old file: {}"
+msgstr "Không đọc được một phần danh sách âm thanh. Tệp cũ: {}"
+
+#: strings.slint
+msgid "No voice heard. Check the microphone and try again"
+msgstr "Không nghe thấy giọng nói. Kiểm tra micrô rồi thử lại"
+
+#: strings.slint
+msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
+msgstr "Thêm Ctrl, Alt hoặc ⌘, nếu không bạn sẽ không gõ được phím này"
+
+#: strings.slint
+msgid "Add Ctrl or Alt, or you will not be able to type with this key"
+msgstr "Thêm Ctrl hoặc Alt, nếu không bạn sẽ không gõ được phím này"
+
+#: strings.slint
+msgid "The driver files were not found"
+msgstr "Không tìm thấy tệp trình điều khiển"
+
+#: strings.slint
+msgid "The installer failed: {}"
+msgstr "Trình cài đặt bị lỗi: {}"
+
+#: strings.slint
+msgid "The installer finished, but the device did not appear"
+msgstr "Trình cài đặt đã chạy xong nhưng thiết bị không xuất hiện"
+
+#: strings.slint
+msgid "The driver files do not match this version. Install kvak again"
+msgstr "Tệp trình điều khiển không khớp với phiên bản này. Hãy cài lại kvak"
+
+#. pactl is a program, pulseaudio-utils the package it comes in.
+#: strings.slint
+msgid "pactl is missing: install the pulseaudio-utils package"
+msgstr "Thiếu pactl: hãy cài gói pulseaudio-utils"
+
+#. {} is what went wrong, in the words of the system.
+#: strings.slint
+msgid "The sound server does not respond: {}"
+msgstr "Máy chủ âm thanh không phản hồi: {}"
+
+#. {} is what went wrong, in the words of the system.
+#: strings.slint
+msgid "The system did not give the list of devices: {}"
+msgstr "Không lấy được danh sách thiết bị từ hệ thống: {}"
+
+#. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
+#: strings.slint
+msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
+msgstr "Gỡ VB-CABLE bằng trình cài đặt của nó: VBCABLE_Setup, nút “Remove Driver”"
+
+#. Why start at login cannot be turned on. Applications: the folder of macOS.
+#: strings.slint
+msgid "Move kvak to the Applications folder first"
+msgstr "Trước tiên hãy chuyển kvak vào thư mục Ứng dụng"
+
+#. Text of the macOS password dialog, a request for the password follows it.
+#: strings.slint
+msgid "kvak is installing the Kvak Microphone virtual microphone."
+msgstr "kvak đang cài micrô ảo Kvak Microphone."
+
+#. Text of the macOS password dialog, a request for the password follows it.
+#: strings.slint
+msgid "kvak is removing the Kvak Microphone virtual microphone."
+msgstr "kvak đang gỡ micrô ảo Kvak Microphone."
+
+#. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "{} is taken by another app"
+msgstr "{} đã bị ứng dụng khác dùng"
+
+#. Names given to the six sounds kvak can add at the start.
+#: strings.slint
+msgctxt "starter sound"
+msgid "Air horn"
+msgstr "Còi hơi"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Ba-dum-tss"
+msgstr "Tùng-tùng-xèng"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Wrong"
+msgstr "Sai rồi"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Right"
+msgstr "Đúng rồi"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Sad trombone"
+msgstr "Kèn buồn tò te"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Croak"
+msgstr "Ộp ộp"
+
+#. {} is the name of the device chosen in the system.
+#: strings.slint
+msgid "System default ({})"
+msgstr "Mặc định của hệ thống ({})"
+
+#: strings.slint
+msgctxt "device"
+msgid "Off"
+msgstr "Tắt"
+
+#: strings.slint
+msgctxt "device"
+msgid "{} (disconnected)"
+msgstr "{} (đã ngắt kết nối)"
+
+#: strings.slint
+msgid "System language"
+msgstr "Theo hệ thống"
+
+#. What kind of program it is
+#: assets/linux/kvak.desktop
+msgctxt "app menu, Linux"
+msgid "Soundboard"
+msgstr "Bảng âm thanh"
+
+#. One line about the program
+#: assets/linux/kvak.desktop
+msgctxt "app menu, Linux"
+msgid "Play sounds into your microphone"
+msgstr "Phát âm thanh vào micrô của bạn"
+
+#: assets/macos/Info.plist
+msgctxt "macOS asks for the microphone"
+msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "kvak trộn giọng của bạn với âm thanh và giảm nhỏ âm thanh khi bạn nói. kvak không ghi âm gì cả."
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Install kvak ${VERSION}"
+msgstr "Cài đặt kvak ${VERSION}"
+
+#. Below the title, one short line
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "For the current user, no administrator rights needed"
+msgstr "Cho người dùng hiện tại, không cần quyền quản trị"
+
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Folder: $INSTDIR"
+msgstr "Thư mục: $INSTDIR"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is already installed and will be updated. If it is running, setup closes it."
+msgstr "kvak đã được cài và sẽ được cập nhật. Nếu đang chạy, trình cài đặt sẽ đóng nó."
+
+#. Checkbox
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Desktop shortcut"
+msgstr "Lối tắt trên màn hình nền"
+
+#. Checkbox. The tray is the row of small icons near the clock
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Start with Windows, in the tray"
+msgstr "Khởi động cùng Windows, trong khay hệ thống"
+
+#. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Add to “Open with” for audio files"
+msgstr "Thêm vào “Mở bằng” cho tệp âm thanh"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is installed"
+msgstr "Đã cài xong kvak"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "You can find it in the Start menu"
+msgstr "Có trong menu Bắt đầu"
+
+#. Checkbox: start the program after setup closes
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Run kvak"
+msgstr "Chạy kvak"
+
+#. Button, closes setup
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Finish"
+msgstr "Hoàn tất"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak needs 64-bit Windows 10 or later."
+msgstr "kvak cần Windows 10 64-bit trở lên."
+
+#. The buttons below are Retry and Cancel. “It” is the kvak program
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is still running and its files cannot be replaced. Close it and try again."
+msgstr "kvak vẫn đang chạy nên không thể thay tệp. Hãy đóng nó rồi thử lại."
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Uninstall kvak"
+msgstr "Gỡ cài đặt kvak"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "The program and its shortcuts will be removed"
+msgstr "Chương trình và các lối tắt sẽ bị xóa"
+
+#. Checkbox, off by default
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Also delete my sounds and settings"
+msgstr "Xóa cả âm thanh và cài đặt của tôi"
+
+#. Below the checkbox about sounds and settings. ${DATA} is a path
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "They are kept in ${DATA}"
+msgstr "Chúng được lưu trong ${DATA}"

@@ -74,7 +74,8 @@ impl App {
     }
 }
 
-fn expand(path: &Path) -> Vec<PathBuf> {
+/// A folder stands for the sounds that lie in it, one level deep.
+pub fn expand(path: &Path) -> Vec<PathBuf> {
     if !path.is_dir() {
         return vec![path.to_path_buf()];
     }

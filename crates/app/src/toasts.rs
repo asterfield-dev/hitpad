@@ -5,10 +5,13 @@ use std::time::{Duration, Instant};
 
 use kvak_library::Trash;
 use kvak_library::model::{Group, SoundId};
-use slint::{ComponentHandle, Model, SharedString, VecModel};
+use slint::{ComponentHandle, Model, SharedString, Timer, VecModel};
 
 use crate::app::App;
 use crate::{ui, with};
+
+/// How long a card goes out of sight, a little more than its motion in the window.
+const LEAVE: Duration = Duration::from_millis(200);
 
 /// Больше трёх сообщений человек не читает.
 const MAX: usize = 3;
@@ -56,7 +59,7 @@ impl App {
         let Some(window) = &self.ui else { return };
         let tr = window.global::<ui::Tr>();
         let text = text(&tr);
-        if self.toasts.items.iter().any(|t| t.text == text && undo.is_none()) {
+        if self.toasts.items.iter().any(|t| t.text == text && !t.leaving && undo.is_none()) {
             return;
         }
         let action = if undo.is_some() { tr.invoke_undo() } else { SharedString::default() };
@@ -68,7 +71,7 @@ impl App {
         self.toasts.next_id += 1;
         let seconds = if undo.is_some() || error { 7 } else { 4 };
         self.toasts.meta.push(Meta { id, until: Instant::now() + Duration::from_secs(seconds), undo });
-        self.toasts.items.push(ui::Toast { id, text, action, error });
+        self.toasts.items.push(ui::Toast { id, text, action, error, leaving: false });
         self.wake_live();
     }
 
@@ -100,7 +103,16 @@ impl ToastList {
 
     fn take(&mut self, id: i32) -> Option<Meta> {
         let at = self.meta.iter().position(|m| m.id == id)?;
-        self.items.remove(at);
+        if let Some((row, mut toast)) = self.items.iter().enumerate().find(|(_, t)| t.id == id) {
+            toast.leaving = true;
+            self.items.set_row_data(row, toast);
+        }
+        let items = self.items.clone();
+        Timer::single_shot(LEAVE, move || {
+            if let Some(row) = items.iter().position(|t| t.id == id) {
+                items.remove(row);
+            }
+        });
         Some(self.meta.remove(at))
     }
 }

@@ -1,24 +1,34 @@
-import { Theme } from "../theme.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Label } from "label.slint";
 
-// Содержимое подсказки: `Tooltip { Tip { text: …; } }`. Slint ставит её вплотную к острию
-// курсора, пустая полоса сверху уводит карточку из-под стрелки и с самой кнопки.
-export component Tip inherits VerticalLayout {
+// The hint of a button: `Tooltip { Tip { text: …; } }`. Slint puts it right at the pointer, and
+// the empty strip above moves the card from under the arrow.
+export component Tip inherits Rectangle {
     in property <string> text;
-    padding-top: Theme.l;
+    property <length> strip: 16px;
+    property <length> shift: Theme.rise-tip;
+    animate shift { duration: Theme.xs; easing: Curve.ease; }
+    init => { root.shift = 0px; }
+
+    preferred-width: card.preferred-width;
+    preferred-height: card.preferred-height + root.strip + Theme.rise-tip;
+
     Rectangle {
-        background: Theme.raised;
+        y: root.strip + root.shift;
+        width: root.width;
+        height: root.height - root.strip - Theme.rise-tip;
         border-radius: Theme.radius;
-        border-width: 1px;
-        border-color: Theme.edge;
-        HorizontalLayout {
-            padding-left: Theme.s;
-            padding-right: Theme.s;
+        background: Theme.ink;
+        card := HorizontalLayout {
+            padding-left: 9px;
+            padding-right: 9px;
             padding-top: 5px;
             padding-bottom: 5px;
-            Text {
+            Label {
                 text: root.text;
-                color: Theme.text;
-                font-size: Theme.font-small;
+                color: Theme.field;
+                font-size: Theme.small;
+                overflow: clip;
             }
         }
     }

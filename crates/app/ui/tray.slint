@@ -2,29 +2,58 @@
 // приходит свойствами, а не через state.slint.
 import { Palette } from "std-widgets.slint";
 
+export struct TraySound { id: int, name: string, playing: bool }
+
 export component Tray inherits SystemTrayIcon {
-    in property <bool> mic-on: true;
-    callback open;
+    // in-out: отметку в меню Slint переворачивает сам, ещё до callback.
+    in-out property <bool> mic-on: true;
+    in-out property <bool> duck-on: true;
+    // На macOS меню нет: с ним щелчок по значку до нас не дойдёт.
+    in property <bool> has-menu: true;
+    // Первые восемь звуков, порядок как в мини-панели.
+    in property <[TraySound]> sounds;
+    // Что делать по щелчку, решает Rust.
+    callback icon-clicked;
+    callback play(id: int);
     callback mic-toggled;
+    callback duck-toggled;
     callback stop-all;
+    callback mini;
+    callback open;
+    callback settings;
     callback quit;
 
     // Схема здесь от панели, где стоит значок, а не от окна: она бывает тёмной при светлой теме.
-    icon: Palette.color-scheme == ColorScheme.dark ? @image-url("tray-light.png") : @image-url("tray-dark.png");
+    // On Windows Rust draws it for the size of the panel, see shell/windows.rs.
+    in property <image> drawn;
+    icon: root.drawn.width > 0 ? root.drawn
+        : Palette.color-scheme == ColorScheme.dark ? @image-url("tray-light.png") : @image-url("tray-dark.png");
     tooltip: "kvak";
-    clicked => { root.open(); }
+    clicked => { root.icon-clicked(); }
 
-    Menu {
-        MenuItem {
-            title: @tr("Open kvak");
-            activated => { root.open(); }
+    if root.has-menu: Menu {
+        for sound in root.sounds: MenuItem {
+            title: sound.name;
+            checkable: true;
+            checked: sound.playing;
+            // Slint уже перевернул отметку, а звучит звук или нет, знает только движок.
+            activated => {
+                self.checked = sound.playing;
+                root.play(sound.id);
+            }
         }
-        MenuSeparator { }
+        if root.sounds.length > 0: MenuSeparator { }
         MenuItem {
             title: @tr("Microphone");
             checkable: true;
-            checked: root.mic-on;
+            checked <=> root.mic-on;
             activated => { root.mic-toggled(); }
+        }
+        MenuItem {
+            title: @tr("Lower sounds while I speak");
+            checkable: true;
+            checked <=> root.duck-on;
+            activated => { root.duck-toggled(); }
         }
         MenuItem {
             title: @tr("Stop all sounds");
@@ -32,7 +61,19 @@ export component Tray inherits SystemTrayIcon {
         }
         MenuSeparator { }
         MenuItem {
-            title: @tr("Quit");
+            title: @tr("Mini panel");
+            activated => { root.mini(); }
+        }
+        MenuItem {
+            title: @tr("Open kvak");
+            activated => { root.open(); }
+        }
+        MenuItem {
+            title: @tr("title and menu" => "Settings");
+            activated => { root.settings(); }
+        }
+        MenuItem {
+            title: @tr("menu, quits kvak" => "Quit");
             activated => { root.quit(); }
         }
     }

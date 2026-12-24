@@ -1,20 +1,20 @@
-// Повторяющиеся куски настроек: каждая строка пишет значение и зовёт edited() и committed().
-import { Theme, Dropdown, Reading, Row, Segments, Slider, Toggle } from "../../kit/kit.slint";
+// What the pages of the settings are put together from. A row writes a value and calls edited()
+// and committed().
+import { Theme, Choice, Display, Dropdown, Icon, Label, Row, Slider, Slot, SwitchRow as KitSwitchRow } from "../../kit/kit.slint";
 import { Prefs } from "../../state.slint";
 
-// Ширина правого столбца: списки, ползунки и поля стоят по одному краю. Ставит sheet.slint:
-// взять её от ширины строки нельзя, строка сама меряет своё содержимое.
+// Set by sheet.slint from the width of the window. A row cannot take these from its own width,
+// that one is measured by what is inside.
 export global Columns {
+    in-out property <length> page: 640px;
+    // The controls at the right.
     in-out property <length> side: 280px;
+    // How much a line of options may take, so that the name of the row has room.
+    out property <length> room: root.page - 180px;
 }
 
-export component SwitchRow inherits Row {
-    in-out property <bool> checked <=> toggle.checked;
-    toggle := Toggle {
-        label: root.title;
-        enabled: root.enabled;
-        toggled => { Prefs.edited(); Prefs.committed(); }
-    }
+export component SwitchRow inherits KitSwitchRow {
+    toggled => { Prefs.edited(); Prefs.committed(); }
 }
 
 export component SliderRow inherits Row {
@@ -24,18 +24,19 @@ export component SliderRow inherits Row {
     in property <float> step <=> slider.step;
     in property <float> initial <=> slider.initial;
     in property <float> origin: root.minimum;
-    in property <string> caption;
+    // The number on it, see Digits.
+    in property <float> shown: root.value;
+    in property <int> decimals <=> slider.decimals;
+    in property <bool> signed <=> slider.signed;
+    in property <string> unit <=> slider.unit;
     slider := Slider {
-        width: Columns.side - 60px - Theme.s;
+        width: Columns.side;
         label: root.title;
         enabled: root.enabled;
         origin: root.origin;
+        shown: root.shown;
         moved => { Prefs.edited(); }
         released => { Prefs.committed(); }
-    }
-    Reading {
-        text: root.caption;
-        ink: root.enabled ? Theme.text : Theme.faint;
     }
 }
 
@@ -43,7 +44,8 @@ export component ChoiceRow inherits Row {
     in property <[string]> options <=> choice.options;
     in-out property <int> current <=> choice.current;
     callback picked;
-    choice := Segments {
+    choice := Choice {
+        room: Columns.room;
         label: root.title;
         enabled: root.enabled;
         picked => { root.picked(); Prefs.edited(); Prefs.committed(); }
@@ -59,5 +61,32 @@ export component ListRow inherits Row {
         label: root.title;
         enabled: root.enabled;
         picked => { root.picked(); Prefs.edited(); Prefs.committed(); }
+    }
+}
+
+// A number or a name that is only looked at.
+export component Fact inherits Slot {
+    in property <string> text;
+    in property <length> least: 0px;
+    min-width: Theme.hold(max(root.least, word.preferred-width + 2 * Theme.pad));
+    word := Display {
+        text: root.text;
+        font-size: Theme.number;
+        horizontal-alignment: right;
+        overflow: clip;
+    }
+}
+
+// A square with an icon at the head of a row: solid when the thing works.
+export component Lamp inherits Rectangle {
+    in property <string> icon;
+    in property <bool> on;
+    width: Theme.bar;
+    border-radius: Theme.radius;
+    background: root.on ? Theme.solid : Theme.deep;
+    animate background { duration: Theme.m; }
+    Icon {
+        path: root.icon;
+        color: root.on ? Theme.on-solid : Theme.muted;
     }
 }

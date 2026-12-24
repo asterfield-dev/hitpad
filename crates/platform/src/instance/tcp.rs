@@ -74,6 +74,11 @@ pub fn connect(dir: &Path) -> io::Result<(Stream, Option<String>)> {
     Ok((stream, Some(token)))
 }
 
+/// Where a client finds us, or would: the port and the token are in this file.
+pub fn address(dir: &Path) -> PathBuf {
+    dir.join(PORT_FILE)
+}
+
 pub fn wake(address: &Address) -> io::Result<()> {
     TcpStream::connect_timeout(address, Duration::from_millis(300)).map(drop)
 }

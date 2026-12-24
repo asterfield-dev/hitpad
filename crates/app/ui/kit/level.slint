@@ -1,0 +1,267 @@
+import { Theme, Curve } from "../theme.slint";
+import { FocusRing } from "press.slint";
+import { Label, Display } from "label.slint";
+import { Block } from "block.slint";
+import { Digits } from "digits.slint";
+
+component LevelFace inherits HorizontalLayout {
+    in property <string> title;
+    in property <float> shown;
+    in property <int> decimals;
+    in property <int> cells;
+    in property <bool> signed;
+    in property <string> unit;
+    in property <string> reading;
+    in property <bool> still;
+    in property <color> ink;
+    in property <color> second;
+
+    padding-left: Theme.pad;
+    padding-right: Theme.pad;
+    spacing: Theme.near;
+    cross-axis-alignment: center;
+    Label {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        text: root.title;
+        color: root.ink;
+        accessible-role: none;
+    }
+    if root.reading != "": Label {
+        text: root.reading;
+        color: root.ink;
+        overflow: clip;
+        accessible-role: none;
+    }
+    if root.reading == "": Digits {
+        value: root.shown;
+        decimals: root.decimals;
+        cells: root.cells;
+        signed: root.signed;
+        unit: root.unit;
+        still: root.still;
+        ink: root.ink;
+        second: root.second;
+    }
+}
+
+// A volume as a cell. The part up to the value is `lift` and stands on a line of ink, so nothing
+// ever crosses the text; while it is dragged that part is solid. `moved` comes at every move,
+// `released` once at the end. A double click gives `initial` back.
+export component Level inherits Rectangle {
+    in property <string> title;
+    in-out property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    // The step of the value, of the arrows and of the wheel.
+    in property <float> step: 0.01;
+    in property <float> initial: root.minimum;
+    // Where the filled part starts: for −24…+12 dB it is zero.
+    in property <float> origin: root.minimum;
+    in property <bool> enabled: true;
+    in property <string> label: root.title;
+    // The wheel changes the value. Off where the page around has to scroll.
+    in property <bool> wheel: true;
+
+    // The number at the right, see Digits; for percents `shown: self.value * 100`.
+    in property <float> shown: root.value;
+    in property <int> decimals;
+    in property <int> cells: 1;
+    in property <bool> signed;
+    in property <string> unit;
+    // A text instead of the number.
+    in property <string> reading;
+    // As wide as the title and three digits need.
+    out property <length> wanted: words.preferred-width;
+    out property <bool> focused: scope.has-focus;
+    callback moved;
+    callback released;
+
+    property <float> part: ((root.value - root.minimum) / (root.maximum - root.minimum)).clamp(0, 1);
+    property <float> origin-part: ((root.origin - root.minimum) / (root.maximum - root.minimum)).clamp(0, 1);
+    property <bool> rolled;
+    property <length> roll;
+    property <bool> active: touch.pressed || root.rolled;
+    property <float> drawn: root.part;
+    animate drawn { enabled: !root.active; duration: Theme.m; easing: Curve.ease; }
+
+    function assign(value: float) {
+        let snapped = (round((value - root.minimum) / root.step) * root.step + root.minimum).clamp(root.minimum, root.maximum);
+        if snapped != root.value {
+            root.value = snapped;
+            root.moved();
+        }
+    }
+    // From a screen reader: one action, moved and released at once.
+    function jump(value: float) {
+        if root.enabled {
+            root.assign(value);
+            root.released();
+        }
+    }
+    function follow(x: length) {
+        root.assign(root.minimum + x / max(1px, root.width) * (root.maximum - root.minimum));
+    }
+
+    min-width: 48px;
+    preferred-width: 160px;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    min-height: Theme.row;
+    preferred-height: Theme.bar;
+    border-radius: Theme.radius;
+    clip: Theme.radius > 0px;
+    background: touch.has-hover && root.enabled && !root.active ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
+    forward-focus: scope;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-enabled: root.enabled;
+    accessible-action-increment => { root.jump(root.value + root.step); }
+    accessible-action-decrement => { root.jump(root.value - root.step); }
+    accessible-action-set-value(text) => { root.jump(text.to-float()); }
+
+    words := HorizontalLayout {
+        x: 0;
+        visible: false;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.near;
+        Label { text: root.title; }
+        Display { text: "100"; font-size: Theme.number; }
+    }
+    LevelFace {
+        title: root.title;
+        shown: root.shown;
+        decimals: root.decimals;
+        cells: root.cells;
+        signed: root.signed;
+        unit: root.unit;
+        reading: root.reading;
+        still: root.active;
+        ink: root.enabled ? Theme.ink : Theme.faint;
+        second: root.enabled ? Theme.muted : Theme.faint;
+    }
+
+    filled := Block {
+        property <color> ink: !root.enabled ? Theme.faint : root.active ? Theme.on-solid : Theme.ink;
+        property <color> second: !root.enabled ? Theme.faint : root.active ? Theme.on-solid : Theme.muted;
+        animate ink, second, background { duration: Theme.xs; }
+        x: Theme.snap(root.width * min(root.drawn, root.origin-part));
+        y: 0;
+        width: Theme.snap(root.width * max(root.drawn, root.origin-part)) - self.x;
+        height: root.height;
+        border-radius: 0px;
+        background: root.active ? Theme.solid : Theme.lift;
+        area-width: root.width;
+        area-height: root.height;
+        LevelFace {
+            title: root.title;
+            shown: root.shown;
+            decimals: root.decimals;
+            cells: root.cells;
+            signed: root.signed;
+            unit: root.unit;
+            reading: root.reading;
+            still: root.active;
+            ink: filled.ink;
+            second: filled.second;
+        }
+    }
+    Rectangle {
+        x: filled.x;
+        y: root.height - self.height;
+        width: filled.width;
+        height: Theme.stripe;
+        background: root.enabled ? Theme.ink : Theme.faint;
+    }
+
+    // Where the scale starts, when it is not the left edge.
+    if root.origin-part > 0: Rectangle {
+        x: Theme.snap(root.width * root.origin-part) - Theme.rim / 2;
+        y: root.height - self.height;
+        width: Theme.rim;
+        height: Theme.near;
+        background: root.enabled ? Theme.ink : Theme.faint;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        pointer-event(event) => {
+            if event.button != PointerEventButton.left { return; }
+            if event.kind == PointerEventKind.down {
+                root.follow(self.mouse-x);
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                root.released();
+            }
+        }
+        moved => { root.follow(self.mouse-x); }
+        double-clicked => {
+            root.value = root.initial;
+            root.moved();
+            root.released();
+        }
+        scroll-event(event) => {
+            if !root.wheel || !root.enabled { return reject; }
+            root.roll += abs(event.delta-x / 1px) > abs(event.delta-y / 1px) ? event.delta-x : event.delta-y;
+            // A notch of a wheel is 60 px: five steps.
+            let steps = root.roll > 0px ? floor(root.roll / 12px) : ceil(root.roll / 12px);
+            if steps != 0 {
+                root.roll -= steps * 12px;
+                root.assign(root.value + steps * root.step);
+                root.rolled = true;
+                rest.restart();
+            }
+            return accept;
+        }
+    }
+
+    // The wheel has no release: it is over when nothing came for a while.
+    rest := Timer {
+        interval: 300ms;
+        running: root.rolled;
+        triggered => {
+            root.rolled = false;
+            root.roll = 0px;
+            root.released();
+        }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow {
+                root.assign(root.value - root.step);
+                return accept;
+            }
+            if event.text == Key.RightArrow || event.text == Key.UpArrow {
+                root.assign(root.value + root.step);
+                return accept;
+            }
+            if event.text == Key.Home { root.assign(root.minimum); return accept; }
+            if event.text == Key.End { root.assign(root.maximum); return accept; }
+            return reject;
+        }
+        key-released(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.UpArrow
+                || event.text == Key.DownArrow || event.text == Key.Home || event.text == Key.End {
+                root.released();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if scope.has-focus: FocusRing { }
+}
+
+// The same cell for the settings: lower, and the wheel scrolls the page.
+export component Slider inherits Level {
+    wheel: false;
+    preferred-height: Theme.row;
+}

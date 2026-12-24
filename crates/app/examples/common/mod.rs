@@ -1,5 +1,6 @@
 //! Данные-пустышки для preview и shots. Здесь же видно, как контроллеру
 //! заполнять глобалы.
+#![allow(dead_code)] // модуль общий, каждому примеру нужна своя часть
 
 pub mod wave;
 
@@ -10,6 +11,29 @@ use std::rc::Rc;
 pub struct Data {
     pub pads: Rc<VecModel<Pad>>,
     pub progress: Rc<VecModel<f32>>,
+}
+
+impl Data {
+    fn new(list: Vec<Pad>) -> Self {
+        Self { progress: Rc::new(VecModel::from(vec![0.0; list.len()])), pads: Rc::new(VecModel::from(list)) }
+    }
+
+    /// Глобалы у каждого окна свои, поэтому модели отдаём каждому.
+    fn show(&self, pads: &Pads, live: &Live) {
+        pads.set_items(self.pads.clone().into());
+        pads.set_progress(self.progress.clone().into());
+        pads.set_total(self.pads.row_count() as i32);
+        pads.set_favorites(self.pads.iter().filter(|pad| pad.favorite).count() as i32);
+        live.set_mic(0.46);
+    }
+
+    pub fn play(&self, index: usize, progress: f32, change: impl FnOnce(&mut Pad)) {
+        let mut pad = self.pads.row_data(index).unwrap();
+        pad.playing = true;
+        change(&mut pad);
+        self.pads.set_row_data(index, pad);
+        self.progress.set_row_data(index, progress);
+    }
 }
 
 const NAMES: [(&str, f32, &str); 24] = [
@@ -79,30 +103,31 @@ fn hotkey(text: &str, conflict: &str) -> Hotkey {
     Hotkey { text: text.into(), conflict: conflict.into() }
 }
 
+/// Мини-панель: избранные первыми.
+pub fn fill_mini(ui: &MiniWindow, mut list: Vec<Pad>) -> Data {
+    list.sort_by_key(|pad| !pad.favorite);
+    let data = Data::new(list);
+    data.show(&ui.global(), &ui.global());
+    data
+}
+
 /// Заполняет все глобалы и возвращает модели, которые дальше меняются на ходу.
 pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
-    let data =
-        Data { progress: Rc::new(VecModel::from(vec![0.0; list.len()])), pads: Rc::new(VecModel::from(list)) };
+    let data = Data::new(list);
+    data.show(&ui.global(), &ui.global());
     let tr = ui.global::<Tr>();
 
     let pads = ui.global::<Pads>();
-    pads.set_items(data.pads.clone().into());
-    pads.set_progress(data.progress.clone().into());
-    pads.set_total(data.pads.row_count() as i32);
     pads.set_groups(ModelRc::new(VecModel::from(vec![
-        Group { id: 0, name: "Мемы".into() },
-        Group { id: 1, name: "Игры".into() },
-        Group { id: 2, name: "Стрим".into() },
+        Group { id: 0, name: "Мемы".into(), count: 9 },
+        Group { id: 1, name: "Игры".into(), count: 5 },
+        Group { id: 2, name: "Стрим".into(), count: 12 },
     ])));
 
     let live = ui.global::<Live>();
-    live.set_mic(0.46);
     live.set_threshold(0.42);
     live.set_speaking(true);
     live.set_duck_db(-12.0);
-    let (voice, duck) = graphs();
-    live.set_voice_graph(voice);
-    live.set_duck_graph(duck);
 
     let prefs = ui.global::<Prefs>();
     prefs.set_mics(strings(&[
@@ -119,6 +144,7 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
         &tr.invoke_device_off(),
     ]));
     prefs.set_languages(strings(&[&tr.invoke_system_language(), "Русский", "English"]));
+    prefs.set_language_name("Русский".into());
     prefs.set_data_dir("~/Library/Application Support/kvak".into());
     prefs.set_data_mb(212.0);
     prefs.set_memory_mb(38.0);
@@ -126,6 +152,7 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     prefs.set_key_stop_all(hotkey("⌘⇧.", ""));
     prefs.set_key_mic(hotkey("⌘⇧M", ""));
     prefs.set_key_show(hotkey("", ""));
+    prefs.set_key_mini(hotkey("⌥Space", ""));
     prefs.set_key_duck(hotkey("F9", "Airhorn"));
     let keys: Vec<SoundHotkey> = data
         .pads
@@ -138,6 +165,14 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
         })
         .collect();
     prefs.set_sound_keys(ModelRc::new(VecModel::from(keys)));
+
+    let weak = ui.as_weak();
+    ui.global::<Dots>().on_placed(move |width, height| {
+        let ui = weak.unwrap();
+        let scale = ui.window().scale_factor();
+        let px = |length: f32| (length * scale).round() as u32;
+        ui.global::<Dots>().set_still(dots(px(width), px(height), scale, false));
+    });
 
     let editor = ui.global::<Editor>();
     editor.set_groups(strings(&[&tr.invoke_no_group(), "Мемы", "Игры", "Стрим"]));
@@ -153,33 +188,46 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     editor.set_lufs_was(-9.3);
     editor.set_lufs_will(-18.0);
     let weak = ui.as_weak();
-    editor.on_wave_resized(move |width, height| {
-        let ui = weak.unwrap();
-        let scale = ui.window().scale_factor();
-        let image = wave::render(&wave::sample(), (width * scale) as u32, (height * scale) as u32, scale);
-        ui.global::<Editor>().set_wave(image);
-    });
+    editor.on_bars_wanted(move |count| show_bars(&weak.unwrap(), wave::sample(count as usize)));
     data
 }
 
-/// Последние секунды голоса и приглушения как команды SVG path в поле 100×100.
-fn graphs() -> (SharedString, SharedString) {
-    use std::fmt::Write;
-    let voice = |x: f32| {
-        let phrase = ((x * 0.085).sin() * 1.6).clamp(0.0, 1.0);
-        let syllables = 0.72 + 0.28 * (x * 1.7).sin() * (x * 0.63).cos();
-        (0.06 + 0.66 * phrase * syllables).clamp(0.0, 1.0)
-    };
-    let mut fill = String::from("M0 100");
-    let mut line = String::new();
-    let mut gain = 0.0f32;
-    for i in 0..=150 {
-        let x = i as f32 / 1.5;
-        let level = voice(x);
-        let _ = write!(fill, " L{x:.1} {:.1}", 100.0 - level * 100.0);
-        gain += (if level > 0.42 { 1.0 - gain } else { -gain }) * if level > 0.42 { 0.35 } else { 0.08 };
-        let _ = write!(line, "{}{x:.1} {:.1}", if i == 0 { 'M' } else { 'L' }, gain * 45.0);
+/// Stands in for src/dots.rs, which needs the whole program: the same step, dots smaller to the edges.
+pub fn dots(width: u32, height: u32, scale: f32, rings: bool) -> slint::Image {
+    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width, height);
+    let step = (12.0 * scale).round();
+    // What does not fill a whole step is left empty on both sides.
+    let start = |size: u32| (size as f32 % step / 2.0).floor();
+    let start = (start(width), start(height));
+    let middle = (width as f32 / 2.0, height as f32 / 2.0);
+    for (at, pixel) in buffer.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = ((at as u32 % width.max(1)) as f32 + 0.5, (at as u32 / width.max(1)) as f32 + 0.5);
+        let dot = (
+            start.0 + (((x - start.0) / step).floor() + 0.5) * step,
+            start.1 + (((y - start.1) / step).floor() + 0.5) * step,
+        );
+        let away = (dot.0 - middle.0).hypot(dot.1 - middle.1) / scale;
+        let near = (1.0 - away / 620.0).max(0.0);
+        let wave = if rings {
+            ((away / 150.0 * std::f32::consts::TAU).cos() * 0.5 + 0.5).powi(2)
+        } else {
+            0.55 * near
+        };
+        let radius = (1.0 + 3.6 * wave * near) * scale;
+        let a = ((radius - (x - dot.0).hypot(y - dot.1) + 0.5).clamp(0.0, 1.0) * 255.0) as u8;
+        *pixel = slint::Rgba8Pixel::new(a, a, a, a);
     }
-    fill.push_str(" L100 100 Z");
-    (fill.into(), line.into())
+    slint::Image::from_rgba8_premultiplied(buffer)
+}
+
+pub fn show_bars(ui: &AppWindow, bars: Vec<f32>) {
+    ui.global::<Editor>().set_bars(ModelRc::new(VecModel::from(bars)));
+}
+
+/// How loud the voice is at the second `t`: a phrase of a second and a half, then a second of silence.
+pub fn voice(t: f32) -> f32 {
+    let phase = t % 2.6;
+    let phrase = if phase < 1.5 { (phase / 1.5 * std::f32::consts::PI).sin().powf(0.35) } else { 0.0 };
+    let syllables = 0.74 + 0.26 * (t * 17.0).sin() * (t * 7.3).cos();
+    0.12 + 0.03 * (t * 31.0).sin() + 0.62 * phrase * syllables
 }

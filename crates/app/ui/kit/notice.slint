@@ -1,10 +1,12 @@
 import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
-import { Button, ButtonKind, IconButton } from "button.slint";
+import { Icon, Icons } from "../icons.slint";
+import { Button, IconButton } from "button.slint";
+import { Label } from "label.slint";
+import { Arrive } from "arrive.slint";
 
-// Плашка: что случилось и одна кнопка, которая это исправляет.
-export component Notice inherits Rectangle {
-    in property <IconName> icon: IconName.info;
+// The solid strip of a notice and of a toast: a text, one press that puts it right, a cross.
+export component Strip inherits HorizontalLayout {
+    in property <string> icon;
     in property <bool> error;
     in property <string> text;
     in property <string> action;
@@ -13,42 +15,62 @@ export component Notice inherits Rectangle {
     callback act;
     callback dismiss;
 
+    spacing: Theme.gap;
+
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: Theme.radius;
+        background: Theme.solid;
+        HorizontalLayout {
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: Theme.near;
+            padding-bottom: Theme.near;
+            spacing: Theme.near + 2px;
+            cross-axis-alignment: center;
+            if root.icon != "": Icon { path: root.icon; color: Theme.on-solid; }
+            Label {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.text;
+                accessible-live-region: root.error ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+                color: Theme.on-solid;
+                wrap: word-wrap;
+                overflow: clip;
+            }
+        }
+    }
+    if root.action != "": Button {
+        text: root.action;
+        main: true;
+        enabled: !root.busy;
+        clicked => { root.act(); }
+    }
+    if root.closable: IconButton {
+        icon: Icons.close;
+        solid: true;
+        tip: @tr("button, hides a message" => "Hide");
+        clicked => { root.dismiss(); }
+    }
+}
+
+// What happened and one button that puts it right.
+export component Notice inherits Arrive {
+    in property <string> icon: Icons.info;
+    in property <bool> error;
+    in property <string> text;
+    in property <string> action;
+    in property <bool> busy;
+    in property <bool> closable: true;
+    callback act <=> strip.act;
+    callback dismiss <=> strip.dismiss;
     vertical-stretch: 0;
-    border-radius: Theme.radius-panel;
-    background: Theme.hover;
-
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: Theme.s;
-        padding-top: Theme.s;
-        padding-bottom: Theme.s;
-        spacing: Theme.m;
-        cross-axis-alignment: center;
-
-        Icon {
-            name: root.icon;
-            color: root.error ? Theme.danger : Theme.dim;
-        }
-        Text {
-            horizontal-stretch: 1;
-            text: root.text;
-            color: Theme.text;
-            font-size: Theme.font;
-            wrap: word-wrap;
-            vertical-alignment: center;
-        }
-        if root.action != "": Button {
-            text: root.action;
-            kind: ButtonKind.primary;
-            small: true;
-            enabled: !root.busy;
-            clicked => { root.act(); }
-        }
-        if root.closable: IconButton {
-            icon: IconName.close;
-            size: Theme.control-small;
-            tip: @tr("Hide");
-            clicked => { root.dismiss(); }
-        }
+    strip := Strip {
+        icon: root.icon;
+        error: root.error;
+        text: root.text;
+        action: root.action;
+        busy: root.busy;
+        closable: root.closable;
     }
 }

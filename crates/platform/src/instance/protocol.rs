@@ -1,162 +1,219 @@
-//! Одна строка туда, одна строка обратно.
+//! One line there, lines back.
 //!
-//! Запрос: `{"cmd":"play","arg":"horn"}` или просто `play horn` (так удобно
-//! из `nc` и чужих программ). Ответ: `{"ok":true,"text":"..."}`. На Windows
-//! запрос начинается с токена из файла порта (в JSON это поле `token`).
+//! A request is the words of a command. As JSON:
+//!
+//! ```json
+//! {"args": ["add", "horn.mp3", "--set", "gain=-3"], "cwd": "/home/me/Music"}
+//! ```
+//!
+//! or simply `play "big horn" --me`, with double quotes around what has spaces. `cwd` is
+//! needed only for paths that are not full. A path that is not UTF-8 is an array of its bytes
+//! (on Windows of its UTF-16 units). `"person": true` asks for the best fit where a name fits
+//! several sounds. On Windows a request also carries the token from the file next to the data:
+//! `"token"` in JSON, the first word in a plain line.
+//!
+//! The answer is one line, `{"ok":true,"data":…}` or `{"ok":false,"error":{…}}`. Before it may
+//! come lines with `"event"`: those of `watch`, of `play --wait`, and `progress` of long work.
 
-use std::borrow::Cow;
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
 
-use super::cli::{Cli, parse_args};
 use serde_json::{Value, json};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Switch {
-    On,
-    Off,
-    Toggle,
+use super::cli::{Cli, Command, parse_args};
+use super::failure::Failure;
+
+/// What the running kvak gets.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Request {
+    pub command: Command,
+    /// Typed by a person: they mean the best fit, an agent has to be exact.
+    pub person: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Command {
-    /// Полные пути: рабочая папка у экземпляров разная.
-    Add(Vec<String>),
-    /// Имя или id звука.
-    Play(String),
-    /// None: все звуки.
-    Stop(Option<String>),
-    Show,
-    Mic(Switch),
-    Duck(Switch),
-    List,
-    Status,
+/// `cwd`: what the paths in `args` start from.
+pub(super) fn encode(args: &[OsString], cwd: &Path, person: bool, token: Option<&str>) -> String {
+    let args: Vec<Value> = args.iter().map(|arg| to_json(arg)).collect();
+    let mut value = json!({ "args": args, "cwd": to_json(cwd.as_os_str()) });
+    if person {
+        value["person"] = true.into();
+    }
+    if let Some(token) = token {
+        value["token"] = token.into();
+    }
+    format!("{value}\n")
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Reply {
-    pub ok: bool,
-    pub text: String,
+fn to_json(text: &OsStr) -> Value {
+    if let Some(text) = text.to_str() {
+        return text.into();
+    }
+    #[cfg(unix)]
+    return std::os::unix::ffi::OsStrExt::as_bytes(text).into();
+    // UTF-16 units: a name there can have half of a surrogate pair.
+    #[cfg(windows)]
+    return std::os::windows::ffi::OsStrExt::encode_wide(text).collect::<Vec<u16>>().into();
 }
 
-impl Reply {
-    pub fn ok(text: impl Into<String>) -> Reply {
-        Reply { ok: true, text: text.into() }
+fn from_json(value: &Value) -> Option<OsString> {
+    #[cfg(unix)]
+    use std::os::unix::ffi::OsStringExt;
+    #[cfg(windows)]
+    use std::os::windows::ffi::OsStringExt;
+    if let Some(text) = value.as_str() {
+        return Some(text.into());
     }
-
-    pub fn error(text: impl Into<String>) -> Reply {
-        Reply { ok: false, text: text.into() }
-    }
-
-    pub(super) fn encode(&self) -> String {
-        // JSON экранирует переводы строк: многострочный список остаётся одной строкой.
-        format!("{}\n", json!({ "ok": self.ok, "text": self.text }))
-    }
-
-    pub(super) fn decode(line: &str) -> Option<Reply> {
-        let value: Value = serde_json::from_str(line.trim()).ok()?;
-        Some(Reply { ok: value.get("ok")?.as_bool()?, text: value.get("text")?.as_str()?.into() })
-    }
+    let units = value.as_array()?.iter().map(|unit| unit.as_u64()?.try_into().ok());
+    #[cfg(unix)]
+    return Some(OsString::from_vec(units.collect::<Option<_>>()?));
+    #[cfg(windows)]
+    return Some(OsString::from_wide(&units.collect::<Option<Vec<u16>>>()?));
 }
 
-impl Command {
-    fn parts(&self) -> (&'static str, Option<Cow<'_, str>>) {
-        let switch = |value: &Switch| match value {
-            Switch::On => "on",
-            Switch::Off => "off",
-            Switch::Toggle => "toggle",
-        };
-        match self {
-            Command::Add(files) => ("add", Some(files.join("\n").into())),
-            Command::Play(sound) => ("play", Some(sound.into())),
-            Command::Stop(sound) => ("stop", sound.as_deref().map(Into::into)),
-            Command::Show => ("show", None),
-            Command::Mic(value) => ("mic", Some(switch(value).into())),
-            Command::Duck(value) => ("duck", Some(switch(value).into())),
-            Command::List => ("list", None),
-            Command::Status => ("status", None),
-        }
-    }
-
-    pub(super) fn encode(&self, token: Option<&str>) -> String {
-        let (name, arg) = self.parts();
-        let mut value = json!({ "cmd": name });
-        if let Some(arg) = arg {
-            value["arg"] = arg.as_ref().into();
-        }
-        if let Some(token) = token {
-            value["token"] = token.into();
-        }
-        format!("{value}\n")
-    }
-}
-
-const BAD: &str = "bad request";
-
-/// `token`: что обязан предъявить клиент (только TCP).
-pub(super) fn decode_request(line: &str, token: Option<&str>) -> Result<Command, &'static str> {
+/// `token`: what the client has to show (TCP only).
+pub(super) fn decode(line: &str, token: Option<&str>) -> Result<Request, Failure> {
+    let bad = |why: &str| Failure::usage(format!("bad request: {why}")).hint("kvak help");
     let line = line.trim();
-    let (name, arg, given) = if line.starts_with('{') {
-        let value: Value = serde_json::from_str(line).map_err(|_| BAD)?;
-        let field = |key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
-        (field("cmd").ok_or(BAD)?, field("arg"), field("token"))
-    } else {
-        let (given, line) = match token {
-            Some(_) => line.split_once(' ').map(|(a, b)| (Some(a.to_owned()), b)).ok_or(BAD)?,
-            None => (None, line),
+    let (args, cwd, person, given) = if line.starts_with('{') {
+        let value: Value = serde_json::from_str(line).map_err(|e| bad(&e.to_string()))?;
+        let args = value.get("args").and_then(Value::as_array).ok_or_else(|| bad("no \"args\""))?;
+        let args = args.iter().map(from_json).collect::<Option<Vec<_>>>();
+        let cwd: Option<PathBuf> = match value.get("cwd") {
+            Some(cwd) => Some(from_json(cwd).ok_or_else(|| bad("\"cwd\" is not a path"))?.into()),
+            None => None,
         };
-        let (name, arg) = line.split_once(' ').map_or((line, None), |(a, b)| (a, Some(b.trim())));
-        (name.to_owned(), arg.map(str::to_owned), given)
+        let person = value.get("person").and_then(Value::as_bool).unwrap_or(false);
+        let given = value.get("token").and_then(Value::as_str).map(str::to_owned);
+        (args.ok_or_else(|| bad("\"args\" are not words"))?, cwd, person, given)
+    } else {
+        let mut words = split(line);
+        let given = (token.is_some() && !words.is_empty()).then(|| words.remove(0));
+        (words.into_iter().map(Into::into).collect(), None, false, given)
     };
     if token.is_some() && given.as_deref() != token {
-        return Err("forbidden");
+        return Err(bad("the token is missing or wrong"));
     }
-    let args = std::iter::once(name).chain(arg.filter(|a| !a.is_empty()));
-    match parse_args(args) {
-        Ok(Cli::Send(command)) => Ok(command),
-        _ => Err(BAD),
+    let line = parse_args(args).map_err(|e| Failure::usage(e.message).hint(e.hint))?;
+    match line.cli {
+        Cli::Send(command) => Ok(Request { command: absolute(command, cwd.as_deref())?, person }),
+        _ => Err(bad("this is not a command for the running kvak")),
     }
+}
+
+/// Words between spaces, `"big horn"` is one.
+fn split(line: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let (mut word, mut quoted) = (None::<String>, false);
+    for c in line.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                word.get_or_insert_default();
+            }
+            c if c.is_whitespace() && !quoted => words.extend(word.take()),
+            c => word.get_or_insert_default().push(c),
+        }
+    }
+    words.extend(word);
+    words
+}
+
+/// The folders of the two programs differ.
+fn absolute(mut command: Command, cwd: Option<&Path>) -> Result<Command, Failure> {
+    let files: Vec<&mut PathBuf> = match &mut command {
+        Command::Add { files, .. } | Command::Open(files) => files.iter_mut().collect(),
+        Command::Shot(shot) => vec![&mut shot.file],
+        _ => Vec::new(),
+    };
+    for file in files {
+        if let Some(cwd) = cwd {
+            *file = cwd.join(&*file);
+        }
+        if !file.is_absolute() {
+            let message = format!("\"{}\" is not a full path, and there is no \"cwd\"", file.display());
+            return Err(Failure::usage(message));
+        }
+    }
+    Ok(command)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn roundtrip() {
-        let commands = [
-            Command::Add(vec!["/музыка/раз два.mp3".into(), "/b.wav".into()]),
-            Command::Play("два слова \"и\"\nперенос".into()),
-            Command::Stop(None),
-            Command::Stop(Some("7".into())),
-            Command::Show,
-            Command::Mic(Switch::On),
-            Command::Duck(Switch::Toggle),
-            Command::List,
-            Command::Status,
-        ];
-        for command in commands {
-            let line = command.encode(None);
-            assert_eq!(line.matches('\n').count(), 1);
-            assert_eq!(decode_request(&line, None), Ok(command.clone()));
-            assert_eq!(decode_request(&command.encode(Some("t0")), Some("t0")), Ok(command));
-        }
-        let reply = Reply::ok("1 horn\n2 quack");
-        assert_eq!(Reply::decode(&reply.encode()), Some(reply));
+    const HERE: &str = if cfg!(windows) { r"C:\music" } else { "/music" };
+
+    fn plain(line: &str) -> Result<Command, Failure> {
+        decode(line, None).map(|request| request.command)
+    }
+
+    fn play(sound: &str, me: bool) -> Command {
+        Command::Play { sound: sound.into(), me, wait: false }
     }
 
     #[test]
-    fn plain_text_and_token() {
-        assert_eq!(decode_request("play big horn\r\n", None), Ok(Command::Play("big horn".into())));
-        assert_eq!(decode_request("abc show", Some("abc")), Ok(Command::Show));
-        assert_eq!(decode_request("show", Some("abc")), Err("bad request"));
-        assert_eq!(decode_request("xyz show", Some("abc")), Err("forbidden"));
-        assert_eq!(decode_request(r#"{"cmd":"show"}"#, Some("abc")), Err("forbidden"));
+    fn roundtrip() {
+        let args = ["add", "a b.mp3", "two\nlines.wav", "--set", "name=\"x\""].map(OsString::from);
+        let line = encode(&args, HERE.as_ref(), true, Some("t0"));
+        assert_eq!(line.matches('\n').count(), 1);
+        let here = Path::new(HERE);
+        let add = Command::Add {
+            files: vec![here.join("a b.mp3"), here.join("two\nlines.wav")],
+            set: vec![("name".into(), "\"x\"".into())],
+            group: None,
+        };
+        assert_eq!(decode(&line, Some("t0")), Ok(Request { command: add, person: true }));
+        assert!(decode(&line, Some("other")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn file_names_are_not_always_utf8() {
+        use std::os::unix::ffi::OsStringExt;
+        let name = OsString::from_vec(b"/a/\xff\xfe\n\"b.mp3".to_vec());
+        let line = encode(&["open".into(), name.clone()], HERE.as_ref(), false, None);
+        assert_eq!(line.matches('\n').count(), 1);
+        assert_eq!(plain(&line), Ok(Command::Open(vec![name.into()])));
+    }
+
+    #[test]
+    fn plain_lines_and_the_token() {
+        assert_eq!(plain("play big horn\r\n"), Ok(play("big horn", false)));
+        assert_eq!(plain("play 7 --me"), Ok(play("7", true)));
+        let json = r#"{"args":["group","rename","Old one","New"]}"#;
+        assert_eq!(plain("group rename \"Old one\" New"), plain(json));
+        assert_eq!(decode("abc show", Some("abc")).unwrap().command, Command::Show);
+        for bad in ["show", "xyz show", r#"{"args":["show"]}"#, ""] {
+            assert!(decode(bad, Some("abc")).unwrap_err().message.contains("token"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn paths_need_a_place_to_start_from() {
+        assert!(plain("open horn.mp3").unwrap_err().message.contains("not a full path"));
+        assert!(plain("shot a.png").is_err());
     }
 
     #[test]
     fn garbage() {
-        for line in ["", " ", "{", "{}", r#"{"cmd":5}"#, "help", "--hidden", "version", "rm -rf /", "\0\u{1}"]
-        {
-            assert!(decode_request(line, None).is_err(), "{line:?}");
+        for line in [
+            "",
+            " ",
+            "{",
+            "{}",
+            r#"{"args":5}"#,
+            r#"{"args":[]}"#,
+            r#"{"args":[5]}"#,
+            r#"{"args":["open",[256000]]}"#,
+            r#"{"args":["show"],"cwd":5}"#,
+            "help",
+            "--hidden",
+            "version",
+            "skill install",
+            "rm -rf /",
+            "\0\u{1}",
+        ] {
+            assert_eq!(decode(line, None).unwrap_err().code, "usage", "{line:?}");
         }
     }
 }

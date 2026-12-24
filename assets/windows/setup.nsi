@@ -335,6 +335,11 @@ FunctionEnd
 Section "Uninstall"
     SetDetailsPrint none
     !insertmacro CLOSE_RUNNING
+    ; Эффект в микрофоне лежит в Program Files: Windows спросит права администратора. Откажут,
+    ; он останется, но без kvak ничего не делает.
+    ${If} ${FileExists} "$PROGRAMFILES64\Kvak Microphone\*.*"
+        ExecWait '"${EXE}" --microphone-effect remove'
+    ${EndIf}
     ; Только свои файлы: в папке могут лежать чужие, если её выбрали ключом /D.
     Delete "${EXE}"
     Delete "${COM}"

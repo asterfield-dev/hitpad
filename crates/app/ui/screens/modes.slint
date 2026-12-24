@@ -4,9 +4,11 @@ import { PlayMode } from "../state.slint";
 export global Modes {
     out property <[string]> names: [
         @tr("play mode" => "Restart"),
+        // i18n: One more copy of the same sound plays on top.
         @tr("play mode" => "Overlap"),
         @tr("play mode" => "Start/stop"),
         @tr("play mode" => "Pause"),
+        // i18n: As a play mode: plays while the key is held down.
         @tr("play mode" => "Hold"),
     ];
     property <[string]> hints: [

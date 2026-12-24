@@ -1,72 +1,182 @@
-// Числа, которые меняются на глазах. У системного шрифта macOS цифры разной ширины,
-// и «11%» прыгает рядом с «88%»: каждая цифра стоит в своей ячейке.
-import { Theme } from "../theme.slint";
+// Numbers that change before the eyes. The digits of the font differ in width, so each stands in
+// a cell of its own, and only the one that changed rolls: up when it grows, down when it falls.
+// A screen reader does not see the cells: the control next to them says the number.
+import { Theme, Curve } from "../theme.slint";
+import { Fmt } from "../strings.slint";
+import { Label } from "label.slint";
 
-export component Digits {
-    in property <int> value;
-    // Сколько ячеек занято всегда; лишние слева пустые.
-    in property <int> cells: 1;
-    // Дополнять нулями, а не пустотой: секунды в «0:05».
-    in property <bool> zeros;
-    in property <color> color: Theme.text;
-    in property <length> font-size: Theme.font;
-    in property <string> suffix;
+component Glyph inherits Label {
+    in property <bool> display;
+    font-family: root.display ? Theme.display-font : Theme.text-font;
+    font-weight: root.display ? Theme.bold : Theme.medium;
+    overflow: clip;
+    accessible-role: none;
+}
 
-    pure function digit(cell: int) -> string {
-        let power = pow(10, root.cells - 1 - cell);
-        if !root.zeros && root.value < power && cell < root.cells - 1 { return ""; }
-        return mod(floor(root.value / power), 10);
+component Digit inherits Rectangle {
+    // 0 to 9, less than zero: an empty place.
+    in property <int> digit;
+    in property <bool> still;
+    in property <bool> display;
+    in property <color> ink;
+    in property <length> size;
+
+    property <int> now: root.digit;
+    property <int> was: root.digit;
+    property <bool> up: true;
+    property <bool> set: true;
+    property <float> part: 1;
+    animate part { enabled: !root.set; duration: Theme.m; easing: Curve.tick; }
+
+    init => { root.now = root.digit; }
+    changed digit => {
+        root.was = root.now;
+        root.now = root.digit;
+        // Nine to zero is one step up, not nine down.
+        root.up = mod(root.now - root.was + 10, 10) <= 5;
+        root.set = true;
+        root.part = root.still ? 1 : 0;
+        root.set = false;
+        root.part = 1;
     }
+
+    clip: true;
+    Glyph {
+        x: 0;
+        y: (root.up ? 1 : -1) * root.height * (1 - root.part);
+        width: root.width;
+        height: root.height;
+        text: root.now < 0 ? "" : root.now;
+        display: root.display;
+        color: root.ink;
+        font-size: root.size;
+        horizontal-alignment: center;
+    }
+    Glyph {
+        visible: root.part < 1;
+        x: 0;
+        y: (root.up ? -1 : 1) * root.height * root.part;
+        width: root.width;
+        height: root.height;
+        text: root.was < 0 ? "" : root.was;
+        display: root.display;
+        color: root.ink;
+        font-size: root.size;
+        horizontal-alignment: center;
+    }
+}
+
+export component Digits inherits Rectangle {
+    in property <float> value;
+    // Digits after the mark.
+    in property <int> decimals;
+    // Places before the mark that are always taken; the spare ones on the left stay empty.
+    in property <int> cells: 1;
+    // Zeros instead of empty places: the seconds in 0:05.
+    in property <bool> zeros;
+    // A plus before what is above zero.
+    in property <bool> signed;
+    in property <string> unit;
+    // Being dragged: digits change at once, there is no time to roll.
+    in property <bool> still;
+    // The narrow face of large numbers, or the face of the text.
+    in property <bool> display: true;
+    in property <length> size: root.display ? Theme.number : Theme.text;
+    in property <color> ink: Theme.ink;
+    in property <color> second: Theme.muted;
+
+    property <int> whole: round(abs(root.value) * pow(10, root.decimals));
+    property <int> front: floor(root.whole / pow(10, root.decimals));
+    property <int> places: max(root.cells, root.front >= 1000 ? 4 : root.front >= 100 ? 3 : root.front >= 10 ? 2 : 1);
+    property <length> step: Theme.snap(probe.preferred-width);
 
     horizontal-stretch: 0;
-    min-width: row.min-width;
+    vertical-stretch: 0;
+    min-width: row.preferred-width;
     preferred-width: row.preferred-width;
+    max-width: row.preferred-width;
+    min-height: probe.preferred-height;
     preferred-height: probe.preferred-height;
 
-    // Ноль: самая широкая цифра в системных шрифтах.
-    probe := Text {
-        text: "0";
-        font-size: root.font-size;
-        visible: false;
-    }
+    // Zero is the widest digit in both faces.
+    probe := Glyph { visible: false; text: "0"; display: root.display; font-size: root.size; }
 
     row := HorizontalLayout {
-        // Цифра с явным x не участвует в раскладке. Иначе каждая новая цифра пересчитывает
-        // её до самого верха, и вместо цифры перерисовывается весь лист.
-        for cell in root.cells: Rectangle {
-            width: probe.preferred-width;
-            Text {
-                x: 0;
-                width: 100%;
-                height: 100%;
-                text: root.digit(cell);
-                color: root.color;
-                font-size: root.font-size;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+        if root.whole != 0 && (root.value < 0 || root.signed): Glyph {
+            text: root.value < 0 ? "−" : "+";
+            display: root.display;
+            color: root.ink;
+            font-size: root.size;
+        }
+        Rectangle {
+            width: root.places * root.step;
+            // From the right: when 9 turns into 10 the units stay the same element.
+            for place in root.places: Digit {
+                property <int> power: pow(10, place);
+                x: (root.places - 1 - place) * root.step;
+                width: root.step;
+                height: root.height;
+                digit: !root.zeros && place > 0 && root.front < self.power ? -1 : mod(floor(root.front / self.power), 10);
+                still: root.still;
+                display: root.display;
+                ink: root.ink;
+                size: root.size;
             }
         }
-        if root.suffix != "": Text {
-            text: root.suffix;
-            color: root.color;
-            font-size: root.font-size;
-            vertical-alignment: center;
+        // i18n: Decimal mark: 1.5 or 1,5.
+        if root.decimals > 0: Glyph {
+            text: @tr("decimal mark" => ".");
+            display: root.display;
+            color: root.ink;
+            font-size: root.size;
+        }
+        if root.decimals > 0: Digit {
+            width: root.step;
+            digit: mod(root.whole, 10);
+            still: root.still;
+            display: root.display;
+            ink: root.ink;
+            size: root.size;
+        }
+        if root.unit != "": Glyph {
+            text: " " + root.unit;
+            color: root.second;
+            font-size: root.display ? Theme.small : root.size;
         }
     }
 }
 
-// «0:03.4»: минуты, секунды, десятые.
-export component Clock {
+// 0:03.4: minutes, seconds, tenths.
+export component Clock inherits Rectangle {
     in property <float> seconds;
-    in property <color> color: Theme.text;
+    in property <bool> display;
+    in property <length> size: root.display ? Theme.number : Theme.text;
+    in property <color> ink: Theme.ink;
+    // Running: tenths would never stop rolling.
+    in property <bool> still;
     property <int> tenths: floor(max(0, root.seconds) * 10 + 0.001);
 
     horizontal-stretch: 0;
-    HorizontalLayout {
-        Digits { value: floor(root.tenths / 600); color: root.color; }
-        Text { text: ":"; color: root.color; font-size: Theme.font; vertical-alignment: center; }
-        Digits { value: mod(floor(root.tenths / 10), 60); cells: 2; zeros: true; color: root.color; }
-        Text { text: @tr("decimal mark" => "."); color: root.color; font-size: Theme.font; vertical-alignment: center; }
-        Digits { value: mod(root.tenths, 10); color: root.color; }
+    vertical-stretch: 0;
+    min-width: row.preferred-width;
+    preferred-width: row.preferred-width;
+    preferred-height: row.preferred-height;
+    accessible-role: text;
+    accessible-label: Fmt.clock(root.seconds);
+    row := HorizontalLayout {
+        cross-axis-alignment: center;
+        Digits { value: floor(root.tenths / 600); display: root.display; size: root.size; ink: root.ink; still: root.still; }
+        Glyph { text: ":"; display: root.display; color: root.ink; font-size: root.size; }
+        Digits {
+            value: mod(root.tenths, 600) / 10;
+            // Rounding would show 60 seconds.
+            decimals: 1;
+            cells: 2;
+            zeros: true;
+            display: root.display;
+            size: root.size;
+            ink: root.ink;
+            still: root.still;
+        }
     }
 }

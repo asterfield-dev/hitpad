@@ -1,4 +1,7 @@
 //! Снимки всех экранов без окна: `cargo run --example shots -- <папка> [часть имени]`.
+//! After them: `--scale=1.25`, `--theme=light`, `--language=de`, `--shape=0,4,24,1.3,96,44`,
+//! `--hide=search,meter`. A scene that begins with `film`
+//! leaves several pictures of one motion, the number is the milliseconds since it began.
 //! Время и ввод управляются отсюда, поэтому снимки повторяются точь-в-точь.
 
 mod common;
@@ -6,7 +9,7 @@ mod common;
 mod stage;
 
 use slint::platform::{Key, PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition, ModelRc, VecModel};
+use slint::{ComponentHandle, LogicalPosition, Model, ModelRc, VecModel};
 use stage::Stage;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -27,6 +30,8 @@ fn full(size: (u32, u32)) -> Stage {
     let stage = Stage::new(size, common::pads());
     stage.play(2, 0.62, |_| {});
     stage.play(13, 0.2, |_| {});
+    // "Stop" lights up.
+    stage.wait(150);
     stage
 }
 
@@ -50,9 +55,89 @@ fn long_names() -> Vec<Pad> {
     list
 }
 
+/// Сорок звуков: своего списка хватает на двадцать четыре.
+fn many() -> Vec<Pad> {
+    let mut list = common::pads();
+    let more: Vec<Pad> = list.iter().take(16).cloned().map(|pad| Pad { id: pad.id + 100, ..pad }).collect();
+    list.extend(more);
+    list
+}
+
+/// Место под светофор, как его отдаёт macOS со строкой 52 px.
+const LEAD: f32 = 92.0;
+
+fn mac(size: (u32, u32)) -> Stage {
+    let stage = full(size);
+    stage.ui.global::<Chrome>().set_lead(LEAD);
+    stage.wait(50);
+    stage
+}
+
+/// Первая настройка перед одним нажатием «Установить».
+fn setup(stage: &Stage, change: impl FnOnce(&Setup, &Prefs)) {
+    let (setup, prefs) = (stage.ui.global::<Setup>(), stage.ui.global::<Prefs>());
+    setup.set_kind(MicSetup::Driver);
+    change(&setup, &prefs);
+    setup.set_open(true);
+    stage.wait(300);
+}
+
+fn click_now(stage: &Stage, x: f32, y: f32) {
+    let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
+    stage.send(WindowEvent::PointerMoved { position });
+    stage.send(WindowEvent::PointerPressed { position, button });
+    stage.send(WindowEvent::PointerReleased { position, button });
+}
+
 type Scene = (&'static str, fn(&str));
 
 const SCENES: &[Scene] = &[
+    ("film-group", |name| film(name, &full(NORMAL), |stage| click_now(stage, 260.0, 30.0))),
+    ("film-stop", |name| {
+        film(name, &full(NORMAL), |stage| {
+            let mut pad = stage.data.pads.row_data(2).unwrap();
+            pad.playing = false;
+            stage.data.pads.set_row_data(2, pad);
+            stage.data.progress.set_row_data(2, 0.0);
+        });
+    }),
+    ("film-refused", |name| {
+        film(name, &Stage::new(NORMAL, common::pads()), |stage| click_now(stage, 850.0, 564.0));
+    }),
+    ("film-list", |name| film(name, &full(NORMAL), |stage| stage.ui.global::<Pads>().set_as_list(true))),
+    ("film-volume", |name| {
+        let stage = full(NORMAL);
+        film(name, &stage, |stage| stage.ui.global::<Mixer>().set_monitor_volume(0.38));
+    }),
+    ("film-drag", |name| {
+        let stage = full(NORMAL);
+        film(name, &stage, |stage| {
+            let position = LogicalPosition::new(440.0, 564.0);
+            stage.send(WindowEvent::PointerMoved { position });
+            stage.send(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+        });
+    }),
+    ("film-toast", |name| {
+        film(name, &full(NORMAL), |stage| {
+            let toast =
+                Toast {
+                    id: 1, text: "Скопировано".into(), action: "".into(), error: false, leaving: false
+                };
+            stage.ui.global::<Toasts>().set_items(ModelRc::new(VecModel::from(vec![toast])));
+        });
+    }),
+    ("film-toast-leaves", |name| {
+        let stage = full(NORMAL);
+        let toast =
+            Toast {
+                id: 1, text: "Скопировано".into(), action: "".into(), error: false, leaving: false
+            };
+        let items = std::rc::Rc::new(VecModel::from(vec![toast.clone()]));
+        stage.ui.global::<Toasts>().set_items(items.clone().into());
+        film(name, &stage, |_| items.set_row_data(0, Toast { leaving: true, ..toast }));
+    }),
+    ("film-drop", |name| film(name, &full(NORMAL), |stage| stage.ui.global::<Pads>().set_files_over(true))),
+    ("film-settings", |name| film(name, &full(NORMAL), |stage| stage.ui.global::<Prefs>().set_open(true))),
     ("main-empty", |name| Stage::new(NORMAL, vec![]).save(&png(name))),
     ("main-tiles", |name| full(NORMAL).save(&png(name))),
     ("main-tiles-light", |name| {
@@ -70,7 +155,7 @@ const SCENES: &[Scene] = &[
     ("main-compact", |name| {
         let stage = full(NORMAL);
         stage.ui.global::<Pads>().set_compact(true);
-        stage.wait(100);
+        stage.wait(300);
         stage.save(&png(name));
     }),
     ("main-long", |name| Stage::new(NORMAL, long_names()).save(&png(name))),
@@ -103,7 +188,7 @@ const SCENES: &[Scene] = &[
     ("list-small", |name| {
         let stage = Stage::new(SMALL, long_names());
         stage.ui.global::<Pads>().set_as_list(true);
-        stage.wait(100);
+        stage.wait(300);
         stage.save(&png(name));
     }),
     ("search", |name| {
@@ -114,7 +199,8 @@ const SCENES: &[Scene] = &[
             let ui = weak.unwrap();
             let pads = ui.global::<Pads>();
             let query = pads.get_query().to_lowercase();
-            let found: Vec<Pad> = all.iter().filter(|p| p.name.to_lowercase().contains(&query)).cloned().collect();
+            let found: Vec<Pad> =
+                all.iter().filter(|p| p.name.to_lowercase().contains(&query)).cloned().collect();
             pads.set_items(ModelRc::new(VecModel::from(found)));
         });
         // Печать в пустом окне должна сама попасть в поиск.
@@ -156,8 +242,10 @@ const SCENES: &[Scene] = &[
     ("banner-error-small", |name| banner_error(name, SMALL)),
     ("drop", |name| {
         let stage = full(NORMAL);
+        let (size, scale) = (stage.ui.window().size(), stage.ui.window().scale_factor());
+        stage.ui.global::<Dots>().set_rings(common::dots(size.width, size.height, scale, true));
         stage.ui.global::<Pads>().set_files_over(true);
-        stage.wait(100);
+        stage.wait(200);
         stage.save(&png(name));
     }),
     ("menu", |name| {
@@ -170,19 +258,19 @@ const SCENES: &[Scene] = &[
     }),
     ("menu-group", |name| {
         let stage = full(NORMAL);
-        stage.press(415.0, 27.0, PointerEventButton::Right);
-        stage.release(415.0, 27.0, PointerEventButton::Right);
+        stage.press(260.0, 30.0, PointerEventButton::Right);
+        stage.release(260.0, 30.0, PointerEventButton::Right);
         stage.save(&png(name));
     }),
     ("group-new", |name| {
         let stage = full(NORMAL);
-        stage.click(563.0, 27.0);
+        stage.click(464.0, 30.0);
         stage.key("С");
         stage.save(&png(name));
     }),
     ("tooltip", |name| {
         let stage = full(NORMAL);
-        stage.hover(872.0, 26.0);
+        stage.hover(750.0, 30.0);
         stage.wait(900);
         stage.save(&png(name));
     }),
@@ -194,6 +282,7 @@ const SCENES: &[Scene] = &[
             text: tr.invoke_sound_removed("Барабанная дробь".into()),
             action: tr.invoke_undo(),
             error: false,
+            leaving: false,
         }])));
         stage.wait(300);
         stage.save(&png(name));
@@ -207,32 +296,17 @@ const SCENES: &[Scene] = &[
                 text: tr.invoke_sound_removed("Барабанная дробь".into()),
                 action: tr.invoke_undo(),
                 error: false,
+                leaving: false,
             },
             Toast {
                 id: 2,
                 text: tr.invoke_not_audio("Отчёт за третий квартал, исправленный и дополненный.xlsx".into()),
                 action: "".into(),
                 error: true,
+                leaving: false,
             },
         ])));
         stage.wait(300);
-        stage.save(&png(name));
-    }),
-    ("editor-preparing", |name| {
-        let stage = full(NORMAL);
-        let editor = stage.editor();
-        editor.set_stage(EditorStage::Preparing);
-        editor.set_prepared(0.42);
-        editor.set_measured(false);
-        stage.wait(100);
-        stage.save(&png(name));
-    }),
-    ("editor-failed", |name| {
-        let stage = full(NORMAL);
-        let editor = stage.editor();
-        editor.set_stage(EditorStage::Failed);
-        editor.set_error("В файле нет звука".into());
-        stage.wait(100);
         stage.save(&png(name));
     }),
     ("editor-ready", |name| {
@@ -240,36 +314,27 @@ const SCENES: &[Scene] = &[
         stage.editor();
         stage.save(&png(name));
     }),
-    ("editor-light", |name| {
+    ("editor-playing", |name| {
         let stage = full(NORMAL);
-        stage.ui.global::<Theme>().set_mode(ThemeMode::Light);
-        let editor = stage.editor();
-        editor.set_silence(Silence::Removed);
-        editor.set_silence_seconds(1.2);
-        editor.set_playing(true);
-        editor.set_position(0.37);
-        stage.wait(300);
+        play_edited(&stage.editor(), 0.37);
+        stage.wait(100);
         stage.save(&png(name));
     }),
     ("editor-queue", |name| {
         let stage = full(NORMAL);
-        let editor = stage.editor();
-        editor.set_queue_index(2);
-        editor.set_queue_total(7);
-        editor.set_silence(Silence::Removed);
-        editor.set_silence_seconds(1.2);
-        editor.set_playing(true);
-        editor.set_position(0.37);
+        queue(&stage.editor());
         stage.wait(100);
         stage.save(&png(name));
     }),
     ("editor-queue-small", |name| {
         let stage = full(SMALL);
-        let editor = stage.editor();
-        editor.set_queue_index(2);
-        editor.set_queue_total(7);
-        editor.set_silence(Silence::Removed);
-        editor.set_silence_seconds(1.2);
+        queue(&stage.editor());
+        stage.wait(100);
+        stage.save(&png(name));
+    }),
+    ("editor-small", |name| {
+        let stage = full(SMALL);
+        play_edited(&stage.editor(), 0.37);
         stage.wait(100);
         stage.save(&png(name));
     }),
@@ -284,14 +349,52 @@ const SCENES: &[Scene] = &[
         stage.wait(600);
         stage.save(&png(name));
     }),
-    ("editor-mode-overlap", |name| mode(name, PlayMode::Overlap)),
-    ("editor-mode-toggle", |name| mode(name, PlayMode::Toggle)),
+    ("editor-large", |name| {
+        let stage = full(LARGE);
+        play_edited(&stage.editor(), 0.37);
+        stage.wait(100);
+        stage.save(&png(name));
+    }),
+    // A click of 0.3 s, nothing cut, the usual fades are long against it.
+    ("editor-short", |name| {
+        let stage = full(NORMAL);
+        let editor = stage.editor();
+        common::show_bars(&stage.ui, common::wave::click(BARS));
+        editor.set_total_seconds(0.3);
+        editor.set_start(0.0);
+        editor.set_end(1.0);
+        editor.set_fade_in_ms(5);
+        editor.set_fade_out_ms(30);
+        stage.wait(300);
+        stage.save(&png(name));
+    }),
+    // Ten minutes with loud parts cut.
+    ("editor-long", |name| {
+        let stage = full(NORMAL);
+        let editor = stage.editor();
+        common::show_bars(&stage.ui, common::wave::talk(BARS));
+        editor.set_total_seconds(600.0);
+        editor.set_start(0.22);
+        editor.set_end(0.7);
+        editor.set_fade_in_ms(20_000);
+        editor.set_fade_out_ms(60_000);
+        play_edited(&editor, 0.4);
+        stage.wait(300);
+        stage.save(&png(name));
+    }),
+    ("editor-preparing", |name| {
+        let stage = full(NORMAL);
+        preparing(&stage, 0.42);
+        stage.save(&png(name));
+    }),
+    ("editor-failed", |name| failed(name, NORMAL)),
+    ("editor-failed-small", |name| failed(name, SMALL)),
     ("editor-mode-pause", |name| mode(name, PlayMode::Pause)),
     ("editor-mode-hold", |name| mode(name, PlayMode::Hold)),
     ("editor-dropdown", |name| {
         let stage = full(NORMAL);
         stage.editor();
-        stage.click(260.0, 346.0);
+        stage.click(260.0, 340.0);
         stage.save(&png(name));
     }),
     ("editor-hotkey", |name| {
@@ -301,14 +404,33 @@ const SCENES: &[Scene] = &[
             weak.unwrap().global::<Hotkeys>().set_capturing(target);
         });
         stage.editor();
-        stage.click(260.0, 386.0);
+        stage.click(260.0, 390.0);
         stage.save(&png(name));
     }),
-    ("editor-drag", |name| {
+    ("editor-conflict", |name| {
+        let stage = full(NORMAL);
+        let editor = stage.editor();
+        editor.set_hotkey(Hotkey { text: "F9".into(), conflict: "Airhorn".into() });
+        editor.set_normalize_available(false);
+        stage.wait(300);
+        stage.save(&png(name));
+    }),
+    ("editor-drag-start", |name| drag(name, wave_x(0.14) - 8.0, 60.0, 150.0)),
+    ("editor-drag-end", |name| drag(name, wave_x(0.86) + 8.0, -120.0, 150.0)),
+    ("editor-drag-rise", |name| drag(name, wave_x(0.14) + 6.0, 90.0, 78.0)),
+    ("editor-drag-fall", |name| drag(name, wave_x(0.86) - 0.42 / 4.3 * 822.0 - 6.0, -100.0, 78.0)),
+    ("editor-focus", |name| {
         let stage = full(NORMAL);
         stage.editor();
-        stage.press(161.0, 165.0, PointerEventButton::Left);
-        stage.hover(240.0, 165.0);
+        for _ in 0..3 {
+            stage.key(Key::Tab);
+        }
+        stage.save(&png(name));
+    }),
+    ("editor-hover", |name| {
+        let stage = full(NORMAL);
+        stage.editor();
+        stage.hover(wave_x(0.5), 100.0);
         stage.save(&png(name));
     }),
     ("editor-en", |name| {
@@ -317,6 +439,48 @@ const SCENES: &[Scene] = &[
         stage.editor().set_is_new(false);
         stage.wait(100);
         stage.save(&png(name));
+    }),
+    ("film-editor-open", |name| {
+        film(name, &full(NORMAL), |stage| stage.ui.global::<Editor>().set_open(true))
+    }),
+    ("film-editor-ready", |name| {
+        let stage = full(NORMAL);
+        preparing(&stage, 1.0);
+        film(name, &stage, |stage| {
+            let editor = stage.ui.global::<Editor>();
+            common::show_bars(&stage.ui, common::wave::sample(BARS));
+            editor.set_start(0.14);
+            editor.set_end(0.86);
+            editor.set_stage(EditorStage::Ready);
+        });
+    }),
+    ("film-editor-silence", |name| {
+        let stage = full(NORMAL);
+        stage.editor();
+        film(name, &stage, |stage| {
+            let editor = stage.ui.global::<Editor>();
+            editor.set_start(0.0);
+            editor.set_end(1.0);
+        });
+    }),
+    ("film-editor-stop", |name| {
+        let stage = full(NORMAL);
+        play_edited(&stage.editor(), 0.8);
+        film(name, &stage, |stage| {
+            let editor = stage.ui.global::<Editor>();
+            editor.set_playing(false);
+            editor.set_position(-1.0);
+        });
+    }),
+    ("film-editor-mode", |name| {
+        let stage = full(NORMAL);
+        stage.editor();
+        film(name, &stage, |stage| click_now(stage, 800.0, 450.0));
+    }),
+    ("film-editor-preparing", |name| {
+        let stage = full(NORMAL);
+        preparing(&stage, 0.42);
+        film(name, &stage, |stage| stage.ui.global::<Editor>().set_prepared(0.5));
     }),
     ("settings-devices", |name| settings(name, SettingsPage::Devices, NORMAL)),
     ("settings-devices-installed", |name| {
@@ -328,7 +492,7 @@ const SCENES: &[Scene] = &[
     ("settings-devices-list", |name| {
         let stage = full(NORMAL);
         stage.settings(SettingsPage::Devices);
-        stage.click(680.0, 210.0);
+        stage.click(700.0, 166.0);
         stage.save(&png(name));
     }),
     ("settings-loudness", |name| settings(name, SettingsPage::Loudness, NORMAL)),
@@ -341,18 +505,62 @@ const SCENES: &[Scene] = &[
         stage.settings(SettingsPage::Loudness);
         stage.save(&png(name));
     }),
-    ("settings-ducking", |name| settings(name, SettingsPage::Ducking, NORMAL)),
+    ("settings-ducking", |name| {
+        let stage = full(NORMAL);
+        stage.settings(SettingsPage::Ducking);
+        stage.speak(6200);
+        stage.save(&png(name));
+    }),
+    ("settings-ducking-off", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Prefs>().set_duck(false);
+        stage.settings(SettingsPage::Ducking);
+        stage.save(&png(name));
+    }),
     ("settings-ducking-details", |name| {
         let stage = Stage::new(LARGE, common::pads());
         stage.settings(SettingsPage::Ducking);
-        stage.click(500.0, 373.0);
+        stage.speak(6200);
+        stage.click(500.0, 501.0);
         stage.save(&png(name));
     }),
     ("settings-playback", |name| settings(name, SettingsPage::Playback, NORMAL)),
     ("settings-hotkeys", |name| settings(name, SettingsPage::Hotkeys, NORMAL)),
     ("settings-look", |name| settings(name, SettingsPage::Look, NORMAL)),
+    ("settings-look-found", |name| {
+        let stage = full(NORMAL);
+        found_themes(&stage);
+        stage.ui.global::<Prefs>().set_theme_error("dusk.json: line 5: solid is a color like #1A2B3C".into());
+        stage.settings(SettingsPage::Look);
+        stage.save(&png(name));
+    }),
+    ("film-settings-page", |name| {
+        let stage = full(NORMAL);
+        stage.settings(SettingsPage::Devices);
+        film(name, &stage, |stage| click_now(stage, 100.0, 284.0));
+    }),
+    ("film-settings-cards", |name| {
+        let stage = full(NORMAL);
+        found_themes(&stage);
+        stage.settings(SettingsPage::Look);
+        film(name, &stage, |stage| click_now(stage, 440.0, 212.0));
+    }),
     ("settings-app", |name| settings(name, SettingsPage::App, NORMAL)),
     ("settings-small", |name| settings(name, SettingsPage::Devices, SMALL)),
+    ("settings-small-ducking", |name| {
+        let stage = full(SMALL);
+        stage.settings(SettingsPage::Ducking);
+        stage.speak(4000);
+        stage.save(&png(name));
+    }),
+    ("settings-small-look", |name| settings(name, SettingsPage::Look, SMALL)),
+    ("settings-small-tooltip", |name| {
+        let stage = full(SMALL);
+        stage.settings(SettingsPage::Devices);
+        stage.hover(36.0, 184.0);
+        stage.wait(900);
+        stage.save(&png(name));
+    }),
     ("settings-small-loudness", |name| settings(name, SettingsPage::Loudness, SMALL)),
     ("settings-small-playback", |name| settings(name, SettingsPage::Playback, SMALL)),
     ("settings-large", |name| settings(name, SettingsPage::Hotkeys, LARGE)),
@@ -360,22 +568,262 @@ const SCENES: &[Scene] = &[
         let stage = full(NORMAL);
         stage.ui.global::<Theme>().set_mode(ThemeMode::Light);
         stage.settings(SettingsPage::Ducking);
+        stage.speak(6200);
         stage.save(&png(name));
     }),
     ("settings-en", |name| {
         slint::select_bundled_translation("en").unwrap();
         settings(name, SettingsPage::Devices, NORMAL);
     }),
+    ("chrome-main", |name| {
+        let stage = mac(NORMAL);
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-main-small", |name| mac(SMALL).save_with_lights(&png(name))),
+    ("chrome-settings", |name| {
+        let stage = mac(NORMAL);
+        stage.settings(SettingsPage::App);
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-settings-small", |name| {
+        let stage = mac(SMALL);
+        stage.settings(SettingsPage::Hotkeys);
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-editor", |name| {
+        let stage = mac(NORMAL);
+        stage.editor();
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-editor-small", |name| {
+        let stage = mac(SMALL);
+        stage.editor();
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-setup", |name| {
+        let stage = mac(NORMAL);
+        setup(&stage, |_, _| {});
+        stage.save_with_lights(&png(name));
+    }),
+    ("chrome-setup-small", |name| {
+        let stage = mac(SMALL);
+        setup(&stage, |_, _| {});
+        stage.save_with_lights(&png(name));
+    }),
+    ("tooltip-mini", |name| {
+        let stage = full(NORMAL);
+        stage.hover(736.0, 26.0);
+        stage.wait(900);
+        stage.save(&png(name));
+    }),
+    ("setup-start", |name| {
+        let stage = mac(NORMAL);
+        setup(&stage, |_, _| {});
+        stage.save_with_lights(&png(name));
+    }),
+    ("setup-done", |name| {
+        let stage = full(NORMAL);
+        setup(&stage, |setup, prefs| {
+            prefs.set_driver(DriverState::Ready);
+            setup.set_voice_heard(true);
+            setup.set_output_tested(true);
+            setup.set_heard(true);
+            setup.set_listener("Discord".into());
+        });
+        stage.save(&png(name));
+    }),
+    ("setup-light", |name| {
+        let stage = mac(NORMAL);
+        stage.ui.global::<Theme>().set_mode(ThemeMode::Light);
+        setup(&stage, |setup, prefs| {
+            prefs.set_driver(DriverState::Installing);
+            setup.set_voice_heard(true);
+            setup.set_testing(true);
+            setup.set_output_tested(true);
+        });
+        stage.save_with_lights(&png(name));
+    }),
+    ("setup-small", |name| {
+        let stage = mac(SMALL);
+        setup(&stage, |_, prefs| {
+            prefs.set_driver_error("установщик завершился с ошибкой 1, пароль не введён".into());
+        });
+        stage.save_with_lights(&png(name));
+    }),
+    ("setup-small-scrolled", |name| {
+        let stage = mac(SMALL);
+        setup(&stage, |setup, prefs| {
+            prefs.set_mic_link(LinkState::Denied);
+            setup.set_heard(true);
+        });
+        stage.send(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(320.0, 320.0),
+            delta_x: 0.0,
+            delta_y: -800.0,
+        });
+        stage.wait(600);
+        stage.save_with_lights(&png(name));
+    }),
+    ("setup-windows-en", |name| {
+        slint::select_bundled_translation("en").unwrap();
+        let stage = full(NORMAL);
+        setup(&stage, |setup, prefs| {
+            setup.set_kind(MicSetup::Download);
+            prefs.set_driver_name("CABLE Output".into());
+            setup.set_heard(true);
+            setup.set_listener("Discord, OBS".into());
+        });
+        stage.save(&png(name));
+    }),
+    // The sounds go into the real microphone of the person, VB-CABLE stays as the spare way.
+    ("setup-inline", |name| {
+        let stage = full(NORMAL);
+        setup(&stage, |setup, prefs| {
+            setup.set_kind(MicSetup::Inline);
+            setup.set_spare(true);
+            setup.set_voice_heard(true);
+            prefs.set_driver_name("Rode NT-USB Mini".into());
+        });
+        stage.save(&png(name));
+    }),
+    ("film-setup-check", |name| {
+        let stage = full(NORMAL);
+        setup(&stage, |_, _| {});
+        film(name, &stage, |stage| {
+            stage.ui.global::<Setup>().set_voice_heard(true);
+            stage.ui.global::<Prefs>().set_driver(DriverState::Ready);
+        });
+    }),
+    ("setup-linux", |name| {
+        let stage = full(LARGE);
+        setup(&stage, |setup, _| {
+            setup.set_kind(MicSetup::Builtin);
+            setup.set_starter_available(false);
+        });
+        stage.save(&png(name));
+    }),
+    ("setup-focus", |name| {
+        let stage = full(NORMAL);
+        setup(&stage, |_, _| {});
+        stage.key(Key::Tab);
+        stage.key(Key::Tab);
+        stage.key(Key::Tab);
+        stage.save(&png(name));
+    }),
+    ("mini-empty", |name| Stage::mini(vec![]).save(&png(name))),
+    ("mini-three", |name| {
+        let list = common::pads().drain(..3).collect();
+        Stage::mini(list).save(&png(name));
+    }),
+    ("mini-many", |name| {
+        let stage = Stage::mini(many());
+        stage.play(0, 0.62, |_| {});
+        stage.play(4, 0.4, |pad| pad.paused = true);
+        stage.play(7, 0.7, |pad| pad.preview = true);
+        stage.wait(150);
+        stage.save(&png(name));
+    }),
+    ("mini-light", |name| {
+        let stage = Stage::mini(many());
+        stage.ui.global::<Theme>().set_mode(ThemeMode::Light);
+        stage.play(0, 0.62, |_| {});
+        stage.ui.global::<Mini>().set_pinned(true);
+        stage.wait(300);
+        stage.save(&png(name));
+    }),
+    ("mini-long", |name| Stage::mini(long_names()).save(&png(name))),
+    ("mini-en", |name| {
+        slint::select_bundled_translation("en").unwrap();
+        Stage::mini(vec![]).save(&png(name));
+    }),
+    ("mini-off", |name| {
+        let stage = Stage::mini(many());
+        let mixer = stage.ui.global::<Mixer>();
+        mixer.set_mic_on(false);
+        mixer.set_duck_on(false);
+        stage.hover(80.0, 80.0);
+        stage.save(&png(name));
+    }),
+    ("mini-menu", |name| {
+        let stage = Stage::mini(vec![]);
+        stage.click(300.0, 20.0);
+        stage.hover(220.0, 60.0);
+        stage.save(&png(name));
+    }),
+    ("mini-tooltip", |name| {
+        let stage = Stage::mini(many());
+        stage.hover(240.0, 20.0);
+        stage.wait(900);
+        stage.save(&png(name));
+    }),
+    ("mini-focus", |name| {
+        let stage = Stage::mini(many());
+        for _ in 0..7 {
+            stage.key(Key::DownArrow);
+        }
+        stage.save(&png(name));
+    }),
 ];
 
 /// Самая длинная плашка: список звуков восстановлен, прежний файл отложен.
 fn banner_error(name: &str, size: (u32, u32)) {
     let stage = full(size);
-    let backup = "/Users/konstantin/Library/Application Support/kvak/library.json.broken-2026-12-24-151302";
+    let backup = "/Users/me/Library/Application Support/kvak/library.json.broken-2026-12-24-151302";
     let banner = stage.ui.global::<Banner>();
     banner.set_kind(BannerKind::Error);
     banner.set_detail(stage.ui.global::<Tr>().invoke_library_broken(23, backup.into()));
     stage.wait(100);
+    stage.save(&png(name));
+}
+
+/// Bars of the wave in the window of 900 px.
+const BARS: usize = 274;
+
+/// Where a place of the sound stands in the window of 900 px.
+fn wave_x(part: f32) -> f32 {
+    39.0 + part * BARS as f32 * 3.0
+}
+
+fn play_edited(editor: &Editor, position: f32) {
+    editor.set_silence(Silence::Removed);
+    editor.set_silence_seconds(1.2);
+    editor.set_playing(true);
+    editor.set_position(position);
+}
+
+fn queue(editor: &Editor) {
+    editor.set_queue_index(2);
+    editor.set_queue_total(7);
+    editor.set_silence(Silence::Kept);
+}
+
+fn preparing(stage: &Stage, part: f32) {
+    let editor = stage.ui.global::<Editor>();
+    editor.set_stage(EditorStage::Preparing);
+    editor.set_bars(ModelRc::default());
+    editor.set_measured(false);
+    editor.set_total_seconds(4.3);
+    editor.set_open(true);
+    editor.set_prepared(part);
+    stage.wait(700);
+}
+
+fn failed(name: &str, size: (u32, u32)) {
+    let stage = full(size);
+    let editor = stage.editor();
+    editor.set_stage(EditorStage::Failed);
+    let file = "Отчёт за третий квартал, исправленный и дополненный после совещания (копия 3).mp4";
+    editor.set_error(stage.ui.global::<Tr>().invoke_not_supported(file.into()));
+    stage.wait(100);
+    stage.save(&png(name));
+}
+
+/// A handle of the wave taken and not let go.
+fn drag(name: &str, x: f32, by: f32, y: f32) {
+    let stage = full(NORMAL);
+    stage.editor();
+    stage.press(x, y, PointerEventButton::Left);
+    stage.hover(x + by, y);
     stage.save(&png(name));
 }
 
@@ -386,21 +834,72 @@ fn mode(name: &str, mode: PlayMode) {
     stage.save(&png(name));
 }
 
+/// Two themes as if they were read from files.
+fn found_themes(stage: &Stage) {
+    let theme = stage.ui.global::<Theme>();
+    let color = |hex: u32| slint::Color::from_rgb_u8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8);
+    let mut night = theme.get_dark_colors();
+    (night.field, night.deep, night.lift) = (color(0x101014), color(0x202028), color(0x30303C));
+    (night.ink, night.solid, night.on_solid) = (color(0xE8E8EE), color(0xFFB000), color(0x101014));
+    let mut swamp = theme.get_light_colors();
+    (swamp.field, swamp.deep, swamp.lift) = (color(0xE9F0E4), color(0xD2DFCA), color(0xBFD0B5));
+    (swamp.ink, swamp.solid, swamp.on_solid) = (color(0x173312), color(0x2F7A26), color(0xE9F0E4));
+    stage.ui.global::<Prefs>().set_themes(ModelRc::new(VecModel::from(vec![
+        FoundTheme { name: "Night".into(), colors: night },
+        FoundTheme { name: "Swamp".into(), colors: swamp },
+    ])));
+}
+
 fn settings(name: &str, page: SettingsPage, size: (u32, u32)) {
     let stage = full(size);
     stage.settings(page);
     stage.save(&png(name));
 }
 
+/// Presses with `act` and saves what is on the screen a little later and later.
+fn film(name: &str, stage: &Stage, act: impl FnOnce(&Stage)) {
+    stage.wait(500);
+    act(stage);
+    let mut now = 0;
+    for at in [0, 50, 100, 150, 220, 320] {
+        stage.step(at - now);
+        now = at;
+        stage.save(&png(&format!("{name}-{at:03}")));
+    }
+}
+
+fn view(flags: &[String]) -> stage::View {
+    let mut view = stage::VIEW.get();
+    for flag in flags {
+        match flag.split_once('=') {
+            Some(("--scale", scale)) => view.scale = scale.parse().expect("a number"),
+            Some(("--theme", "light")) => view.theme = ThemeMode::Light,
+            Some(("--theme", "color")) => view.theme = ThemeMode::Color,
+            Some(("--theme", "dark")) => view.theme = ThemeMode::Dark,
+            Some(("--language", code)) => view.language = code.to_owned().leak(),
+            // A theme of the person: gap, group, radius, letters, width and height of a tile.
+            Some(("--shape", numbers)) => {
+                let numbers: Vec<f32> = numbers.split(',').map(|n| n.parse().expect("a number")).collect();
+                view.shape = Some(numbers.try_into().expect("six numbers"));
+            }
+            Some(("--hide", parts)) => view.hide = parts.to_owned().leak(),
+            _ => panic!("what is {flag}?"),
+        }
+    }
+    view
+}
+
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let (flags, words): (Vec<_>, Vec<_>) = std::env::args().skip(1).partition(|arg| arg.starts_with("--"));
+    stage::VIEW.set(view(&flags));
+    let mut args = words.into_iter();
     let out = PathBuf::from(args.next().expect("первый аргумент: папка для PNG"));
     let filter = args.next().unwrap_or_default();
     std::fs::create_dir_all(&out).unwrap();
     OUT.set(out);
     let _first = stage::start();
     for (name, scene) in SCENES.iter().filter(|(name, _)| name.contains(&filter)) {
-        slint::select_bundled_translation("ru").unwrap();
+        slint::select_bundled_translation(stage::VIEW.get().language).unwrap();
         scene(name);
     }
 }

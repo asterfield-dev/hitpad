@@ -1,0 +1,1426 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"X-Language-Name: 简体中文\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: kit/digits.slint
+#: screens/wave.slint
+#: strings.slint
+msgctxt "decimal mark"
+msgid "."
+msgstr "."
+
+#: kit/field.slint
+#: kit/hotkey.slint
+msgctxt "button, empties a field"
+msgid "Clear"
+msgstr "清除"
+
+#: kit/hotkey.slint
+msgid "Press the keys…"
+msgstr "请按下按键…"
+
+#: kit/hotkey.slint
+msgctxt "hotkey"
+msgid "Not set"
+msgstr "未设置"
+
+#: kit/hotkey.slint
+#: screens/editor.slint
+#: screens/settings/loudness.slint
+msgctxt "button"
+msgid "Cancel"
+msgstr "取消"
+
+#. Another sound or action has the same hotkey, {} is its name.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+msgid "Also used by “{}”"
+msgstr "与“{}”重复"
+
+#: kit/notice.slint
+msgctxt "button, hides a message"
+msgid "Hide"
+msgstr "隐藏"
+
+#: mini.slint
+#: screens/topbar.slint
+msgctxt "filter, all sounds"
+msgid "All"
+msgstr "全部"
+
+#: mini.slint
+msgctxt "button, mini panel"
+msgid "Unpin"
+msgstr "取消置顶"
+
+#: mini.slint
+msgctxt "button, mini panel"
+msgid "Keep above other windows"
+msgstr "窗口置顶"
+
+#: mini.slint
+#: tray.slint
+msgid "Open kvak"
+msgstr "打开 kvak"
+
+#: mini.slint
+#: screens/settings/sheet.slint
+#: screens/topbar.slint
+#: tray.slint
+msgctxt "title and menu"
+msgid "Settings"
+msgstr "设置"
+
+#: mini.slint
+#: tray.slint
+msgctxt "menu, quits kvak"
+msgid "Quit"
+msgstr "退出"
+
+#: mini.slint
+msgctxt "button, opens a menu"
+msgid "Menu"
+msgstr "菜单"
+
+#: mini.slint
+msgid "No sounds yet"
+msgstr "还没有音效"
+
+#: screens/bottombar.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+#: tray.slint
+msgid "Microphone"
+msgstr "麦克风"
+
+#: screens/bottombar.slint
+msgid "Turn the microphone off"
+msgstr "关闭麦克风"
+
+#: screens/bottombar.slint
+msgid "Turn the microphone on"
+msgstr "打开麦克风"
+
+#. Short name of ducking, a switch in the menu of the tray icon.
+#: screens/bottombar.slint
+#: tray.slint
+msgid "Lower sounds while I speak"
+msgstr "说话时压低音效"
+
+#: screens/bottombar.slint
+msgid "Don't lower sounds while I speak"
+msgstr "说话时不压低音效"
+
+#. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
+#: screens/bottombar.slint
+msgctxt "depth of ducking"
+msgid "dB while I speak"
+msgstr "dB，我说话时"
+
+#. Volume slider: how loud sounds are for you.
+#: screens/bottombar.slint
+msgctxt "volume"
+msgid "Me"
+msgstr "自己听到"
+
+#. Volume slider: how loud sounds are for people in the call.
+#: screens/bottombar.slint
+msgctxt "volume"
+msgid "Others"
+msgstr "其他人听到"
+
+#: screens/bottombar.slint
+#: screens/settings/playback.slint
+msgctxt "button, stops all sounds"
+msgid "Stop"
+msgstr "停止"
+
+#. {} is a duration, such as 1.2 s.
+#: screens/editor.slint
+msgid "{} of silence removed"
+msgstr "已去掉 {}空白"
+
+#: screens/editor.slint
+#: screens/wave.slint
+msgid "Preparing the file…"
+msgstr "正在准备文件…"
+
+#: screens/editor.slint
+msgctxt "button, plays the edited sound"
+msgid "Play"
+msgstr "播放"
+
+#: screens/editor.slint
+msgctxt "button, pauses the edited sound"
+msgid "Pause"
+msgstr "暂停"
+
+#: screens/editor.slint
+msgid "Only you hear it"
+msgstr "只有你自己能听到"
+
+#: screens/editor.slint
+msgctxt "button, returns the removed silence"
+msgid "Put back"
+msgstr "恢复空白"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Remove silence"
+msgstr "去掉空白"
+
+#: screens/editor.slint
+msgctxt "button, resets trimming and fades"
+msgid "Reset"
+msgstr "重置"
+
+#: screens/editor.slint
+msgctxt "field, name of a sound"
+msgid "Name"
+msgstr "名称"
+
+#: screens/editor.slint
+msgctxt "field, group of a sound"
+msgid "Group"
+msgstr "分组"
+
+#: screens/editor.slint
+msgctxt "field, hotkey of a sound"
+msgid "Hotkey"
+msgstr "快捷键"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+msgid "When pressed again"
+msgstr "再次按下时"
+
+#: screens/editor.slint
+msgctxt "loudness of one sound"
+msgid "Volume"
+msgstr "音量"
+
+#: screens/editor.slint
+#: screens/settings/devices.slint
+#: screens/settings/ducking.slint
+#: screens/settings/graph.slint
+msgctxt "unit"
+msgid "dB"
+msgstr "dB"
+
+#. A switch in the sound editor.
+#: screens/editor.slint
+msgid "Even out the volume"
+msgstr "统一音量"
+
+#: screens/editor.slint
+msgid "Turned off in the settings"
+msgstr "已在设置中关闭"
+
+#: screens/editor.slint
+msgctxt "loudness of the file"
+msgid "Measuring…"
+msgstr "正在测量…"
+
+#: screens/editor.slint
+msgctxt "unit"
+msgid "{} LUFS"
+msgstr "{} LUFS"
+
+#. Loudness of the file and loudness after leveling.
+#: screens/editor.slint
+msgid "Was {0} LUFS, will be {1}"
+msgstr "原为 {0} LUFS，调整后为 {1}"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "fade at the start of a sound"
+msgid "Fade in"
+msgstr "淡入"
+
+#: screens/editor.slint
+#: screens/settings/ducking.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "unit, milliseconds"
+msgid "ms"
+msgstr "毫秒"
+
+#: screens/editor.slint
+#: screens/settings/playback.slint
+#: screens/wave.slint
+msgctxt "fade at the end of a sound"
+msgid "Fade out"
+msgstr "淡出"
+
+#: screens/editor.slint
+msgid "Repeat in a loop"
+msgstr "循环播放"
+
+#: screens/editor.slint
+msgid "Stop other sounds"
+msgstr "停止其他音效"
+
+#. Shown when a file could not be added. The names of the formats stay as they are.
+#: screens/editor.slint
+msgid "Any file with sound will do: {}"
+msgstr "只要有声音的文件都可以：{}"
+
+#: screens/editor.slint
+msgctxt "button, skips this file"
+msgid "Skip"
+msgstr "跳过"
+
+#: screens/editor.slint
+msgid "Add all with these settings"
+msgstr "全部按此设置添加"
+
+#: screens/editor.slint
+msgid "New sound"
+msgstr "新音效"
+
+#: screens/editor.slint
+msgid "Edit sound"
+msgstr "编辑音效"
+
+#: screens/editor.slint
+msgctxt "file number in the queue"
+msgid "{0} of {1}"
+msgstr "{0}/{1}"
+
+#: screens/editor.slint
+#: screens/settings/sheet.slint
+msgctxt "button"
+msgid "Close"
+msgstr "关闭"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Choose another file"
+msgstr "选择其他文件"
+
+#: screens/editor.slint
+#: screens/main.slint
+#: screens/topbar.slint
+msgctxt "button, adds sounds"
+msgid "Add"
+msgstr "添加"
+
+#: screens/editor.slint
+msgctxt "button"
+msgid "Save"
+msgstr "保存"
+
+#: screens/main.slint
+msgid "Others can't hear you through kvak yet"
+msgstr "其他人还无法通过 kvak 听到你"
+
+#: screens/main.slint
+msgid "The virtual microphone was not installed: {}"
+msgstr "虚拟麦克风安装失败：{}"
+
+#: screens/main.slint
+msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
+msgstr "在 Discord 中把麦克风设为 {}，并关闭噪音抑制，否则音效会被滤掉"
+
+#: screens/main.slint
+msgid "Restart the computer and the virtual microphone will appear"
+msgstr "重启电脑后，虚拟麦克风就会出现"
+
+#: screens/main.slint
+msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
+msgstr "系统不允许 kvak 使用麦克风：其他人听得到音效，却听不到你说话"
+
+#: screens/main.slint
+msgid "Microphone disconnected: {}. It will come back once you plug it in"
+msgstr "麦克风已断开：{}。重新接上后会自动恢复"
+
+#: screens/main.slint
+msgid "Headphones disconnected: {}. They will come back once you plug them in"
+msgstr "耳机已断开：{}。重新接上后会自动恢复"
+
+#: screens/main.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Installing…"
+msgstr "正在安装…"
+
+#: screens/main.slint
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Install"
+msgstr "安装"
+
+#: screens/main.slint
+msgctxt "button, closes a message"
+msgid "Got it"
+msgstr "知道了"
+
+#: screens/main.slint
+msgctxt "button, opens the settings of the system"
+msgid "Open settings"
+msgstr "打开设置"
+
+#: screens/main.slint
+msgid "Drop a sound or a video here"
+msgstr "把音频或视频拖到这里"
+
+#: screens/main.slint
+msgid "Nothing found"
+msgstr "没有找到"
+
+#: screens/main.slint
+msgid "No favorites yet: right-click a sound to add one"
+msgstr "还没有收藏，右键点击音效即可添加"
+
+#: screens/main.slint
+msgid "Nothing in this group yet"
+msgstr "这个分组还是空的"
+
+#. Shown while files are dragged over the window.
+#: screens/main.slint
+msgid "Drop to add"
+msgstr "松开即可添加"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Restart"
+msgstr "从头播放"
+
+#. One more copy of the same sound plays on top.
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Overlap"
+msgstr "叠加播放"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Start/stop"
+msgstr "播放/停止"
+
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Pause"
+msgstr "暂停/继续"
+
+#. As a play mode: plays while the key is held down.
+#: screens/modes.slint
+msgctxt "play mode"
+msgid "Hold"
+msgstr "按住播放"
+
+#: screens/modes.slint
+msgid "The sound starts over"
+msgstr "音效从头开始播放"
+
+#: screens/modes.slint
+msgid "One more copy plays on top"
+msgstr "同一个音效再叠加播放一次"
+
+#: screens/modes.slint
+msgid "The first press starts it, the second one stops it"
+msgstr "按一下播放，再按一下停止"
+
+#: screens/modes.slint
+msgid "The sound pauses, then goes on from the same place"
+msgstr "音效暂停，再按一下从原处继续"
+
+#: screens/modes.slint
+msgid "Plays while the key is held down"
+msgstr "按住按键时播放，松开就停"
+
+#: screens/pads.slint
+msgctxt "menu, plays a sound only to yourself"
+msgid "Play only to me"
+msgstr "仅自己试听"
+
+#: screens/pads.slint
+msgctxt "menu, edits a sound"
+msgid "Edit"
+msgstr "编辑"
+
+#: screens/pads.slint
+msgid "Remove from favorites"
+msgstr "取消收藏"
+
+#: screens/pads.slint
+msgid "Add to favorites"
+msgstr "加入收藏"
+
+#: screens/pads.slint
+msgid "Move to group"
+msgstr "移动到分组"
+
+#: screens/pads.slint
+#: strings.slint
+msgctxt "sound is in no group"
+msgid "No group"
+msgstr "未分组"
+
+#: screens/pads.slint
+msgid "Show file"
+msgstr "打开文件位置"
+
+#: screens/pads.slint
+msgctxt "menu, deletes a sound"
+msgid "Delete"
+msgstr "删除"
+
+#. Tray: the icon area of the system panel or menu bar.
+#: screens/settings/app.slint
+msgid "Close to tray"
+msgstr "关闭时最小化到托盘"
+
+#. The cross: the button that closes a window.
+#: screens/settings/app.slint
+msgid "The close button hides the window, hotkeys keep working"
+msgstr "点 × 只会隐藏窗口，快捷键照常可用"
+
+#. Start kvak when the computer starts.
+#: screens/settings/app.slint
+msgid "Start at login"
+msgstr "登录时自动启动"
+
+#: screens/settings/app.slint
+#: screens/setup.slint
+msgid "First setup"
+msgstr "初始设置"
+
+#: screens/settings/app.slint
+msgid "Microphone, headphones and Discord on one page"
+msgstr "在一页内设置好麦克风、耳机和 Discord"
+
+#: screens/settings/app.slint
+msgctxt "button, opens a folder or a page"
+msgid "Open"
+msgstr "打开"
+
+#: screens/settings/app.slint
+msgid "Data folder"
+msgstr "数据文件夹"
+
+#: screens/settings/app.slint
+msgid "Memory in use"
+msgstr "内存占用"
+
+#: screens/settings/app.slint
+msgctxt "version of kvak"
+msgid "Version"
+msgstr "版本"
+
+#: screens/settings/app.slint
+msgid "Licenses"
+msgstr "许可证"
+
+#: screens/settings/app.slint
+msgid "kvak is free software under the Apache License 2.0"
+msgstr "kvak 是采用 Apache 许可证 2.0 的自由软件"
+
+#: screens/settings/app.slint
+msgctxt "button, shows the licenses"
+msgid "Show"
+msgstr "查看"
+
+#: screens/settings/devices.slint
+msgid "Disconnected. It will come back once you plug it in"
+msgstr "已断开。重新接上后会自动恢复"
+
+#: screens/settings/devices.slint
+msgid "The system does not allow it: turn the microphone on in the privacy settings"
+msgstr "系统未授权：请在隐私设置中允许使用麦克风"
+
+#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Virtual microphone"
+msgstr "虚拟麦克风"
+
+#. It: the virtual microphone.
+#: screens/settings/devices.slint
+msgid "Pick it as the microphone in Discord and turn noise suppression off there"
+msgstr "在 Discord 中选它作为麦克风，并关闭噪音抑制"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Restart the computer to finish"
+msgstr "重启电脑即可完成"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Does not work on this system"
+msgstr "不支持此系统"
+
+#. It: the virtual microphone.
+#: screens/settings/devices.slint
+msgid "Without it only you hear the sounds"
+msgstr "没有它，音效只有你自己能听到"
+
+#: screens/settings/devices.slint
+msgctxt "button, removes the virtual microphone"
+msgid "Uninstall"
+msgstr "卸载"
+
+#: screens/settings/devices.slint
+#: screens/settings/graph.slint
+msgid "Your voice"
+msgstr "你的声音"
+
+#: screens/settings/devices.slint
+msgctxt "microphone"
+msgid "Level"
+msgstr "输入电平"
+
+#: screens/settings/devices.slint
+msgid "Say something: the bar should move"
+msgstr "说句话试试，电平条会跟着动"
+
+#: screens/settings/devices.slint
+msgctxt "microphone"
+msgid "Gain"
+msgstr "增益"
+
+#: screens/settings/devices.slint
+msgid "If others can barely hear you"
+msgstr "如果其他人听不清你说话，就调高"
+
+#: screens/settings/devices.slint
+msgid "What you hear"
+msgstr "你听到的声音"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Headphones"
+msgstr "耳机"
+
+#: screens/settings/devices.slint
+msgid "Hear the same as others"
+msgstr "听到和其他人一样的声音"
+
+#: screens/settings/devices.slint
+msgid "Your own voice and the ducking included"
+msgstr "包括你自己的声音和自动压低的效果"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Soft"
+msgstr "柔和"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Normal"
+msgstr "标准"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Strong"
+msgstr "强力"
+
+#: screens/settings/ducking.slint
+msgid "Lower the sounds while I speak"
+msgstr "我说话时压低音效"
+
+#: screens/settings/ducking.slint
+msgid "Others hear your words, not a sound on top of them"
+msgstr "让其他人听清你说的话，不被音效盖住"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Strength"
+msgstr "强度"
+
+#. Them: the sounds.
+#: screens/settings/ducking.slint
+msgid "Lower them in my headphones too"
+msgstr "我的耳机里也压低"
+
+#: screens/settings/ducking.slint
+msgid "Fine tuning"
+msgstr "精细调整"
+
+#. Depth in dB, then attack / hold / release.
+#: screens/settings/ducking.slint
+msgid "{0}, {1} / {2} / {3} ms"
+msgstr "{0}，{1} / {2} / {3} 毫秒"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Depth"
+msgstr "压低幅度"
+
+#: screens/settings/ducking.slint
+msgid "How much quieter the sounds get"
+msgstr "音效会变轻多少"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Sensitivity"
+msgstr "灵敏度"
+
+#. Hint under the Sensitivity slider.
+#: screens/settings/ducking.slint
+msgid "The higher, the quieter a voice can be"
+msgstr "越高，越轻的说话声也能触发"
+
+#. How fast sounds go quiet when the voice starts.
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Attack"
+msgstr "压低时间"
+
+#: screens/settings/ducking.slint
+msgid "How fast the sounds go down"
+msgstr "音效变轻的快慢"
+
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Hold"
+msgstr "保持时间"
+
+#. They: the sounds. A pause between words.
+#: screens/settings/ducking.slint
+msgid "How long they stay quiet in a pause"
+msgstr "说话停顿时，音效继续压低多久"
+
+#. How fast sounds come back after the voice.
+#: screens/settings/ducking.slint
+msgctxt "ducking"
+msgid "Release"
+msgstr "恢复时间"
+
+#. They: the sounds. How fast their volume returns.
+#: screens/settings/ducking.slint
+msgid "How fast they come back"
+msgstr "音效恢复原来音量的快慢"
+
+#: screens/settings/graph.slint
+msgid "Volume of sounds"
+msgstr "音效音量"
+
+#: screens/settings/graph.slint
+#: screens/setup.slint
+msgid "Say something"
+msgstr "说句话试试"
+
+#: screens/settings/graph.slint
+msgctxt "ducking, level of voice"
+msgid "Threshold"
+msgstr "阈值"
+
+#: screens/settings/hotkeys.slint
+msgid "Hotkeys work in every window"
+msgstr "快捷键在任何窗口中都有效"
+
+#: screens/settings/hotkeys.slint
+msgid "Turn off if they get in the way of a game"
+msgstr "如果影响玩游戏，可以关掉"
+
+#: screens/settings/hotkeys.slint
+msgctxt "section, hotkeys of actions"
+msgid "Actions"
+msgstr "操作"
+
+#: screens/settings/hotkeys.slint
+#: screens/settings/playback.slint
+#: strings.slint
+#: tray.slint
+msgid "Stop all sounds"
+msgstr "停止所有音效"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Microphone on and off"
+msgstr "开关麦克风"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Show the window"
+msgstr "显示窗口"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Show the mini panel"
+msgstr "显示迷你面板"
+
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Ducking on and off"
+msgstr "开关自动压低"
+
+#: screens/settings/hotkeys.slint
+msgctxt "section, hotkeys of sounds"
+msgid "Sounds"
+msgstr "音效"
+
+#: screens/settings/hotkeys.slint
+msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
+msgstr "还没有音效设置了快捷键。右键点击音效，选择“编辑”即可设置"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "As in system"
+msgstr "跟随系统"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Dark"
+msgstr "深色"
+
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "浅色"
+
+#. The theme with a coloured window.
+#: screens/settings/look.slint
+msgctxt "theme"
+msgid "Color"
+msgstr "彩色"
+
+#: screens/settings/look.slint
+msgid "Theme"
+msgstr "主题"
+
+#: screens/settings/look.slint
+msgid "Your own themes"
+msgstr "自制主题"
+
+#: screens/settings/look.slint
+msgid "A small file changes colors, sizes and the font"
+msgstr "一个小文件就能改变颜色、尺寸和字体"
+
+#. The folder with the themes of the person.
+#: screens/settings/look.slint
+msgid "Open the folder"
+msgstr "打开文件夹"
+
+#: screens/settings/look.slint
+#: screens/setup.slint
+msgid "Language"
+msgstr "语言"
+
+#. Tiles: the buttons that play sounds.
+#: screens/settings/look.slint
+msgid "Tile size"
+msgstr "卡片大小"
+
+#: screens/settings/look.slint
+msgctxt "tiles"
+msgid "Normal"
+msgstr "标准"
+
+#: screens/settings/look.slint
+msgctxt "tiles"
+msgid "Compact"
+msgstr "紧凑"
+
+#: screens/settings/look.slint
+msgid "Less motion"
+msgstr "减弱动态效果"
+
+#: screens/settings/look.slint
+msgid "Panels and buttons change at once"
+msgstr "面板和按钮直接切换，不带动画"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Quieter"
+msgstr "偏低"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Normal"
+msgstr "标准"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Louder"
+msgstr "偏高"
+
+#: screens/settings/loudness.slint
+msgctxt "level"
+msgid "Custom"
+msgstr "自定义"
+
+#: screens/settings/loudness.slint
+msgid "Even out the volume of sounds"
+msgstr "统一音效音量"
+
+#: screens/settings/loudness.slint
+msgid "Quiet and loud files play equally loud"
+msgstr "不管文件本身是轻是响，播放时都一样响"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness, before a number in LUFS"
+msgid "Level, LUFS"
+msgstr "目标音量（LUFS）"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness"
+msgid "Level"
+msgstr "目标音量"
+
+#: screens/settings/loudness.slint
+msgctxt "loudness"
+msgid "Custom level"
+msgstr "自定义音量"
+
+#. Measures the voice and sets the loudness of sounds to the same level.
+#: screens/settings/loudness.slint
+msgid "Match my voice"
+msgstr "匹配我的说话音量"
+
+#: screens/settings/loudness.slint
+msgid "Speak as you usually do…"
+msgstr "请像平时一样说话…"
+
+#: screens/settings/loudness.slint
+msgid "Your voice is {} LUFS, the level is set to match"
+msgstr "你的声音是 {} LUFS，目标音量已设为一致"
+
+#: screens/settings/loudness.slint
+msgid "Speak for 5 seconds and the level is set for you"
+msgstr "说 5 秒钟话，目标音量会自动设好"
+
+#: screens/settings/loudness.slint
+msgctxt "button, measures the voice once more"
+msgid "Again"
+msgstr "再测一次"
+
+#: screens/settings/loudness.slint
+msgctxt "button, starts measuring the voice"
+msgid "Start"
+msgstr "开始"
+
+#: screens/settings/playback.slint
+msgid "Fade out when stopped"
+msgstr "停止时淡出"
+
+#. Zero milliseconds of fade cut a sound at once, and a click is heard.
+#: screens/settings/playback.slint
+msgid "At zero a sound is cut at once, with a click"
+msgstr "设为 0 会立刻切断，并有“咔”的一声"
+
+#: screens/settings/playback.slint
+msgid "For new sounds"
+msgstr "用于新音效"
+
+#: screens/settings/playback.slint
+msgid "Remove silence at the edges"
+msgstr "去掉首尾空白"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Devices"
+msgstr "设备"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Loudness"
+msgstr "音量"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Ducking"
+msgstr "自动压低"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Playback"
+msgstr "播放"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Hotkeys"
+msgstr "快捷键"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "Look"
+msgstr "外观"
+
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "App"
+msgstr "应用"
+
+#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#: screens/setup.slint
+msgid "Sounds in your microphone"
+msgstr "在你的麦克风里播放音效"
+
+#. {} is the name of the microphone the person uses.
+#: screens/setup.slint
+msgid "“{}” now carries the sounds too"
+msgstr "“{}”现在也会传送音效"
+
+#. {} is the name of the microphone the person uses.
+#: screens/setup.slint
+msgctxt "microphone"
+msgid "{} is ready"
+msgstr "{} 已就绪"
+
+#: screens/setup.slint
+msgid "Others hear the sounds together with your voice"
+msgstr "其他人会同时听到音效和你的声音"
+
+#: screens/setup.slint
+msgid "Install VB-CABLE and kvak will notice it"
+msgstr "安装 VB-CABLE 后，kvak 会自动识别"
+
+#. It: the virtual microphone. Others: people in the call.
+#: screens/setup.slint
+msgid "Others hear you and the sounds through it"
+msgstr "其他人通过它听到你的声音和音效"
+
+#: screens/setup.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turning on…"
+msgstr "正在开启…"
+
+#: screens/setup.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turn on"
+msgstr "开启"
+
+#: screens/setup.slint
+msgid "Download VB-CABLE"
+msgstr "下载 VB-CABLE"
+
+#. There: in Discord, a game or OBS.
+#: screens/setup.slint
+msgid "Nothing to change there: keep your usual microphone"
+msgstr "那边什么都不用改：继续用你平时的麦克风"
+
+#. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
+#: screens/setup.slint
+msgid "Pick the {} microphone there"
+msgstr "把麦克风设为 {}"
+
+#: screens/setup.slint
+msgid "A program is already listening"
+msgstr "已经有应用在收听这个麦克风"
+
+#. {} is the name of a program, such as Discord.
+#: screens/setup.slint
+msgctxt "one program uses the microphone"
+msgid "{} is listening"
+msgstr "{} 正在收听"
+
+#. {} is a list of programs, such as Discord, OBS.
+#: screens/setup.slint
+msgctxt "several programs use the microphone"
+msgid "{} are listening"
+msgstr "{} 正在收听"
+
+#: screens/setup.slint
+msgid "Everything is already chosen, and any row can be skipped"
+msgstr "都已经帮你选好了，任何一项都可以跳过"
+
+#: screens/setup.slint
+msgid "kvak hears you"
+msgstr "kvak 听到你的声音了"
+
+#: screens/setup.slint
+msgid "No sound? Try another device"
+msgstr "没有声音？换个设备试试"
+
+#: screens/setup.slint
+msgid "Play a short sound"
+msgstr "播放一小段声音试试"
+
+#: screens/setup.slint
+msgctxt "button, plays a sound in the headphones"
+msgid "Test"
+msgstr "测试"
+
+#: screens/setup.slint
+msgid "Discord, a game or OBS"
+msgstr "Discord、游戏或 OBS"
+
+#: screens/setup.slint
+msgid "Add six sounds to start with"
+msgstr "先添加六个音效"
+
+#: screens/setup.slint
+msgctxt "button, ends the first setup"
+msgid "Done"
+msgstr "完成"
+
+#: screens/topbar.slint
+msgid "Group name"
+msgstr "分组名称"
+
+#: screens/topbar.slint
+msgctxt "menu, renames a group"
+msgid "Rename"
+msgstr "重命名"
+
+#: screens/topbar.slint
+msgid "Delete group"
+msgstr "删除分组"
+
+#: screens/topbar.slint
+msgctxt "filter, favorite sounds"
+msgid "Favorites"
+msgstr "收藏"
+
+#: screens/topbar.slint
+msgid "New group"
+msgstr "新建分组"
+
+#: screens/topbar.slint
+msgctxt "placeholder of the search field"
+msgid "Search"
+msgstr "搜索"
+
+#: screens/topbar.slint
+msgid "Show as tiles"
+msgstr "以卡片显示"
+
+#: screens/topbar.slint
+msgid "Show as a list"
+msgstr "以列表显示"
+
+#: screens/topbar.slint
+#: tray.slint
+msgid "Mini panel"
+msgstr "迷你面板"
+
+#: screens/wave.slint
+msgctxt "trim handle"
+msgid "Start"
+msgstr "起点"
+
+#: screens/wave.slint
+msgctxt "trim handle"
+msgid "End"
+msgstr "终点"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} dB"
+msgstr "{} dB"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{}%"
+msgstr "{}%"
+
+#: strings.slint
+msgctxt "unit, seconds"
+msgid "{} s"
+msgstr "{} 秒"
+
+#: strings.slint
+msgctxt "unit, milliseconds"
+msgid "{} ms"
+msgstr "{} 毫秒"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} GB"
+msgstr "{} GB"
+
+#: strings.slint
+msgctxt "unit"
+msgid "{} MB"
+msgstr "{} MB"
+
+#: strings.slint
+msgctxt "button, brings a deleted sound back"
+msgid "Undo"
+msgstr "撤销"
+
+#. A sound was deleted, {} is its name.
+#: strings.slint
+msgid "“{}” deleted"
+msgstr "已删除“{}”"
+
+#. {} is the name of the group.
+#: strings.slint
+msgid "Group “{}” deleted, its sounds are still here"
+msgstr "已删除分组“{}”，其中的音效仍然保留"
+
+#: strings.slint
+msgid "{n} sound added"
+msgid_plural "{n} sounds added"
+msgstr[0] "已添加 {n} 个音效"
+
+#: strings.slint
+msgid "“{}” has no sound in it"
+msgstr "“{}”里没有声音"
+
+#: strings.slint
+msgid "The file for “{}” is gone"
+msgstr "找不到“{}”的文件"
+
+#: strings.slint
+msgid "Could not save: {}"
+msgstr "无法保存：{}"
+
+#: strings.slint
+msgid "Could not read “{}”: this format is not supported"
+msgstr "无法读取“{}”：不支持这种格式"
+
+#: strings.slint
+msgid "“{}” is longer than three hours"
+msgstr "“{}”超过了 3 小时"
+
+#: strings.slint
+msgid "Could not open “{0}”: {1}"
+msgstr "无法打开“{0}”：{1}"
+
+#: strings.slint
+msgid "“{}” is damaged"
+msgstr "“{}”已损坏"
+
+#. {} is a path to a file.
+#: strings.slint
+msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
+msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
+msgstr[0] "音效列表已损坏，恢复了 {n} 个音效。旧文件：{}"
+
+#: strings.slint
+msgid "The settings were damaged and have been reset. The old file: {}"
+msgstr "设置已损坏，现已重置。旧文件：{}"
+
+#: strings.slint
+msgid "Part of the sound list could not be read. The old file: {}"
+msgstr "音效列表有一部分无法读取。旧文件：{}"
+
+#: strings.slint
+msgid "No voice heard. Check the microphone and try again"
+msgstr "没有听到说话声。请检查麦克风，然后重试"
+
+#: strings.slint
+msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
+msgstr "请加上 Ctrl、Alt 或 ⌘，否则这个键就不能用来打字了"
+
+#: strings.slint
+msgid "Add Ctrl or Alt, or you will not be able to type with this key"
+msgstr "请加上 Ctrl 或 Alt，否则这个键就不能用来打字了"
+
+#: strings.slint
+msgid "The driver files were not found"
+msgstr "找不到驱动程序文件"
+
+#: strings.slint
+msgid "The installer failed: {}"
+msgstr "安装程序出错：{}"
+
+#: strings.slint
+msgid "The installer finished, but the device did not appear"
+msgstr "安装程序已完成，但设备没有出现"
+
+#: strings.slint
+msgid "The driver files do not match this version. Install kvak again"
+msgstr "驱动程序文件与此版本不符。请重新安装 kvak"
+
+#. pactl is a program, pulseaudio-utils the package it comes in.
+#: strings.slint
+msgid "pactl is missing: install the pulseaudio-utils package"
+msgstr "缺少 pactl：请安装 pulseaudio-utils 软件包"
+
+#. {} is what went wrong, in the words of the system.
+#: strings.slint
+msgid "The sound server does not respond: {}"
+msgstr "声音服务器没有响应：{}"
+
+#. {} is what went wrong, in the words of the system.
+#: strings.slint
+msgid "The system did not give the list of devices: {}"
+msgstr "系统没有给出设备列表：{}"
+
+#. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
+#: strings.slint
+msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
+msgstr "请用 VB-CABLE 自带的安装程序卸载：在 VBCABLE_Setup 中点击“Remove Driver”按钮"
+
+#. Why start at login cannot be turned on. Applications: the folder of macOS.
+#: strings.slint
+msgid "Move kvak to the Applications folder first"
+msgstr "请先把 kvak 移到“应用程序”文件夹"
+
+#. Text of the macOS password dialog, a request for the password follows it.
+#: strings.slint
+msgid "kvak is installing the Kvak Microphone virtual microphone."
+msgstr "kvak 正在安装虚拟麦克风 Kvak Microphone。"
+
+#. Text of the macOS password dialog, a request for the password follows it.
+#: strings.slint
+msgid "kvak is removing the Kvak Microphone virtual microphone."
+msgstr "kvak 正在卸载虚拟麦克风 Kvak Microphone。"
+
+#. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "{} is taken by another app"
+msgstr "{} 已被其他应用占用"
+
+#. Names given to the six sounds kvak can add at the start.
+#: strings.slint
+msgctxt "starter sound"
+msgid "Air horn"
+msgstr "气喇叭"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Ba-dum-tss"
+msgstr "咚咚嚓"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Wrong"
+msgstr "答错了"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Right"
+msgstr "答对了"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Sad trombone"
+msgstr "悲伤长号"
+
+#: strings.slint
+msgctxt "starter sound"
+msgid "Croak"
+msgstr "呱呱"
+
+#. {} is the name of the device chosen in the system.
+#: strings.slint
+msgid "System default ({})"
+msgstr "系统默认（{}）"
+
+#: strings.slint
+msgctxt "device"
+msgid "Off"
+msgstr "不使用"
+
+#: strings.slint
+msgctxt "device"
+msgid "{} (disconnected)"
+msgstr "{}（已断开）"
+
+#: strings.slint
+msgid "System language"
+msgstr "跟随系统"
+
+#. What kind of program it is
+#: assets/linux/kvak.desktop
+msgctxt "app menu, Linux"
+msgid "Soundboard"
+msgstr "音效板"
+
+#. One line about the program
+#: assets/linux/kvak.desktop
+msgctxt "app menu, Linux"
+msgid "Play sounds into your microphone"
+msgstr "把音效播放到麦克风里"
+
+#: assets/macos/Info.plist
+msgctxt "macOS asks for the microphone"
+msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "kvak 会把你的声音和音效混合在一起，并在你说话时压低音效。不会录下任何内容。"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Install kvak ${VERSION}"
+msgstr "安装 kvak ${VERSION}"
+
+#. Below the title, one short line
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "For the current user, no administrator rights needed"
+msgstr "仅为当前用户安装，无需管理员权限"
+
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Folder: $INSTDIR"
+msgstr "文件夹：$INSTDIR"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is already installed and will be updated. If it is running, setup closes it."
+msgstr "kvak 已安装，将进行更新。如果它正在运行，安装程序会将其关闭。"
+
+#. Checkbox
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Desktop shortcut"
+msgstr "桌面快捷方式"
+
+#. Checkbox. The tray is the row of small icons near the clock
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Start with Windows, in the tray"
+msgstr "随 Windows 启动，并最小化到托盘"
+
+#. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Add to “Open with” for audio files"
+msgstr "添加到音频文件的“打开方式”菜单"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is installed"
+msgstr "kvak 安装完成"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "You can find it in the Start menu"
+msgstr "可以在“开始”菜单中找到它"
+
+#. Checkbox: start the program after setup closes
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Run kvak"
+msgstr "运行 kvak"
+
+#. Button, closes setup
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Finish"
+msgstr "完成"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak needs 64-bit Windows 10 or later."
+msgstr "kvak 需要 64 位 Windows 10 或更高版本。"
+
+#. The buttons below are Retry and Cancel. “It” is the kvak program
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "kvak is still running and its files cannot be replaced. Close it and try again."
+msgstr "kvak 仍在运行，无法替换它的文件。请关闭 kvak 后重试。"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Uninstall kvak"
+msgstr "卸载 kvak"
+
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "The program and its shortcuts will be removed"
+msgstr "程序及其快捷方式将被删除"
+
+#. Checkbox, off by default
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "Also delete my sounds and settings"
+msgstr "同时删除我的音效和设置"
+
+#. Below the checkbox about sounds and settings. ${DATA} is a path
+#: assets/windows/setup.nsi
+msgctxt "installer, Windows"
+msgid "They are kept in ${DATA}"
+msgstr "它们保存在 ${DATA}"

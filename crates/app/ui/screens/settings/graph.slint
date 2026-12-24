@@ -1,0 +1,269 @@
+// What the ducking does, in bars: once drawn from its numbers, and once live from the voice.
+import { Theme, Display, Hint, Label } from "../../kit/kit.slint";
+import { DuckShape, Live, Prefs } from "../../state.slint";
+
+export global Loud {
+    // How loud a sound seems when it is so many decibels lower: ten less are half as loud.
+    public pure function part(db: float) -> float { return pow(2, min(0, db) / 10); }
+}
+
+// A phrase of half a second and what the sounds do about it, a tenth of a second to a bar.
+export component DuckSketch inherits Rectangle {
+    in property <DuckShape> shape;
+    in property <length> room;
+    in property <color> ink;
+    in property <color> pale;
+
+    property <length> pitch: Theme.snap(4px) + Theme.rim;
+    property <int> count: floor((root.room + Theme.rim) / root.pitch + 0.01);
+    property <length> tall: root.height - Theme.rim - Theme.stripe;
+    // The voice comes in at the third bar.
+    property <int> lead: 3;
+    property <int> phrase: 5;
+    property <float> low: Loud.part(-root.shape.depth-db);
+
+    pure function level(bar: int) -> float {
+        let ms = (bar - root.lead + 0.5) * 100;
+        if ms < 0 { return 1; }
+        let back = ms - root.phrase * 100 - root.shape.hold-ms;
+        if back < 0 { return max(root.low, 1 - (1 - root.low) * ms / root.shape.attack-ms); }
+        return min(1, root.low + (1 - root.low) * back / root.shape.release-ms);
+    }
+
+    for bar in root.count: Rectangle {
+        x: bar * root.pitch;
+        y: 0;
+        width: root.pitch - Theme.rim;
+        height: root.tall;
+        background: root.pale;
+        Rectangle {
+            y: parent.height - self.height;
+            height: Theme.snap(parent.height * root.level(bar));
+            background: root.ink;
+        }
+    }
+    // The voice itself.
+    Rectangle {
+        x: root.lead * root.pitch;
+        y: root.height - self.height;
+        width: root.phrase * root.pitch - Theme.rim;
+        height: Theme.stripe;
+        background: root.ink;
+    }
+}
+
+// One moment of the live graph. It takes the sample when the pen stands on it and keeps it until
+// the pen comes round again, so a step repaints a few bars and not the graph.
+component Moment inherits Rectangle {
+    in property <int> index;
+    in property <int> pen;
+    in property <float> voice-now;
+    in property <float> sound-now;
+    in property <bool> over-now;
+    in property <length> sound-height;
+    in property <length> voice-y;
+    in property <length> voice-height;
+
+    property <float> voice: 0;
+    property <float> sound: 1;
+    property <bool> over;
+    property <bool> mine: root.pen == root.index;
+    // A gap of three bars runs before the pen and wipes what was there a round ago. It ends at
+    // the last bar: a gap at both ends would repaint all that is between them.
+    property <int> ahead: root.pen < 0 ? 0 : root.index - root.pen;
+    property <bool> wiped: root.ahead > 0 && root.ahead <= 3;
+
+    changed mine => {
+        if self.mine {
+            root.voice = root.voice-now;
+            root.sound = root.sound-now;
+            root.over = root.over-now;
+        }
+    }
+
+    if !root.wiped: Rectangle {
+        y: 0;
+        height: root.sound-height;
+        background: Theme.line;
+        Rectangle {
+            y: parent.height - self.height;
+            height: Theme.snap(parent.height * root.sound);
+            background: Prefs.duck ? Theme.ink : Theme.faint;
+        }
+    }
+    if !root.wiped: Rectangle {
+        y: root.voice-y + root.voice-height - self.height;
+        height: max(Theme.rim, Theme.snap(root.voice-height * root.voice));
+        background: root.over ? Theme.solid : Theme.line;
+    }
+}
+
+// The sounds above, the voice below, the same moment one under the other: where the voice goes
+// over the threshold it turns solid, and the sounds over it get lower. Runs only while there is
+// a voice, so the last phrase stays to be looked at.
+export component DuckGraph inherits Rectangle {
+    // The width of the page, see Columns.
+    in property <length> room;
+
+    // What a line of the text over the bars takes, and the numbers at the right.
+    property <length> head: Theme.snap(34px);
+    property <length> right: Theme.snap(84px);
+    property <length> sounds: Theme.snap(44px);
+    property <length> voices: Theme.snap(56px);
+    property <length> foot: Theme.pad;
+    property <length> upper: root.head + root.sounds + root.foot;
+
+    property <length> pitch: Theme.snap(4px) + Theme.rim;
+    property <int> count: floor((root.room - Theme.pad - root.right + Theme.rim) / root.pitch + 0.01);
+    property <int> pen: -1;
+    property <float> peak;
+    // What the pen writes now.
+    property <float> sample;
+    property <float> sample-db;
+    // Steps left to run. Every loud moment winds it up again, so nothing runs when the voice is
+    // over, and neither when Rust stops telling the level because nobody sees the window.
+    property <int> wound;
+    property <float> mic: Live.mic;
+    property <float> threshold: Live.threshold.clamp(0, 1);
+
+    changed mic => {
+        root.peak = max(root.peak, self.mic);
+        if self.mic > self.threshold * 0.8 || Live.duck-db < -0.5 { self.wound = 12; }
+    }
+    Timer {
+        interval: 66ms;
+        running: root.wound > 0;
+        triggered => {
+            root.wound -= 1;
+            root.sample = root.peak;
+            root.sample-db = Live.duck-db;
+            root.pen = mod(root.pen + 1, root.count);
+            root.peak = root.mic;
+        }
+    }
+
+    height: root.upper + Theme.gap + root.head + root.voices + root.foot;
+    vertical-stretch: 0;
+    accessible-role: image;
+    accessible-label: @tr("Volume of sounds") + ", " + @tr("Your voice");
+
+    Rectangle {
+        y: 0;
+        height: root.upper;
+        border-radius: Theme.radius;
+        background: Theme.deep;
+        Label { x: Theme.pad; y: 0; height: root.head; text: @tr("Volume of sounds"); color: Prefs.duck ? Theme.ink : Theme.faint; }
+        // A box of its own size: a number that changes ten times a second must not lay the page out anew.
+        Rectangle {
+            x: root.width - root.right;
+            y: root.head;
+            width: root.right - Theme.pad;
+            height: root.sounds;
+            unit := Hint {
+                x: parent.width - self.width;
+                y: number.y + (number.height - self.height) / 2;
+                text: @tr("unit" => "dB");
+            }
+            // One text and not Digits: the repaint of a frame is kept in three rectangles, and
+            // digits one by one would take them all and drag the bars into one large one.
+            number := Display {
+                property <int> db: round(-Live.duck-db);
+                x: 0;
+                y: parent.height - self.height;
+                width: unit.x - 3px;
+                height: self.preferred-height;
+                horizontal-alignment: TextHorizontalAlignment.right;
+                font-size: Theme.number;
+                text: self.db == 0 ? "0" : "−" + self.db;
+                accessible-role: none;
+            }
+        }
+    }
+    Rectangle {
+        y: root.upper + Theme.gap;
+        height: root.head + root.voices + root.foot;
+        border-radius: Theme.radius;
+        background: Theme.deep;
+        speaker := Label { x: Theme.pad; y: 0; height: root.head; text: @tr("Your voice"); }
+        if root.pen < 0: Hint {
+            x: speaker.x + speaker.width + Theme.near;
+            y: speaker.y + (speaker.height - self.height) / 2;
+            text: @tr("Say something");
+            wrap: no-wrap;
+        }
+    }
+
+    Rectangle {
+        x: Theme.pad;
+        y: root.head;
+        width: root.count * root.pitch;
+        height: root.height - root.head - root.foot;
+        for bar in root.count: Moment {
+            x: bar * root.pitch;
+            y: 0;
+            width: root.pitch - Theme.rim;
+            height: parent.height;
+            index: bar;
+            pen: root.pen;
+            voice-now: root.sample.clamp(0, 1);
+            sound-now: Loud.part(root.sample-db);
+            over-now: root.sample > root.threshold;
+            sound-height: root.sounds;
+            voice-y: root.upper + Theme.gap;
+            voice-height: root.voices;
+        }
+    }
+
+    // The threshold, with its name at the end of the line.
+    Rectangle {
+        x: Theme.pad;
+        y: Theme.snap(root.upper + Theme.gap + root.head + root.voices * (1 - root.threshold));
+        width: root.width - 2 * Theme.pad;
+        height: Theme.rim;
+        background: Theme.ink;
+    }
+    Hint {
+        x: root.width - Theme.pad - self.width;
+        y: root.upper + Theme.gap + root.head + root.voices * (1 - root.threshold) - self.height - 1px;
+        text: @tr("ducking, level of voice" => "Threshold");
+        wrap: no-wrap;
+    }
+}
+
+// What evening out does: eight sounds of their own loudness, and the same at one level.
+export component EvenGraph inherits Rectangle {
+    in property <length> room;
+    in property <bool> even;
+    // LUFS.
+    in property <float> target;
+
+    property <length> pitch: Theme.snap(4px) + Theme.rim;
+    property <int> count: floor((root.room - 2 * Theme.pad + Theme.rim) / root.pitch + 0.01);
+    // Bars of one sound with the gap after it.
+    property <int> each: 13;
+    property <length> tall: root.height - 2 * Theme.pad;
+    property <float> level: ((root.target + 38) / 30).clamp(0.2, 1);
+
+    pure function own(sound: int) -> float { return 0.6 + 0.4 * sin((sound * 137 + 20) * 1deg); }
+    pure function shape(place: int, sound: int) -> float {
+        return (1 - 0.055 * place) * (0.78 + 0.22 * sin((place * 97 + sound * 61) * 1deg));
+    }
+
+    height: Theme.snap(88px);
+    vertical-stretch: 0;
+    border-radius: Theme.radius;
+    background: Theme.deep;
+
+    for bar in root.count: Rectangle {
+        property <int> sound: floor(bar / root.each);
+        property <int> place: mod(bar, root.each);
+        x: Theme.pad + bar * root.pitch;
+        y: root.height - Theme.pad - self.height;
+        width: root.pitch - Theme.rim;
+        height: max(Theme.rim, root.tall * root.shape(self.place, self.sound) * (root.even ? root.level : root.own(self.sound)));
+        visible: self.place < root.each - 1;
+        background: root.even ? Theme.ink : Theme.muted;
+        animate height { duration: Theme.l; easing: ease-out; }
+        animate background { duration: Theme.xs; }
+    }
+}

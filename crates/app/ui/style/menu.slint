@@ -1,19 +1,17 @@
-// Вид контекстного меню. Slint собирает меню из своих деталей и ищет их по имени в папке
-// стиля; эти файлы стоят в пути поиска раньше, поэтому меню выглядит как всё остальное.
+// The look of a context menu. Slint puts a menu together from its own parts and looks for them
+// by name in the folder of the style; these files come earlier on the path.
 import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
+import { Icon, Icons } from "../icons.slint";
+import { Label } from "../kit/label.slint";
 
 export component MenuFrame inherits Rectangle {
     min-width: 200px;
-    background: Theme.surface;
-    border-radius: Theme.radius + 2px;
-    border-width: 1px;
-    border-color: Theme.line;
-    drop-shadow-blur: 16px;
-    drop-shadow-offset-y: 4px;
-    drop-shadow-color: Theme.shadow;
+    background: Theme.field;
+    border-radius: Theme.radius;
+    // The strip of the field parts the menu from the cells under it.
     VerticalLayout {
-        padding: Theme.xs;
+        padding: Theme.rim;
+        spacing: Theme.gap;
         @children
     }
 }
@@ -25,38 +23,38 @@ export component MenuItem {
     callback clear-current;
     callback activate(entry: MenuEntry, y: length);
 
-    // Меню открывается под указателем: отпускание той же кнопки не должно выбрать пункт.
+    // The menu opens under the pointer: the release of the same button must not pick an entry.
     property <duration> opened;
     property <bool> pressed-here;
+    property <bool> lit: root.is-current && root.entry.enabled;
     init => { root.opened = animation-tick(); }
 
-    height: root.entry.is-separator ? 9px : 28px;
+    // Between groups there is only a wider strip of the field.
+    height: root.entry.is-separator ? Theme.near / 2 : 32px;
 
-    if root.entry.is-separator: Rectangle {
-        height: 1px;
-        background: Theme.line;
-    }
     if !root.entry.is-separator: Rectangle {
-        border-radius: 4px;
-        background: root.is-current && root.entry.enabled ? Theme.hover : transparent;
+        border-radius: Theme.radius;
+        background: root.lit ? Theme.solid : Theme.deep;
 
         HorizontalLayout {
-            padding-left: Theme.s;
-            padding-right: Theme.s;
-            spacing: Theme.l;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            spacing: Theme.pad;
             cross-axis-alignment: center;
-            Text {
+            Label {
                 horizontal-stretch: 1;
                 text: root.entry.title;
-                color: root.entry.enabled ? Theme.text : Theme.faint;
-                font-size: Theme.font;
-                vertical-alignment: center;
+                color: !root.entry.enabled ? Theme.faint : root.lit ? Theme.on-solid : Theme.ink;
             }
-            if root.entry.checked: Icon { name: IconName.check; }
+            if root.entry.checked: Icon {
+                path: Icons.check;
+                size: Theme.icon-small;
+                color: root.lit ? Theme.on-solid : Theme.ink;
+            }
             if root.entry.has-sub-menu: Icon {
-                name: IconName.chevron-right;
-                size: 14px;
-                color: root.entry.enabled ? Theme.dim : Theme.faint;
+                path: Icons.chevron-right;
+                size: Theme.icon-small;
+                color: !root.entry.enabled ? Theme.faint : root.lit ? Theme.on-solid : Theme.muted;
             }
         }
         touch := TouchArea {
@@ -78,7 +76,7 @@ export component MenuItem {
     }
 }
 
-// Строки меню у окна нет, но Slint требует эти имена.
+// The window has no menu bar, but Slint asks for the names.
 export component MenuBar inherits Rectangle {
     HorizontalLayout { @children }
 }

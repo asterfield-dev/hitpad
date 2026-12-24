@@ -1,5 +1,5 @@
-import { Theme, Button, ButtonKind, Icon, IconName, Notice, ToastCard, Label } from "../kit/kit.slint";
-import { Banner, BannerKind, Pads, Toasts } from "../state.slint";
+import { Theme, Button, Display, Icons, Notice, ToastCard } from "../kit/kit.slint";
+import { Banner, BannerKind, Dots, Pads, Parts, Toasts } from "../state.slint";
 import { TopBar } from "topbar.slint";
 import { BottomBar } from "bottombar.slint";
 import { PadsView } from "pads.slint";
@@ -7,113 +7,179 @@ import { PadsView } from "pads.slint";
 component MainNotice inherits Notice {
     property <BannerKind> kind: Banner.kind;
 
-    icon: root.error ? IconName.warning : kind == BannerKind.pick-in-discord ? IconName.check : IconName.info;
+    icon: root.error ? Icons.warning : kind == BannerKind.pick-in-discord ? Icons.check : Icons.info;
     error: kind == BannerKind.error || kind == BannerKind.mic-lost || kind == BannerKind.output-lost
         || kind == BannerKind.mic-denied || (kind == BannerKind.install-mic && Banner.detail != "");
     busy: Banner.busy;
     text: kind == BannerKind.install-mic ? (Banner.detail == ""
             ? @tr("Others can't hear you through kvak yet")
             : @tr("The virtual microphone was not installed: {}", Banner.detail))
-        : kind == BannerKind.pick-in-discord ? @tr("Pick {} as the microphone in Discord and turn noise suppression off there: it cuts sounds out", Banner.detail)
+        : kind == BannerKind.pick-in-discord ? @tr("Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds", Banner.detail)
         : kind == BannerKind.restart ? @tr("Restart the computer and the virtual microphone will appear")
         : kind == BannerKind.mic-denied ? @tr("The system does not let kvak use the microphone: others hear the sounds but not you")
         : kind == BannerKind.mic-lost ? @tr("Microphone disconnected: {}. It will come back once you plug it in", Banner.detail)
         : kind == BannerKind.output-lost ? @tr("Headphones disconnected: {}. They will come back once you plug them in", Banner.detail)
         : Banner.detail;
-    action: kind == BannerKind.install-mic ? (Banner.busy ? @tr("Installing…") : @tr("Install"))
-        : kind == BannerKind.pick-in-discord ? @tr("Got it")
-        : kind == BannerKind.mic-denied ? @tr("Open settings")
+    action: kind == BannerKind.install-mic ? (Banner.busy ? @tr("button, installs the virtual microphone" => "Installing…") : @tr("button, installs the virtual microphone" => "Install"))
+        : kind == BannerKind.pick-in-discord ? @tr("button, closes a message" => "Got it")
+        : kind == BannerKind.mic-denied ? @tr("button, opens the settings of the system" => "Open settings")
         : "";
     closable: kind != BannerKind.pick-in-discord;
     act => { Banner.act(); }
     dismiss => { Banner.dismiss(); }
 }
 
-component Empty {
-    property <bool> library: Pads.total == 0;
+// A place without dots round what stands in the middle of them. Its edges run between the dots, so
+// none is cut in half. It lies over the image and is as large.
+component Clearing inherits Rectangle {
+    in property <length> inner-width;
+    in property <length> inner-height;
+    in property <color> ground: Theme.field;
+    // Where the dots begin: what does not fill a whole step is left empty on both sides.
+    pure function start(size: length) -> length {
+        return floor(mod(size, Theme.dots) * Theme.scale / 2px) / Theme.scale * 1px;
+    }
+    pure function edge(size: length, at: length, up: bool) -> length {
+        let steps = (at - root.start(size)) / Theme.dots;
+        return root.start(size) + (up ? ceil(steps - 0.01) : floor(steps + 0.01)) * Theme.dots;
+    }
+    Rectangle {
+        x: root.edge(root.width, (root.width - root.inner-width) / 2 - Theme.near, false);
+        y: root.edge(root.height, (root.height - root.inner-height) / 2 - Theme.near, false);
+        width: root.edge(root.width, (root.width + root.inner-width) / 2 + Theme.near, true) - self.x;
+        height: root.edge(root.height, (root.height + root.inner-height) / 2 + Theme.near, true) - self.y;
+        background: root.ground;
+    }
+}
 
-    VerticalLayout {
-        alignment: center;
-        spacing: Theme.l;
-        Text {
-            horizontal-alignment: center;
-            text: root.library ? @tr("Drop a sound or a video here")
-                : Pads.query != "" ? @tr("Nothing found")
-                : Pads.group == -2 ? @tr("No favorites yet: right-click a sound to add one")
-                : @tr("Nothing in this group yet");
-            color: root.library ? Theme.text : Theme.dim;
-            font-size: root.library ? Theme.font-title : Theme.font;
-        }
-        if root.library: HorizontalLayout {
-            alignment: center;
-            Button {
-                text: @tr("Add");
-                kind: ButtonKind.primary;
-                clicked => { Pads.add(); }
+// The dots around a cell in the middle of the screen.
+component Placard inherits Rectangle {
+    in property <string> text;
+    in property <string> action;
+    callback acted;
+    width: cells.preferred-width;
+    height: cells.preferred-height;
+    cells := VerticalLayout {
+        spacing: Theme.gap;
+        Rectangle {
+            border-radius: Theme.radius;
+            background: Theme.deep;
+            HorizontalLayout {
+                padding: Theme.pad;
+                padding-left: 2 * Theme.pad;
+                padding-right: 2 * Theme.pad;
+                Display { text: root.text; overflow: clip; }
             }
+        }
+        if root.action != "": Button {
+            min-height: Theme.bar;
+            text: root.action;
+            icon: Icons.plus;
+            main: true;
+            clicked => { root.acted(); }
         }
     }
 }
 
+component Empty inherits Rectangle {
+    property <bool> library: Pads.total == 0;
+    // The mask of the dots is drawn for exactly this size.
+    property <length> across: Theme.snap(min(root.width - 2 * Theme.edge, 560px));
+    property <length> down: Theme.snap(min(root.height, 280px));
+    function place() { if root.library { Dots.placed(root.across, root.down); } }
+    init => { root.place(); }
+    changed library => { root.place(); }
+    changed across => { root.place(); }
+    changed down => { root.place(); }
+
+    if root.library: Image {
+        x: Theme.snap((root.width - self.width) / 2);
+        y: Theme.snap((root.height - self.height) / 2);
+        width: root.across;
+        height: root.down;
+        source: Dots.still;
+        colorize: Theme.line;
+        image-rendering: pixelated;
+        Clearing { inner-width: placard.width; inner-height: placard.height; }
+        placard := Placard {
+            text: @tr("Drop a sound or a video here");
+            action: @tr("button, adds sounds" => "Add");
+            acted => { Pads.add(); }
+        }
+    }
+    if !root.library: Display {
+        x: Theme.edge;
+        width: root.width - 2 * Theme.edge;
+        text: Pads.query != "" ? @tr("Nothing found")
+            : Pads.group == -2 ? @tr("No favorites yet: right-click a sound to add one")
+            : @tr("Nothing in this group yet");
+        color: Theme.muted;
+        font-size: Theme.name;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        overflow: clip;
+    }
+}
+
+// Files are held over the window. The owner keeps it a little longer than they are there, while
+// `part` goes to zero.
 export component DropHint inherits Rectangle {
-    background: Theme.cover;
+    in property <float> part;
+    background: Theme.field.with-alpha(root.part);
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Dots.rings;
+        colorize: Theme.solid.with-alpha(root.part);
+        image-rendering: pixelated;
+    }
+    Clearing {
+        inner-width: words.preferred-width;
+        inner-height: words.preferred-height;
+        ground: Theme.field.with-alpha(root.part);
+    }
     Rectangle {
-        x: Theme.s;
-        y: Theme.s;
-        width: parent.width - 2 * Theme.s;
-        height: parent.height - 2 * Theme.s;
-        border-radius: Theme.radius-panel;
-        border-width: 2px;
-        border-color: Theme.focus;
-        Rectangle {
-            // Своя подложка: иначе надпись ложится на названия плиток под накладкой.
-            width: hint.preferred-width;
-            height: hint.preferred-height;
-            border-radius: Theme.radius-panel;
-            background: Theme.surface;
-            hint := VerticalLayout {
-                padding: Theme.xl;
-                padding-left: Theme.xl + Theme.l;
-                padding-right: Theme.xl + Theme.l;
-                spacing: Theme.m;
-                HorizontalLayout {
-                    alignment: center;
-                    Icon { name: IconName.drop; size: 32px; }
-                }
-                Text {
-                    text: @tr("Drop to add");
-                    horizontal-alignment: center;
-                    color: Theme.text;
-                    font-size: Theme.font-title;
-                }
+        width: words.preferred-width;
+        height: words.preferred-height;
+        border-radius: Theme.radius;
+        background: Theme.solid.with-alpha(root.part);
+        words := HorizontalLayout {
+            padding: Theme.pad;
+            padding-left: 2 * Theme.pad;
+            padding-right: 2 * Theme.pad;
+            Display {
+                // i18n: Shown while files are dragged over the window.
+                text: @tr("Drop to add");
+                color: Theme.on-solid.with-alpha(root.part);
+                overflow: clip;
             }
         }
     }
 }
 
 export component MainScreen inherits Rectangle {
-    // Окно узкое: поиск и индикатор уступают место.
-    in property <bool> narrow;
-    // Поле ввода закрылось: клавиатуру забирает окно, чтобы работала печать в пустом окне.
+    in property <length> room;
+    out property <length> bottom: bar.height;
+    // A field was closed: the window takes the keyboard, so that typing into it searches again.
     callback closed;
     public function find() { top.focus-search(); }
     public function enter-pads() { pads.take-focus(); }
-    // Печать в пустом окне: символ уже набран, он уходит в поиск.
+    // Typed into the window: the letter is there already, it goes to the search.
     public function type(text: string) { top.start-search(text); }
 
     VerticalLayout {
-        // С явным x раскладка не диктует размер окну, и ширина окна может менять её саму.
+        // With an x the layout does not size the window, and may depend on its width itself.
         x: 0;
         top := TopBar {
-            narrow: root.narrow;
+            room: root.room;
             leave-down => { pads.take-focus(); }
             closed => { root.closed(); }
             submitted => { pads.tap-current(); }
         }
-        if Banner.kind != BannerKind.none: HorizontalLayout {
-            padding-left: Theme.m;
-            padding-right: Theme.m;
-            padding-bottom: Theme.xs;
+        if Banner.kind != BannerKind.none && Parts.notice: HorizontalLayout {
+            padding-left: Theme.edge;
+            padding-right: Theme.edge;
+            padding-bottom: Theme.group;
             MainNotice { }
         }
         Rectangle {
@@ -124,23 +190,25 @@ export component MainScreen inherits Rectangle {
             }
             if Pads.items.length == 0: Empty { }
         }
-        BottomBar { narrow: root.narrow; }
+        bar := BottomBar { room: root.room; }
     }
 }
 
 export component ToastHost inherits VerticalLayout {
-    // По умолчанию элемент окна встаёт по центру своим размером, а тосты живут внизу.
+    // Above the bottom bar of the main screen.
+    in property <length> bottom;
     width: 100%;
     height: 100%;
     alignment: end;
-    padding-bottom: 60px + Theme.m;
-    spacing: Theme.s;
+    padding-bottom: root.bottom + Theme.near;
+    spacing: Theme.near;
     for toast in Toasts.items: HorizontalLayout {
         alignment: center;
         ToastCard {
             text: toast.text;
             action: toast.action;
             error: toast.error;
+            leaving: toast.leaving;
             act => { Toasts.act(toast.id); }
             dismiss => { Toasts.dismiss(toast.id); }
         }

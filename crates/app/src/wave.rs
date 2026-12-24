@@ -1,37 +1,27 @@
-//! Волна для редактора: столбики по пикам, маска покрытия вместо цвета.
-//! Цвет накладывает интерфейс, поэтому смена темы картинку не трогает.
+//! The wave of the editor: how tall every bar is, and nothing about pixels or colours.
 
 use kvak_library::Peaks;
-use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
-/// `width` и `height` в физических пикселях, `scale`: масштаб окна.
-pub fn render(peaks: &Peaks, frames: u64, width: u32, height: u32, scale: f32) -> Image {
-    let (width, height) = (width.max(1), height.max(1));
-    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
-    let stride = width as usize;
-    let pixels = buffer.make_mut_slice();
-    let bar = (2.0 * scale).round().max(1.0) as usize;
-    let pitch = bar + scale.round().max(1.0) as usize;
-    let half = height as f32 / 2.0;
-    // Сверху и снизу поле под ручки фейдов.
-    let reach = half - 12.0 * scale;
+/// Quieter than this the bars are not stretched any more: silence has to look like silence.
+const QUIETEST: f32 = 0.03;
 
-    let columns = peaks.columns(0..frames, frames, stride.div_ceil(pitch));
-    // Волна во всю высоту: у тихой записи начало и конец должны быть видны так
-    // же, как у громкой. Почти тишину не раздуваем.
-    let loudest = columns.iter().fold(0.0f32, |max, (low, high)| max.max(high.abs()).max(low.abs()));
-    let reach = reach / loudest.clamp(0.03, 1.0);
-    for (i, (low, high)) in columns.into_iter().enumerate() {
-        // Тишина тоже видна: волосяная линия посередине.
-        let up = (high.max(0.0) * reach).max(scale / 2.0);
-        let down = (-low.min(0.0) * reach).max(scale / 2.0);
-        let (top, bottom) = ((half - up).round() as usize, (half + down).round() as usize);
-        let left = i * pitch;
-        for y in top..bottom.min(height as usize) {
-            for pixel in &mut pixels[y * stride + left..(y * stride + left + bar).min((y + 1) * stride)] {
-                *pixel = Rgba8Pixel { r: 255, g: 255, b: 255, a: 255 };
-            }
-        }
+/// `count` bars over the whole sound, 0 to 1. The loudest one is 1: in a quiet recording the
+/// start and the end must be as easy to see as in a loud one.
+pub fn bars(peaks: &Peaks, frames: u64, count: usize) -> Vec<f32> {
+    let columns = peaks.columns(0..frames, frames, count);
+    let mut bars: Vec<f32> = columns.into_iter().map(|(low, high)| high.abs().max(low.abs())).collect();
+    let loudest = bars.iter().copied().fold(QUIETEST, f32::max);
+    bars.iter_mut().for_each(|bar| *bar /= loudest);
+    bars
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_to_draw() {
+        assert_eq!(bars(&Peaks::default(), 0, 3), [0.0; 3]);
+        assert!(bars(&Peaks::default(), 100, 0).is_empty());
     }
-    Image::from_rgba8(buffer)
 }

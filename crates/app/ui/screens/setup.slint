@@ -1,0 +1,352 @@
+// The first setup: one page instead of a wizard. Everything is already chosen, the rows wait for
+// no order, and a number turns into a check mark by itself when the thing is done.
+import {
+    Theme, Curve, Block, Button, Cell, Display, Dropdown, FaultBar, Hint, Icon, Icons, Label, Meter, ScrollArea, Sheet, Slot, SwitchRow
+} from "../kit/kit.slint";
+import { Chrome, DriverState, LinkState, Live, MicSetup, Prefs, Setup } from "../state.slint";
+import { Links } from "settings/devices.slint";
+
+global Sizes {
+    // A row is as high as a quarter of the window leaves it, between these two.
+    out property <length> row: 68px;
+    out property <length> row-tall: 116px;
+    // From this height of a row its number and its name are large.
+    out property <length> roomy: 92px;
+    out property <length> number: 2 * Theme.title;
+    out property <length> check: 34px;
+    out property <length> check-small: 24px;
+    // Wider than this a row is tiring to read from its name to its control.
+    out property <length> page: 876px;
+    out property <length> language: 176px;
+}
+
+// The words of the third and the fourth step: how the sounds get into a call is a matter of the system.
+global Way {
+    public pure function title(kind: MicSetup) -> string {
+        // i18n: Title of a step: kvak adds the sounds to the microphone the person already uses.
+        return kind == MicSetup.inline ? @tr("Sounds in your microphone") : @tr("Virtual microphone");
+    }
+    public pure function ready(kind: MicSetup, name: string) -> string {
+        // i18n: {} is the name of the microphone the person uses.
+        return kind == MicSetup.inline ? @tr("“{}” now carries the sounds too", name) : @tr("microphone" => "{} is ready", name);
+    }
+    public pure function why(kind: MicSetup) -> string {
+        if kind == MicSetup.inline { return @tr("Others hear the sounds together with your voice"); }
+        if kind == MicSetup.download { return @tr("Install VB-CABLE and kvak will notice it"); }
+        // i18n: It: the virtual microphone. Others: people in the call.
+        return @tr("Others hear you and the sounds through it");
+    }
+    public pure function press(kind: MicSetup, busy: bool) -> string {
+        if kind == MicSetup.inline {
+            return busy ? @tr("button, adds the sounds to the microphone" => "Turning on…") : @tr("button, adds the sounds to the microphone" => "Turn on");
+        }
+        if busy { return @tr("button, installs the virtual microphone" => "Installing…"); }
+        return kind == MicSetup.download ? @tr("Download VB-CABLE") : @tr("button, installs the virtual microphone" => "Install");
+    }
+    public pure function pick(kind: MicSetup, name: string) -> string {
+        // i18n: There: in Discord, a game or OBS.
+        if kind == MicSetup.inline { return @tr("Nothing to change there: keep your usual microphone"); }
+        // i18n: {} is the name of the virtual microphone. There: in Discord, a game or OBS.
+        return @tr("Pick the {} microphone there", name);
+    }
+}
+
+// The solid block runs over the number and leaves a check mark behind.
+component StepMark inherits Rectangle {
+    in property <int> number;
+    in property <bool> done;
+    in property <bool> roomy;
+    property <float> part: root.done ? 1 : 0;
+    animate part { duration: Theme.l; easing: Curve.ease; }
+
+    border-radius: Theme.radius;
+    clip: Theme.radius > 0px;
+    background: Theme.deep;
+    Display {
+        width: 100%;
+        height: 100%;
+        text: root.number;
+        font-size: root.roomy ? Sizes.number : Theme.title;
+        horizontal-alignment: center;
+        overflow: clip;
+    }
+    Block {
+        x: 0;
+        y: 0;
+        width: Theme.snap(root.width * root.part);
+        height: root.height;
+        border-radius: 0px;
+        area-width: root.width;
+        area-height: root.height;
+        Icon {
+            path: Icons.check;
+            size: root.roomy ? Sizes.check : Sizes.check-small;
+            color: Theme.on-solid;
+        }
+    }
+}
+
+component StepRow inherits HorizontalLayout {
+    in property <int> number;
+    in property <bool> done;
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> bad;
+    in property <length> tall;
+    property <bool> roomy: root.tall >= Sizes.roomy;
+
+    spacing: Theme.gap;
+    vertical-stretch: 0;
+    min-height: root.tall;
+
+    StepMark {
+        width: root.tall;
+        number: root.number;
+        done: root.done;
+        roomy: root.roomy;
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: Theme.radius;
+        background: Theme.deep;
+        accessible-role: list-item;
+        accessible-label: root.title;
+        accessible-description: root.hint;
+        accessible-item-selected: root.done;
+        VerticalLayout {
+            padding-left: root.roomy ? Theme.pad + Theme.near : Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: Theme.near;
+            padding-bottom: Theme.near;
+            spacing: root.roomy ? Theme.near / 2 : 0px;
+            alignment: center;
+            Display {
+                text: root.title;
+                font-size: root.roomy ? Theme.number : Theme.name-mini;
+                wrap: word-wrap;
+                overflow: clip;
+            }
+            Hint {
+                text: root.hint;
+                font-size: root.roomy ? Theme.text : Theme.small;
+                color: root.bad ? Theme.ink : Theme.muted;
+            }
+        }
+        if root.bad: FaultBar { }
+    }
+    @children
+}
+
+// The one press the page is for.
+component Hero inherits Cell {
+    in property <string> text;
+    label: root.text;
+    solid: true;
+    Display {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        font-size: Theme.number;
+        color: root.ink;
+        horizontal-alignment: center;
+    }
+}
+
+export component SetupSheet inherits Sheet {
+    property <bool> installed: Setup.kind == MicSetup.builtin || Prefs.driver == DriverState.ready;
+    property <bool> offered: !root.installed && (Prefs.driver == DriverState.missing || Prefs.driver == DriverState.installing);
+    property <bool> narrow: root.width < 760px;
+    property <length> column: Theme.snap(min(root.width - 2 * Theme.edge, Sizes.page));
+    // Lists, the button and the name of the microphone end at one edge.
+    property <length> side: Theme.snap(root.narrow ? 236px : 320px);
+    property <length> foot: Theme.group + Theme.bar + Theme.edge;
+    // Half a pixel of the screen less, so it rounds down: four rows must not be higher than their place.
+    property <length> tall: Theme.snap(((root.height - Chrome.header - root.foot - 3 * Theme.gap) / 4 - 0.49px / Theme.scale).clamp(Sizes.row, Sizes.row-tall));
+    property <length> need: Chrome.header + 4 * root.tall + 3 * Theme.gap + root.foot;
+    // A large window has room to spare: the page stands in its middle.
+    property <length> top: Theme.snap(max(0px, (root.height - root.need) / 2));
+    property <length> left: Theme.snap((root.width - root.column) / 2);
+
+    pure function listening() -> string {
+        if Setup.listener == "" { return @tr("A program is already listening"); }
+        // The programs come separated by commas.
+        return Setup.listener.replace-all(", ", "") == Setup.listener
+            // i18n: {} is the name of a program, such as Discord.
+            ? @tr("one program uses the microphone" => "{} is listening", Setup.listener)
+            // i18n: {} is a list of programs, such as Discord, OBS.
+            : @tr("several programs use the microphone" => "{} are listening", Setup.listener);
+    }
+
+    full: true;
+    // At the first start Esc is silent: a stray press must not skip the setup.
+    dismissed => { if !Setup.starter-available { Setup.finish(); } }
+    confirmed => { Setup.finish(); }
+    focus-first => { tongue.focus(); }
+    focus-last => { ready.focus(); }
+
+    HorizontalLayout {
+        x: max(root.left, root.top < Chrome.header ? Chrome.lead : 0px);
+        y: root.top + Chrome.row-y;
+        width: root.left + root.column - self.x;
+        height: Theme.row;
+        spacing: Theme.group;
+        cross-axis-alignment: center;
+        Display { text: @tr("First setup"); }
+        if !root.narrow: Hint {
+            horizontal-stretch: 1;
+            text: @tr("Everything is already chosen, and any row can be skipped");
+        }
+        if root.narrow: Rectangle { horizontal-stretch: 1; }
+        tongue := Dropdown {
+            width: Sizes.language;
+            label: @tr("Language");
+            options: Prefs.languages;
+            current <=> Prefs.language;
+            shown: Prefs.language-name;
+            picked => { Prefs.edited(); Prefs.committed(); }
+        }
+    }
+
+    ScrollArea {
+        x: root.left;
+        y: root.top + Chrome.header;
+        width: root.column + Theme.edge;
+        height: root.height - self.y - root.foot;
+        body-height: rows.preferred-height;
+        rows := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: root.column;
+            height: self.preferred-height;
+            spacing: Theme.gap;
+
+            StepRow {
+                number: 1;
+                tall: root.tall;
+                done: Setup.voice-heard;
+                title: @tr("Microphone");
+                hint: Links.hint(Prefs.mic-link, Setup.voice-heard ? @tr("kvak hears you") : @tr("Say something"));
+                bad: Prefs.mic-link == LinkState.lost || Prefs.mic-link == LinkState.denied;
+                Rectangle {
+                    width: root.side;
+                    property <length> list: Theme.snap((self.height - Theme.gap) * 0.55);
+                    Dropdown {
+                        y: 0;
+                        width: 100%;
+                        height: parent.list;
+                        label: @tr("Microphone");
+                        options: Prefs.mics;
+                        current <=> Prefs.mic;
+                        picked => { Prefs.edited(); Prefs.committed(); }
+                    }
+                    Slot {
+                        y: parent.list + Theme.gap;
+                        width: 100%;
+                        height: parent.height - self.y;
+                        Meter {
+                            width: root.side - 2 * Theme.pad;
+                            level: Live.mic;
+                            active: Prefs.mic-link == LinkState.ok;
+                        }
+                    }
+                }
+            }
+            StepRow {
+                number: 2;
+                tall: root.tall;
+                done: Setup.output-tested;
+                title: @tr("Headphones");
+                hint: Links.hint(Prefs.output-link, Setup.output-tested
+                    ? @tr("No sound? Try another device") : @tr("Play a short sound"));
+                bad: Prefs.output-link == LinkState.lost;
+                HorizontalLayout {
+                    width: root.side;
+                    spacing: Theme.gap;
+                    Dropdown {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        preferred-width: 0px;
+                        label: @tr("Headphones");
+                        options: Prefs.outputs;
+                        current <=> Prefs.output;
+                        picked => { Prefs.edited(); Prefs.committed(); }
+                    }
+                    Button {
+                        text: @tr("button, plays a sound in the headphones" => "Test");
+                        enabled: !Setup.testing;
+                        clicked => { Setup.test-output(); }
+                    }
+                }
+            }
+            StepRow {
+                number: 3;
+                tall: root.tall;
+                done: root.installed;
+                title: Way.title(Setup.kind);
+                hint: root.installed ? Way.ready(Setup.kind, Prefs.driver-name)
+                    : Prefs.driver-error != "" ? Prefs.driver-error
+                    : Prefs.driver == DriverState.restart ? @tr("Restart the computer to finish")
+                    : Prefs.driver == DriverState.unsupported ? @tr("Does not work on this system")
+                    : Way.why(Setup.kind);
+                bad: !root.installed && Prefs.driver-error != "";
+                if root.offered: Rectangle {
+                    width: root.side;
+                    property <length> second: Setup.spare ? Theme.snap((self.height - Theme.gap) * 0.36) + Theme.gap : 0px;
+                    Hero {
+                        y: 0;
+                        width: 100%;
+                        height: parent.height - parent.second;
+                        text: Way.press(Setup.kind, Prefs.driver == DriverState.installing);
+                        enabled: Prefs.driver == DriverState.missing;
+                        clicked => { Prefs.driver-install(); }
+                    }
+                    if Setup.spare: Button {
+                        y: parent.height - self.height;
+                        width: 100%;
+                        height: parent.second - Theme.gap;
+                        text: @tr("Download VB-CABLE");
+                        clicked => { Setup.spare-picked(); }
+                    }
+                }
+            }
+            StepRow {
+                number: 4;
+                tall: root.tall;
+                done: Setup.heard;
+                title: @tr("Discord, a game or OBS");
+                hint: Setup.heard ? root.listening() : Way.pick(Setup.kind, Prefs.driver-name);
+                // The name as it stands in the list there.
+                Slot {
+                    width: root.side;
+                    Icon { path: Icons.mic; color: Theme.muted; }
+                    Label {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        text: Prefs.driver-name;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: root.left;
+        y: min(root.height - Theme.edge - Theme.bar, root.top + root.need - Theme.edge - Theme.bar);
+        width: root.column;
+        height: Theme.bar;
+        spacing: Theme.gap;
+        if Setup.starter-available: SwitchRow {
+            title: @tr("Add six sounds to start with");
+            checked <=> Setup.starter-sounds;
+        }
+        if !Setup.starter-available: Rectangle { horizontal-stretch: 1; }
+        // One main button: while there is no microphone it is "Install".
+        ready := Button {
+            min-width: root.side;
+            text: @tr("button, ends the first setup" => "Done");
+            main: root.installed;
+            clicked => { Setup.finish(); }
+        }
+    }
+}

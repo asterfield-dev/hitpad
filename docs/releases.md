@@ -113,7 +113,7 @@ refuses a tag that says something else.
 | File | Made by | On |
 |:--|:--|:--|
 | `kvak-<version>.dmg` | `scripts/bundle-macos.sh --universal --dmg` | macOS, for Apple Silicon and Intel |
-| `kvak-<version>-windows-x64-setup.exe`, `-portable.zip` | `cargo build --profile dist --locked -p kvak`, `scripts/bundle-windows.sh` | Windows, with NSIS |
+| `kvak-<version>-windows-x64-setup.exe`, `-portable.zip` | `scripts/bundle-windows.sh` | Windows, with NSIS |
 | `kvak-<version>-linux-x86_64.tar.gz` | `scripts/bundle-linux.sh` | Ubuntu 22.04, so that it runs with glibc 2.35 and later |
 
 Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow adds
@@ -144,6 +144,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 scripts/i18n.py
 scripts/build-driver.sh --check    # macOS
+scripts/build-apo.sh --check       # Windows, or Linux with Wine
 scripts/check-windows.sh           # Windows, after bundle-windows.sh; needs a machine without kvak
 ```
 

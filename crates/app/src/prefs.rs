@@ -9,13 +9,13 @@ use kvak_platform::{autostart, system};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
+use crate::lang::LANGUAGES;
 use crate::{ui, with};
 
 const LEVELS: [f32; 3] = [-23.0, -18.0, -14.0];
 /// Глубина, спад, удержание, возврат.
 const DUCKS: [[f32; 4]; 3] =
     [[6.0, 150.0, 500.0, 800.0], [12.0, 80.0, 350.0, 500.0], [24.0, 40.0, 300.0, 350.0]];
-const LANGUAGES: [(&str, &str); 2] = [("ru", "Русский"), ("en", "English")];
 const CALIBRATION: Duration = Duration::from_secs(5);
 
 pub struct Calibration {
@@ -41,6 +41,16 @@ impl App {
                 a.report(result);
             });
         });
+        // The cards show the same numbers that a press on them sets.
+        p.set_level_presets(ModelRc::new(VecModel::from(LEVELS.to_vec())));
+        let shape = |[depth_db, attack_ms, hold_ms, release_ms]: [f32; 4]| ui::DuckShape {
+            depth_db,
+            attack_ms,
+            hold_ms,
+            release_ms,
+        };
+        p.set_duck_presets(ModelRc::new(VecModel::from(DUCKS.map(shape).to_vec())));
+        p.on_open_themes_dir(|| with(|a| a.open_themes_dir()));
         p.on_open_licenses(|| {
             with(|a| {
                 let result = crate::window::licenses().and_then(|path| system::reveal(&path));
@@ -48,26 +58,45 @@ impl App {
             });
         });
 
-        let m = window.global::<ui::Mixer>();
-        m.on_mic_toggled(|| {
-            with(|a| {
-                let on = a.ui.as_ref().is_some_and(|ui| ui.global::<ui::Mixer>().get_mic_on());
-                a.set_mic(on);
-            });
-        });
-        m.on_monitor_changed(|| with(|a| a.volumes_changed()));
-        m.on_out_changed(|| with(|a| a.volumes_changed()));
+        self.bind_mixer(&window.global::<ui::Mixer>(), |a| Some(a.ui.as_ref()?.global()));
+    }
+
+    /// Микшер одинаков в главном окне и в мини-панели; `of` говорит, чьи
+    /// ползунки сейчас двигают.
+    pub fn bind_mixer(&self, m: &ui::Mixer, of: fn(&App) -> Option<ui::Mixer<'_>>) {
+        m.on_mic_toggled(|| with(|a| a.set_mic(!a.lib.settings.mic_on)));
+        m.on_duck_toggled(|| with(|a| a.set_duck(!a.lib.settings.duck)));
+        m.on_monitor_changed(move || with(move |a| a.volumes_changed(of)));
+        m.on_out_changed(move || with(move |a| a.volumes_changed(of)));
         m.on_monitor_released(|| with(|a| a.save_settings()));
         m.on_out_released(|| with(|a| a.save_settings()));
         m.on_stop_all(|| with(|a| a.engine.stop_all()));
     }
 
-    fn volumes_changed(&mut self) {
-        let Some(ui) = &self.ui else { return };
-        let m = ui.global::<ui::Mixer>();
-        self.lib.settings.monitor_volume = m.get_monitor_volume();
-        self.lib.settings.out_volume = m.get_out_volume();
+    fn volumes_changed(&mut self, of: fn(&App) -> Option<ui::Mixer<'_>>) {
+        let Some((monitor, out)) = of(self).map(|m| (m.get_monitor_volume(), m.get_out_volume())) else {
+            return;
+        };
+        self.lib.settings.monitor_volume = monitor;
+        self.lib.settings.out_volume = out;
+        self.show_volumes();
         self.apply_mix();
+    }
+
+    fn show_volumes(&self) {
+        let s = &self.lib.settings;
+        for m in self.mixers() {
+            m.set_monitor_volume(s.monitor_volume);
+            m.set_out_volume(s.out_volume);
+        }
+    }
+
+    pub fn show_mixer(&self) {
+        for m in self.mixers() {
+            m.set_mic_on(self.lib.settings.mic_on);
+        }
+        self.show_volumes();
+        self.show_duck();
     }
 
     pub fn open_prefs(&mut self, page: ui::SettingsPage) {
@@ -91,6 +120,10 @@ impl App {
         match page {
             Some(ui::SettingsPage::Devices) => self.show_devices(),
             Some(ui::SettingsPage::Hotkeys | ui::SettingsPage::Playback) => self.show_hotkeys(),
+            Some(ui::SettingsPage::Look) => {
+                self.show_theme_choice();
+                return;
+            }
             Some(ui::SettingsPage::App) => {
                 p.set_data_mb(self.lib.disk_usage() as f32 / 1e6);
                 p.set_memory_mb(system::memory_bytes().unwrap_or(0) as f32 / 1e6);
@@ -107,21 +140,16 @@ impl App {
         self.wake_live();
     }
 
-    pub fn show_prefs(&self) {
+    pub fn show_prefs(&mut self) {
         let Some(ui) = &self.ui else { return };
         let s = &self.lib.settings;
-        let m = ui.global::<ui::Mixer>();
-        m.set_mic_on(s.mic_on);
-        m.set_monitor_volume(s.monitor_volume);
-        m.set_out_volume(s.out_volume);
-
+        self.show_mixer();
         let p = ui.global::<ui::Prefs>();
         p.set_mic_gain_db(s.mic_gain_db);
         p.set_hear_mix(self.hear_mix);
         p.set_normalize(s.normalize);
         p.set_target_lufs(s.target_lufs);
         p.set_level_preset(level_preset(s.target_lufs));
-        p.set_duck(s.duck);
         p.set_duck_preset(duck_preset(s));
         p.set_duck_depth_db(s.duck_depth_db);
         p.set_duck_sensitivity(s.duck_sensitivity);
@@ -154,19 +182,29 @@ impl App {
         p.set_languages(ModelRc::new(VecModel::from(names)));
         let chosen = LANGUAGES.iter().position(|(code, _)| *code == self.lib.settings.language);
         p.set_language(chosen.map_or(0, |i| i as i32 + 1));
+        let spoken = self.language();
+        let name = LANGUAGES.iter().find(|(code, _)| *code == spoken).map_or(spoken, |(_, name)| name);
+        p.set_language_name(name.into());
     }
 
     /// Тема, плотность, движение: то, что видно сразу.
-    fn show_look(&self) {
-        let Some(ui) = &self.ui else { return };
+    pub fn show_look(&mut self) {
         let s = &self.lib.settings;
-        let theme = ui.global::<ui::Theme>();
-        theme.set_mode(theme_to_ui(s.theme));
-        theme.set_reduce_motion(s.reduce_motion);
-        ui.global::<ui::Pads>().set_compact(s.compact);
+        let language = self.language();
+        let main = self.ui.iter().map(|w| w.global::<ui::Theme>());
+        for theme in main.chain(self.mini.iter().map(|m| m.window.global::<ui::Theme>())) {
+            theme.set_mode(theme_to_ui(s.theme));
+            theme.set_reduce_motion(s.reduce_motion);
+            // Some languages are not in our fonts.
+            theme.set_language(language.into());
+        }
+        if let Some(ui) = &self.ui {
+            ui.global::<ui::Pads>().set_compact(s.compact);
+        }
+        self.show_theme();
     }
 
-    fn show_devices(&self) {
+    pub fn show_devices(&self) {
         let Some(ui) = &self.ui else { return };
         let (p, tr) = (ui.global::<ui::Prefs>(), ui.global::<ui::Tr>());
         let devices = Engine::devices();
@@ -225,10 +263,15 @@ impl App {
         s.close_to_tray = p.get_close_to_tray();
         s.language = match p.get_language() {
             0 => String::new(),
-            i => LANGUAGES[(i as usize - 1).min(LANGUAGES.len() - 1)].0.into(),
+            i => LANGUAGES.get(i as usize - 1).map_or(String::new(), |(code, _)| (*code).into()),
         };
         self.hear_mix = p.get_hear_mix();
         p.set_duck_preset(duck_preset(s));
+
+        // The list of themes is read only on its own page.
+        if p.get_page() == ui::SettingsPage::Look {
+            s.custom_theme = self.look.chosen(p.get_custom_theme());
+        }
 
         let autostart = p.get_autostart();
         let (mic, output) = (p.get_mic(), p.get_output());
@@ -237,14 +280,23 @@ impl App {
         }
         // Автозапуск читается с диска только в своём разделе: в остальных значение
         // переключателя ещё не настоящее.
-        if ui_page(&self.ui) == Some(ui::SettingsPage::App) && autostart != autostart::is_enabled() {
-            let result = autostart::set(autostart);
-            self.report(result);
+        if ui_page(&self.ui) == Some(ui::SettingsPage::App)
+            && autostart != autostart::is_enabled()
+            && let Err(e) = autostart::set(autostart)
+        {
+            self.toast_error(|tr| match &e {
+                autostart::Error::Translocated => tr.invoke_autostart_translocated(),
+                autostart::Error::Io(e) => tr.invoke_save_failed(e.to_string().into()),
+            });
+            // Иначе переключатель врал бы, а попытка повторялась с каждой правкой.
+            if let Some(ui) = &self.ui {
+                ui.global::<ui::Prefs>().set_autostart(!autostart);
+            }
         }
         self.apply_changes(&old);
     }
 
-    fn apply_changes(&mut self, old: &Settings) {
+    pub fn apply_changes(&mut self, old: &Settings) {
         let s = self.lib.settings.clone();
         if (&s.mic, &s.monitor) != (&old.mic, &old.monitor) {
             self.forget_hidden_banner();
@@ -266,6 +318,7 @@ impl App {
             self.show_groups();
             self.show_hotkeys();
         }
+        self.show_duck();
         self.show_look();
     }
 
@@ -390,6 +443,7 @@ fn theme_to_ui(theme: Theme) -> ui::ThemeMode {
         Theme::System => ui::ThemeMode::System,
         Theme::Dark => ui::ThemeMode::Dark,
         Theme::Light => ui::ThemeMode::Light,
+        Theme::Color => ui::ThemeMode::Color,
     }
 }
 
@@ -398,6 +452,7 @@ fn theme_from_ui(theme: ui::ThemeMode) -> Theme {
         ui::ThemeMode::System => Theme::System,
         ui::ThemeMode::Dark => Theme::Dark,
         ui::ThemeMode::Light => Theme::Light,
+        ui::ThemeMode::Color => Theme::Color,
     }
 }
 

@@ -28,6 +28,7 @@ enum Target {
     Mic,
     Show,
     Duck,
+    Mini,
 }
 
 impl Target {
@@ -38,6 +39,7 @@ impl Target {
             "mic" => Self::Mic,
             "show" => Self::Show,
             "duck" => Self::Duck,
+            "mini" => Self::Mini,
             _ => Self::Sound(text.strip_prefix("sound:")?.parse().ok()?),
         })
     }
@@ -48,7 +50,7 @@ impl Keys {
         if hotkeys::support() == Support::Full {
             match Manager::new(|action, down| post(move |a| a.act(action, down))) {
                 Ok(manager) => self.manager = Some(manager),
-                Err(e) => eprintln!("kvak: общие клавиши недоступны: {e}"),
+                Err(e) => eprintln!("kvak: global shortcuts are not available: {e}"),
             }
         }
     }
@@ -77,13 +79,14 @@ impl App {
     // ---- Общие клавиши ----
 
     /// Все назначенные комбинации вместе с именами для сообщений.
-    fn bindings(&self) -> Vec<(Action, Combo)> {
+    pub fn bindings(&self) -> Vec<(Action, Combo)> {
         let s = &self.lib.settings;
         let actions = [
             (Action::StopAll, &s.hotkey_stop_all),
             (Action::ToggleMic, &s.hotkey_mic),
             (Action::ShowWindow, &s.hotkey_show),
             (Action::ToggleDuck, &s.hotkey_duck),
+            (Action::ToggleMini, &s.hotkey_mini),
         ];
         let sounds = self.lib.sounds().iter().map(|x| (Action::PlaySound(x.id), &x.hotkey));
         actions
@@ -94,16 +97,22 @@ impl App {
     }
 
     /// `loud`: человек только что что-то назначил, отказ системы надо показать.
-    pub fn apply_hotkeys(&mut self, loud: bool) {
+    /// Returns the keys the system has refused.
+    pub fn apply_hotkeys(&mut self, loud: bool) -> Vec<Combo> {
         let list = if self.lib.settings.hotkeys_on { self.bindings() } else { Vec::new() };
-        let Some(manager) = &mut self.keys.manager else { return };
-        let errors = manager.set(list);
-        for (_, combo, error) in errors {
+        let Some(manager) = &mut self.keys.manager else { return Vec::new() };
+        let mut refused = Vec::new();
+        for (_, combo, error) in manager.set(list) {
             // Повторы внутри kvak видны в полях как пересечения.
-            if loud && matches!(error, hotkeys::Error::Busy | hotkeys::Error::Os(_)) {
+            if !matches!(error, hotkeys::Error::Busy | hotkeys::Error::Os(_)) {
+                continue;
+            }
+            refused.push(combo);
+            if loud {
                 self.toast_error(|tr| tr.invoke_hotkey_taken(combo.display().into()));
             }
         }
+        refused
     }
 
     // ---- Захват ----
@@ -215,6 +224,7 @@ impl App {
             Target::Mic => self.lib.settings.hotkey_mic = combo,
             Target::Show => self.lib.settings.hotkey_show = combo,
             Target::Duck => self.lib.settings.hotkey_duck = combo,
+            Target::Mini => self.lib.settings.hotkey_mini = combo,
         }
         self.save_settings();
         self.apply_hotkeys(true);
@@ -239,6 +249,7 @@ impl App {
             Some(Action::ToggleMic) => tr.invoke_action_mic(),
             Some(Action::ShowWindow) => tr.invoke_action_show(),
             Some(Action::ToggleDuck) => tr.invoke_action_duck(),
+            Some(Action::ToggleMini) => tr.invoke_action_mini(),
             None => SharedString::default(),
         }
     }
@@ -255,6 +266,7 @@ impl App {
         prefs.set_key_mic(hotkey(&s.hotkey_mic, Action::ToggleMic));
         prefs.set_key_show(hotkey(&s.hotkey_show, Action::ShowWindow));
         prefs.set_key_duck(hotkey(&s.hotkey_duck, Action::ToggleDuck));
+        prefs.set_key_mini(hotkey(&s.hotkey_mini, Action::ToggleMini));
         let sounds: Vec<ui::SoundHotkey> = self
             .lib
             .sounds()

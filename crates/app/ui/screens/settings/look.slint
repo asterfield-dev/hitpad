@@ -1,26 +1,61 @@
-import { Theme, ThemeMode, Panel } from "../../kit/kit.slint";
+import { Theme, ThemeMode, Button, Row } from "../../kit/kit.slint";
 import { Prefs } from "../../state.slint";
-import { ChoiceRow, ListRow, SwitchRow } from "parts.slint";
+import { ChoiceRow, Columns, ListRow, SwitchRow } from "parts.slint";
+import { Card, Cards } from "cards.slint";
 
 export component LookPage inherits VerticalLayout {
-    spacing: Theme.xl;
+    spacing: Theme.group;
 
-    Panel {
-        ChoiceRow {
-            first: true;
-            title: @tr("Theme");
-            options: [@tr("theme" => "As in system"), @tr("theme" => "Dark"), @tr("theme" => "Light")];
-            current: Prefs.theme == ThemeMode.system ? 0 : Prefs.theme == ThemeMode.dark ? 1 : 2;
+    property <[Card]> ours: [
+        { name: @tr("theme" => "As in system"), looks: [Theme.dark-colors, Theme.light-colors] },
+        { name: @tr("theme" => "Dark"), looks: [Theme.dark-colors] },
+        { name: @tr("theme" => "Light"), looks: [Theme.light-colors] },
+        // i18n: The theme with a coloured window.
+        { name: @tr("theme" => "Color"), looks: [Theme.mark-colors] },
+    ];
+
+    VerticalLayout {
+        spacing: Theme.gap;
+        Cards {
+            room: Columns.page;
+            picture: Theme.bar;
+            line: Theme.row;
+            label: @tr("Theme");
+            cards: root.ours;
+            more: Prefs.themes;
+            current: Prefs.custom-theme >= 0 ? root.ours.length + Prefs.custom-theme : Prefs.theme == ThemeMode.system ? 0 : Prefs.theme == ThemeMode.dark ? 1 : Prefs.theme == ThemeMode.light ? 2 : 3;
             picked => {
-                Prefs.theme = self.current == 0 ? ThemeMode.system : self.current == 1 ? ThemeMode.dark : ThemeMode.light;
+                let picked = self.current;
+                if picked < root.ours.length {
+                    Prefs.theme = picked == 0 ? ThemeMode.system : picked == 1 ? ThemeMode.dark
+                        : picked == 2 ? ThemeMode.light : ThemeMode.color;
+                }
+                Prefs.custom-theme = max(-1, picked - root.ours.length);
+                Prefs.edited();
+                Prefs.committed();
             }
         }
+        Row {
+            title: @tr("Your own themes");
+            hint: Prefs.theme-error != "" ? Prefs.theme-error : @tr("A small file changes colors, sizes and the font");
+            bad: Prefs.theme-error != "";
+            Button {
+                // i18n: The folder with the themes of the person.
+                text: @tr("Open the folder");
+                clicked => { Prefs.open-themes-dir(); }
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: Theme.gap;
         ListRow {
             title: @tr("Language");
             options: Prefs.languages;
             current <=> Prefs.language;
         }
         ChoiceRow {
+            // i18n: Tiles: the buttons that play sounds.
             title: @tr("Tile size");
             options: [@tr("tiles" => "Normal"), @tr("tiles" => "Compact")];
             current: Prefs.compact ? 1 : 0;

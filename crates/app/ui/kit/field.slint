@@ -1,11 +1,33 @@
 import { Theme } from "../theme.slint";
-import { Icon, IconName } from "../icons.slint";
+import { Icon, Icons } from "../icons.slint";
+import { FocusRing } from "press.slint";
+import { Label } from "label.slint";
+
+// The cross at the end of a field.
+export component Wipe inherits Rectangle {
+    in property <string> label;
+    in property <color> ink: Theme.ink;
+    in property <color> second: Theme.muted;
+    callback clicked <=> touch.clicked;
+    width: Theme.least;
+    height: Theme.least;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        size: Theme.icon-small;
+        path: Icons.close;
+        color: touch.has-hover ? root.ink : root.second;
+    }
+    touch := TouchArea { }
+}
 
 export component TextField inherits Rectangle {
     in-out property <string> text <=> input.text;
     in property <string> placeholder;
-    in property <IconName> icon: IconName.none;
-    // Крестик справа и Esc чистят поле.
+    // A path from Icons.
+    in property <string> icon;
+    // A cross at the right, and Esc empties the field.
     in property <bool> clearable;
     in property <bool> enabled: true;
     in property <string> label: root.placeholder;
@@ -13,7 +35,7 @@ export component TextField inherits Rectangle {
     callback edited;
     callback accepted;
     callback lost-focus;
-    // Клавиши, которые поле само не использует: стрелки вниз и вверх, Esc в пустом поле.
+    // Keys the field has no use for: arrows up and down, Esc in an empty field.
     callback key(event: KeyEvent) -> EventResult;
     key(event) => { return reject; }
 
@@ -27,19 +49,26 @@ export component TextField inherits Rectangle {
         root.edited();
     }
 
-    height: Theme.control;
+    min-height: Theme.row;
+    preferred-height: Theme.row;
     min-width: 80px;
     preferred-width: 200px;
     vertical-stretch: 0;
     border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.focus : hover.has-hover ? Theme.edge : Theme.line;
-    background: Theme.well;
-    animate border-color { duration: Theme.fast; easing: ease-out; }
+    background: hover.has-hover && root.enabled && !input.has-focus ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
     forward-focus: input;
     accessible-role: text-input;
     accessible-label: root.label;
     accessible-value: root.text;
+    accessible-placeholder-text: root.placeholder;
+    accessible-enabled: root.enabled;
+    accessible-action-set-value(text) => {
+        if root.enabled {
+            input.text = text;
+            root.edited();
+        }
+    }
 
     hover := TouchArea {
         mouse-cursor: MouseCursor.text;
@@ -47,14 +76,16 @@ export component TextField inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: root.icon == IconName.none ? 10px : Theme.s;
-        padding-right: root.clearable && root.text != "" ? 2px : Theme.s;
-        spacing: 6px;
+        // With an x the layout does not size the field, so what is inside may take its height.
+        x: 0;
+        padding-left: root.icon == "" ? Theme.pad : Theme.edge;
+        padding-right: root.clearable && root.text != "" ? (Theme.row - Theme.least) / 2 : Theme.edge;
+        spacing: Theme.near;
         cross-axis-alignment: center;
 
-        if root.icon != IconName.none: Icon {
-            name: root.icon;
-            color: Theme.dim;
+        if root.icon != "": Icon {
+            path: root.icon;
+            color: input.has-focus ? Theme.ink : Theme.muted;
         }
 
         Rectangle {
@@ -62,15 +93,13 @@ export component TextField inherits Rectangle {
             height: root.height;
             horizontal-stretch: 1;
 
-            Text {
+            Label {
                 x: 0;
                 width: 100%;
                 height: 100%;
                 text: input.text == "" && input.preedit-text == "" ? root.placeholder : "";
-                color: Theme.dim;
-                font-size: Theme.font;
-                vertical-alignment: center;
-                overflow: elide;
+                color: Theme.muted;
+                accessible-role: none;
             }
 
             input := TextInput {
@@ -79,13 +108,15 @@ export component TextField inherits Rectangle {
                 width: max(parent.width - self.text-cursor-width, self.preferred-width);
                 height: 100%;
                 enabled: root.enabled;
-                color: root.enabled ? Theme.text : Theme.faint;
-                selection-background-color: Theme.selection;
-                selection-foreground-color: Theme.text;
-                font-size: Theme.font;
+                color: root.enabled ? Theme.ink : Theme.faint;
+                selection-background-color: Theme.solid;
+                selection-foreground-color: Theme.on-solid;
+                font-family: Theme.text-font;
+                font-size: Theme.text;
+                font-weight: Theme.medium;
                 vertical-alignment: center;
                 accessible-role: none;
-                // Длинный текст прокручивается вслед за курсором.
+                // A long text scrolls after the cursor.
                 cursor-position-changed(at) => {
                     if at.x + self.shift < 0px {
                         self.shift = -at.x;
@@ -106,25 +137,20 @@ export component TextField inherits Rectangle {
             }
         }
 
-        if root.clearable && root.text != "": Rectangle {
-            width: Theme.control-small;
-            height: Theme.control-small;
-            Icon {
-                size: 12px;
-                name: IconName.close;
-                color: wipe.has-hover ? Theme.text : Theme.dim;
-            }
-            wipe := TouchArea {
-                clicked => {
-                    root.clear();
-                    input.focus();
-                }
+        if root.clearable && root.text != "": Wipe {
+            label: @tr("button, empties a field" => "Clear");
+            clicked => {
+                root.clear();
+                input.focus();
             }
         }
     }
+
+    if input.has-focus: FocusRing { }
 }
 
-// Целое число с единицей. Стрелки вверх и вниз меняют на шаг, Enter и уход фокуса применяют.
+// A whole number with a unit. Arrows up and down change it by a step, Enter and leaving the
+// field apply it.
 export component NumberField inherits Rectangle {
     in-out property <int> value;
     in property <int> minimum: 0;
@@ -133,6 +159,7 @@ export component NumberField inherits Rectangle {
     in property <string> unit;
     in property <string> label;
     in property <bool> enabled: true;
+    out property <bool> focused: input.has-focus;
     callback edited;
     callback accepted;
 
@@ -145,17 +172,34 @@ export component NumberField inherits Rectangle {
         input.text = fixed;
     }
 
-    width: 88px;
-    height: Theme.control;
+    // From a screen reader.
+    function jump(value: int) {
+        if root.enabled {
+            root.assign(value);
+            root.accepted();
+        }
+    }
+
+    min-width: 88px;
+    preferred-width: 88px;
+    min-height: Theme.row;
+    preferred-height: Theme.row;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
     border-radius: Theme.radius;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.focus : hover.has-hover ? Theme.edge : Theme.line;
-    background: Theme.well;
-    animate border-color { duration: Theme.fast; easing: ease-out; }
+    background: hover.has-hover && !input.has-focus ? Theme.lift : Theme.deep;
+    animate background { duration: Theme.xs; }
     forward-focus: input;
     accessible-role: spinbox;
     accessible-label: root.label;
     accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-enabled: root.enabled;
+    accessible-action-increment => { root.jump(root.value + root.step); }
+    accessible-action-decrement => { root.jump(root.value - root.step); }
+    accessible-action-set-value(text) => { root.jump(text.to-float()); }
 
     init => { input.text = root.value; }
     changed value => { input.text = root.value; }
@@ -168,19 +212,23 @@ export component NumberField inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Theme.s;
-        padding-right: 10px;
-        spacing: 6px;
+        // With an x the layout does not size the field, so what is inside may take its height.
+        x: 0;
+        padding-left: Theme.near;
+        padding-right: Theme.edge;
+        spacing: Theme.near / 2;
         cross-axis-alignment: center;
         input := TextInput {
             horizontal-stretch: 1;
             height: root.height;
             enabled: root.enabled;
             input-type: InputType.number;
-            color: root.enabled ? Theme.text : Theme.faint;
-            selection-background-color: Theme.selection;
-            selection-foreground-color: Theme.text;
-            font-size: Theme.font;
+            color: root.enabled ? Theme.ink : Theme.faint;
+            selection-background-color: Theme.solid;
+            selection-foreground-color: Theme.on-solid;
+            font-family: Theme.text-font;
+            font-size: Theme.text;
+            font-weight: Theme.medium;
             horizontal-alignment: right;
             vertical-alignment: center;
             accessible-role: none;
@@ -197,11 +245,13 @@ export component NumberField inherits Rectangle {
                 if self.has-focus { self.select-all(); } else { root.assign(self.text.to-float()); }
             }
         }
-        Text {
+        Label {
             text: root.unit;
-            color: Theme.dim;
-            font-size: Theme.font;
-            vertical-alignment: center;
+            color: root.enabled ? Theme.muted : Theme.faint;
+            overflow: clip;
+            accessible-role: none;
         }
     }
+
+    if input.has-focus: FocusRing { }
 }
