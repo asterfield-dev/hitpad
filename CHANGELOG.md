@@ -1,0 +1,56 @@
+# Changelog
+
+All notable kvak changes are documented here.
+
+The `## <tag>` section of this file *is* the GitHub Release body: the release
+workflow copies it verbatim and refuses a tag that has no section. Write it
+for whoever has to decide whether to upgrade.
+
+See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
+[`docs/releases.md`](docs/releases.md) for how a release is published.
+
+## Unreleased
+
+The first version, to be tagged `v0.1.0-alpha.1`.
+
+### Added
+
+- **A soundboard for macOS, Windows and Linux.** A press on a tile plays the sound to you
+  and, mixed with your voice, to whoever listens to the virtual microphone: Discord, OBS, a
+  game.
+- **The virtual microphone.** On macOS a driver that comes with kvak, installed and removed
+  from the program. On Linux a device in PipeWire or PulseAudio that is there while kvak
+  runs. On Windows kvak uses VB-CABLE and opens its page.
+- **The first page** asks for the microphone and headphones, installs the virtual
+  microphone and shows when Discord or another program listens to it. It can add six sounds
+  to start with.
+- **Even volume.** Sounds are measured in LUFS and played at one loudness, −18 by default.
+  "Match my voice" sets it by how loud you speak.
+- **Ducking.** The sounds get quieter for the others while you speak, by 6, 12 or 24 dB or
+  as you set it. The threshold follows the noise of the room and the echo of speakers.
+- **Two volumes**, for your headphones and for the others, and "Hear the same as others".
+- **The editor.** Trim, fades, volume, a loop, a hotkey, and what a second press does:
+  restart, overlap, stop, pause, or play while held. Silence at the edges is cut on import.
+- **Import** of mp3, wav, ogg, opus, flac, m4a, aac and aiff, and of the sound of mp4, mov,
+  mkv and webm.
+- **Groups, favorites and search.** Search also finds a word typed in the wrong keyboard
+  layout, English for Russian and the other way.
+- **Global hotkeys** for each sound, for stopping everything, the microphone, the ducking,
+  the window and the mini panel.
+- **The mini panel** at the tray icon, with your favorite sounds, both volumes, the
+  microphone and the ducking. It can be pinned above other windows.
+- **Commands**: `kvak play airhorn`, `kvak stop`, `kvak mic toggle` and others, for scripts
+  and for the hotkeys of a desktop.
+- **16 languages**, a dark and a light theme, start at login.
+- **A portable version for Windows** that keeps its data next to the program.
+
+### Known Limitations
+
+- The builds are not signed with a paid certificate. macOS opens the app only after
+  **Privacy & Security → Open Anyway**, and Windows shows a SmartScreen warning.
+- On Wayland global hotkeys do not work. Bind the commands to keys in the settings of the
+  desktop.
+- On GNOME the tray icon needs an extension.
+- AAC with more than two channels and files longer than three hours are not imported.
+- kvak does not look for updates and does not say when the installed macOS driver is older
+  than the program.

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Version updates open against dev, like every other change; they reach main
+# with the next release. One grouped PR per ecosystem keeps the queue short.
+#
+# Slint comes by itself: vendor/softbuffer and the feature unstable-winit-030
+# depend on its version, so an update of it needs a person to look at the window.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: dev
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    groups:
+      github_actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: "/"
+    target-branch: dev
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      slint:
+        patterns: ["slint*", "i-slint*"]
+      cargo:
+        patterns: ["*"]
+        exclude-patterns: ["slint*", "i-slint*"]
