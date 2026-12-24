@@ -67,6 +67,12 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
     })
 }
 
+/// Ids of all devices, ours and the hidden ones too. Empty: the sound server does not answer.
+pub fn all_ids() -> Vec<String> {
+    let ids = |all: cpal::Devices| all.filter_map(|d| Some(d.id().ok()?.to_string())).collect();
+    with_host(|host| host.devices().map(ids)).unwrap_or_default()
+}
+
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let found = with_host(|host| {
         // WASAPI reports a change of the default device as a stream error if the stream
@@ -89,7 +95,11 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     } else {
         (block as u64 * rate as u64 / 48_000) as u32
     };
-    Ok(Found { device, id: id.to_string(), rate, block, tells_default })
+    // PulseAudio and PipeWire move the stream, and cpal passes over that in silence. WASAPI and
+    // ALSA end it. The list of ALSA is not to be asked here: a `default` of the person's own
+    // need not be in it.
+    let tells_loss = !id.starts_with("pulseaudio:");
+    Ok(Found { device, id: id.to_string(), rate, block, tells_default, tells_loss })
 }
 
 /// In shared mode the system sets the block, not us. The reserve in the bridges is

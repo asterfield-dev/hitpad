@@ -1,4 +1,4 @@
-//! macOS: свой HAL-драйвер `Kvak.driver`, ставится скриптом с правами администратора.
+//! macOS: our own HAL driver `Kvak.driver`, installed by a script with administrator rights.
 
 use super::hal::{self, device_by_uid};
 use super::{Error, Listeners, State, Target};
@@ -7,6 +7,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 const FEED_UID: &CStr = c"KvakFeed_UID";
@@ -14,13 +15,15 @@ const MICROPHONE_UID: &CStr = c"KvakMicrophone_UID";
 const INSTALLED_DRIVER: &str = "/Library/Audio/Plug-Ins/HAL/Kvak.driver";
 const DRIVER: &str = "Kvak.driver";
 const NAME: &str = "Kvak Microphone";
+/// kAudioDevicePropertyDeviceIsRunningSomewhere
+const RUNNING_SOMEWHERE: &[u8; 4] = b"gone";
 
-/// Вшиты, а не лежат рядом: от root выполняется ровно то, с чем собрана программа.
+/// Built in and not lying next to us: root runs exactly what the program was built with.
 const INSTALL: &str = include_str!("../../../driver/install.sh");
 const UNINSTALL: &str = include_str!("../../../driver/uninstall.sh");
 
-/// Вывод `shasum -a 256` по файлам драйвера. Его задаёт scripts/bundle-macos.sh;
-/// в сборке для разработки его нет, и подлинность драйвера не проверяется.
+/// The output of `shasum -a 256` over the files of the driver. scripts/bundle-macos.sh sets it;
+/// a development build has none, and the authenticity of the driver is not checked.
 const MANIFEST: Option<&str> = option_env!("KVAK_DRIVER_MANIFEST");
 const DRIVER_FILES: [&str; 3] =
     ["Contents/Info.plist", "Contents/MacOS/Kvak", "Contents/_CodeSignature/CodeResources"];
@@ -30,7 +33,7 @@ pub fn detect() -> State {
     state_from(device_by_uid(FEED_UID).is_some(), installed, boot_time())
 }
 
-/// `installed`: когда бандл встал на место.
+/// `installed`: when the bundle got into place.
 fn state_from(device: bool, installed: Option<i64>, boot: i64) -> State {
     match installed {
         _ if device => State::Ready {
@@ -38,13 +41,13 @@ fn state_from(device: bool, installed: Option<i64>, boot: i64) -> State {
             name: NAME.into(),
         },
         Some(time) if time >= boot => State::NeedsRestart,
-        // Бандл пережил перезагрузку, а устройства нет: он испорчен, и ещё одна
-        // перезагрузка не поможет. Поможет установка заново.
+        // The bundle survived a restart and there is no device: it is broken, and one more
+        // restart will not help. Installing again will.
         _ => State::Missing,
     }
 }
 
-/// Когда загрузилась система, в секундах Unix. 0, если она не говорит.
+/// When the system booted, in Unix seconds. 0 if it does not say.
 fn boot_time() -> i64 {
     unsafe extern "C" {
         fn sysctlbyname(
@@ -55,9 +58,9 @@ fn boot_time() -> i64 {
             new_size: usize,
         ) -> i32;
     }
-    let mut time = [0i64; 2]; // struct timeval: секунды, потом микросекунды
+    let mut time = [0i64; 2]; // struct timeval: seconds, then microseconds
     let mut size = size_of_val(&time);
-    // SAFETY: буфер размером с timeval, его размер передан.
+    // SAFETY: the buffer is the size of a timeval, and its size is passed.
     let status = unsafe {
         sysctlbyname(c"kern.boottime".as_ptr(), (&raw mut time).cast(), &mut size, std::ptr::null(), 0)
     };
@@ -77,7 +80,7 @@ pub fn install(prompt: &str) -> Result<(), Error> {
     let mut args = vec![source];
     args.extend(pairs(&manifest).flat_map(|(sum, file)| [sum, file]));
     match run_admin(INSTALL, &args, prompt)? {
-        // 3: драйвер на месте, но аудиосервер не вернулся. Про перезагрузку скажет detect().
+        // 3: the driver is in place, but the audio server did not come back. detect() reports the restart.
         (0 | 3, _) => {}
         (4, _) => return Err(Error::PayloadChanged),
         (_, reason) => return Err(Error::Failed(reason)),
@@ -95,8 +98,8 @@ pub fn uninstall(prompt: &str) -> Result<(), Error> {
     Ok(())
 }
 
-/// Суммы того, что лежит на диске: подмену до этой минуты они не ловят, но
-/// скрипту нужны те же аргументы, что и в готовой программе.
+/// Sums of what lies on disk: they do not catch a swap made before this moment, but the
+/// script needs the same arguments as in the finished program.
 fn sums(driver: &Path) -> Result<String, Error> {
     let output = Command::new("/usr/bin/shasum")
         .args(["-a", "256"])
@@ -110,7 +113,7 @@ fn sums(driver: &Path) -> Result<String, Error> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Строки `<сумма>  <файл>`.
+/// Lines of `<sum>  <file>`.
 fn pairs(manifest: &str) -> impl Iterator<Item = (&str, &str)> {
     manifest.lines().filter_map(|line| line.split_once("  "))
 }
@@ -119,13 +122,38 @@ pub fn listeners() -> Listeners {
     listeners_of(MICROPHONE_UID)
 }
 
+/// kvak itself plays into the other device, Feed, so this one runs only while somebody reads it.
+/// Core Audio reports the first who begins and the last who stops, in every version of macOS.
+pub fn watch(mut tell: impl FnMut(Option<bool>)) {
+    let (wake, woken) = channel();
+    let wake: &'static Sender<()> = Box::leak(Box::new(wake));
+    // The driver may be installed later, and a new audio server forgets who wanted to know:
+    // kAudioHardwarePropertyDevices, kAudioHardwarePropertyServiceRestarted.
+    let told_of_devices = [b"dev#", b"srst"].map(|what| hal::on_change(hal::SYSTEM, what, wake));
+    loop {
+        let device = device_by_uid(MICROPHONE_UID);
+        // First ask to be told and then look: nothing falls in between.
+        let told = told_of_devices == [true; 2]
+            && device.is_none_or(|device| hal::on_change(device, RUNNING_SOMEWHERE, wake));
+        tell(match device {
+            _ if !told => None,
+            // Nobody listens to what is not there.
+            None => Some(false),
+            Some(device) => hal::number(device, RUNNING_SOMEWHERE).map(|running| running != 0),
+        });
+        let _ = woken.recv();
+        // One change often comes as several notices.
+        woken.try_iter().for_each(drop);
+    }
+}
+
 fn listeners_of(uid: &CStr) -> Listeners {
-    // Обычно не слушает никто, и всё решают эти два вызова.
-    let running = |device| hal::number(device, b"gone") == Some(1); // kAudioDevicePropertyDeviceIsRunningSomewhere
+    // Usually nobody listens, and these two calls decide it all.
+    let running = |device| hal::number(device, RUNNING_SOMEWHERE) == Some(1);
     let Some(device) = device_by_uid(uid).filter(|&device| running(device)) else {
         return Listeners::default();
     };
-    // kAudioHardwarePropertyProcessObjectList, macOS 14.2 и новее.
+    // kAudioHardwarePropertyProcessObjectList, macOS 14.2 and newer.
     let pids: Vec<i32> = hal::numbers(hal::SYSTEM, b"prs#", hal::GLOBAL)
         .into_iter()
         .filter(|&process| hal::number(process, b"piri") == Some(1)) // kAudioProcessPropertyIsRunningInput
@@ -134,8 +162,8 @@ fn listeners_of(uid: &CStr) -> Listeners {
         .map(|pid| pid as i32)
         .collect();
     if pids.is_empty() {
-        // Устройство работает, но кто его открыл, система не сказала: старая macOS
-        // или программа взяла его внутри составного устройства.
+        // The device runs, but the system did not say who opened it: an old macOS,
+        // or the program took it inside an aggregate device.
         return Listeners { count: 1, names: Vec::new() };
     }
     let me = std::process::id() as i32;
@@ -147,14 +175,14 @@ fn executable(pid: i32) -> Option<PathBuf> {
         fn proc_pidpath(pid: i32, buffer: *mut c_void, size: u32) -> i32;
     }
     let mut buffer = [0u8; 4096]; // PROC_PIDPATHINFO_MAXSIZE
-    // SAFETY: размер буфера передан, в ответе длина пути без нуля на конце.
+    // SAFETY: the buffer size is passed, the answer is the path length without a final zero.
     let length = unsafe { proc_pidpath(pid, buffer.as_mut_ptr().cast(), buffer.len() as u32) };
     let path = buffer.get(..usize::try_from(length).ok()?)?;
     (!path.is_empty()).then(|| PathBuf::from(OsStr::from_bytes(path)))
 }
 
-/// Микрофон открывает вспомогательный процесс глубоко внутри .app, а человек знает
-/// имя самой внешней. Safari прячет его в системном WebKit.
+/// A helper process deep inside the .app opens the microphone, and the person knows
+/// the name of the outermost one. Safari hides it in the system WebKit.
 fn program(path: &Path) -> Option<String> {
     if path.components().any(|part| part.as_os_str() == "WebKit.framework") {
         return Some("Safari".into());
@@ -178,13 +206,13 @@ fn payload() -> Result<PathBuf, Error> {
     let exe = std::env::current_exe()
         .and_then(|exe| exe.canonicalize())
         .map_err(|error| Error::PayloadMissing(error.to_string()))?;
-    // Готовая программа ставит только свой драйвер, что бы ни говорило окружение.
+    // The finished program installs only its own driver, whatever the environment says.
     let env = if cfg!(debug_assertions) { std::env::var_os("KVAK_DRIVER_DIR") } else { None };
     find_payload(&exe, env.as_deref().map(Path::new)).ok_or_else(|| Error::PayloadMissing(DRIVER.into()))
 }
 
-/// Сначала внутри .app, потом папка из переменной, потом dist репозитория: он
-/// опознаётся по Cargo.toml.
+/// First inside the .app, then the folder from the variable, then dist of the repository:
+/// it is known by Cargo.toml.
 fn find_payload(exe: &Path, env: Option<&Path>) -> Option<PathBuf> {
     let bundle = exe
         .parent()
@@ -196,7 +224,7 @@ fn find_payload(exe: &Path, env: Option<&Path>) -> Option<PathBuf> {
     dirs.into_iter().flatten().map(|dir| dir.join(DRIVER)).find(|driver| driver.is_dir())
 }
 
-/// Код выхода скрипта и его последние слова.
+/// The exit code of the script and its last words.
 fn run_admin(script: &str, args: &[&str], prompt: &str) -> Result<(i32, String), Error> {
     let source = apple_script(&shell_command(script, args), Some(prompt));
     let output = Command::new("/usr/bin/osascript")
@@ -212,7 +240,7 @@ fn run_admin(script: &str, args: &[&str], prompt: &str) -> Result<(i32, String),
     }
 }
 
-/// Из `0:120: execution error: слова скрипта (3)`.
+/// From `0:120: execution error: words of the script (3)`.
 fn script_error(stderr: &str) -> (i32, String) {
     let text = stderr.trim();
     let text = text.split_once("execution error: ").map_or(text, |(_, text)| text);
@@ -223,13 +251,13 @@ fn script_error(stderr: &str) -> (i32, String) {
     }
 }
 
-/// Слово для /bin/sh: внутри одинарных кавычек особых символов нет.
+/// A word for /bin/sh: there are no special characters inside single quotes.
 fn shell_quote(word: &str) -> String {
     format!("'{}'", word.replace('\'', r"'\''"))
 }
 
-/// Окружение чистое: иначе через BASH_ENV от root выполнился бы чужой файл. Без
-/// `-p` bash отказался бы от прав, если реальный пользователь остался прежним.
+/// The environment is clean: else root would run a foreign file through BASH_ENV. Without
+/// `-p` bash would drop the rights if the real user stayed the same.
 fn shell_command(script: &str, args: &[&str]) -> String {
     let mut command = format!("/usr/bin/env -i /bin/bash -p -c {} kvak", shell_quote(script));
     for arg in args {
@@ -239,13 +267,13 @@ fn shell_command(script: &str, args: &[&str]) -> String {
     command
 }
 
-/// Строковый литерал AppleScript.
+/// An AppleScript string literal.
 fn apple_quote(text: &str) -> String {
     let escaped = text.replace('\\', r"\\").replace('"', "\\\"").replace('\n', r"\n").replace('\r', r"\r");
     format!("\"{escaped}\"")
 }
 
-/// `prompt` есть только у запуска с правами администратора.
+/// Only the run with administrator rights has a `prompt`.
 fn apple_script(command: &str, prompt: Option<&str>) -> String {
     let mut source = format!("do shell script {}", apple_quote(command));
     if let Some(prompt) = prompt {
@@ -276,13 +304,13 @@ mod tests {
         );
     }
 
-    /// Настоящий osascript и sh, но без прав администратора: путь должен дойти байт в байт.
+    /// A real osascript and sh, but with no administrator rights: the path must arrive byte for byte.
     #[test]
     fn nasty_path_survives_osascript_and_shell() {
         let command = shell_command("printf %s \"$1\"\n", &[NASTY]);
         let source = apple_script(&command, None);
         assert!(!source.contains("administrator"));
-        // `without altering line endings`, иначе osascript заменит \n на \r в выводе.
+        // `without altering line endings`, else osascript replaces \n with \r in the output.
         let output = Command::new("/usr/bin/osascript")
             .args(["-e", &format!("{source} without altering line endings")])
             .output()
@@ -291,7 +319,7 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{NASTY}\n"));
     }
 
-    /// Только компиляция скрипта: окно пароля не появляется и ничего не запускается.
+    /// Only compiles the script: no password window appears and nothing runs.
     #[test]
     fn admin_script_compiles() {
         let out = std::env::temp_dir().join(format!("kvak-osa-{}.scpt", std::process::id()));
@@ -318,7 +346,7 @@ mod tests {
     fn states() {
         assert_eq!(state_from(false, None, 100), State::Missing);
         assert_eq!(state_from(false, Some(150), 100), State::NeedsRestart);
-        assert_eq!(state_from(false, Some(50), 100), State::Missing, "перезагрузка уже не помогла");
+        assert_eq!(state_from(false, Some(50), 100), State::Missing, "a restart did not help already");
         assert!(matches!(state_from(true, Some(50), 100), State::Ready { .. }));
         let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs() as i64;
         assert!((1_600_000_000..now).contains(&boot_time()), "{}", boot_time());
@@ -337,21 +365,21 @@ mod tests {
         assert_eq!(executable(std::process::id() as i32).as_deref(), std::env::current_exe().ok().as_deref());
     }
 
-    /// Вживую: `cargo test -p kvak-platform ears -- --ignored --nocapture`, пока кто-то
-    /// слушает встроенный микрофон.
+    /// Live: `cargo test -p kvak-platform ears -- --ignored --nocapture` while somebody
+    /// listens to the built-in microphone.
     #[test]
-    #[ignore = "нужен человек у микрофона"]
+    #[ignore = "needs a person at the microphone"]
     fn ears() {
-        // Первый вызов в процессе ещё и подключается к HAL, поэтому время смотреть по второму.
+        // The first call in a process also connects to the HAL, so look at the time of the second one.
         for uid in [c"BuiltInMicrophoneDevice", c"BuiltInMicrophoneDevice", MICROPHONE_UID] {
             let start = Instant::now();
-            println!("{uid:?}: {:?} за {:?}", listeners_of(uid), start.elapsed());
+            println!("{uid:?}: {:?} in {:?}", listeners_of(uid), start.elapsed());
         }
     }
 
     #[test]
     fn hal_lookup_works() {
-        // Встроенные динамики есть на любом ноутбуке; на машине без них проверять нечего.
+        // Every laptop has built-in speakers; on a machine without them there is nothing to check.
         println!("BuiltInSpeakerDevice: {:?}", device_by_uid(c"BuiltInSpeakerDevice"));
         println!("KvakFeed_UID: {:?}", device_by_uid(FEED_UID));
         assert_eq!(device_by_uid(c"kvak-no-such-device"), None);
@@ -365,7 +393,7 @@ mod tests {
         std::fs::write(repo.join("Cargo.toml"), "").unwrap();
         let exe = app.join("MacOS/kvak");
         assert_eq!(find_payload(&exe, Some(&env)), None);
-        // От последнего места к первому.
+        // From the last place to the first.
         for dir in [repo.join("dist"), env.clone(), app.join("Resources")] {
             std::fs::create_dir_all(dir.join(DRIVER)).unwrap();
             assert_eq!(find_payload(&exe, Some(&env)), Some(dir.join(DRIVER)));
@@ -373,8 +401,8 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
-    /// Скрипт установки без root: другие папки, а `id`, `chown` и всё, что трогает
-    /// аудиосервер, подменены.
+    /// The install script without root: other folders, and `id`, `chown` and all that touches
+    /// the audio server are replaced.
     struct Sandbox {
         root: PathBuf,
         driver: PathBuf,
@@ -405,7 +433,7 @@ mod tests {
             sandbox
         }
 
-        /// Настоящий подписанный бандл, только вместо драйвера в нём /usr/bin/true.
+        /// A real signed bundle, only with /usr/bin/true in place of the driver.
         fn build(&self, version: &str) {
             let contents = self.driver.join("Contents");
             std::fs::create_dir_all(contents.join("MacOS")).unwrap();
@@ -437,7 +465,7 @@ mod tests {
             args.extend(pairs(manifest).flat_map(|(sum, file)| [sum, file]));
             let source = apple_script(&shell_command(&script, &args), None);
             let output = Command::new("/usr/bin/osascript").args(["-e", &source]).output().unwrap();
-            assert_eq!(std::fs::read_dir(self.root.join("closet")).unwrap().count(), 0, "остался мусор");
+            assert_eq!(std::fs::read_dir(self.root.join("closet")).unwrap().count(), 0, "rubbish was left");
             match output.status.success() {
                 true => (0, String::new()),
                 false => script_error(&String::from_utf8_lossy(&output.stderr)),
@@ -466,7 +494,7 @@ mod tests {
     #[test]
     fn script_installs_and_updates() {
         let sandbox = Sandbox::new("install");
-        // ACL и открытые всем права источника переезжать не должны.
+        // ACLs and rights open to all on the source must not move over.
         let binary = sandbox.driver.join(DRIVER_FILES[1]);
         let chmod =
             |mode| assert!(Command::new("/bin/chmod").args(mode).arg(&binary).status().unwrap().success());
@@ -479,7 +507,7 @@ mod tests {
         let listing = String::from_utf8(listing.unwrap().stdout).unwrap();
         assert!(listing.starts_with("-rwxr-xr-x") && listing.lines().count() == 1, "{listing}");
 
-        // Лишний файл из источника не попадает в новую копию, от старой ничего не остаётся.
+        // An extra file of the source does not get into the new copy, nothing is left of the old one.
         std::fs::write(sandbox.installed().join("old"), "").unwrap();
         sandbox.build("2");
         let manifest = sums(&sandbox.driver).unwrap();
@@ -497,21 +525,21 @@ mod tests {
         assert_eq!(sandbox.install(&old).0, 0);
         sandbox.build("2");
         let new = sums(&sandbox.driver).unwrap();
-        // Драйвер подменили: суммы в программе от другой сборки.
+        // The driver was swapped: the sums in the program are from another build.
         let (code, reason) = sandbox.install(&old);
         assert_eq!((code, reason.contains("does not match")), (4, true), "{reason}");
         assert_eq!(sandbox.version().as_deref(), Some("1"));
-        // Без подписи: файла с суммами ресурсов в списке нет.
+        // Unsigned: the file with the sums of resources is not in the list.
         let (code, reason) = sandbox.install(new.rsplit_once('\n').unwrap().0.rsplit_once('\n').unwrap().0);
         assert_eq!((code, reason.contains("signature")), (2, true), "{reason}");
         assert_eq!(sandbox.version().as_deref(), Some("1"));
-        // Пустой список.
+        // An empty list.
         assert_eq!(sandbox.install("").0, 1);
-        // Файла нет.
+        // A file is missing.
         std::fs::remove_file(sandbox.driver.join(DRIVER_FILES[1])).unwrap();
         assert_eq!(sandbox.install(&new).0, 2);
         assert_eq!(sandbox.version().as_deref(), Some("1"));
-        // В папку драйверов не записать.
+        // The driver folder cannot be written to.
         sandbox.build("2");
         let hal = sandbox.root.join("hal");
         std::fs::set_permissions(hal, std::os::unix::fs::PermissionsExt::from_mode(0o555)).unwrap();
@@ -519,7 +547,7 @@ mod tests {
         assert_eq!(sandbox.version().as_deref(), Some("1"));
     }
 
-    /// Второе переименование не удалось: прежний драйвер возвращается.
+    /// The second rename failed: the previous driver comes back.
     #[test]
     fn script_rolls_back() {
         let sandbox = Sandbox::new("rollback");

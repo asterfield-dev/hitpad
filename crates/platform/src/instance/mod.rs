@@ -297,6 +297,7 @@ fn accept_loop(listener: &Listener, stop: &AtomicBool, handler: Arc<Handler>) {
         };
         let place = Place::take(&clients);
         if place.is_none() {
+            turn_away(stream);
             continue;
         }
         let token = listener.token().map(str::to_owned);
@@ -306,6 +307,19 @@ fn accept_loop(listener: &Listener, stop: &AtomicBool, handler: Arc<Handler>) {
             answer(stream, token.as_deref(), &*handler);
         });
     }
+}
+
+/// Without a word the other side would take us for a kvak that is closing and start another.
+fn turn_away(stream: Stream) {
+    /// Nobody else is let in meanwhile.
+    const SHORT: Duration = Duration::from_millis(50);
+    let mut lines = Lines::new(stream, MAX_REQUEST);
+    // What is closed with a request unread resets the connection, and the answer is lost.
+    let _ = lines.next(Some(Instant::now() + SHORT));
+    let mut peer = Peer { stream: lines.stream };
+    let _ = peer.stream.set_write_timeout(Some(SHORT));
+    let why = format!("kvak answers {MAX_CLIENTS} others already, `kvak watch` counts too");
+    peer.answer(&Err(Failure::new("busy", why)));
 }
 
 /// One of `MAX_CLIENTS`, given back also when the handler panics.

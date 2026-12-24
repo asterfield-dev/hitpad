@@ -1,19 +1,19 @@
-//! Где kvak хранит данные и сокет.
+//! Where kvak keeps its data and socket.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// Папка рядом с программой, которая делает её портативной.
+/// A folder next to the program that makes it portable.
 const PORTABLE: &str = "kvak-data";
 
-/// Библиотека, настройки и всё, что должно пережить перезагрузку.
-/// Папку не создаёт.
+/// The library, the settings and all that must survive a restart.
+/// Does not create the folder.
 pub fn data_dir() -> PathBuf {
     data_dir_from(&env_os, portable())
 }
 
-/// Где лежат сокет и файл-блокировка первого экземпляра.
+/// Where the socket and the lock file of the first instance lie.
 pub fn runtime_dir() -> PathBuf {
     runtime_dir_from(&env_os, portable())
 }
@@ -22,12 +22,12 @@ fn env_os(name: &str) -> Option<OsString> {
     std::env::var_os(name).filter(|value| !value.is_empty())
 }
 
-/// Решается один раз за запуск: данные и сокет не должны разъехаться, если
-/// флешку посреди работы переключат на чтение.
+/// Decided once per run: the data and the socket must not drift apart if
+/// the flash drive turns read only in the middle of the work.
 fn portable() -> Option<&'static Path> {
     static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
     let find = || {
-        // Рядом лежит только содержимое .app, запись туда ломает подпись.
+        // Only the contents of the .app lie next to it, and writing there breaks the signature.
         if cfg!(target_os = "macos") {
             return None;
         }
@@ -38,7 +38,7 @@ fn portable() -> Option<&'static Path> {
 
 fn portable_next_to(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?.join(PORTABLE);
-    // Права, квоты и защиту от записи надёжнее всего проверяет сама запись.
+    // Writing itself is the surest check of rights, quotas and write protection.
     let probe = dir.join(format!("write-test-{}", std::process::id()));
     std::fs::write(&probe, b"").ok()?;
     let _ = std::fs::remove_file(probe);
@@ -47,7 +47,7 @@ fn portable_next_to(exe: &Path) -> Option<PathBuf> {
 
 fn override_from(env: &dyn Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     let path = PathBuf::from(env("KVAK_HOME")?);
-    // Второй экземпляр запускают из другой папки: относительный путь увёл бы его мимо первого.
+    // The second instance is started from another folder: a relative path would take it past the first.
     Some(std::path::absolute(&path).unwrap_or(path))
 }
 
@@ -64,7 +64,7 @@ fn data_dir_from(env: &dyn Fn(&str) -> Option<OsString>, portable: Option<&Path>
         });
         roaming.join("kvak")
     } else {
-        // Спецификация XDG велит игнорировать относительные пути.
+        // The XDG specification says to ignore relative paths.
         env("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
@@ -83,7 +83,7 @@ fn runtime_dir_from(env: &dyn Fn(&str) -> Option<OsString>, portable: Option<&Pa
     {
         return PathBuf::from(dir).join("kvak");
     }
-    // TMPDIR на macOS у терминала, launchd и ssh разный, поэтому берём постоянную папку.
+    // TMPDIR on macOS differs between a terminal, launchd and ssh, so we take a fixed folder.
     data_dir_from(env, None)
 }
 
@@ -119,18 +119,18 @@ mod tests {
         let (exe, data) = (root.join("kvak"), root.join(PORTABLE));
         std::fs::create_dir_all(&root).unwrap();
         assert_eq!(portable_next_to(&exe), None);
-        // Файл с тем же именем вместо папки.
+        // A file of the same name in place of the folder.
         std::fs::write(&data, b"").unwrap();
         assert_eq!(portable_next_to(&exe), None);
         std::fs::remove_file(&data).unwrap();
         std::fs::create_dir(&data).unwrap();
         assert_eq!(portable_next_to(&exe).as_deref(), Some(&*data));
-        assert_eq!(std::fs::read_dir(&data).unwrap().count(), 0, "проверка не оставляет следов");
+        assert_eq!(std::fs::read_dir(&data).unwrap().count(), 0, "the check leaves no traces");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&data, std::fs::Permissions::from_mode(0o500)).unwrap();
-            // Для root права не помеха: в контейнере эта проверка ничего не значит.
+            // Rights do not stop root: in a container this check means nothing.
             if std::fs::write(data.join("x"), b"").is_err() {
                 assert_eq!(portable_next_to(&exe), None);
             }

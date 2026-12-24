@@ -220,7 +220,7 @@ mod tests {
 
     fn pair(rate: u32) -> (Mouth<'static>, Feed<'static>) {
         let memory = memory();
-        let mouth = Mouth::open(memory, Stream { rate, block: 480, place: Place::Stream }, 1).unwrap();
+        let mouth = Mouth::open(memory, Stream { rate, block: 480, place: Place::Stream });
         (mouth, Feed::find(memory, |_| false).next().unwrap())
     }
 

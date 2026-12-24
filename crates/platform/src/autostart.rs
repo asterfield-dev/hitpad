@@ -1,22 +1,22 @@
-//! Запуск вместе с системой: LaunchAgent, XDG autostart или ключ Run.
+//! Start with the system: a LaunchAgent, XDG autostart or the Run key.
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Аргумент, с которым приложение стартует при входе в систему.
+/// The argument the app starts with at login.
 pub(crate) const HIDDEN: &str = "--hidden";
 
-/// Где лежит запись и что она запускает. `system()` для приложения, `at()` для тестов.
+/// Where the entry lies and what it runs. `system()` for the app, `at()` for tests.
 pub struct Autostart {
-    /// macOS и Linux: папка. Windows: подраздел HKCU.
+    /// macOS and Linux: a folder. Windows: a subkey of HKCU.
     location: PathBuf,
     exe: PathBuf,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// macOS запустила скачанную программу из временной копии (AppTranslocation):
-    /// завтра этого пути не будет.
+    /// macOS ran a downloaded program from a temporary copy (AppTranslocation):
+    /// tomorrow that path will not exist.
     #[error("move kvak to the Applications folder first")]
     Translocated,
     #[error(transparent)]
@@ -31,7 +31,7 @@ pub fn set(enabled: bool) -> Result<(), Error> {
     Autostart::system()?.set(enabled)
 }
 
-/// Файл, который запускает пользователь: внутри AppImage это не `current_exe`.
+/// The file the person runs: inside an AppImage that is not `current_exe`.
 pub(crate) fn executable() -> io::Result<PathBuf> {
     os::executable()
 }
@@ -45,10 +45,10 @@ impl Autostart {
         Autostart { location: location.into(), exe: exe.into() }
     }
 
-    /// Запускается ли при входе именно эта программа. Портативную папку переносят,
-    /// и запись на старое место не считается: переключатель покажет «выключено»,
-    /// а включение запишет новый путь. Чинить запись самим при запуске нельзя:
-    /// портативная копия отобрала бы автозапуск у установленной.
+    /// Is it this program that runs at login. A portable folder gets moved, and an entry
+    /// for the old place does not count: the switch shows "off", and turning it on writes the
+    /// new path. We must not mend the entry ourselves at start:
+    /// a portable copy would take autostart away from the installed one.
     pub fn is_enabled(&self) -> bool {
         os::is_enabled(&self.location, &self.exe)
     }
@@ -84,12 +84,12 @@ fn home() -> io::Result<PathBuf> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))
 }
 
-/// Что запускать: строки ProgramArguments в plist.
+/// What to run: the ProgramArguments strings in the plist.
 #[cfg(any(target_os = "macos", test))]
 fn launch_arguments(exe: &str) -> String {
     let xml = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-    // Из бандла запускаем через `open`: так macOS считает это приложением kvak,
-    // а не безымянным процессом, и разрешение на микрофон остаётся тем же.
+    // From a bundle we start through `open`: macOS then counts it as the app kvak and not
+    // a nameless process, and the permission for the microphone stays the same.
     let arguments = match exe.rsplit_once(".app/Contents/MacOS/") {
         Some((app, _)) => vec!["/usr/bin/open".into(), "-a".into(), format!("{app}.app"), "--args".into()],
         None => vec![exe.to_owned()],
@@ -105,6 +105,7 @@ fn launch_arguments(exe: &str) -> String {
 #[cfg(any(target_os = "macos", test))]
 fn launch_agent(exe: &str) -> String {
     let strings = launch_arguments(exe);
+    // Without AssociatedBundleIdentifiers the Login Items name `open` or whoever signed the program.
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \
@@ -114,6 +115,7 @@ fn launch_agent(exe: &str) -> String {
          \x20   <key>ProgramArguments</key>\n    <array>\n{strings}    </array>\n\
          \x20   <key>RunAtLoad</key>\n    <true/>\n\
          \x20   <key>LimitLoadToSessionType</key>\n    <string>Aqua</string>\n\
+         \x20   <key>AssociatedBundleIdentifiers</key>\n    <string>dev.kvak.app</string>\n\
          </dict>\n</plist>\n"
     )
 }
@@ -128,19 +130,19 @@ mod os {
         Ok(home()?.join("Library/LaunchAgents"))
     }
 
-    /// Сама программа, а не ссылка на неё из /usr/local/bin.
+    /// The program itself, not a link to it from /usr/local/bin.
     pub fn executable() -> io::Result<PathBuf> {
         std::env::current_exe()?.canonicalize()
     }
 
-    /// .app тоже переносят, например из «Загрузок» в «Программы».
+    /// A .app gets moved too, say from Downloads to Applications.
     pub fn is_enabled(dir: &Path, exe: &Path) -> bool {
         let Ok(arguments) = utf8(exe).map(launch_arguments) else { return false };
         std::fs::read_to_string(dir.join(FILE)).is_ok_and(|text| text.contains(&arguments))
     }
 
-    /// Без `launchctl load`: агент подхватится при следующем входе, а сейчас
-    /// приложение и так запущено.
+    /// No `launchctl load`: the agent is picked up at the next login, and the app
+    /// is running right now anyway.
     pub fn enable(dir: &Path, exe: &Path) -> io::Result<()> {
         let plist = launch_agent(utf8(exe)?);
         std::fs::create_dir_all(dir)?;
@@ -152,9 +154,9 @@ mod os {
     }
 }
 
-/// Ключ Exec по Desktop Entry Specification: слово в кавычках, внутри
-/// экранируются `" ` $ \`, поверх этого обратные косые удваиваются ещё раз
-/// (правило строковых значений), а `%` пишется как `%%`.
+/// The Exec key by the Desktop Entry Specification: a word in quotes, `" ` $ \` are
+/// escaped inside, on top of that backslashes are doubled once more
+/// (the rule of string values), and `%` is written as `%%`.
 #[cfg(any(all(unix, not(target_os = "macos")), test))]
 fn exec(exe: &str) -> String {
     let mut quoted = String::new();
@@ -199,7 +201,7 @@ mod os {
         .join("autostart"))
     }
 
-    /// Внутри AppImage current_exe указывает во временное монтирование.
+    /// Inside an AppImage current_exe points into a temporary mount.
     pub fn executable() -> io::Result<PathBuf> {
         match std::env::var_os("APPIMAGE") {
             Some(path) => Ok(path.into()),
@@ -210,7 +212,7 @@ mod os {
     pub fn is_enabled(dir: &Path, exe: &Path) -> bool {
         let Ok(command) = utf8(exe).map(exec) else { return false };
         std::fs::read_to_string(dir.join(FILE)).is_ok_and(|text| {
-            // Настройки рабочего стола выключают запись, не удаляя файл.
+            // Desktop settings turn an entry off without deleting the file.
             let off = |line: &str| matches!(line.trim(), "Hidden=true" | "X-GNOME-Autostart-enabled=false");
             text.lines().any(|line| line == command) && !text.lines().any(off)
         })
@@ -251,17 +253,17 @@ mod os {
     }
 
     pub fn is_enabled(location: &Path, exe: &Path) -> bool {
-        // Регистр букв, короткие имена и subst дают одному файлу разные пути.
+        // Letter case, short names and subst give one file different paths.
         let real = |path: &Path| std::fs::canonicalize(path).map(|p| p.to_string_lossy().to_lowercase()).ok();
         recorded(location)
             .is_some_and(|path| path == exe || real(&path).is_some_and(|p| Some(p) == real(exe)))
     }
 
-    /// Программа из записи `"C:\...\kvak.exe" --hidden`.
+    /// The program from the entry `"C:\...\kvak.exe" --hidden`.
     fn recorded(location: &Path) -> Option<PathBuf> {
         let mut buffer = [0u16; 1024];
         let mut size = size_of_val(&buffer) as u32;
-        // SAFETY: размер буфера в байтах передан честный.
+        // SAFETY: the buffer size in bytes is passed truthfully.
         unsafe {
             RegGetValueW(
                 HKEY_CURRENT_USER,
@@ -281,12 +283,12 @@ mod os {
     }
 
     pub fn enable(location: &Path, exe: &Path) -> io::Result<()> {
-        // Кавычка в имени файла Windows невозможна, экранировать нечего.
+        // A Windows file name cannot hold a quote, so there is nothing to escape.
         let command: Vec<u16> = std::iter::once(u16::from(b'"'))
             .chain(exe.as_os_str().encode_wide())
             .chain(format!("\" {HIDDEN}\0").encode_utf16())
             .collect();
-        // SAFETY: размер в байтах вместе с завершающим нулём.
+        // SAFETY: the size in bytes counts the final zero.
         unsafe {
             RegSetKeyValueW(
                 HKEY_CURRENT_USER,
@@ -302,7 +304,7 @@ mod os {
     }
 
     pub fn disable(location: &Path) -> io::Result<()> {
-        // SAFETY: только строки.
+        // SAFETY: only strings.
         let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key(location), w!("kvak")) };
         if status == ERROR_FILE_NOT_FOUND {
             return Ok(());
@@ -332,7 +334,7 @@ mod tests {
         assert!(entry.contains(r#"Exec="/opt/my \\"apps\\"/50%%/\\$x\\\\kvak" --hidden"#), "{entry}");
     }
 
-    /// Настоящие файлы в подменённой папке: настоящий автозапуск не трогаем.
+    /// Real files in a stand-in folder: the real autostart is not touched.
     #[cfg(unix)]
     #[test]
     fn enable_and_disable_in_temp_dir() {
@@ -366,7 +368,7 @@ mod tests {
         Autostart::at(&dir, exe).set(false).unwrap();
     }
 
-    /// Программы настоящие (пустые файлы): Windows сверяет их на диске.
+    /// The programs are real (empty files): Windows checks them on disk.
     #[test]
     fn moved_program_is_not_enabled() {
         let dir = std::env::temp_dir().join(format!("kvak-автозапуск-{}", std::process::id()));
@@ -384,17 +386,17 @@ mod tests {
         assert!(!at(&old).is_enabled());
         at(&old).set(true).unwrap();
         assert!(at(&old).is_enabled());
-        assert!(!at(&new).is_enabled(), "рядом лежит другая копия");
+        assert!(!at(&new).is_enabled(), "another copy lies next to it");
         #[cfg(windows)]
-        assert!(at(&dir.join("OLD/KVAK.EXE")).is_enabled(), "регистр букв не важен");
+        assert!(at(&dir.join("OLD/KVAK.EXE")).is_enabled(), "letter case does not matter");
         std::fs::remove_file(&old).unwrap();
-        assert!(!at(&new).is_enabled(), "старой копии больше нет");
+        assert!(!at(&new).is_enabled(), "the old copy is gone");
         at(&new).set(true).unwrap();
         assert!(at(&new).is_enabled());
         at(&new).set(false).unwrap();
         assert!(!at(&new).is_enabled());
         #[cfg(windows)]
-        // SAFETY: только строка.
+        // SAFETY: only a string.
         unsafe {
             use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteTreeW};
             let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &windows::core::HSTRING::from(location.as_os_str()));

@@ -110,6 +110,15 @@ impl Engine {
         let _ = self.control.send(control::Msg::Calibrate(on));
     }
 
+    /// Give this to whoever knows if another program listens to the virtual microphone. `None`:
+    /// cannot tell, which counts as yes, and so does saying nothing. While nobody listens the
+    /// virtual output is closed, and the microphone too unless something else needs it.
+    /// [`VirtualOut::Microphones`](crate::VirtualOut::Microphones) does not depend on this.
+    pub fn listened(&self) -> impl Fn(Option<bool>) + Send + 'static {
+        let control = self.control.clone();
+        move |now| _ = control.send(control::Msg::Listened(now))
+    }
+
     /// Does not hold up the audio thread, fine to call on every frame of the window.
     pub fn snapshot(&self) -> Snapshot {
         self.shared.snapshot()

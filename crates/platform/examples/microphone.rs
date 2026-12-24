@@ -24,9 +24,10 @@ fn main() {
             for mic in mics {
                 let default = if mic.is_default { ", default" } else { "" };
                 let lost = if mic.cleaner_lost { ", no noise suppression of Windows in calls" } else { "" };
-                println!("{} {}: {:?}{default}{lost}", mic.id, mic.name, mic.standing);
+                let partly = if mic.partly { ", not for every program" } else { "" };
+                println!("{} {}: {:?}{default}{lost}{partly}", mic.id, mic.name, mic.standing);
             }
-            println!("{:?}", virtual_mic::detect());
+            println!("{:?}, {:?}", virtual_mic::detect(None), virtual_mic::note(None));
             println!("{:?}", virtual_mic::listeners());
         }),
         ["install", ref names @ ..] => {

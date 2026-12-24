@@ -101,6 +101,43 @@ fn trash_restore_and_purge() {
 }
 
 #[test]
+fn a_removed_group_leaves_no_trace() {
+    let dir = Dir::new();
+    let mut lib = open(&dir);
+    let old = lib.add_group("memes");
+    lib.remove_group(old);
+    let next = lib.add_group("music");
+    assert_ne!(next, old, "whoever remembers the old id would get into another group");
+    lib.remove_group(next);
+    lib.save().unwrap();
+    drop(lib);
+    let mut lib = open(&dir);
+    let last = lib.add_group("after a start");
+    assert!(![old, next].contains(&last));
+
+    // A sound can come with a group that is gone: files are added with the settings of an earlier one.
+    let src = source(&dir, "late.wav", 48_000);
+    let prepared = prepare(&src, &lib.tmp_dir(), &mut |_| true).unwrap();
+    let id = lib.add(prepared, Sound { group: Some(old), ..Sound::default() }).unwrap();
+    assert_eq!(lib.get(id).unwrap().group, None);
+    assert!(lib.update(Sound { group: Some(next), ..lib.get(id).unwrap().clone() }));
+    assert_eq!(lib.get(id).unwrap().group, None);
+}
+
+#[test]
+fn a_file_from_before_the_ids_of_groups() {
+    let dir = Dir::new();
+    fs::create_dir_all(dir.path("lib")).unwrap();
+    let json = r#"{"version": 1, "next_id": 1, "sounds": [],
+        "groups": [{"id": 3, "name": "c"}, {"id": 1, "name": "a"}]}"#;
+    fs::write(dir.path("lib/library.json"), json).unwrap();
+    let mut lib = open(&dir);
+    assert!(lib.notices.is_empty());
+    assert_eq!(lib.groups().iter().map(|g| g.id).collect::<Vec<_>>(), [3, 1]);
+    assert_eq!(lib.add_group("d"), 4);
+}
+
+#[test]
 fn missing_file_and_bad_range() {
     let dir = Dir::new();
     let mut lib = open(&dir);

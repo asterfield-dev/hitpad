@@ -281,7 +281,6 @@ unsafe extern "system" {
     ) -> *mut c_void;
     pub fn GetFileSizeEx(file: *mut c_void, size: *mut i64) -> i32;
     pub fn GetModuleFileNameW(module: *mut c_void, path: *mut u16, room: u32) -> u32;
-    pub fn GetTickCount64() -> u64;
     pub fn MapViewOfFile(section: *mut c_void, access: u32, high: u32, low: u32, size: usize) -> *mut c_void;
     pub fn UnmapViewOfFile(start: *const c_void) -> i32;
     pub fn VirtualLock(start: *const c_void, size: usize) -> i32;

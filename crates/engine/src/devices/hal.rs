@@ -253,6 +253,11 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
         .collect()
 }
 
+/// Only for streams that do not tell of their loss, and here all do.
+pub fn all_ids() -> Vec<String> {
+    Vec::new()
+}
+
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let uid = id.strip_prefix("coreaudio:").unwrap_or(id);
     let device = by_uid(uid).ok_or(Loss::NotFound)?;
@@ -265,7 +270,7 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     }
     let rate = f.rate.round() as u32;
     let block = set_block(device, (block as f64 * f.rate / 48_000.0) as u32);
-    Ok(Found { device, id: id.to_string(), rate, block, tells_default: true })
+    Ok(Found { device, id: id.to_string(), rate, block, tells_default: true, tells_loss: true })
 }
 
 /// Every program has its own block size, it does not bother the others.

@@ -68,7 +68,9 @@ pub enum Standing {
     /// It was here, and somebody took it away: an update of Windows or of the sound driver.
     /// [`install`] brings it back.
     Lost,
-    /// The person switched the effects of this microphone off in the settings of Windows.
+    /// All effects of this microphone are off: the person did it in the settings of Windows, or
+    /// Windows itself after a failure of one of them. [`install`] switches ours on again, and
+    /// only ours if they were off before it.
     Off,
     /// The effect is of another kvak, and they do not understand each other. [`install`] helps.
     Outdated,
@@ -84,8 +86,9 @@ pub struct Microphone {
     pub standing: Standing,
     /// Windows no longer cleans the voice of this microphone in calls, because of us.
     pub cleaner_lost: bool,
-    /// For [`super::Target::Microphones`].
-    pub link: PathBuf,
+    /// Some programs do not get our sounds: those that ask for a voice cleaned for calls, or for
+    /// one without any processing.
+    pub partly: bool,
 }
 
 /// The microphones that are connected now.
@@ -96,13 +99,13 @@ pub fn microphones() -> Result<Vec<Microphone>> {
         .filter_map(|mic| Some((mic.clone(), setup::Record::read(&mic).ok()??)))
         .collect();
     let active = with_com(active)?;
-    let standing = |id: &str, name: &str| -> Result<(Standing, bool)> {
+    let standing = |id: &str, name: &str| -> Result<(Standing, [bool; 2])> {
         let Some((_, record)) = records.iter().find(|(mic, _)| mic.eq_ignore_ascii_case(id)) else {
             // A new driver gives the same microphone another number.
             let moved = records.iter().any(|(mic, record)| {
                 record.name == name && !active.iter().any(|(id, ..)| id.eq_ignore_ascii_case(mic))
             });
-            return Ok((if moved { Standing::Lost } else { Standing::Absent }, false));
+            return Ok((if moved { Standing::Lost } else { Standing::Absent }, [false; 2]));
         };
         let standing = match setup::place(id, record)? {
             Place::Whole if !setup::has_files(&folder, id) => Standing::Lost,
@@ -111,22 +114,33 @@ pub fn microphones() -> Result<Vec<Microphone>> {
             Place::Off => Standing::Off,
             Place::Broken | Place::Absent => Standing::Lost,
         };
-        Ok((standing, record.cleaner_lost))
+        Ok((standing, [record.cleaner_lost, record.partly]))
     };
     active
         .iter()
         .map(|(id, name, is_default)| {
-            let (standing, cleaner_lost) = standing(id, name)?;
+            let (standing, [cleaner_lost, partly]) = standing(id, name)?;
             Ok(Microphone {
                 id: id.clone(),
                 name: name.clone(),
                 is_default: *is_default,
                 standing,
                 cleaner_lost,
-                link: setup::link(&folder, id),
+                partly,
             })
         })
         .collect()
+}
+
+/// The files for [`super::Target::Microphones`]: of every microphone that has the effect. One that
+/// is unplugged is here too, so when it comes back the sounds are in it at once.
+pub fn links() -> Vec<PathBuf> {
+    let (Ok(folder), Ok(mics)) = (setup::folder(), setup::recorded()) else { return Vec::new() };
+    let is_ours = |mic: &String| {
+        setup::has_files(&folder, mic)
+            && setup::Record::read(mic).is_ok_and(|record| record.is_some_and(|it| it.layout == VERSION))
+    };
+    mics.iter().filter(|mic| is_ours(mic)).map(|mic| setup::link(&folder, mic)).collect()
 }
 
 /// Number, name, and whether it is the default for something.

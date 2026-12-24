@@ -21,10 +21,12 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
 use windows::core::{Error, HRESULT, HSTRING, Owned, PCWSTR, Result, w};
 
-use super::probe::{Heard, Way, is_link, listen};
+use super::probe::{Heard, Way, free_slots, is_link, listen};
 use super::registry::{Key, delete};
 use super::{Failure, service};
-use crate::virtual_mic::chain::{self, Change, Fx, Place, Value};
+use crate::virtual_mic::chain::{
+    self, Calls, Change, FAILURES, Formats, Fx, MUST_BE_ZERO, Place, REMEMBERED, Remembered, Value,
+};
 
 const MICROPHONES: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture";
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
@@ -65,9 +67,20 @@ pub struct Record {
     pub rights: String,
     /// The version of the memory the installed DLL knows.
     pub layout: u32,
-    /// The noise suppression of Windows in calls had to go.
+    /// The formats of calls, if we made Windows forget them.
+    formats: Option<Remembered>,
+    /// What Windows had counted before, see [`FAILURES`]. Ours begins with a clean sheet, and its
+    /// failures go with it.
+    failures: Failures,
+    /// Windows cleaned the voice in calls here before us.
+    cleans: bool,
+    /// It does not any more.
     pub cleaner_lost: bool,
+    /// Our sounds do not get everywhere, see [`super::Microphone::partly`].
+    pub partly: bool,
 }
+
+type Failures = [Option<Value>; FAILURES.len()];
 
 impl Record {
     pub fn read(mic: &str) -> Result<Option<Self>> {
@@ -82,7 +95,19 @@ impl Record {
             changes: chain::diff(&before, &after),
             rights: key.text("Rights").unwrap_or_default(),
             layout: key.number("Layout").unwrap_or(0),
+            formats: match Key::read(&format!(r"{path}\CallsBefore"))? {
+                Some(before) => Some(Remembered {
+                    before: before.some(&REMEMBERED)?,
+                    after: Key::read(&format!(r"{path}\CallsAfter"))?
+                        .map_or(Ok(Formats::default()), |after| after.some(&REMEMBERED))?,
+                }),
+                None => None,
+            },
+            failures: Key::read(&format!(r"{path}\Failures"))?
+                .map_or(Ok(Failures::default()), |key| key.some(&FAILURES))?,
+            cleans: key.number("Cleans") == Some(1),
             cleaner_lost: key.number("CleanerLost") == Some(1),
+            partly: key.number("Partly") == Some(1),
         }))
     }
 
@@ -99,13 +124,30 @@ impl Record {
             }
             key.flush()?;
         }
+        if let Some(formats) = &self.formats {
+            Key::create(&format!(r"{path}\CallsBefore"))?.set_some(&REMEMBERED, &formats.before)?;
+            Key::create(&format!(r"{path}\CallsAfter"))?.set_some(&REMEMBERED, &formats.after)?;
+        }
+        Key::create(&format!(r"{path}\Failures"))?.set_some(&FAILURES, &self.failures)?;
         let key = Key::create(&path)?;
         key.set("Name", Some(&Value::text(&self.name)))?;
         key.set("Rights", Some(&Value::text(&self.rights)))?;
-        key.set("Layout", Some(&Value::number(self.layout)))?;
-        key.set("CleanerLost", Some(&Value::number(self.cleaner_lost as u32)))?;
+        for (name, number) in [
+            ("Layout", self.layout),
+            ("Cleans", self.cleans as u32),
+            ("CleanerLost", self.cleaner_lost as u32),
+            ("Partly", self.partly as u32),
+        ] {
+            key.set(name, Some(&Value::number(number)))?;
+        }
         key.flush()
     }
+}
+
+/// The formats of calls and the failures of effects, as Windows has them for this microphone now.
+fn kept_by_windows(mic: &str) -> Result<(Formats, Failures)> {
+    let Some(key) = Key::read(&properties_of(mic))? else { return Ok(Default::default()) };
+    Ok((key.some(&REMEMBERED)?, key.some(&FAILURES)?))
 }
 
 /// Microphones we have a record of, whether they are still there or not.
@@ -129,6 +171,10 @@ pub fn is_guid(text: &str) -> bool {
 
 fn effects_of(mic: &str) -> String {
     format!(r"{MICROPHONES}\{mic}\FxProperties")
+}
+
+fn properties_of(mic: &str) -> String {
+    format!(r"{MICROPHONES}\{mic}\Properties")
 }
 
 /// `None`: Windows does not know this microphone any more.
@@ -158,16 +204,25 @@ pub fn has_files(folder: &Path, mic: &str) -> bool {
 // ---- Install ----
 
 /// One microphone on its way.
-struct Mic {
-    id: String,
+struct Mic<'a> {
+    id: &'a str,
+    name: &'a str,
     device: String,
     link: PathBuf,
-    plain: Option<Heard>,
-    call: Option<Heard>,
-    /// The effect with which Windows cleans calls, while we still hope to keep it.
-    cleaner: Option<String>,
+    /// What was heard before, in the order of [`WAYS`].
+    before: [Option<Heard>; 3],
+    /// The effects without ours, the switch for all of them included.
+    base: Fx,
+    /// The formats of calls that fit `base`.
+    formats: Formats,
+    failures: Failures,
+    cleans: bool,
+    /// What is left to try. The first one stands in the registry.
+    attempts: Vec<Calls>,
     fine: bool,
 }
+
+const WAYS: [Way; 3] = [Way::Plain, Way::Call, Way::Raw];
 
 /// `names`: the microphones and what people call them.
 pub fn install(names: &[(String, String)], dll: &[u8]) -> std::result::Result<(), Failure> {
@@ -175,27 +230,22 @@ pub fn install(names: &[(String, String)], dll: &[u8]) -> std::result::Result<()
     std::fs::create_dir_all(&folder)?;
     put_dll(&folder, dll)?;
     register(&folder.join(DLL))?;
+    let cleaner = cleaner_of_windows()?;
     let mut mics = Vec::new();
-    for (id, _) in names {
-        let link = link(&folder, id);
-        put_link(&link)?;
-        let device = format!("{{0.0.1.00000000}}.{id}");
-        // With nothing of ours in the way yet, unless this is an update.
-        let plain = listen(&device, &link, Way::Plain).ok().flatten();
-        let call = listen(&device, &link, Way::Call).ok().flatten();
-        mics.push(Mic { id: id.clone(), device, link, plain, call, cleaner: None, fine: false });
+    for (id, name) in names {
+        put_link(&link(&folder, id))?;
+        mics.push(Mic::look(&folder, id, name, cleaner.as_deref())?);
     }
-    let result = join_all(&mut mics, names);
+    let result = join_all(&mut mics);
     // What did not work goes back, whatever the reason.
     let mut back = Ok(());
-    let mut dirty = false;
-    for mic in mics.iter().filter(|mic| result.is_err() || !mic.fine) {
-        dirty = true;
-        back = back.and(take_back(&mic.id));
-        let _ = std::fs::remove_file(&mic.link);
-    }
-    if dirty {
-        back = back.and(service::restart());
+    let failed: Vec<&Mic> = mics.iter().filter(|mic| result.is_err() || !mic.fine).collect();
+    if !failed.is_empty() {
+        back = service::pause(|stopped| {
+            // One that fails must not keep the others.
+            failed.iter().map(|mic| mic.give_up()).fold(stopped, Result::and)
+        });
+        failed.iter().for_each(|mic| remove_file(&mic.link));
     }
     if recorded()?.is_empty() {
         clean_up(&folder)?;
@@ -204,79 +254,153 @@ pub fn install(names: &[(String, String)], dll: &[u8]) -> std::result::Result<()
     }
     back?;
     result?;
-    if mics.iter().all(|mic| mic.fine) { Ok(()) } else { Err(Failure::NotLoaded) }
+    if failed.is_empty() { Ok(()) } else { Err(Failure::NotLoaded) }
 }
 
-fn join_all(mics: &mut [Mic], names: &[(String, String)]) -> std::result::Result<(), Failure> {
-    let cleaner = cleaner_of_windows()?;
-    for (mic, (_, name)) in mics.iter_mut().zip(names) {
-        let cleans = mic.call.as_ref().is_some_and(|heard| !heard.effects.is_empty());
-        mic.cleaner = cleaner.clone().filter(|_| cleans);
-        mic.cleaner = join(&mic.id, name, mic.cleaner.as_deref(), cleans)?;
-    }
-    service::restart()?;
-    let mut again = false;
-    for (mic, (_, name)) in mics.iter_mut().zip(names) {
-        mic.fine = is_fine(mic)?;
-        if mic.fine || mic.cleaner.is_none() {
-            continue;
+/// Tries until every microphone works or there is nothing left to try.
+fn join_all(mics: &mut [Mic]) -> Result<()> {
+    loop {
+        service::pause(|stopped| {
+            stopped?;
+            mics.iter().filter(|mic| !mic.fine && !mic.attempts.is_empty()).try_for_each(Mic::join)
+        })?;
+        for mic in mics.iter_mut().filter(|mic| !mic.fine && !mic.attempts.is_empty()) {
+            mic.check()?;
         }
-        // Not together with the noise suppression of Windows, then. Calls matter more.
-        join(&mic.id, name, None, true)?;
-        again = true;
-    }
-    if again {
-        service::restart()?;
-        for mic in mics.iter_mut().filter(|mic| !mic.fine) {
-            mic.cleaner = None;
-            mic.fine = is_fine(mic)?;
+        if mics.iter().all(|mic| mic.fine || mic.attempts.is_empty()) {
+            return Ok(());
         }
     }
-    Ok(())
 }
 
-/// The effect is loaded, and the microphone gives sound if it did before.
-fn is_fine(mic: &Mic) -> Result<bool> {
-    let works = |way, before: &Option<Heard>| {
-        let now = listen(&mic.device, &mic.link, way)?;
-        // A closed microphone can be checked by nobody. The effect passes the voice in any case.
-        Ok::<_, Error>(now.is_none_or(|now| {
+impl<'a> Mic<'a> {
+    fn look(folder: &Path, id: &'a str, name: &'a str, cleaner: Option<&str>) -> Result<Self> {
+        let (link, device) = (link(folder, id), format!("{{0.0.1.00000000}}.{id}"));
+        let before = WAYS.map(|way| listen(&device, &link, way).ok().flatten());
+        let (formats, failures) = kept_by_windows(id)?;
+        let old = Record::read(id)?.unwrap_or(Record { failures, ..Default::default() });
+        let now = effects(id)?.unwrap_or_default();
+        let base = chain::undo(&now, &old.changes);
+        // Whoever hides the noise suppression now is an older installation of ours.
+        let cleans = old.cleans
+            || before[1]
+                .as_ref()
+                .is_some_and(|heard| heard.effects.as_ref().is_some_and(|list| !list.is_empty()));
+        let formats = old
+            .formats
+            .and_then(|old_formats| chain::undo_formats(&now, &base, &old.changes, &old_formats, &formats))
+            .unwrap_or(formats);
+        let attempts = chain::attempts(&base, cleaner, cleans);
+        let failures = old.failures;
+        Ok(Self { id, name, device, link, before, base, formats, failures, cleans, attempts, fine: false })
+    }
+
+    /// Writes the first of the attempts into the registry.
+    fn join(&self) -> Result<()> {
+        let calls = &self.attempts[0];
+        self.give_up()?;
+        let after = chain::install(&self.base, calls);
+        let key = Key::change(&effects_of(self.id))?;
+        let rights = self.rights()?;
+        self.record(calls, &after, &rights)?;
+        key.turn(&key.values()?, &after)?;
+        let properties = Key::change(&properties_of(self.id))?;
+        if *calls != Calls::Leave {
+            properties.set_some(&REMEMBERED, &Formats::default())?;
+        }
+        let mut none = self.failures.clone();
+        none.iter_mut().take(MUST_BE_ZERO).flatten().for_each(|count| *count = Value::number(0));
+        properties.set_some(&FAILURES, &none)?;
+        // The attempt before this one may have crashed the audio engine, or an older DLL did.
+        free_slots(&self.link);
+        if !chain::diff(&after, &key.values()?).is_empty() || self.rights()? != rights {
+            return Err(ERROR_INVALID_DATA.into());
+        }
+        Ok(())
+    }
+
+    fn record(&self, calls: &Calls, after: &Fx, rights: &str) -> Result<()> {
+        let formats = Remembered { before: self.formats.clone(), after: Formats::default() };
+        let record = Record {
+            name: self.name.into(),
+            changes: chain::diff(&self.base, after),
+            rights: rights.into(),
+            layout: VERSION,
+            formats: (*calls != Calls::Leave).then_some(formats),
+            failures: self.failures.clone(),
+            cleans: self.cleans,
+            cleaner_lost: self.cleans && *calls == Calls::Take,
+            partly: false,
+        };
+        record.write(self.id)
+    }
+
+    /// What is known only after listening. The rest of the record stays where it is.
+    fn complete_record(&self, calls: &Calls, partly: bool) -> Result<()> {
+        let path = format!(r"{RECORDS}\{}", self.id);
+        if *calls != Calls::Leave {
+            let (formats, _) = kept_by_windows(self.id)?;
+            Key::create(&format!(r"{path}\CallsAfter"))?.set_some(&REMEMBERED, &formats)?;
+        }
+        let key = Key::create(&path)?;
+        key.set("Partly", Some(&Value::number(partly as u32)))?;
+        key.flush()
+    }
+
+    fn rights(&self) -> Result<String> {
+        Key::read(&effects_of(self.id))?.map_or(Ok(String::new()), |key| key.rights())
+    }
+
+    /// Listens as the programs of the person do. The effect has to be in every way, and no way
+    /// may get worse. If the last attempt does not get everywhere, it still is worth keeping.
+    fn check(&mut self) -> Result<()> {
+        let heard = WAYS.map(|way| listen(&self.device, &self.link, way));
+        let calls = self.attempts.remove(0);
+        let last = self.attempts.is_empty();
+        let mut partly = false;
+        for ((heard, before), way) in heard.iter().zip(&self.before).zip(WAYS) {
             let was_alive = before.as_ref().is_some_and(|heard| heard.alive);
+            let Ok(now) = heard else {
+                if way == Way::Plain {
+                    // All attempts are the same here, so the DLL itself is to blame.
+                    self.attempts.clear();
+                }
+                if was_alive || way == Way::Plain {
+                    return Ok(());
+                }
+                continue;
+            };
+            // Nobody can look at a closed microphone. The effect passes the voice in any case.
+            let Some(now) = now else { continue };
             let keeps =
-                way != Way::Call || mic.cleaner.is_none() || before.as_ref().is_none_or(|b| now.keeps(b));
-            now.reached && (now.alive || !was_alive) && keeps
-        }))
-    };
-    Ok(works(Way::Plain, &mic.plain)? && works(Way::Call, &mic.call)?)
-}
-
-/// Gives back `cleaner` if there was room for it.
-fn join(mic: &str, name: &str, cleaner: Option<&str>, cleans: bool) -> Result<Option<String>> {
-    let old = Record::read(mic)?.unwrap_or_default();
-    let key = Key::change(&effects_of(mic))?;
-    let now = key.values()?;
-    let base = chain::undo(&now, &old.changes);
-    key.turn(&now, &base)?;
-    let cleaner = cleaner.filter(|_| chain::has_room_for_cleaner(&base));
-    let after = chain::install(&base, cleaner);
-    let rights = || Key::read(&effects_of(mic))?.map_or(Ok(String::new()), |key| key.rights());
-    let record = Record {
-        name: name.into(),
-        changes: chain::diff(&base, &after),
-        rights: rights()?,
-        layout: VERSION,
-        cleaner_lost: cleans && cleaner.is_none() && !chain::has_calls(&base),
-    };
-    record.write(mic)?;
-    key.turn(&base, &after)?;
-    let stands = Key::read(&effects_of(mic))?.map_or(Ok(Fx::default()), |key| key.values())?;
-    if !chain::diff(&after, &stands).is_empty() || rights()? != record.rights {
-        return Err(ERROR_INVALID_DATA.into());
+                !matches!(calls, Calls::Keep(_)) || before.as_ref().is_none_or(|before| now.keeps(before));
+            if (was_alive && !now.alive) || !keeps || (!now.reached && (way == Way::Plain || !last)) {
+                return Ok(());
+            }
+            partly |= !now.reached;
+        }
+        self.complete_record(&calls, partly)?;
+        self.fine = true;
+        Ok(())
     }
-    Ok(cleaner.map(str::to_owned))
+
+    /// Everything as it was, to the byte. The service must not run meanwhile, or it counts on.
+    fn give_up(&self) -> Result<()> {
+        let key = Key::change(&effects_of(self.id))?;
+        key.turn(&key.values()?, &self.base)?;
+        let properties = Key::change(&properties_of(self.id))?;
+        if Record::read(self.id)?.is_some_and(|record| record.formats.is_some()) {
+            properties.set_some(&REMEMBERED, &self.formats)?;
+        }
+        properties.set_some(&FAILURES, &self.failures)?;
+        if !chain::diff(&self.base, &key.values()?).is_empty() {
+            return Err(ERROR_INVALID_DATA.into());
+        }
+        delete(&format!(r"{RECORDS}\{}", self.id))
+    }
 }
 
-/// Windows 11 has it as an ordinary effect that anybody can name.
+/// The noise suppression of Windows 11 24H2 is an ordinary effect that anybody can name.
 fn cleaner_of_windows() -> Result<Option<String>> {
     for effect in Key::read(EFFECTS)?.map_or(Ok(Vec::new()), |key| key.keys())? {
         let server = Key::read(&format!(r"{CLASSES}\{effect}\InprocServer32"))?.and_then(|key| key.text(""));
@@ -340,12 +464,7 @@ pub fn remove(mics: &[String]) -> std::result::Result<(), Failure> {
     all.sort();
     all.dedup();
     // One that fails must not keep the others.
-    let mut result = Ok(());
-    for mic in &all {
-        result = result.and(take_back(mic));
-    }
-    let result = result.and(service::restart());
-    result?;
+    service::pause(|stopped| all.iter().map(|mic| take_back(mic)).fold(stopped, Result::and))?;
     for mic in &all {
         remove_file(&link(&folder, mic));
     }
@@ -355,15 +474,28 @@ pub fn remove(mics: &[String]) -> std::result::Result<(), Failure> {
     Ok(())
 }
 
-/// The values become what they were. Takes effect with the next restart of the service.
+/// The values become what they were. The service must not run meanwhile.
 fn take_back(mic: &str) -> Result<()> {
-    let record = Record::read(mic)?.unwrap_or_default();
+    let record = Record::read(mic)?;
+    let changes = record.as_ref().map_or(&[][..], |record| &record.changes);
     if let Some(now) = effects(mic)? {
-        let back = chain::undo(&now, &record.changes);
-        if back != now {
-            Key::change(&effects_of(mic))?.turn(&now, &back)?;
-            if !chain::diff(&back, &effects(mic)?.unwrap_or_default()).is_empty() {
+        let was = chain::undo(&now, changes);
+        if was != now {
+            Key::change(&effects_of(mic))?.turn(&now, &was)?;
+            if !chain::diff(&was, &effects(mic)?.unwrap_or_default()).is_empty() {
                 return Err(ERROR_INVALID_DATA.into());
+            }
+        }
+        if let Some(record) = &record {
+            let (formats, failures) = kept_by_windows(mic)?;
+            let formats = record
+                .formats
+                .as_ref()
+                .and_then(|remembered| chain::undo_formats(&now, &was, changes, remembered, &formats));
+            if formats.is_some() || failures != record.failures {
+                let properties = Key::change(&properties_of(mic))?;
+                formats.map_or(Ok(()), |formats| properties.set_some(&REMEMBERED, &formats))?;
+                properties.set_some(&FAILURES, &record.failures)?;
             }
         }
     }

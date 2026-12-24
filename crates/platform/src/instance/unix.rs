@@ -1,4 +1,4 @@
-//! Unix-сокет в личной папке с правами 0600.
+//! A Unix socket in a private folder with mode 0600.
 
 use std::io;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 pub type Stream = UnixStream;
 pub type Address = PathBuf;
 
-/// В `sockaddr_un` помещается около ста байт (104 на macOS, 108 на Linux).
+/// `sockaddr_un` holds about a hundred bytes (104 on macOS, 108 on Linux).
 const MAX_PATH: usize = 100;
 
 pub struct Listener {
@@ -16,18 +16,18 @@ pub struct Listener {
     path: PathBuf,
 }
 
-/// Обычное место. None: путь слишком длинный.
+/// The usual place. None: the path is too long.
 fn socket_path(dir: &Path) -> Option<PathBuf> {
     Some(dir.join("kvak.sock")).filter(|path| path.as_os_str().len() <= MAX_PATH)
 }
 
-/// Место для длинного пути и для флешки с exFAT или FAT, где сокетов не бывает.
-/// Имя от хэша: у каждой папки данных свой сокет.
+/// The place for a long path and for a flash drive with exFAT or FAT, which have no sockets.
+/// Named by a hash: each data folder has its own socket.
 fn fallback_path(dir: &Path) -> io::Result<PathBuf> {
     Ok(shared_dir()?.join(format!("{:016x}.sock", fnv1a(dir.as_os_str().as_encoded_bytes()))))
 }
 
-/// Личная папка в /tmp: одна на все копии программы у пользователя.
+/// A private folder in /tmp: one for all copies of the program a user has.
 pub fn shared_dir() -> io::Result<PathBuf> {
     unsafe extern "C" {
         safe fn getuid() -> u32;
@@ -35,7 +35,7 @@ pub fn shared_dir() -> io::Result<PathBuf> {
     let uid = getuid();
     let dir = PathBuf::from(format!("/tmp/kvak-{uid}"));
     super::create_private_dir(&dir)?;
-    // /tmp общий: чужая папка с нашим именем значит, что кто-то подсматривает.
+    // /tmp is shared: a folder with our name owned by somebody else means somebody is spying.
     let meta = std::fs::symlink_metadata(&dir)?;
     if !meta.is_dir() || meta.uid() != uid {
         let message = format!("{} belongs to someone else", dir.display());
@@ -45,7 +45,7 @@ pub fn shared_dir() -> io::Result<PathBuf> {
     Ok(dir)
 }
 
-/// Нужен хэш, одинаковый у разных сборок: std этого не обещает.
+/// A hash that is the same across builds is needed: std does not promise that.
 fn fnv1a(bytes: &[u8]) -> u64 {
     bytes
         .iter()
@@ -53,7 +53,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 }
 
 impl Listener {
-    /// None: сокет живой, хотя блокировка была свободна (её файл удалили руками).
+    /// None: the socket is alive although the lock was free (somebody deleted its file by hand).
     pub fn bind(dir: &Path) -> io::Result<Option<Listener>> {
         match socket_path(dir).map(Self::bind_at) {
             Some(Ok(bound)) => Ok(bound),

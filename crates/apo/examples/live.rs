@@ -14,7 +14,7 @@
 //! in common, bit for bit.
 //!
 //! `chat` opens the microphone in the category of communications, `raw` asks for no processing
-//! as well, which is what Chrome and Discord do. Only play and feed make a sound.
+//! as well, which is what Edge does for a page. Only play and feed make a sound.
 
 #[cfg(not(windows))]
 fn main() {
@@ -38,7 +38,7 @@ mod live {
     use std::os::windows::io::AsRawHandle;
     use std::time::{Duration, Instant};
 
-    use kvak_dsp::link::{Feed, Memory, SIZE, SLOTS};
+    use kvak_dsp::link::{Feed, Memory, Place, SIZE, SLOTS};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Foundation::{HANDLE, PROPERTYKEY};
     use windows::Win32::Media::Audio::*;
@@ -324,9 +324,15 @@ mod live {
                 println!("opened: slot {}, {:?}", feed.index(), feed.stream());
                 feeds.push((feed, 0));
             }
+            // Like the engine: whoever has the effect close to it does not need the far one.
+            let near = feeds.iter().any(|(feed, _)| feed.stream().place != Place::Endpoint);
             for (feed, at) in &mut feeds {
                 let rate = feed.stream().rate;
-                let level = if only.is_none_or(|slot| slot == feed.index()) { level } else { 0.0 };
+                let heard = match only {
+                    Some(slot) => slot == feed.index(),
+                    None => !near || feed.stream().place != Place::Endpoint,
+                };
+                let level = if heard { level } else { 0.0 };
                 for _ in feed.waiting()..rate as usize / 20 {
                     feed.push(&[tone(*at, hz, rate) * level; 2]);
                     *at += 1;

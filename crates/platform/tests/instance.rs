@@ -177,6 +177,34 @@ fn many_lines_and_a_client_that_left() {
     drop(server);
 }
 
+/// Who is turned away is told so. Silence means that kvak is closing, and then the other side
+/// starts a new one.
+#[test]
+fn too_many_clients_get_a_word() {
+    let dir = TempDir::new("crowd");
+    let Acquired::Primary(primary) = acquire_in(&dir.0).unwrap() else { panic!("taken already") };
+    let server = primary
+        .serve(|_, peer| {
+            peer.send("{}").unwrap();
+            while !peer.is_gone() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        })
+        .unwrap();
+    let watch = || {
+        let mut call = call_in(&dir.0, &["watch".into()], false).unwrap();
+        let line: Value = serde_json::from_str(&call.next(PATIENCE).unwrap()).unwrap();
+        (call, line)
+    };
+    let crowd: Vec<_> = (0..16).map(|_| watch()).collect();
+    assert!(crowd.iter().all(|(_, line)| *line == json!({})));
+    let (_, line) = watch();
+    assert_eq!(line["error"]["code"], "busy", "{line}");
+    drop(crowd);
+    wait_for("a free place", || watch().1 == json!({}));
+    drop(server);
+}
+
 #[test]
 fn a_request_has_a_limit() {
     let dir = TempDir::new("limit");

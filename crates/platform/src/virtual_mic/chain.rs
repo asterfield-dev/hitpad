@@ -13,18 +13,57 @@
 //! - a stream without processing ("raw") passes EFX and the MFX that is made for this mode;
 //! - calls on a microphone without effects of its own for them get the noise suppression of
 //!   Windows, an MFX. It leaves nothing of a sound added before it, and it goes away as soon as
-//!   anybody else has an effect for calls. So whoever wants to stand after it has to name it.
+//!   anybody else has an effect for calls. So whoever wants to stand after it has to name it;
+//! - where nobody has an effect for calls, they are streams like all others;
+//! - Windows remembers the format of calls, see `REMEMBERED`, and does not notice when another
+//!   effect needs another one: calls then do not open at all, or the audio engine crashes;
+//! - after a few failures of effects Windows itself sets [`OFF`], and does it again at each of the
+//!   next two hundred streams, see `FAILURES`.
 
 use kvak_dsp::link::{ENDPOINT_EFFECT, RAW_EFFECT, STREAM_EFFECT};
 
 const EFFECTS: &str = "{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}";
 const MODES: &str = "{d3993a3f-99c2-4402-b5ec-a92a0367664b}";
-/// 1: the person switched the effects of this microphone off.
-const OFF: &str = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
+/// 1: the effects of this microphone are off. The person did it, or Windows after a failure.
+pub const OFF: &str = "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
 
 const DEFAULT: &str = "{C18E2F7E-933D-4965-B7D1-1EEF228D2AF3}";
 const RAW: &str = "{9E90EA20-B493-4FD1-A1A8-7E1361A956CF}";
 const CALLS: &str = "{98951333-B9CD-48B1-A0A3-FF40682D73F7}";
+
+/// Among the properties of a microphone: the format that calls have, and the one they had before
+/// the noise suppression. When they are missing, Windows finds them out again.
+#[cfg(windows)]
+pub const REMEMBERED: [&str; 2] =
+    ["{3d6e1656-2e50-4c4c-8d85-d0acae3c6c68},4", "{33b83365-ab41-4b3b-8f32-ab8d96168070},4"];
+
+/// In the same place: how often effects of this microphone failed, whether Windows keeps them off
+/// because of that, and for how many more streams. The last three appear after failures too, what
+/// they count is not known.
+#[cfg(windows)]
+pub const FAILURES: [&str; 7] = [
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},8",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},9",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},32",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},35",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},31",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},33",
+    "{b3f8fa53-0004-438e-9003-51a46e139bfc},34",
+];
+/// So many of them, from the first, have to be zero for effects to be loaded.
+#[cfg(windows)]
+pub const MUST_BE_ZERO: usize = 4;
+
+/// The values of [`REMEMBERED`].
+pub type Formats = [Option<Value>; 2];
+
+/// The formats of calls on both sides of an installation that made Windows forget them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Remembered {
+    pub before: Formats,
+    /// What Windows found out with our effect in its places.
+    pub after: Formats,
+}
 
 const REG_SZ: u32 = 1;
 const REG_DWORD: u32 = 4;
@@ -203,11 +242,40 @@ fn loaded(fx: &Fx, kind: Kind) -> Vec<String> {
     }
 }
 
+/// What becomes of calls. It is about the noise suppression of Windows; where the vendor has an
+/// effect for them, we stand after that one in any case.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Calls {
+    /// They are like other streams, or stay with the noise suppression, and without our sounds.
+    Leave,
+    /// This effect of Windows cleans them as before, and we stand after it.
+    Keep(String),
+    /// It goes, and our sounds are heard.
+    Take,
+}
+
+/// What to try, the best first. `cleaner`: the noise suppression of Windows, if it has one.
+/// `cleans`: it works on this microphone, with us or before us.
+pub fn attempts(now: &Fx, cleaner: Option<&str>, cleans: bool) -> Vec<Calls> {
+    match cleaner {
+        Some(_) if has_calls(now) => vec![Calls::Leave],
+        // It was off together with the other effects, and it must not wake up with ours.
+        Some(_) if is_off(now) => vec![Calls::Take, Calls::Leave],
+        // The modes belong to a whole list, so it does not fit into one with an effect for other
+        // modes.
+        Some(_) if cleans && !loaded(now, Kind::Mode).is_empty() => vec![Calls::Take, Calls::Leave],
+        Some(cleaner) if cleans => vec![Calls::Keep(cleaner.into()), Calls::Take, Calls::Leave],
+        _ => vec![Calls::Leave],
+    }
+}
+
+/// Whether the vendor has an effect for calls. Then Windows leaves them to it.
+fn has_calls(now: &Fx) -> bool {
+    KINDS.iter().any(|&kind| !loaded(now, kind).is_empty() && has(&now.strings(&kind.modes()), CALLS))
+}
+
 /// The values with our effect in its places. `now` must be without it, see [`undo`].
-///
-/// `cleaner`: the effect with which Windows itself cleans the voice in calls, to be kept. It can
-/// be kept only where [`has_room_for_cleaner`].
-pub fn install(now: &Fx, cleaner: Option<&str>) -> Fx {
+pub fn install(now: &Fx, calls: &Calls) -> Fx {
     let mut fx = now.clone();
     let [sfx, mfx, efx] = KINDS.map(|kind| loaded(now, kind));
     // Modes of effects that are not loaded are left over from somebody.
@@ -226,45 +294,40 @@ pub fn install(now: &Fx, cleaner: Option<&str>) -> Fx {
     // First in the list: after the noise suppression of the vendor, or it would take us for noise.
     let mut near = modes(Kind::Stream, &sfx);
     let covers_default = has(&near, DEFAULT);
-    if !has(&near, CALLS) {
+    let own_calls = *calls != Calls::Leave || has_calls(now);
+    if own_calls && !has(&near, CALLS) {
         near.push(CALLS.into());
     }
     put(Kind::Stream, with(stream_effect(), sfx), near);
 
     // An effect of somebody else in the middle must not begin to work on raw streams because of
     // us. Then the only way to them is at the device.
-    let covers_raw = mfx.is_empty() && cleaner.is_none();
-    if covers_raw {
-        put(Kind::Mode, vec![raw_effect()], vec![RAW.into()]);
-    } else if let Some(cleaner) = cleaner.filter(|_| mfx.is_empty()) {
-        put(Kind::Mode, vec![cleaner.into()], vec![CALLS.into()]);
-    } else {
-        let modes = modes(Kind::Mode, &mfx);
-        put(Kind::Mode, mfx, modes);
+    let covers_raw = mfx.is_empty() && !matches!(calls, Calls::Keep(_));
+    match calls {
+        _ if covers_raw => put(Kind::Mode, vec![raw_effect()], vec![RAW.into()]),
+        Calls::Keep(cleaner) if mfx.is_empty() => {
+            put(Kind::Mode, vec![cleaner.clone()], vec![CALLS.into()]);
+        }
+        _ => {
+            let mut modes = modes(Kind::Mode, &mfx);
+            // A mode has to go through the whole chain, or its streams do not open.
+            if own_calls && !has(&modes, CALLS) {
+                modes.push(CALLS.into());
+            }
+            put(Kind::Mode, mfx, modes);
+        }
     }
     let modes = modes(Kind::Endpoint, &efx);
     let far = !covers_default || !covers_raw;
     put(Kind::Endpoint, if far { with(endpoint_effect(), efx) } else { efx }, modes);
 
-    if is_off(now) {
-        // Those the person did not want are not in our lists.
-        fx.set(OFF, Some(Value::number(0)));
-    }
+    // What was off is not in our lists. The value is always there, so that it is known later who
+    // stands behind a 1.
+    fx.set(OFF, Some(Value::number(0)));
     untouched_if_same(now, fx)
 }
 
-/// Whether Windows cleans the voice in calls here, and can go on with us next to it. The modes
-/// belong to a whole list, so it does not fit into one with an effect for other modes.
-pub fn has_room_for_cleaner(now: &Fx) -> bool {
-    loaded(now, Kind::Mode).is_empty() && !has_calls(now)
-}
-
-/// Whether the vendor has an effect for calls. Then Windows leaves them to it.
-pub fn has_calls(now: &Fx) -> bool {
-    KINDS.iter().any(|&kind| !loaded(now, kind).is_empty() && has(&now.strings(&kind.modes()), CALLS))
-}
-
-/// A kind that has the same effects as before keeps its values as they were written.
+/// A kind that has the same effects and modes as before keeps its values as they were written.
 fn untouched_if_same(now: &Fx, mut fx: Fx) -> Fx {
     if is_off(now) {
         return fx;
@@ -272,7 +335,8 @@ fn untouched_if_same(now: &Fx, mut fx: Fx) -> Fx {
     for kind in KINDS {
         let names = kind.values();
         let new_style = names[..2].iter().any(|name| now.get(name).is_some());
-        if new_style && loaded(now, kind) == loaded(&fx, kind) {
+        let modes = |fx: &Fx| fx.strings(&names[2]);
+        if new_style && loaded(now, kind) == loaded(&fx, kind) && modes(now) == modes(&fx) {
             for name in &names {
                 fx.set(name, now.get(name).cloned());
             }
@@ -286,8 +350,7 @@ fn untouched_if_same(now: &Fx, mut fx: Fx) -> Fx {
 pub fn undo(now: &Fx, record: &[Change]) -> Fx {
     let mut fx = now.clone();
     let is_as_left = |change: &Change| now.get(&change.name) == change.after.as_ref();
-    let groups = KINDS.map(|kind| kind.values().to_vec()).into_iter().chain([vec![OFF.to_owned()]]);
-    for group in groups {
+    for group in KINDS.map(Kind::values) {
         let changes: Vec<&Change> = record
             .iter()
             .filter(|change| group.iter().any(|name| name.eq_ignore_ascii_case(&change.name)))
@@ -296,6 +359,12 @@ pub fn undo(now: &Fx, record: &[Change]) -> Fx {
         if changes.iter().all(|change| is_as_left(change)) {
             changes.iter().for_each(|change| fx.set(&change.name, change.before.clone()));
         }
+    }
+    if !record.is_empty() {
+        // Also if it is 1 now: as a rule that was Windows, after a failure of ours. A 1 from
+        // before us comes back. A record without this name means a 0, and nobody changed it.
+        let before = record.iter().find(|change| change.name.eq_ignore_ascii_case(OFF));
+        fx.set(OFF, before.map_or(Some(Value::number(0)), |change| change.before.clone()));
     }
     for (name, value) in fx.clone().0 {
         let all = value.strings();
@@ -307,6 +376,25 @@ pub fn undo(now: &Fx, record: &[Change]) -> Fx {
     fx
 }
 
+/// What the formats of calls become when [`undo`] makes `back` of `now`. `None`: they stay, for
+/// somebody else changed the effects since, and Windows found these out without us.
+pub fn undo_formats(
+    now: &Fx,
+    back: &Fx,
+    record: &[Change],
+    remembered: &Remembered,
+    formats: &Formats,
+) -> Option<Formats> {
+    if *formats == remembered.after {
+        let as_before = record.iter().all(|change| back.get(&change.name) == change.before.as_ref());
+        // The old ones fit only the old effects. Others need Windows to look again.
+        Some(if as_before { remembered.before.clone() } else { Formats::default() })
+    } else {
+        // Found out later, but with our effect among the others. Without it calls would not open.
+        (now != back).then(Formats::default)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     /// Our effect is not among the effects.
@@ -315,7 +403,7 @@ pub enum Place {
     Whole,
     /// Some of them are gone.
     Broken,
-    /// All effects of this microphone are switched off.
+    /// All effects of this microphone are off, see [`OFF`].
     Off,
 }
 
@@ -363,8 +451,8 @@ mod tests {
     }
 
     /// Whatever stood there comes back byte for byte.
-    fn there_and_back(before: &Fx, cleaner: Option<&str>) -> Fx {
-        let after = install(before, cleaner);
+    fn there_and_back(before: &Fx, calls: Calls) -> Fx {
+        let after = install(before, &calls);
         let record = diff(before, &after);
         assert_eq!(place(&after, &record), Place::Whole);
         assert_eq!(place(before, &record), if is_off(before) { Place::Off } else { Place::Broken });
@@ -381,25 +469,43 @@ mod tests {
 
     #[test]
     fn a_microphone_without_effects() {
-        let after = there_and_back(&fx(&[]), None);
+        let after = there_and_back(&fx(&[]), Calls::Leave);
         assert_eq!(effects(&after), [vec![stream_effect()], vec![raw_effect()], vec![]]);
-        assert_eq!(modes(&after), [vec![DEFAULT.to_owned(), CALLS.into()], vec![RAW.into()], vec![]]);
+        assert_eq!(modes(&after), [vec![DEFAULT.to_owned()], vec![RAW.into()], vec![]]);
         assert_eq!(id(STREAM_EFFECT), "{e68283d4-eeef-4dd1-9057-f77e4a691814}");
     }
 
     #[test]
-    fn the_noise_suppression_of_windows_stays_in_calls() {
+    fn calls_with_the_noise_suppression_of_windows() {
+        let keep = Calls::Keep(NS.into());
         let clean = fx(&[]);
-        assert!(has_room_for_cleaner(&clean));
-        let after = there_and_back(&clean, Some(NS));
+        assert_eq!(attempts(&clean, Some(NS), true), [keep.clone(), Calls::Take, Calls::Leave]);
+        let after = there_and_back(&clean, keep);
         assert_eq!(effects(&after), [vec![stream_effect()], vec![NS.to_owned()], vec![endpoint_effect()]]);
         assert_eq!(modes(&after), [&[DEFAULT, CALLS][..], &[CALLS], &[DEFAULT]]);
-        // Where the vendor cleans the voice, or has something in the middle, it has no place.
-        assert!(!has_room_for_cleaner(&fx(&single(Kind::Mode, AGC, &[DEFAULT]))));
-        assert!(!has_room_for_cleaner(&fx(&single(Kind::Stream, AGC, &[DEFAULT, CALLS]))));
-        assert!(has_room_for_cleaner(&fx(&single(Kind::Stream, AGC, &[DEFAULT]))));
+        let after = there_and_back(&clean, Calls::Take);
+        assert_eq!(effects(&after), [vec![stream_effect()], vec![raw_effect()], vec![]]);
+        assert_eq!(modes(&after), [&[DEFAULT, CALLS][..], &[RAW], &[]]);
+
+        // Not there, or not at work.
+        assert_eq!(attempts(&clean, None, false), [Calls::Leave]);
+        assert_eq!(attempts(&clean, Some(NS), false), [Calls::Leave]);
+        // The vendor cleans calls.
+        let vendor = fx(&single(Kind::Stream, AGC, &[DEFAULT, CALLS]));
+        assert_eq!(attempts(&vendor, Some(NS), true), [Calls::Leave]);
         // Modes that nobody uses say nothing.
-        assert!(has_room_for_cleaner(&fx(&[(Kind::Stream.modes(), Value::list(&[CALLS]))])));
+        let left = fx(&[(Kind::Stream.modes(), Value::list(&[CALLS]))]);
+        assert_eq!(attempts(&left, Some(NS), true).len(), 3);
+        // The vendor has an effect in the middle, but not for calls.
+        let vendor = fx(&single(Kind::Mode, AGC, &[DEFAULT]));
+        assert_eq!(attempts(&vendor, Some(NS), true), [Calls::Take, Calls::Leave]);
+        let after = there_and_back(&vendor, Calls::Take);
+        assert_eq!(effects(&after), [vec![stream_effect()], vec![AGC.to_owned()], vec![endpoint_effect()]]);
+        assert_eq!(modes(&after), [&[DEFAULT, CALLS][..], &[DEFAULT, CALLS], &[DEFAULT]]);
+        assert_eq!(modes(&there_and_back(&vendor, Calls::Leave))[0], [DEFAULT]);
+        // Everything was off, so nothing cleaned.
+        let off = fx(&[(OFF.to_owned(), Value::number(1))]);
+        assert_eq!(attempts(&off, Some(NS), false), [Calls::Take, Calls::Leave]);
     }
 
     #[test]
@@ -409,7 +515,7 @@ mod tests {
         values.push((Kind::Endpoint.list(), Value::list(&[BEAM, AGC])));
         values.push((Kind::Endpoint.modes(), Value::list(&[DEFAULT, RAW])));
         let before = fx(&values);
-        let after = there_and_back(&before, None);
+        let after = there_and_back(&before, Calls::Leave);
         assert_eq!(effects(&after)[0], [&stream_effect(), AGC]);
         assert_eq!(effects(&after)[2], [&endpoint_effect(), BEAM, AGC]);
         assert_eq!(modes(&after), modes(&before));
@@ -426,12 +532,12 @@ mod tests {
             (Kind::Mode.legacy().unwrap(), Value::text(NS)),
         ]);
         assert_eq!(effects(&before), [vec![AGC.to_owned()], vec![NS.into()], vec![]]);
-        let after = there_and_back(&before, None);
+        let after = there_and_back(&before, Calls::Leave);
         assert_eq!(
             effects(&after),
             [vec![stream_effect(), AGC.into()], vec![NS.into()], vec![endpoint_effect()]]
         );
-        assert_eq!(modes(&after), [&[DEFAULT, CALLS][..], &[DEFAULT], &[DEFAULT]]);
+        assert_eq!(modes(&after), [DEFAULT, DEFAULT, DEFAULT].map(|mode| vec![mode.to_owned()]));
     }
 
     #[test]
@@ -440,7 +546,7 @@ mod tests {
         values.extend(single(Kind::Mode, NS, &[DEFAULT]));
         values.extend(single(Kind::Endpoint, BEAM, &[DEFAULT]));
         values.push((OFF.to_owned(), Value::number(1)));
-        let after = there_and_back(&fx(&values), None);
+        let after = there_and_back(&fx(&values), Calls::Leave);
         assert_eq!(effects(&after), [vec![stream_effect()], vec![raw_effect()], vec![]]);
         assert!(!is_off(&after));
     }
@@ -448,7 +554,7 @@ mod tests {
     #[test]
     fn an_effect_only_for_calls_is_not_woken_up() {
         let before = fx(&single(Kind::Stream, AGC, &[CALLS]));
-        let after = there_and_back(&before, None);
+        let after = there_and_back(&before, Calls::Leave);
         assert_eq!(
             effects(&after),
             [vec![stream_effect(), AGC.into()], vec![raw_effect()], vec![endpoint_effect()]]
@@ -459,7 +565,7 @@ mod tests {
     #[test]
     fn a_driver_update_after_us_is_respected() {
         let before = fx(&single(Kind::Stream, AGC, &[DEFAULT]));
-        let after = install(&before, None);
+        let after = install(&before, &Calls::Leave);
         let record = diff(&before, &after);
 
         // The update writes its single effect again. Ours is there, but not loaded.
@@ -470,25 +576,65 @@ mod tests {
         assert_eq!(effects(&back), [vec![NS.to_owned()], vec![], vec![]]);
         assert!(!back.0.iter().any(|(_, value)| value.strings().iter().any(|effect| is_ours(effect))));
         // And we can come back.
-        assert_eq!(effects(&install(&back, None))[0], [&stream_effect(), NS]);
+        assert_eq!(effects(&install(&back, &Calls::Leave))[0], [&stream_effect(), NS]);
 
         // The update throws everything out.
         let clean = fx(&[]);
         assert_eq!(place(&clean, &record), Place::Broken);
         assert_eq!(undo(&clean, &record), clean);
 
-        // The person switches the effects off.
-        let mut off = after.clone();
-        off.set(OFF, Some(Value::number(1)));
-        assert_eq!(place(&off, &record), Place::Off);
-        assert_eq!(effects(&undo(&off, &record)).concat(), [""; 0]);
-        assert!(is_off(&undo(&off, &record)));
+        // Windows switches all effects off after a failure of ours.
+        for before in [fx(&[]), fx(&[(OFF.to_owned(), Value::number(0))]), before] {
+            let mut off = install(&before, &Calls::Leave);
+            let record = diff(&before, &off);
+            off.set(OFF, Some(Value::number(1)));
+            assert_eq!(place(&off, &record), Place::Off);
+            let back = undo(&off, &record);
+            assert_eq!(diff(&before, &back), []);
+        }
+    }
+
+    #[test]
+    fn only_our_formats_of_calls_go() {
+        let format = |rate| [Some(Value::number(rate)), None];
+        let remembered = Remembered { before: format(48_000), after: format(44_100) };
+        let before = fx(&single(Kind::Mode, AGC, &[DEFAULT]));
+        let ours = install(&before, &Calls::Take);
+        let record = diff(&before, &ours);
+        let undo_formats = |now: &Fx, formats: &Formats| {
+            undo_formats(now, &undo(now, &record), &record, &remembered, formats)
+        };
+        assert_eq!(undo_formats(&ours, &remembered.after), Some(remembered.before.clone()));
+        // Windows looked again while we were there, for the person chose another format.
+        assert_eq!(undo_formats(&ours, &format(96_000)), Some(Formats::default()));
+
+        // An update threw us out. If the formats are still the ones with us, they do not fit.
+        let updated = fx(&single(Kind::Mode, NS, &[DEFAULT]));
+        assert_eq!(undo_formats(&updated, &remembered.after), Some(Formats::default()));
+        assert_eq!(undo_formats(&updated, &format(96_000)), None);
+        // The update brought back exactly what was there.
+        assert_eq!(undo_formats(&before, &remembered.after), Some(remembered.before.clone()));
+        assert_eq!(undo_formats(&before, &remembered.before), None);
+    }
+
+    #[test]
+    fn effects_that_the_person_had_off_are_off_again() {
+        let before = fx(&[(OFF.to_owned(), Value::number(1))]);
+        let mut now = install(&before, &Calls::Leave);
+        let record = diff(&before, &now);
+        assert!(!is_off(&now));
+        assert!(is_off(&undo(&now, &record)));
+        // Windows wrote it as well, after a failure.
+        now.set(OFF, Some(Value::number(1)));
+        assert!(is_off(&undo(&now, &record)));
+        // Not one word from us about this microphone, so it is not our 1.
+        assert!(is_off(&undo(&before, &[])));
     }
 
     #[test]
     fn without_a_record_our_entries_still_go() {
         let before = fx(&single(Kind::Stream, AGC, &[DEFAULT]));
-        let back = undo(&install(&before, None), &[]);
+        let back = undo(&install(&before, &Calls::Leave), &[]);
         assert_eq!(effects(&back), [vec![AGC.to_owned()], vec![], vec![]]);
         // Somebody wrote our identifier with capitals and as a single effect.
         let odd = fx(&single(Kind::Stream, &stream_effect().to_uppercase(), &[DEFAULT]));
@@ -506,7 +652,7 @@ mod tests {
         ] {
             let before =
                 fx(&[(Kind::Stream.single(), value), (Kind::Stream.modes(), Value::list(&[DEFAULT]))]);
-            let after = there_and_back(&before, None);
+            let after = there_and_back(&before, Calls::Leave);
             assert_eq!(effects(&after)[0], [stream_effect()]);
         }
     }
