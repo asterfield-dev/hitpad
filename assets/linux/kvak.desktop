@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=kvak
+GenericName=Soundboard
+GenericName[ru]=Саундпад
+Comment=Play sounds into your microphone
+Comment[ru]=Звуки по нажатию прямо в микрофон
+Exec=kvak %F
+MimeType=audio/mpeg;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/flac;audio/x-wav;audio/wav;audio/mp4;audio/aac;audio/x-aiff;
+Icon=kvak
+Categories=AudioVideo;Audio;
+StartupWMClass=kvak
