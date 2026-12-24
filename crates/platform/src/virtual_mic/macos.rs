@@ -119,7 +119,7 @@ fn pairs(manifest: &str) -> impl Iterator<Item = (&str, &str)> {
     manifest.lines().filter_map(|line| line.split_once("  "))
 }
 
-pub fn listeners() -> Listeners {
+pub fn listeners() -> Option<Listeners> {
     listeners_of(MICROPHONE_UID)
 }
 
@@ -148,12 +148,12 @@ pub fn watch(mut tell: impl FnMut(Option<bool>)) {
     }
 }
 
-fn listeners_of(uid: &CStr) -> Listeners {
+fn listeners_of(uid: &CStr) -> Option<Listeners> {
     // Usually nobody listens, and these two calls decide it all.
-    let running = |device| hal::number(device, RUNNING_SOMEWHERE) == Some(1);
-    let Some(device) = device_by_uid(uid).filter(|&device| running(device)) else {
-        return Listeners::default();
-    };
+    let Some(device) = device_by_uid(uid) else { return Some(Listeners::default()) };
+    if hal::number(device, RUNNING_SOMEWHERE)? == 0 {
+        return Some(Listeners::default());
+    }
     // kAudioHardwarePropertyProcessObjectList, macOS 14.2 and newer.
     let pids: Vec<i32> = hal::numbers(hal::SYSTEM, b"prs#", hal::GLOBAL)
         .into_iter()
@@ -165,10 +165,10 @@ fn listeners_of(uid: &CStr) -> Listeners {
     if pids.is_empty() {
         // The device runs, but the system did not say who opened it: an old macOS,
         // or the program took it inside an aggregate device.
-        return Listeners { count: 1, names: Vec::new() };
+        return Some(Listeners { count: 1, names: Vec::new() });
     }
     let me = std::process::id() as i32;
-    Listeners::collect(pids.into_iter().filter(|&pid| pid != me).map(|pid| program(&executable(pid)?)))
+    Some(Listeners::collect(pids.into_iter().filter(|&pid| pid != me).map(|pid| program(&executable(pid)?))))
 }
 
 fn executable(pid: i32) -> Option<PathBuf> {

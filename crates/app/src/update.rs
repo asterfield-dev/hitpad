@@ -279,10 +279,10 @@ impl App {
         }
         self.update.busy = true;
         thread::spawn(|| {
-            let listeners = virtual_mic::listeners().count;
+            let quiet = virtual_mic::nobody_listens();
             post(move |a| {
                 a.update.busy = false;
-                if listeners > 0 || !a.is_at_rest() || !a.update.comes_by_itself(&a.lib.settings) {
+                if !quiet || !a.is_at_rest() || !a.update.comes_by_itself(&a.lib.settings) {
                     return;
                 }
                 if let Stage::Ready(ready) = std::mem::replace(&mut a.update.stage, Stage::Found) {

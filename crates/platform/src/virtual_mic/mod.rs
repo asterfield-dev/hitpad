@@ -210,7 +210,12 @@ impl Listeners {
 /// Cheap but not instant: once a second and not from the thread of the window. Any failure looks
 /// like "nobody listens".
 pub fn listeners() -> Listeners {
-    os::listeners()
+    os::listeners().unwrap_or_default()
+}
+
+/// Certain, unlike an empty answer of [`listeners`]: the system was asked and has answered.
+pub fn nobody_listens() -> bool {
+    os::listeners().is_some_and(|found| found.count == 0)
 }
 
 /// Says nothing, and that counts as "somebody listens": with VB-CABLE the voice goes through hitpad
