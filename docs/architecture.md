@@ -12,7 +12,7 @@ manual.
 | `hitpad-dsp` | loudness, resampler, ducker, limiter, queues, bridges between devices | nothing |
 | `hitpad-library` | the model of a sound and of the settings, import of files, storage | `hitpad-dsp`, symphonia, opus-decoder, serde |
 | `hitpad-engine` | devices, mixer, voices, reading from disk | `hitpad-dsp`; cpal on Windows and Linux, Core Audio on macOS |
-| `hitpad-platform` | virtual microphone, hotkeys, start at login, single instance, commands | the system; `hitpad-dsp` on Windows |
+| `hitpad-platform` | virtual microphone, hotkeys, start at login, single instance, commands, updates | the system; `hitpad-dsp` on Windows |
 | `hitpad-driver` | the virtual microphone for macOS, a plug-in of the audio server | the system |
 | `hitpad-apo` | the effect in the microphone on Windows, loaded by the audio engine | `hitpad-dsp` |
 | `hitpad` in `crates/app` | the window in [Slint](https://slint.dev) and the controller that ties the rest together | all but `hitpad-driver` and `hitpad-apo` |
@@ -155,6 +155,7 @@ program makes it portable: the data stays there.
 | `sounds/<id>.wav`, `sounds/<id>.peaks` | the sound and its wave for the editor |
 | `trash/` | sounds just deleted, for "Undo" |
 | `tmp/` | files being imported |
+| `update/` | a new version that waits to be installed, and `state.json`: when GitHub was asked and what came of it |
 | `library.lock` | held while hitpad runs, so that two copies do not write to one library |
 
 `crates/library/src/model.rs` is the source of truth for the fields. Every field has a
@@ -178,6 +179,30 @@ What the commands are is in [commands.md](commands.md), how they are done in `cr
 - `watch` compares and sends only while somebody watches, and never waits for a reader.
 - `shot` and `theme` fill a window that is never shown: Slint asks the system for a window on the
   next turn of its loop, and by then this one is gone.
+
+## Updates
+
+`crates/platform/src/update` knows how, `crates/app/src/update.rs` decides when.
+
+1. Once a day hitpad asks GitHub for the newest version. It runs the `curl` of the system for that:
+   there is no code for the network in the program, and in the tray none of it takes memory. A
+   stable version hears of stable ones only, a pre-release of all.
+2. The file is downloaded slowly, so that a call on the same line does not suffer, and checked
+   against the key in `assets/update.pub`. The name with the version in it is signed too, so an old
+   file does not pass for a new one. Then it is unpacked beside the data.
+3. It is installed as the last thing a closing hitpad does, when the devices, the socket and the lock
+   are free. That happens when the person closes hitpad, presses **Update now**, or when hitpad rests
+   in the tray: no window, no sound, no program listens to the microphone. In the last two cases it
+   starts again.
+
+On macOS the new program takes the place of the old one by a rename. On Windows the installer does it
+with `/S`, on Linux the `install.sh` of the archive. A copy that did not come this way (portable, a
+package, a build of one's own) only says that there is a new version. So does a program on macOS
+that another team has signed, because macOS would ask for the microphone again.
+
+A version that failed once is not tried again by itself: the window says why and leaves it to the
+person. `hitpad quit` never installs anything, for installers send it. The virtual microphone is not
+part of it: a new driver needs a password.
 
 ## The window
 

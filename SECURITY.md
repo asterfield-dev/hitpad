@@ -21,6 +21,8 @@ system. Each of these counts as a vulnerability:
   to hitpad through its socket or, on Windows, its local port;
 - a sound or video file that runs code or writes outside hitpad's folder when it is
   imported;
+- a way to make hitpad install an update that is not signed with its key, or an older version in
+  place of a newer one;
 - a way to make hitpad send the voice anywhere but to the devices chosen in it, or keep a
   recording of it.
 
@@ -42,6 +44,9 @@ publish an advisory when disclosure is safe.
 
 - Sounds and settings stay in one folder on your computer. [Where it
   is](docs/architecture.md#storage).
-- hitpad does not go online. On Windows it listens on 127.0.0.1 for its own commands and asks
-  for a token. Links open in your browser.
+- hitpad goes online only for updates. Once a day it asks github.com for the number of the newest
+  version, and downloads it when there is one. It sends nothing about you or your computer: GitHub
+  sees the address of your network, as with any download. Settings → App → Updates turns it off.
+- On Windows hitpad listens on 127.0.0.1 for its own commands and asks for a token. Links open in
+  your browser.
 - The microphone is mixed as it comes in and is not written to disk.

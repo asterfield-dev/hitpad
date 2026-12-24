@@ -127,6 +127,13 @@ msgctxt "title and menu"
 msgid "Settings"
 msgstr "設定"
 
+#. {} is the number of a new version of hitpad.
+#: mini.slint
+#: tray.slint
+msgctxt "menu, installs a new version"
+msgid "Update to {}"
+msgstr "{}にアップデート"
+
 #: mini.slint
 #: tray.slint
 msgctxt "menu, quits hitpad"
@@ -533,6 +540,54 @@ msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "削除"
 
+#: screens/settings/app.slint
+msgid "Looking for a new version…"
+msgstr "新しいバージョンを探しています…"
+
+#. {} says why, mostly in English: it comes from the system.
+#: screens/settings/app.slint
+msgid "GitHub did not answer: {}"
+msgstr "GitHubから応答がありません：{}"
+
+#. {0} is the number of a new version, {1} says why, mostly in English.
+#: screens/settings/app.slint
+msgid "Version {0} was not installed: {1}"
+msgstr "バージョン{0}をインストールできませんでした：{1}"
+
+#: screens/settings/app.slint
+msgid "This is the newest version"
+msgstr "最新バージョンです"
+
+#. {} is the number of a new version.
+#: screens/settings/app.slint
+msgid "Downloading version {}…"
+msgstr "バージョン{}をダウンロード中…"
+
+#. {} is the number of a new version of hitpad.
+#: screens/settings/app.slint
+msgid "Version {} is ready and installs itself when you close hitpad"
+msgstr "バージョン{}の準備ができました。hitpadを閉じると自動でインストールされます"
+
+#. {} is the number of a new version that can be installed.
+#: screens/settings/app.slint
+msgid "Version {} is out"
+msgstr "バージョン{}が出ました"
+
+#: screens/settings/app.slint
+msgctxt "button, looks for a new version"
+msgid "Check"
+msgstr "確認"
+
+#: screens/settings/app.slint
+msgctxt "button, opens a page in the browser"
+msgid "Open the page"
+msgstr "ページを開く"
+
+#: screens/settings/app.slint
+msgctxt "button, installs a new version"
+msgid "Update now"
+msgstr "アップデート"
+
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
@@ -574,6 +629,32 @@ msgstr "使用中のメモリ"
 msgctxt "version of hitpad"
 msgid "Version"
 msgstr "バージョン"
+
+#: screens/settings/app.slint
+msgid "Updates"
+msgstr "アップデート"
+
+#. GitHub is the site where hitpad is published.
+#: screens/settings/app.slint
+#: screens/setup.slint
+msgid "Once a day hitpad asks GitHub for the number of the newest version"
+msgstr "hitpadが1日に1回、最新バージョンの番号をGitHubに問い合わせます"
+
+#. The options of “Updates”.
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Automatic"
+msgstr "自動"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Only tell me"
+msgstr "知らせるだけ"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Never check"
+msgstr "確認しない"
 
 #: screens/settings/app.slint
 msgid "Licenses"
@@ -1139,6 +1220,10 @@ msgid "Discord, a game or OBS"
 msgstr "Discord、ゲーム、OBS"
 
 #: screens/setup.slint
+msgid "Keep hitpad up to date"
+msgstr "hitpadを最新に保つ"
+
+#: screens/setup.slint
 msgid "Add six sounds to start with"
 msgstr "はじめに6つのサウンドを追加"
 
@@ -1231,6 +1316,31 @@ msgstr "{} MB"
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
 msgstr "元に戻す"
+
+#. hitpad has updated itself, {} is the number of the new version.
+#: strings.slint
+msgid "hitpad is now {}"
+msgstr "hitpadが{}になりました"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the file is not signed by hitpad"
+msgstr "hitpadの署名がないファイルです"
+
+#. curl is a program. Why there is no update, it follows a colon.
+#: strings.slint
+msgid "curl is missing"
+msgstr "curlがありません"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the installer did not finish"
+msgstr "インストールが中断されました"
+
+#: strings.slint
+msgctxt "button, opens the page about a new version"
+msgid "What's new"
+msgstr "新機能"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint

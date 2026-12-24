@@ -127,6 +127,13 @@ msgctxt "title and menu"
 msgid "Settings"
 msgstr "Настройки"
 
+#. {} is the number of a new version of hitpad.
+#: mini.slint
+#: tray.slint
+msgctxt "menu, installs a new version"
+msgid "Update to {}"
+msgstr "Обновить до {}"
+
 #: mini.slint
 #: tray.slint
 msgctxt "menu, quits hitpad"
@@ -533,6 +540,54 @@ msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "Удалить"
 
+#: screens/settings/app.slint
+msgid "Looking for a new version…"
+msgstr "Поиск новой версии…"
+
+#. {} says why, mostly in English: it comes from the system.
+#: screens/settings/app.slint
+msgid "GitHub did not answer: {}"
+msgstr "GitHub не ответил: {}"
+
+#. {0} is the number of a new version, {1} says why, mostly in English.
+#: screens/settings/app.slint
+msgid "Version {0} was not installed: {1}"
+msgstr "Версия {0} не установилась: {1}"
+
+#: screens/settings/app.slint
+msgid "This is the newest version"
+msgstr "Это самая новая версия"
+
+#. {} is the number of a new version.
+#: screens/settings/app.slint
+msgid "Downloading version {}…"
+msgstr "Загрузка версии {}…"
+
+#. {} is the number of a new version of hitpad.
+#: screens/settings/app.slint
+msgid "Version {} is ready and installs itself when you close hitpad"
+msgstr "Версия {} готова и установится сама, когда вы закроете hitpad"
+
+#. {} is the number of a new version that can be installed.
+#: screens/settings/app.slint
+msgid "Version {} is out"
+msgstr "Вышла версия {}"
+
+#: screens/settings/app.slint
+msgctxt "button, looks for a new version"
+msgid "Check"
+msgstr "Проверить"
+
+#: screens/settings/app.slint
+msgctxt "button, opens a page in the browser"
+msgid "Open the page"
+msgstr "Открыть страницу"
+
+#: screens/settings/app.slint
+msgctxt "button, installs a new version"
+msgid "Update now"
+msgstr "Обновить"
+
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
@@ -574,6 +629,32 @@ msgstr "Занято памяти"
 msgctxt "version of hitpad"
 msgid "Version"
 msgstr "Версия"
+
+#: screens/settings/app.slint
+msgid "Updates"
+msgstr "Обновления"
+
+#. GitHub is the site where hitpad is published.
+#: screens/settings/app.slint
+#: screens/setup.slint
+msgid "Once a day hitpad asks GitHub for the number of the newest version"
+msgstr "Раз в сутки hitpad спрашивает у GitHub номер последней версии"
+
+#. The options of “Updates”.
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Only tell me"
+msgstr "Только сообщать"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Never check"
+msgstr "Не проверять"
 
 #: screens/settings/app.slint
 msgid "Licenses"
@@ -1139,6 +1220,10 @@ msgid "Discord, a game or OBS"
 msgstr "Discord, игра или OBS"
 
 #: screens/setup.slint
+msgid "Keep hitpad up to date"
+msgstr "Обновлять hitpad автоматически"
+
+#: screens/setup.slint
 msgid "Add six sounds to start with"
 msgstr "Добавить шесть звуков для начала"
 
@@ -1231,6 +1316,31 @@ msgstr "{} МБ"
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
 msgstr "Отменить"
+
+#. hitpad has updated itself, {} is the number of the new version.
+#: strings.slint
+msgid "hitpad is now {}"
+msgstr "Теперь у вас hitpad {}"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the file is not signed by hitpad"
+msgstr "файл не подписан hitpad"
+
+#. curl is a program. Why there is no update, it follows a colon.
+#: strings.slint
+msgid "curl is missing"
+msgstr "не хватает curl"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the installer did not finish"
+msgstr "установка прервалась"
+
+#: strings.slint
+msgctxt "button, opens the page about a new version"
+msgid "What's new"
+msgstr "Что нового"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint

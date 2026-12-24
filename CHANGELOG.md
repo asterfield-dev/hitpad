@@ -33,6 +33,10 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   The tiles around it already play.
 - **One line in a terminal installs and updates hitpad** on all three systems, and shows
   how far it is.
+- **Updates by themselves.** Once a day hitpad asks GitHub for the number of the newest version. It
+  downloads a new one, checks its signature and installs it when nobody hears hitpad: when you
+  close it, or in the tray while no sound plays and no program listens. It can also only tell you,
+  or not ask at all. The portable version, and a hitpad from a package, only tell.
 - **The first page** asks for the microphone and headphones, installs the virtual
   microphone and shows when Discord or another program listens to it. It can add six sounds
   to start with.
@@ -73,5 +77,4 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   desktop.
 - On GNOME the tray icon needs an extension.
 - AAC with more than two channels and files longer than three hours are not imported.
-- hitpad does not look for updates and does not say when the installed macOS driver is older
-  than the program.
+- hitpad does not say when the installed macOS driver is older than the program.

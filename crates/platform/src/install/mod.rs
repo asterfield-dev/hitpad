@@ -10,6 +10,10 @@ use std::path::PathBuf;
 mod os;
 
 pub use os::Source;
+#[cfg(windows)]
+pub(crate) use os::installed;
+#[cfg(target_os = "macos")]
+pub(crate) use os::{APP, is_ours, replace};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

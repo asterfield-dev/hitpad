@@ -1130,6 +1130,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 
 [[package]]
+name = "ed25519-compact"
+version = "2.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "635a2c55660028df17abb43c09bcf7b7e04cad40f7cd4c6faf2f5edc8b0b7843"
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1783,6 +1789,7 @@ dependencies = [
 name = "hitpad-platform"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "ed25519-compact",
  "global-hotkey",
  "hitpad-dsp",
  "serde_json",

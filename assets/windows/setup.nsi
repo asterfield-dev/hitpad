@@ -105,9 +105,30 @@ UninstPage custom un.AskShow un.AskLeave
 
 ; ---- The running program ----
 
+; For an install without pages. hitpad that updates itself closes first and says with /START= what to
+; open afterwards: window, tray or nothing, see crates/platform/src/update/windows.rs. Otherwise a
+; hitpad that had to be closed comes back: nobody must be left without a microphone.
+!macro START_AGAIN
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/START=" $1
+    ${If} ${Errors}
+    ${AndIf} $WasRunning == 1
+        StrCpy $1 "tray"
+    ${EndIf}
+    ${If} $1 == "window"
+        Exec '"${EXE}"'
+    ${ElseIf} $1 == "tray"
+        Exec '"${EXE}" --hidden'
+    ${EndIf}
+!macroend
+
+!macro NOTHING
+!macroend
+
 ; Asks hitpad to close and waits until Windows lets go of the file. If the file is still held
-; after 10 seconds, a silent install stops with code 1.
-!macro CLOSE_RUNNING
+; after 10 seconds, a silent install stops with code 1. `otherwise` is a macro for that moment.
+!macro CLOSE_RUNNING otherwise
     StrCpy $WasRunning 0
     ${If} ${FileExists} "${EXE}"
         ClearErrors
@@ -132,6 +153,7 @@ UninstPage custom un.AskShow un.AskLeave
                 ${ExitDo}
             ${EndIf}
             ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(LOCKED)" /SD IDCANCEL IDCANCEL`
+                !insertmacro ${otherwise}
                 SetErrorLevel 1
                 Quit
             ${EndIf}
@@ -277,7 +299,7 @@ FunctionEnd
 
 Section
     SetDetailsPrint none
-    !insertmacro CLOSE_RUNNING
+    !insertmacro CLOSE_RUNNING START_AGAIN
     SetOutPath $INSTDIR
     File "/oname=hitpad.exe" "${STAGE}\hitpad.exe"
     File "/oname=hitpad.com" "${STAGE}\hitpad.com"
@@ -332,10 +354,8 @@ Section
     ${GetSize} "$INSTDIR" "/M=*.* /S=0K /G=0" $0 $1 $2
     WriteRegDWORD HKCU "${KEY_UNINSTALL}" "EstimatedSize" $0
 
-    ; A silent update must not leave the person without a microphone.
     ${If} ${Silent}
-    ${AndIf} $WasRunning == 1
-        Exec '"${EXE}" --hidden'
+        !insertmacro START_AGAIN
     ${EndIf}
 SectionEnd
 
@@ -348,7 +368,7 @@ FunctionEnd
 
 Section "Uninstall"
     SetDetailsPrint none
-    !insertmacro CLOSE_RUNNING
+    !insertmacro CLOSE_RUNNING NOTHING
     ; The effect in the microphone is in Program Files: Windows asks for administrator rights.
     ; If refused, the effect stays, but without hitpad it does nothing.
     ${If} ${FileExists} "$PROGRAMFILES64\Hitpad Microphone\*.*"

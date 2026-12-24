@@ -7,7 +7,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use hitpad_engine::{DeviceInfo, Devices, Engine, Snapshot};
-use hitpad_library::model::{Device, Settings, Theme};
+use hitpad_library::model::{Device, Settings, Theme, Updates};
 use hitpad_platform::{autostart, system};
 use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecModel};
 
@@ -19,6 +19,8 @@ const LEVELS: [f32; 3] = [-23.0, -18.0, -14.0];
 /// Depth, attack, hold, release.
 const DUCKS: [[f32; 4]; 3] =
     [[6.0, 150.0, 500.0, 800.0], [12.0, 80.0, 350.0, 500.0], [24.0, 40.0, 300.0, 350.0]];
+/// In the order of the options in the window.
+const UPDATES: [Updates; 3] = [Updates::Auto, Updates::Tell, Updates::Off];
 const CALIBRATION: Duration = Duration::from_secs(5);
 /// How often the system is asked for its devices while a list of them is on the screen.
 const DEVICES_EVERY: Duration = Duration::from_secs(2);
@@ -242,6 +244,7 @@ impl App {
         p.set_compact(s.compact);
         p.set_reduce_motion(s.reduce_motion);
         p.set_close_to_tray(s.close_to_tray);
+        p.set_updates(UPDATES.iter().position(|wish| *wish == s.updates).unwrap_or(0) as i32);
         p.set_data_dir(self.lib.dir().display().to_string().into());
         p.set_version(env!("CARGO_PKG_VERSION").into());
         self.show_languages();
@@ -359,6 +362,7 @@ impl App {
         s.compact = p.get_compact();
         s.reduce_motion = p.get_reduce_motion();
         s.close_to_tray = p.get_close_to_tray();
+        s.updates = UPDATES.get(p.get_updates() as usize).copied().unwrap_or_default();
         s.language = match p.get_language() {
             0 => String::new(),
             i => LANGUAGES.get(i as usize - 1).map_or(String::new(), |(code, _)| (*code).into()),
@@ -412,6 +416,9 @@ impl App {
         }
         if s.hotkeys_on != old.hotkeys_on {
             self.apply_hotkeys(true);
+        }
+        if s.updates != old.updates {
+            self.follow_updates();
         }
         if s.language != old.language {
             self.apply_language();

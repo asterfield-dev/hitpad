@@ -28,6 +28,7 @@ use crate::prefs::{Calibration, DeviceWatch};
 use crate::rings::Rings;
 use crate::setup::Setup;
 use crate::toasts::ToastList;
+use crate::update::Updates;
 use crate::{shell, ui, with};
 
 pub struct App {
@@ -55,6 +56,7 @@ pub struct App {
     /// Who listens to `hitpad watch`.
     pub watch: Hub,
     pub look: Look,
+    pub update: Updates,
 }
 
 impl App {
@@ -74,6 +76,7 @@ impl App {
     pub fn with(lib: Library, mic: VirtualMic, engine: Engine) -> Result<Self, Box<dyn std::error::Error>> {
         let tray = ui::Tray::new()?;
         let app = Self {
+            update: Updates::new(lib.dir().join("update")),
             lib,
             engine,
             ui: None,
@@ -115,6 +118,7 @@ impl App {
         if self.lib.settings.mini_pinned {
             self.toggle_mini(None);
         }
+        self.start_updates();
     }
 
     fn start_tray(&self) -> Result<(), PlatformError> {
@@ -138,7 +142,8 @@ impl App {
         tray.on_mic_toggled(|| with(|a| a.set_mic(!a.lib.settings.mic_on)));
         tray.on_duck_toggled(|| with(|a| a.set_duck(!a.lib.settings.duck)));
         tray.on_stop_all(|| with(|a| a.engine.stop_all()));
-        tray.on_quit(|| with(|a| a.quit()));
+        tray.on_update_now(|| with(|a| a.update_now()));
+        tray.on_quit(|| with(|a| a.leave()));
         tray.set_mic_on(self.lib.settings.mic_on);
         self.show_duck();
         self.show_tray_sounds();

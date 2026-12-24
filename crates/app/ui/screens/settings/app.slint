@@ -1,7 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Theme, Button, Fmt, Section, Row } from "../../kit/kit.slint";
-import { Prefs, Setup } from "../../state.slint";
-import { Fact, SwitchRow } from "parts.slint";
+import { Prefs, Setup, Update, UpdateStage } from "../../state.slint";
+import { ChoiceRow, Fact, SwitchRow } from "parts.slint";
+
+// What there is to say about a newer hitpad, here and in the banner above the tiles.
+export global News {
+    public pure function says() -> string {
+        if Update.stage == UpdateStage.checking { return @tr("Looking for a new version…"); }
+        if Update.stage == UpdateStage.failed {
+            // i18n: {} says why, mostly in English: it comes from the system.
+            return Update.version == "" ? @tr("GitHub did not answer: {}", Update.why)
+                // i18n: {0} is the number of a new version, {1} says why, mostly in English.
+                : @tr("Version {0} was not installed: {1}", Update.version, Update.why);
+        }
+        if Update.version == "" { return Update.checked ? @tr("This is the newest version") : ""; }
+        // i18n: {} is the number of a new version.
+        if Update.stage == UpdateStage.loading { return @tr("Downloading version {}…", Update.version); }
+        // i18n: {} is the number of a new version of hitpad.
+        if Update.by-itself { return @tr("Version {} is ready and installs itself when you close hitpad", Update.version); }
+        // i18n: {} is the number of a new version that can be installed.
+        return @tr("Version {} is out", Update.version);
+    }
+    public pure function press() -> string {
+        if Update.version == "" { return @tr("button, looks for a new version" => "Check"); }
+        if Update.by-hand { return @tr("button, opens a page in the browser" => "Open the page"); }
+        return @tr("button, installs a new version" => "Update now");
+    }
+    public pure function busy() -> bool {
+        return Update.stage == UpdateStage.checking || Update.stage == UpdateStage.loading;
+    }
+}
 
 export component AppPage inherits VerticalLayout {
     spacing: Theme.group;
@@ -53,7 +81,26 @@ export component AppPage inherits VerticalLayout {
         spacing: Theme.gap;
         Row {
             title: @tr("version of hitpad" => "Version");
+            hint: News.says();
             Fact { text: Prefs.version; }
+            Button {
+                text: News.press();
+                enabled: !News.busy();
+                main: Update.version != "";
+                clicked => { if Update.version == "" { Update.check(); } else { Update.act(); } }
+            }
+        }
+        ChoiceRow {
+            title: @tr("Updates");
+            // i18n: GitHub is the site where hitpad is published.
+            hint: @tr("Once a day hitpad asks GitHub for the number of the newest version");
+            options: [
+                // i18n: The options of “Updates”.
+                @tr("updates" => "Automatic"),
+                @tr("updates" => "Only tell me"),
+                @tr("updates" => "Never check")
+            ];
+            current <=> Prefs.updates;
         }
         Row {
             title: @tr("Licenses");

@@ -154,8 +154,9 @@ What differs from the rules above:
 - **`main` answers another question:** not what is in production, but which version people
   are told to download.
 - **A published build cannot be taken back.** A bot is rolled back in a minute; an
-  installed program stays where it is until its owner updates it. hitpad does not look for
-  updates.
+  installed program stays where it is until a newer version replaces it. hitpad does that by
+  itself, so a published version reaches most people within a day or two, and a pre-release reaches
+  those who run a pre-release.
 - The version is in one place, `[workspace.package]` of `Cargo.toml`, and is the tag
   without the `v`. `hitpad version` prints it.
 
@@ -175,6 +176,9 @@ A change is breaking, and needs a `Breaking` changelog entry, when it affects:
   they change
 - **the driver for macOS** in a way that an older hitpad, or a newer one, does not work with
   the one installed
+- **how an update is found**: the names of the files of a release, the form of `SIGNATURES`, the key in
+  `assets/update.pub` and `/START=` of the Windows installer. An installed hitpad looks for the next
+  one the way it knows; when that changes, one version has to carry both ways
 - **the bundle identifiers** `dev.asterfield.hitpad` and `dev.asterfield.hitpad.driver`. macOS
   remembers the permission for the microphone under the first
 - the oldest version of a system that hitpad runs on

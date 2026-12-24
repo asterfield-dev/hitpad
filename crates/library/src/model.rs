@@ -137,6 +137,18 @@ pub enum Theme {
     Color,
 }
 
+/// What to do about a newer hitpad.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Updates {
+    /// Install it when nobody hears hitpad.
+    #[default]
+    Auto,
+    Tell,
+    /// Do not even ask whether there is one.
+    Off,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum View {
@@ -190,6 +202,7 @@ pub struct Settings {
     pub reduce_motion: bool,
 
     pub close_to_tray: bool,
+    pub updates: Updates,
     /// Banners the person has already closed.
     pub dismissed_mic_banner: bool,
     pub seen_discord_hint: bool,
@@ -237,6 +250,7 @@ impl Default for Settings {
             compact: false,
             reduce_motion: false,
             close_to_tray: true,
+            updates: Updates::Auto,
             dismissed_mic_banner: false,
             seen_discord_hint: false,
             window: None,

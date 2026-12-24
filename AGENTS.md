@@ -10,7 +10,7 @@ What it does is in [`README.md`](README.md), how it is built in
   - `crates/dsp`: loudness, resampler, ducker, limiter, queues. No dependencies, no I/O.
   - `crates/engine`: devices, mixer, voices, reading from disk.
   - `crates/library`: the model of a sound and of the settings, import, storage.
-  - `crates/platform`: virtual microphone, hotkeys, start at login, commands, folders.
+  - `crates/platform`: virtual microphone, hotkeys, start at login, commands, folders, updates.
   - `crates/driver`: the virtual microphone for macOS, loaded by the audio server.
   - `crates/apo`: the effect in the microphone on Windows, loaded by the audio engine.
   - `crates/app`: the program. `src` is the controller, `ui` the window in Slint, `lang` the
@@ -64,8 +64,11 @@ A mistake here is a click in somebody's call.
 - Never print or commit a secret: a signing identity, a certificate, a token, `.env`, the
   content of `instance.port`. No personal data in the repository either: no names, mail
   addresses, home folders or addresses of servers, also not in tests and screenshots.
-- Never add network access to the program: no telemetry, no check for updates, no downloads.
-  That is a decision of the owner.
+- Never add network access to the program beside `crates/platform/src/update`: once a day it asks
+  GitHub for the newest version and brings it. No telemetry, nothing about the person or the
+  computer in a request, no other address. That is a decision of the owner.
+- Never let an update in without the signature, or while somebody may hear hitpad. The private key is a
+  secret like the others.
 - Never add a recording made by somebody else. The starter sounds are synthesized by
   `scripts/sounds.py`.
 - Do not put the installer of VB-CABLE into a release without a decision of the owner. Its

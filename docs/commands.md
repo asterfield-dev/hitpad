@@ -8,7 +8,7 @@ place of the window. This is the contract: the commands, their output and the ev
 
 - **Local only.** Commands reach the running hitpad through a socket in a folder only you can read
   (on Windows a port on 127.0.0.1 with a token from such a folder). Nothing listens on the
-  network.
+  network, and only `update` goes there.
 - **A command starts hitpad** in the tray when it is not running, and says so with
   `"started": true`. `status`, `stop` and `quit` do not start it.
 - **No window opens** unless the command is about one: `open`, `show`, `mini`.
@@ -47,6 +47,7 @@ take the best fit.
 | `hitpad shot FILE.png` | A picture of the window, without opening one. `--page NAME`, `--size WIDTHxHEIGHT`, `--theme NAME`, `--scale NUMBER` |
 | `hitpad mic`, `hitpad duck` `[on\|off\|toggle]` | The microphone, the ducking |
 | `hitpad show`, `hitpad mini`, `hitpad quit` | The window, the mini panel, close hitpad |
+| `hitpad update` | Install the newest version: hitpad closes and starts again. `--check` only tells whether there is one |
 | `hitpad watch` | Events, a line each, until it is stopped. `--levels` adds the meters |
 | `hitpad skill install`, `show`, `path` | The skill for agents. `--dir FOLDER`, `--force` |
 | `hitpad help [COMMAND]`, `hitpad version` | |
@@ -58,7 +59,7 @@ made from it, and a field of the model that is not there fails a test.
 | What | Fields |
 |:--|:--|
 | A sound | `name`, `group`, `favorite`, `hotkey`, `start`, `end`, `fade_in`, `fade_out`, `mode`, `loop`, `solo`, `gain`, `normalize` |
-| The settings | `mic`, `mic_on`, `mic_gain`, `headphones`, `headphones_volume`, `others_volume`, `normalize`, `target_lufs`, `duck`, `duck_depth`, `duck_sensitivity`, `duck_attack`, `duck_hold`, `duck_release`, `duck_headphones`, `stop_fade`, `new_mode`, `new_trim_silence`, `new_fade_in`, `new_fade_out`, `hotkeys`, `hotkey_stop_all`, `hotkey_mic`, `hotkey_show`, `hotkey_duck`, `hotkey_mini`, `theme`, `custom_theme`, `language`, `view`, `compact`, `reduce_motion`, `close_to_tray`, `mini_pinned`, `start_at_login`, `hear_mix` |
+| The settings | `mic`, `mic_on`, `mic_gain`, `headphones`, `headphones_volume`, `others_volume`, `normalize`, `target_lufs`, `duck`, `duck_depth`, `duck_sensitivity`, `duck_attack`, `duck_hold`, `duck_release`, `duck_headphones`, `stop_fade`, `new_mode`, `new_trim_silence`, `new_fade_in`, `new_fade_out`, `hotkeys`, `hotkey_stop_all`, `hotkey_mic`, `hotkey_show`, `hotkey_duck`, `hotkey_mini`, `theme`, `custom_theme`, `language`, `view`, `compact`, `reduce_motion`, `close_to_tray`, `updates`, `mini_pinned`, `start_at_login`, `hear_mix` |
 
 - Times are in seconds with a fraction (`start=0.35`), or `350ms`. `start` and `end` count from
   the beginning of the file, which itself stays whole.
@@ -72,6 +73,9 @@ made from it, and a field of the model that is not there fails a test.
 - `play` answers `ok` when the sound has started. When nobody can hear it, `warnings` says why.
 - The pages of `shot`: `main`, `editor`, `mini`, `setup`, and those of the settings: `devices`,
   `loudness`, `ducking`, `playback`, `hotkeys`, `look`, `app`.
+- `update` answers with `version`, `newest` and `update`: `none`, `available`, `installing`, or
+  `by_hand` for a copy that cannot replace itself. Then `page` is where the files are. It takes the
+  sounds out of a call for a moment, so an agent asks the person first.
 - A sound that is open in the editor is `busy` for `set` and `remove`: the editor would write it
   back as it was.
 

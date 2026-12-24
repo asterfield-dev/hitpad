@@ -27,6 +27,7 @@ mod search;
 mod setup;
 mod shell;
 mod toasts;
+mod update;
 mod wave;
 mod window;
 
@@ -39,6 +40,7 @@ use std::time::Duration;
 
 use hitpad_platform::instance::{self, Acquired, Cli, Command};
 use hitpad_platform::system;
+use hitpad_platform::update::{Ready, Start};
 
 use app::App;
 use cli::client;
@@ -120,7 +122,12 @@ fn main() -> ExitCode {
     };
     let files = files.into_iter().map(|path| std::path::absolute(&path).unwrap_or(path)).collect();
     match run(primary, hidden, files) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(update) => {
+            if let Some((ready, start)) = update {
+                ready.install(start);
+            }
+            ExitCode::SUCCESS
+        }
         Err(e) => cannot_start(&e.to_string(), hidden),
     }
 }
@@ -135,11 +142,12 @@ fn cannot_start(why: &str, hidden: bool) -> ExitCode {
     ExitCode::FAILURE
 }
 
+/// Until hitpad closes. What it returns is left to do after that.
 fn run(
     primary: instance::Primary,
     hidden: bool,
     files: Vec<PathBuf>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<Option<(Ready, Start)>, Box<dyn std::error::Error>> {
     shell::select_backend()?;
     let app = App::new()?;
     // After App::new: a copy that the library turned away does not remove the devices of another.
@@ -154,6 +162,7 @@ fn run(
                 a.import(files);
             });
         },
+        quit: || with(|a| a.leave()),
     });
     let server = Rc::new(RefCell::new(None));
     let slot = server.clone();
@@ -162,6 +171,8 @@ fn run(
     slint::Timer::single_shot(Duration::ZERO, move || {
         #[cfg(target_os = "macos")]
         let files = [files, mac::early_files()].concat();
+        #[cfg(target_os = "macos")]
+        mac::take_over_quit();
         with(move |a| {
             a.launched(hidden);
             a.import(files);
@@ -174,8 +185,9 @@ fn run(
     });
     let result = slint::run_event_loop_until_quit();
     // The engine goes first: voices fade out and devices close in order.
-    APP.with(|cell| cell.borrow_mut().take());
+    let update = APP.with(|cell| cell.borrow_mut().take()).and_then(|mut app| app.update.then.take());
     // Who waits for the end of `hitpad quit` sees the connection close.
     let _server = server.take().transpose()?;
-    Ok(result?)
+    result?;
+    Ok(update)
 }

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Theme, Button, Display, Icons, Notice, ToastCard } from "../kit/kit.slint";
-import { Banner, BannerKind, Dots, MicSetup, Pads, Parts, Prefs, Setup, Toasts } from "../state.slint";
+import { Banner, BannerKind, Dots, MicSetup, Pads, Parts, Prefs, Setup, Toasts, Update, UpdateStage } from "../state.slint";
 import { TopBar } from "topbar.slint";
 import { BottomBar } from "bottombar.slint";
 import { PadsView } from "pads.slint";
+import { News } from "settings/app.slint";
 import { Way } from "settings/devices.slint";
 
 component MainNotice inherits Notice {
@@ -12,8 +13,9 @@ component MainNotice inherits Notice {
 
     icon: root.error ? Icons.warning : kind == BannerKind.pick-in-discord ? Icons.check : Icons.info;
     error: kind == BannerKind.error || kind == BannerKind.mic-lost || kind == BannerKind.output-lost
-        || kind == BannerKind.mic-denied || (kind == BannerKind.install-mic && Banner.detail != "");
-    busy: Banner.busy;
+        || kind == BannerKind.mic-denied || (kind == BannerKind.install-mic && Banner.detail != "")
+        || (kind == BannerKind.update && Update.stage == UpdateStage.failed);
+    busy: kind == BannerKind.update ? News.busy() : Banner.busy;
     text: kind == BannerKind.install-mic ? (Banner.detail == ""
             ? (Prefs.driver-note != "" ? Prefs.driver-note : root.inline ? @tr("Others can't hear the sounds yet") : @tr("Others can't hear you through hitpad yet"))
             : root.inline ? Banner.detail : @tr("The virtual microphone was not installed: {}", Banner.detail))
@@ -26,11 +28,13 @@ component MainNotice inherits Notice {
         : kind == BannerKind.output-lost && Banner.detail == "" ? @tr("No headphones or speakers found. Plug them in and hitpad will use them")
         : kind == BannerKind.mic-lost ? @tr("Microphone disconnected: {}. It will come back once you plug it in", Banner.detail)
         : kind == BannerKind.output-lost ? @tr("Headphones disconnected: {}. They will come back once you plug them in", Banner.detail)
+        : kind == BannerKind.update ? News.says()
         : Banner.detail;
     action: kind == BannerKind.install-mic ? Way.press(Setup.kind, Banner.busy)
         : kind == BannerKind.pick-in-discord ? @tr("button, closes a message" => "Got it")
         : kind == BannerKind.mic-denied ? @tr("button, opens the settings of the system" => "Open settings")
         : kind == BannerKind.mic-lost || kind == BannerKind.output-lost ? @tr("button, opens the list of devices" => "Choose another")
+        : kind == BannerKind.update ? News.press()
         : "";
     closable: kind != BannerKind.pick-in-discord;
     act => { Banner.act(); }

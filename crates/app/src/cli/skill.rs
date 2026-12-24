@@ -7,6 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use hitpad_platform::instance::{Answer, Failure, Skill};
+use hitpad_platform::update::Version;
 use serde_json::{Value, json};
 
 const TEXT: &str = include_str!("../../../../skill/hitpad/SKILL.md");
@@ -109,7 +110,7 @@ fn write(path: &Path, force: bool) -> Result<&'static str, Refusal> {
     if let Some(old) = old.as_deref().filter(|_| !force) {
         match stamp(old) {
             None => return skip("hitpad did not write this file"),
-            Some(version) if order(version) > order(VERSION) => {
+            Some(version) if Version::parse(version) > Some(Version::current()) => {
                 return skip("it is of a newer hitpad");
             }
             Some(_) => {}
@@ -131,15 +132,6 @@ fn stamp(text: &str) -> Option<&str> {
     let head = text.strip_prefix("---")?.split("\n---").next()?;
     let line = head.lines().find_map(|line| line.trim().strip_prefix(STAMP))?;
     Some(line.trim().trim_matches('"'))
-}
-
-/// `0.1.0-alpha.2` before `0.1.0-beta.1` before `0.1.0`. The names stand in the alphabet as
-/// they come, and a release after them all.
-fn order(version: &str) -> (Vec<u64>, bool, String, u64) {
-    let (numbers, stage) = version.split_once('-').unwrap_or((version, ""));
-    let (stage, count) = stage.split_once('.').unwrap_or((stage, "0"));
-    let numbers = numbers.split('.').map(|n| n.parse().unwrap_or(0)).collect();
-    (numbers, stage.is_empty(), stage.into(), count.parse().unwrap_or(0))
 }
 
 #[cfg(test)]
@@ -206,12 +198,5 @@ mod tests {
         let failure = run(&Skill::Install { dir: Some(dir.0.join("file")), force: false }).unwrap_err();
         assert_eq!(failure.code, "not_saved");
         assert_eq!(failure.more["places"][0]["action"], "failed");
-    }
-
-    #[test]
-    fn versions_in_order() {
-        let list =
-            ["0.1.0-alpha.1", "0.1.0-alpha.12", "0.1.0-beta.1", "0.1.0-rc.1", "0.1.0", "0.1.1", "0.10.0"];
-        assert!(list.windows(2).all(|pair| order(pair[0]) < order(pair[1])));
     }
 }

@@ -17,7 +17,7 @@ const WIDE: usize = 100;
 const GROUPS: &[(&str, &[&str])] = &[
     ("Sounds", &["play", "stop", "list", "sound", "add", "open", "set", "remove", "restore", "group"]),
     ("What others hear", &["status", "doctor", "devices", "mic", "duck"]),
-    ("hitpad itself", &["settings", "theme", "show", "mini", "shot", "quit"]),
+    ("hitpad itself", &["settings", "theme", "show", "mini", "shot", "update", "quit"]),
     ("For programs", &["watch", "skill", "help", "version"]),
 ];
 
@@ -278,8 +278,12 @@ fn status(data: &Value) -> String {
     let playing: Vec<String> = playing.collect();
     let or_nobody = |text: String, nobody: &str| if text.is_empty() { nobody.into() } else { text };
     let mic = if data["mic"]["on"] == true { "" } else { "off for others, " };
+    let update = data["update"].as_str().map(|version| format!(", {version} is out")).unwrap_or_default();
     columns(&[
-        vec!["hitpad".into(), format!("{}, {} MB", plain(&data["version"]), plain(&data["memory_mb"]))],
+        vec![
+            "hitpad".into(),
+            format!("{}, {} MB{update}", plain(&data["version"]), plain(&data["memory_mb"])),
+        ],
         vec!["microphone".into(), mic.to_owned() + &link(&data["mic"])],
         vec!["headphones".into(), link(&data["headphones"])],
         vec!["virtual mic".into(), virtual_mic(&data["virtual_mic"])],
@@ -402,6 +406,16 @@ fn played(data: &Value) -> String {
     }
 }
 
+fn update(data: &Value) -> String {
+    let (version, newest, page) = (plain(&data["version"]), plain(&data["newest"]), plain(&data["page"]));
+    match data["update"].as_str() {
+        Some("none") => format!("hitpad {version} is the newest"),
+        Some("available") => format!("hitpad {newest} is out, this is {version}\nInstall it: hitpad update"),
+        Some("installing") => format!("hitpad {newest} is here. hitpad closes and starts again"),
+        _ => format!("hitpad {newest} is out. This copy cannot replace itself, take it from\n{page}"),
+    }
+}
+
 fn skill(data: &Value) -> String {
     let row = |place: &Value| {
         let what = match (place["action"].as_str(), place["installed"].as_bool()) {
@@ -455,6 +469,7 @@ pub fn answer(name: &str, data: &Value) -> (String, Vec<String>) {
         "mic" => format!("The microphone is {}", plain(&data["mic"])),
         "duck" => format!("The ducking is {}", plain(&data["duck"])),
         "mini" => format!("The mini panel is {}", if data["mini"] == true { "open" } else { "closed" }),
+        "update" => update(data),
         "show" | "open" | "quit" | "watch" => String::new(),
         _ => other(data),
     };

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-//! Short messages at the bottom of the window, and "Undo".
+//! Short messages at the bottom of the window, and what their button does.
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -17,9 +17,16 @@ const LEAVE: Duration = Duration::from_millis(200);
 /// A person does not read more than three messages.
 const MAX: usize = 3;
 
-pub enum Undo {
+pub enum Act {
+    /// "Undo".
     Sound(Box<Trash>),
-    Group { group: Group, at: usize, members: Vec<SoundId> },
+    Group {
+        group: Group,
+        at: usize,
+        members: Vec<SoundId>,
+    },
+    /// "What's new": a page in the browser.
+    Page(String),
 }
 
 #[derive(Default)]
@@ -32,7 +39,7 @@ pub struct ToastList {
 struct Meta {
     id: i32,
     until: Instant,
-    undo: Option<Undo>,
+    act: Option<Act>,
 }
 
 impl App {
@@ -51,35 +58,45 @@ impl App {
         self.push_toast(text, None, true);
     }
 
-    pub fn toast_undo(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Undo) {
+    pub fn toast_undo(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Act) {
         self.push_toast(text, Some(undo), false);
     }
 
-    fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Option<Undo>, error: bool) {
+    /// About a new version, with the page that tells what is in it.
+    pub fn toast_link(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, url: String) {
+        self.push_toast(text, Some(Act::Page(url)), false);
+    }
+
+    fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, act: Option<Act>, error: bool) {
         // No window: nowhere to show it, and we do not bother the tray with small things.
         let Some(window) = &self.ui else { return };
         let tr = window.global::<ui::Tr>();
         let text = text(&tr);
-        if self.toasts.items.iter().any(|t| t.text == text && !t.leaving && undo.is_none()) {
+        if self.toasts.items.iter().any(|t| t.text == text && !t.leaving && act.is_none()) {
             return;
         }
-        let action = if undo.is_some() { tr.invoke_undo() } else { SharedString::default() };
+        let action = match &act {
+            Some(Act::Sound(_) | Act::Group { .. }) => tr.invoke_undo(),
+            Some(Act::Page(_)) => tr.invoke_whats_new(),
+            None => SharedString::default(),
+        };
         while self.toasts.meta.len() >= MAX {
             let oldest = self.toasts.meta[0].id;
             self.toasts.take(oldest);
         }
         let id = self.toasts.next_id;
         self.toasts.next_id += 1;
-        let seconds = if undo.is_some() || error { 7 } else { 4 };
-        self.toasts.meta.push(Meta { id, until: Instant::now() + Duration::from_secs(seconds), undo });
+        let seconds = if act.is_some() || error { 7 } else { 4 };
+        self.toasts.meta.push(Meta { id, until: Instant::now() + Duration::from_secs(seconds), act });
         self.toasts.items.push(ui::Toast { id, text, action, error, leaving: false });
         self.wake_live();
     }
 
     fn toast_acted(&mut self, id: i32) {
-        match self.toasts.take(id).and_then(|m| m.undo) {
-            Some(Undo::Sound(trash)) => self.restore_sound(*trash),
-            Some(Undo::Group { group, at, members }) => self.restore_group(group, at, members),
+        match self.toasts.take(id).and_then(|m| m.act) {
+            Some(Act::Sound(trash)) => self.restore_sound(*trash),
+            Some(Act::Group { group, at, members }) => self.restore_group(group, at, members),
+            Some(Act::Page(url)) => self.open_page(&url),
             None => {}
         }
     }

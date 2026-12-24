@@ -77,6 +77,7 @@ impl App {
         let pads = window.global::<ui::Pads>();
         list.bind(&pads);
         bind_presses(&pads);
+        self.bind_update(&window.global::<ui::Update>());
         self.bind_mixer(&window.global::<ui::Mixer>(), |a| Some(a.mini.as_ref()?.window.global()));
 
         let mini = window.global::<ui::Mini>();
@@ -84,7 +85,7 @@ impl App {
         mini.on_pin_toggled(|| with(|a| a.pin_mini()));
         mini.on_open_main(|| with(|a| a.leave_mini(Self::show_window)));
         mini.on_open_settings(|| with(|a| a.leave_mini(Self::open_settings)));
-        mini.on_quit(|| with(|a| a.quit()));
+        mini.on_quit(|| with(|a| a.leave()));
         mini.on_close(|| with(|a| a.close_mini()));
         mini.on_drag(|| {
             with(|a| {
@@ -108,6 +109,7 @@ impl App {
         self.apply_language();
         self.show_mixer();
         self.show_look();
+        self.show_update();
         self.refresh_mini();
         Ok(())
     }

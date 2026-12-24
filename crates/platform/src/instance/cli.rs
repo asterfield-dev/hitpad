@@ -124,6 +124,13 @@ pub const COMMANDS: &[Spec] = &[
     spec("mini", "", "open or close the mini panel", &[], "hitpad mini"),
     spec("quit", "", "close hitpad", &[], "hitpad quit"),
     spec(
+        "update",
+        "",
+        "install the newest version",
+        &[flag("--check", "", "only tell whether there is a newer one")],
+        "hitpad update --check",
+    ),
+    spec(
         "watch",
         "",
         "events, a line each, until stopped",
@@ -208,6 +215,10 @@ pub enum Command {
     Show,
     Mini,
     Quit,
+    /// `check`: only tell.
+    Update {
+        check: bool,
+    },
     Watch {
         levels: bool,
     },
@@ -511,6 +522,7 @@ fn parse_command(args: &[OsString]) -> Result<Cli, ArgsError> {
         "show" => a.none().map(|()| Command::Show)?,
         "mini" => a.none().map(|()| Command::Mini)?,
         "quit" => a.none().map(|()| Command::Quit)?,
+        "update" => a.none().map(|()| Command::Update { check: a.has("--check") })?,
         "watch" => a.none().map(|()| Command::Watch { levels: a.has("--levels") })?,
         "list" => Command::List {
             words: a.joined().unwrap_or_default(),

@@ -317,7 +317,9 @@ impl App {
         ];
         let hidden = self.mic.hidden.borrow();
         let first = causes.into_iter().find(|(kind, now)| *now && !hidden.contains(kind));
-        let kind = first.map_or(Kind::None, |(kind, _)| kind);
+        // What does not work comes before what could be better.
+        let rest = if self.update_is_news() { Kind::Update } else { Kind::None };
+        let kind = first.map_or(rest, |(kind, _)| kind);
         // Empty for the default device: there is no name to say.
         let name = |device: &Device| match device {
             Device::Id { name, .. } => SharedString::from(name.as_str()),
@@ -370,6 +372,7 @@ impl App {
             ui::BannerKind::MicLost | ui::BannerKind::OutputLost => {
                 self.open_prefs(ui::SettingsPage::Devices);
             }
+            ui::BannerKind::Update => self.update_now(),
             _ => self.banner_dismissed(),
         }
     }
@@ -391,6 +394,7 @@ impl App {
             ui::BannerKind::Error => {
                 self.lib.notices.remove(0);
             }
+            ui::BannerKind::Update => self.dismiss_update(),
             kind => self.mic.hidden.get_mut().push(kind),
         }
         self.show_banner(&self.engine.snapshot().health);

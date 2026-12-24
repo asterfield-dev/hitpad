@@ -17,6 +17,7 @@ use hitpad_platform::hotkeys::{self, Combo, Support};
 use hitpad_platform::instance::{
     self, Answer, Command, Failure, Group, Pair, Peer, Request, Settings, Switch, closest,
 };
+use hitpad_platform::update::{self, Version};
 use hitpad_platform::virtual_mic::{self, State};
 use hitpad_platform::{autostart, system};
 use serde_json::{Value, json};
@@ -88,6 +89,8 @@ pub fn answer(request: Request, peer: &mut Peer) {
     let result = match request.command {
         Command::Watch { levels } => return watch::serve(peer, levels),
         Command::Quit => return quit(peer),
+        Command::Update { check: false } => return install_update(peer),
+        Command::Update { check: true } => look_for_update().map(|(answer, _)| answer),
         Command::Status => status(),
         Command::Doctor => doctor(),
         Command::Play { sound, me, wait } => play(peer, sound, me, wait, request.person),
@@ -161,6 +164,55 @@ fn quit(peer: &mut Peer) {
     }
 }
 
+/// Asks GitHub now, whatever the setting says: somebody wants to know. Returns the newer version
+/// too, if this copy can replace itself with it.
+fn look_for_update() -> Result<(Value, Option<Version>), Failure> {
+    let newer = update::newer()
+        .map_err(|error| Failure::new("failed", format!("cannot look for a new version: {error}")))?;
+    ask(move |a| a.update_found(newer))?;
+    let current = Version::current();
+    let mut answer =
+        json!({ "version": current.to_string(), "newest": newer.unwrap_or(current).to_string() });
+    let Some(newer) = newer else {
+        answer["update"] = "none".into();
+        return Ok((answer, None));
+    };
+    let alone = update::can_replace_itself();
+    answer["update"] = if alone { "available" } else { "by_hand" }.into();
+    answer["page"] = update::page(newer).into();
+    Ok((answer, alone.then_some(newer)))
+}
+
+/// Answers when the new version is here and checked. Then hitpad closes, and the new one starts.
+fn install_update(peer: &mut Peer) {
+    let bring = || {
+        let (mut answer, version) = look_for_update()?;
+        let Some(version) = version else { return Ok((answer, None)) };
+        if !ask(|a| a.claim_update())? {
+            return Err(Failure::new("busy", "hitpad is downloading it already").hint("hitpad status"));
+        }
+        match update::fetch(version, false) {
+            Ok(ready) => {
+                answer["update"] = "installing".into();
+                Ok((answer, Some(ready)))
+            }
+            Err(error) => {
+                let failure = Failure::new("failed", format!("no update to {version}: {error}"));
+                ask(move |a| a.update_loaded(version, Err(error)))?;
+                Err(failure)
+            }
+        }
+    };
+    let (answer, ready) = match bring() {
+        Ok((answer, ready)) => (Ok(answer), ready),
+        Err(failure) => (Err(failure), None),
+    };
+    peer.answer(&answer);
+    if let Some(ready) = ready {
+        post(|a| a.install_update(ready));
+    }
+}
+
 fn not_saved(error: std::io::Error) -> Failure {
     Failure::new("not_saved", format!("hitpad could not save it: {error}"))
 }
@@ -216,6 +268,7 @@ fn status() -> Answer {
             ("duck", json!(settings.duck)),
             ("speaking", json!(snapshot.speaking)),
             ("sounds", json!(a.lib.sounds().len())),
+            ("update", json!(a.update.newer().map(|version| version.to_string()))),
             ("window", json!(a.ui.is_some())),
             ("mini", json!(a.mini.is_some())),
             ("folder", json!(a.lib.dir().display().to_string())),

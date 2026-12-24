@@ -69,7 +69,7 @@ impl Source {
 }
 
 /// The installer writes there where it has put the program.
-fn installed() -> io::Result<PathBuf> {
+pub(crate) fn installed() -> io::Result<PathBuf> {
     let mut buffer = [0u16; 1024];
     let mut size = size_of_val(&buffer) as u32;
     // SAFETY: the size of the buffer in bytes is the true one.

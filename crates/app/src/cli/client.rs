@@ -169,6 +169,8 @@ fn talk(
 fn patience(command: &Command) -> Option<Duration> {
     let seconds = match command {
         Command::Watch { .. } | Command::Play { wait: true, .. } => return None,
+        // The whole program on a slow line.
+        Command::Update { .. } => 30 * 60,
         Command::Add { .. } | Command::Set { .. } | Command::Shot(_) => 60,
         Command::Play { .. } | Command::Settings(_) | Command::Devices | Command::Doctor => 15,
         _ => 5,
