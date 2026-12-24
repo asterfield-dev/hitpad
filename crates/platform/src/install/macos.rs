@@ -1,4 +1,4 @@
-//! Puts kvak into the Applications folder when it was started from the disk image (macOS).
+//! From the disk image or the downloads into the Applications folder.
 
 use std::ffi::{CStr, OsStr, c_char, c_void};
 use std::fs;
@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+use super::Error;
 use crate::virtual_mic::cf;
 use crate::{instance, paths};
 
@@ -16,17 +17,6 @@ const APP: &str = "kvak.app";
 const IDENTIFIER: &str = "<string>dev.kvak.app</string>";
 /// How long a running kvak may take to leave.
 const PATIENCE: Duration = Duration::from_secs(10);
-
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    /// In the place there is something with our name that is not kvak.
-    #[error("{} is another program", .0.display())]
-    Taken(PathBuf),
-    #[error("the kvak that runs does not quit")]
-    Running,
-    #[error(transparent)]
-    Io(#[from] io::Error),
-}
 
 /// The program as it lies on the image or in the downloads.
 pub struct Source {

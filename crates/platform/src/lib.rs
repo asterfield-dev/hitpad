@@ -2,7 +2,7 @@
 
 pub mod autostart;
 pub mod hotkeys;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub mod install;
 pub mod instance;
 pub mod paths;

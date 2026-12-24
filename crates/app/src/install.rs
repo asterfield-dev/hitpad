@@ -1,8 +1,9 @@
-//! The window that installs, shown when kvak is started from the disk image. The program itself
-//! does not run yet: no library, no tray, only the four tiles and the bubble.
+//! The window that installs, shown when kvak is started from the disk image or by its installer on
+//! Windows. The program itself does not run yet: no library, no tray, only the four tiles and the bubble.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::time::{Duration, Instant};
@@ -15,8 +16,10 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::dots::{Dots, Hit};
+#[cfg(target_os = "macos")]
+use crate::mac::reduce_motion;
 use crate::setup::{STARTER, starter_voice, unpack};
-use crate::{lang, mac, shell, ui};
+use crate::{lang, shell, ui};
 
 /// Sounds of the four tiles, then what is heard when it is done and when it failed.
 const SOUNDS: [&str; 6] = ["kvak", "airhorn", "drums", "trombone", "right", "wrong"];
@@ -105,23 +108,50 @@ pub fn run(source: Source) -> Result<(), Box<dyn std::error::Error>> {
         source: Arc::new(source),
         hits: Vec::new(),
         dots: None,
-        still: mac::reduce_motion(),
+        still: reduce_motion(),
         copy: None,
         done: None,
         timer: Timer::default(),
     }));
-    shown.show()?;
+    let failure = Rc::new(Cell::new(None));
+    let told = failure.clone();
     slint::spawn_local(async move {
-        if shown.window().winit_window().await.is_ok() {
-            shown.window().with_winit_window(shell::dress_main);
-            mac::activate();
+        // Dressed first and shown after that: nobody sees the frame change or the window jump.
+        let ready = shown.window().winit_window().await.map(drop);
+        let field = shown.global::<ui::Theme>().get_field();
+        shown.window().with_winit_window(|window| {
+            shell::dress_main(window);
+            shell::tint(window, true, [field.red(), field.green(), field.blue()]);
+        });
+        if let Err(error) = ready.and_then(|()| shown.show()) {
+            told.set(Some(error));
+            return leave();
         }
+        #[cfg(target_os = "macos")]
+        crate::mac::activate();
         with(Scene::draw_dots);
     })?;
     let result = slint::run_event_loop();
     SCENE.take();
     let _ = std::fs::remove_dir_all(&tmp);
-    Ok(result?)
+    result?;
+    failure.take().map_or(Ok(()), |error| Err(error.into()))
+}
+
+/// "Animation effects" in the settings of the system.
+#[cfg(windows)]
+fn reduce_motion() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+
+    let mut animations = windows::core::BOOL::from(true);
+    let into = Some((&raw mut animations).cast());
+    // SAFETY: the question is about a BOOL, and that is what the address points to.
+    let known = unsafe {
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, into, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0))
+    };
+    known.is_ok() && !animations.as_bool()
 }
 
 fn leave() {

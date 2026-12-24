@@ -225,6 +225,19 @@ Function .onInit
     ${EndIf}
     SetShellVarContext current
 
+    ; kvak itself is the face of the installer: its window asks, shows and calls this file again
+    ; with /S. Where the window does not open, the pages below do the work.
+    ${IfNot} ${Silent}
+        InitPluginsDir
+        File "/oname=$PLUGINSDIR\kvak.exe" "${STAGE}\kvak.exe"
+        ClearErrors
+        ExecWait '"$PLUGINSDIR\kvak.exe" --setup "$EXEPATH"' $0
+        ${IfNot} ${Errors}
+        ${AndIf} $0 == 0
+            Quit
+        ${EndIf}
+    ${EndIf}
+
     ; Checkboxes: on update they show what is set now. On a first install only “Open with”
     ; is on: it shows nothing until someone asks for it.
     StrCpy $Upgrade 0

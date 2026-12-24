@@ -9,7 +9,7 @@ mod cli;
 mod dots;
 mod editor;
 mod import;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 mod install;
 mod keys;
 mod lang;
@@ -83,7 +83,13 @@ fn main() -> ExitCode {
     system::attach_console();
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     #[cfg(windows)]
-    kvak_platform::virtual_mic::effect::run_elevated(&args);
+    {
+        kvak_platform::virtual_mic::effect::run_elevated(&args);
+        if let Some(source) = kvak_platform::install::Source::find(&args) {
+            // The installer has pages of its own for when the window does not open.
+            return install::run(source).map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
+        }
+    }
     let bare_paths = args.first().is_some_and(|first| first != "open");
     let line = match instance::parse_args(args) {
         Ok(line) => line,
