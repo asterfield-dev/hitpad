@@ -1,5 +1,5 @@
-// The window that puts kvak into its place, shown when it is started from the disk image. It is
-// the mark of the program: four tiles play, and the bubble installs. Always in the colours of
+// The window that puts kvak into its place, shown when it is started from the disk image or by its
+// installer on Windows. It is the mark of the program: four tiles play, and the bubble installs. Always in the colours of
 // the mark, whatever the system looks like: it is the cover and not the program.
 import { Theme, Curve, Display, DragZone, Hint, Icon, Icons, Label } from "kit/kit.slint";
 
@@ -44,12 +44,14 @@ export global Install {
 
 global Plan {
     out property <length> side: 560px;
+    // Under the traffic lights. On Windows the frame has a line of its own for its buttons.
+    out property <length> head: Platform.os == OperatingSystemType.macos ? 24px : 0px;
+    out property <length> height: side - 24px + head;
     out property <length> tile: 144px;
     out property <length> gap: 20px;
     out property <length> tail: 108px;
     out property <length> left: 44px;
-    // Under the traffic lights.
-    out property <length> top: 68px;
+    out property <length> top: left + head;
     out property <length> low: top + tile + gap;
     out property <length> wide: 2 * tile + gap;
     out property <length> sink: 3px;
@@ -196,9 +198,9 @@ export component InstallWindow inherits Window {
     min-width: Plan.side;
     max-width: Plan.side;
     preferred-width: Plan.side;
-    min-height: Plan.side;
-    max-height: Plan.side;
-    preferred-height: Plan.side;
+    min-height: Plan.height;
+    max-height: Plan.height;
+    preferred-height: Plan.height;
     background: Theme.field;
     default-font-family: Theme.text-font;
     default-font-size: Theme.text;
@@ -215,6 +217,7 @@ export component InstallWindow inherits Window {
     pure function reason() -> string {
         if Install.fault == InstallFault.taken { return @tr("The Applications folder has another program named kvak. Move it away and try again."); }
         if Install.fault == InstallFault.running { return @tr("kvak is running and does not quit. Quit it and try again."); }
+        if Platform.os != OperatingSystemType.macos { return Install.fault-detail; }
         // i18n: {} is what the system says about the error.
         return @tr("{}. You can drag kvak onto the Applications folder instead.", Install.fault-detail);
     }
