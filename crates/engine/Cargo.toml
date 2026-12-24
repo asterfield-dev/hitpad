@@ -1,7 +1,20 @@
 [package]
 name = "kvak-engine"
+description = "Звук kvak: устройства, микшер, голоса, чтение с диска"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+kvak-dsp.workspace = true
+
+# На macOS cpal не нужен: виртуальный микрофон скрыт от перечисления, и с ним
+# всё равно приходится говорить через CoreAudio напрямую (см. devices/hal.rs).
+# `realtime`: без него cpal оставляет поток WASAPI с обычным приоритетом.
+[target.'cfg(windows)'.dependencies]
+cpal = { version = "0.18.2", features = ["realtime"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+cpal = { version = "0.18.2", features = ["pulseaudio"] }
