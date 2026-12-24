@@ -695,6 +695,11 @@ msgstr "컴퓨터를 다시 시작하면 완료돼요"
 msgid "Does not work on this system"
 msgstr "이 시스템에서는 쓸 수 없어요"
 
+#. It: adding the sounds of kvak to the microphone of the person.
+#: screens/settings/devices.slint
+msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
+msgstr "이 마이크가 없으면 사운드가 나에게만 들려요. 켜면 모든 프로그램의 소리가 잠시 멈춰요"
+
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
@@ -1376,13 +1381,13 @@ msgstr "먼저 kvak을 응용 프로그램 폴더로 옮기세요"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone."
-msgstr "kvak에서 Kvak Microphone 가상 마이크를 설치하려고 해요."
+msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "kvak에서 Kvak Microphone 가상 마이크를 설치하려고 해요. 모든 프로그램의 소리가 잠시 멈춰요."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone."
-msgstr "kvak에서 Kvak Microphone 가상 마이크를 제거하려고 해요."
+msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "kvak에서 Kvak Microphone 가상 마이크를 제거하려고 해요. 모든 프로그램의 소리가 잠시 멈춰요."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint

@@ -123,9 +123,9 @@ export global Tr {
     public pure function autostart-translocated() -> string { return @tr("Move kvak to the Applications folder first"); }
     // The password window of macOS. After it the system itself asks for the password of an administrator.
     // i18n: Text of the macOS password dialog, a request for the password follows it.
-    public pure function install-prompt() -> string { return @tr("kvak is installing the Kvak Microphone virtual microphone."); }
+    public pure function install-prompt() -> string { return @tr("kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."); }
     // i18n: Text of the macOS password dialog, a request for the password follows it.
-    public pure function uninstall-prompt() -> string { return @tr("kvak is removing the Kvak Microphone virtual microphone."); }
+    public pure function uninstall-prompt() -> string { return @tr("kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."); }
     // i18n: {} is a key combination, such as Ctrl+Shift+K.
     public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
     // Names of the starter sounds, the keys are those of STARTER in setup.rs.

@@ -69,6 +69,8 @@ export component DevicesPage inherits VerticalLayout {
                 : Prefs.driver == DriverState.ready ? @tr("Pick it as the microphone in Discord and turn noise suppression off there")
                 : Prefs.driver == DriverState.restart ? @tr("Restart the computer to finish")
                 : Prefs.driver == DriverState.unsupported ? @tr("Does not work on this system")
+                // i18n: It: adding the sounds of kvak to the microphone of the person.
+                : root.inline ? @tr("Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment")
                 // i18n: It: the virtual microphone.
                 : @tr("Without it only you hear the sounds");
             bad: root.error != "";
