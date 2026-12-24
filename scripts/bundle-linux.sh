@@ -10,7 +10,8 @@ name=kvak-$version-linux-$(uname -m)
 stage=dist/$name
 rm -rf "$stage"
 mkdir -p "$stage"
-cp "${CARGO_TARGET_DIR:-target}/dist/kvak" assets/linux/kvak.desktop assets/linux/install.sh "$stage/"
+cp "${CARGO_TARGET_DIR:-target}/dist/kvak" assets/linux/install.sh "$stage/"
+python3 scripts/i18n.py linux "$stage/kvak.desktop"
 cp assets/icon.png "$stage/kvak.png"
 python3 scripts/licenses.py "$stage/LICENSES.txt"
 tar -C dist -czf "dist/$name.tar.gz" "$name"

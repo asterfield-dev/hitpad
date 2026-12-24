@@ -20,14 +20,21 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 # Strip из rustc портит файлы для dyld новых macOS, режем системным (см. build-driver.sh).
 export CARGO_PROFILE_DIST_STRIP=none CARGO_PROFILE_RELEASE_STRIP=none
 
+# Драйвер первым: его суммы вшиваются в программу, и чужой она не установит.
+scripts/build-driver.sh --out dist
+KVAK_DRIVER_MANIFEST=$(cat dist/Kvak.driver.sha256)
+export KVAK_DRIVER_MANIFEST
+
 targets=("$(rustc -vV | sed -n 's/^host: //p')")
 [ -z "$universal" ] || targets=(aarch64-apple-darwin x86_64-apple-darwin)
 slices=()
 for target in "${targets[@]}"; do
     cargo build --profile "$profile" --locked -p kvak --target "$target"
-    slices+=("${CARGO_TARGET_DIR:-target}/$target/$profile/kvak")
+    slice=${CARGO_TARGET_DIR:-target}/$target/$profile/kvak
+    LC_ALL=C grep -qaF "${KVAK_DRIVER_MANIFEST%%$'\n'*}" "$slice" ||
+        { echo "в $slice нет сумм драйвера" >&2; exit 1; }
+    slices+=("$slice")
 done
-scripts/build-driver.sh --out dist
 
 version=$(cargo pkgid -p kvak)
 version=${version##*[#@]}
@@ -36,17 +43,18 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "${slices[@]}" -output "$app/Contents/MacOS/kvak"
 strip -x "$app/Contents/MacOS/kvak" 2>/dev/null
-sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/${version%%-*}/" assets/macos/Info.plist >"$app/Contents/Info.plist"
+python3 scripts/i18n.py macos "$app/Contents"
+sed -i '' -e "s/@VERSION@/$version/" -e "s/@BUILD@/${version%%-*}/" "$app/Contents/Info.plist"
 plutil -lint -s "$app/Contents/Info.plist"
 cp assets/icon.icns "$app/Contents/Resources/"
-cp -R assets/macos/ru.lproj "$app/Contents/Resources/"
-cp -R dist/Kvak.driver crates/driver/install.sh crates/driver/uninstall.sh "$app/Contents/Resources/"
+cp -R dist/Kvak.driver "$app/Contents/Resources/"
 python3 scripts/licenses.py "$app/Contents/Resources/LICENSES.txt" "${targets[0]}"
 
 sign=(codesign --force --sign "${KVAK_SIGN_IDENTITY:--}" --entitlements assets/macos/entitlements.plist)
 if [ -n "${KVAK_SIGN_IDENTITY:-}" ]; then sign+=(--options runtime --timestamp); else sign+=(--timestamp=none); fi
 "${sign[@]}" "$app"
 codesign --verify --strict "$app"
+(cd "$app/Contents/Resources/Kvak.driver" && shasum -a 256 -c - >/dev/null) <<<"$KVAK_DRIVER_MANIFEST"
 "$app/Contents/MacOS/kvak" version
 du -sh "$app"
 
