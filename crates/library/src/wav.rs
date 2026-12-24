@@ -15,7 +15,8 @@ pub(crate) fn header(channels: u16, data_len: u32) -> [u8; HEADER_LEN as usize] 
     let align = channels * 2;
     let mut h = [0u8; HEADER_LEN as usize];
     h[0..4].copy_from_slice(b"RIFF");
-    h[4..8].copy_from_slice(&(data_len + HEADER_LEN as u32 - 8).to_le_bytes());
+    // С переполнением: длина приходит и из чужих испорченных файлов.
+    h[4..8].copy_from_slice(&data_len.wrapping_add(HEADER_LEN as u32 - 8).to_le_bytes());
     h[8..16].copy_from_slice(b"WAVEfmt ");
     h[16..20].copy_from_slice(&16u32.to_le_bytes());
     h[20..22].copy_from_slice(&1u16.to_le_bytes());
@@ -45,7 +46,7 @@ impl WavReader {
         let channels = u16::from_le_bytes([h[22], h[23]]);
         let data_len = u32::from_le_bytes([h[40], h[41], h[42], h[43]]);
         if !(1..=2).contains(&channels) || h != header(channels, data_len) {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "не похоже на звук библиотеки"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "not a sound from the library"));
         }
         // Обрезанный файл читается до того места, где он кончается.
         let available = file.metadata()?.len().saturating_sub(HEADER_LEN);

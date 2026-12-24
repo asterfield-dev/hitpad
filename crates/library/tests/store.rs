@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use common::Dir;
 use kvak_library::model::{Settings, Sound};
-use kvak_library::{Library, Notice, Peaks, prepare};
+use kvak_library::{Library, Notice, OpenError, Peaks, prepare};
 
 /// Моно WAV 48 кГц с тоном; ffmpeg тут не нужен.
 fn source(dir: &Dir, name: &str, frames: u32) -> PathBuf {
@@ -39,6 +39,13 @@ fn open(dir: &Dir) -> Library {
     Library::open(dir.path("lib")).unwrap()
 }
 
+fn names(dir: &Dir, folder: &str) -> Vec<String> {
+    let entries = fs::read_dir(dir.path(folder)).into_iter().flatten().flatten();
+    let mut names: Vec<String> = entries.map(|e| e.file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
 #[test]
 fn add_save_reopen() {
     let dir = Dir::new();
@@ -59,6 +66,7 @@ fn add_save_reopen() {
     lib.save_settings().unwrap();
     assert!(lib.disk_usage() > 2 * 96_000);
 
+    drop(lib);
     let lib = open(&dir);
     assert_eq!(lib.sounds().iter().map(|s| s.id).collect::<Vec<_>>(), [b, a]);
     assert_eq!((lib.get(b).unwrap().start, lib.get(b).unwrap().group), (100, Some(group)));
@@ -80,7 +88,11 @@ fn trash_restore_and_purge() {
     assert_eq!(lib.sounds()[0].id, a);
     assert_eq!(lib.peaks(a).unwrap().len(), 750);
 
-    lib.remove(b).unwrap().unwrap();
+    let trash = lib.remove(b).unwrap().unwrap();
+    assert_eq!(names(&dir, "lib/trash"), [format!("{b}.peaks"), format!("{b}.wav")]);
+    // «Отменить» исчезло: место освобождается сразу, а не при следующем запуске.
+    drop(trash);
+    assert!(names(&dir, "lib/trash").is_empty());
     drop(lib);
     let mut lib = open(&dir);
     assert!(!dir.path("lib/trash").exists());
@@ -98,6 +110,7 @@ fn missing_file_and_bad_range() {
     let json = dir.path("lib/library.json");
     let text = fs::read_to_string(&json).unwrap().replace("\"end\": 48000", "\"end\": 999999");
     fs::write(&json, text).unwrap();
+    drop(lib);
     let lib = open(&dir);
     assert!(lib.get(a).unwrap().missing && !lib.get(b).unwrap().missing);
     assert!(lib.sounds().iter().all(|s| s.end == 48_000));
@@ -109,6 +122,9 @@ fn broken_library_is_recovered() {
     let mut lib = open(&dir);
     let a = add(&mut lib, &dir, "a");
     let b = add(&mut lib, &dir, "b");
+    drop(lib);
+    // Один нечитаемый файл не мешает вернуть остальные.
+    fs::create_dir(dir.path("lib/sounds/3.wav")).unwrap();
     for garbage in ["{\"sounds\": [", "[1,2]", "{\"sounds\": 5}", ""] {
         fs::write(dir.path("lib/library.json"), garbage).unwrap();
         let mut lib = open(&dir);
@@ -117,8 +133,9 @@ fn broken_library_is_recovered() {
         );
         assert_eq!(lib.sounds().iter().map(|s| s.id).collect::<Vec<_>>(), [a, b]);
         assert_eq!(lib.get(a).unwrap().end, 48_000);
-        assert!(add(&mut lib, &dir, "c") > b);
-        lib.remove(b + 1).unwrap();
+        let c = add(&mut lib, &dir, "c");
+        assert_eq!(c, 4);
+        lib.remove(c).unwrap();
     }
 }
 
@@ -142,8 +159,13 @@ fn bad_record_does_not_take_others_and_unknown_fields_survive() {
     assert!(lib.get(2).unwrap().favorite);
     assert_eq!(lib.settings, Settings { mic_gain_db: 3.0, ..Settings::default() });
     assert_eq!(lib.notices.len(), 2);
-    lib.save().unwrap();
-    lib.save_settings().unwrap();
+    drop(lib);
+    // Испорченное уже отложено и заменено: второй запуск молчит и копий не плодит.
+    let copies = || names(&dir, "lib").iter().filter(|n| n.contains(".broken-")).count();
+    assert_eq!(copies(), 2);
+    let lib = open(&dir);
+    assert!(lib.notices.is_empty());
+    assert_eq!(copies(), 2);
     let saved: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(dir.path("lib/library.json")).unwrap()).unwrap();
     assert_eq!(saved["future"]["x"], 1);
@@ -152,6 +174,97 @@ fn bad_record_does_not_take_others_and_unknown_fields_survive() {
     assert_eq!(saved["sounds"][0]["stars"], 5);
     assert_eq!(saved["groups"][0]["color"], "red");
     assert!(fs::read_to_string(dir.path("lib/settings.json")).unwrap().contains("new_thing"));
+}
+
+#[test]
+fn second_copy_is_refused() {
+    let dir = Dir::new();
+    let mut lib = open(&dir);
+    let a = add(&mut lib, &dir, "a");
+    let trash = lib.remove(a).unwrap().unwrap();
+    assert!(matches!(Library::open(dir.path("lib")), Err(OpenError::Busy)));
+    // Вторая копия ничего не тронула.
+    lib.restore(trash).unwrap();
+    assert!(!lib.get(a).unwrap().missing);
+}
+
+/// Папка на месте `library.json.tmp`: записать список нельзя, остальное работает.
+fn block_saving(dir: &Dir, on: bool) {
+    let tmp = dir.path("lib/library.json.tmp");
+    if on { fs::create_dir(tmp).unwrap() } else { fs::remove_dir(tmp).unwrap() }
+}
+
+#[test]
+fn failed_save_changes_nothing() {
+    let dir = Dir::new();
+    let mut lib = open(&dir);
+    let a = add(&mut lib, &dir, "a");
+    let b = add(&mut lib, &dir, "b");
+    let files = names(&dir, "lib/sounds");
+    let before = lib.sounds().to_vec();
+
+    block_saving(&dir, true);
+    lib.remove(a).unwrap_err();
+    assert_eq!(lib.sounds(), before);
+    assert_eq!(names(&dir, "lib/sounds"), files);
+
+    let src = source(&dir, "c.wav", 48_000);
+    let prepared = prepare(&src, &lib.tmp_dir(), &mut |_| true).unwrap();
+    lib.add(prepared, Sound::default()).unwrap_err();
+    assert_eq!(lib.sounds(), before);
+    assert_eq!(names(&dir, "lib/sounds"), files);
+    assert!(names(&dir, "lib/tmp").is_empty());
+
+    block_saving(&dir, false);
+    drop(lib);
+    let lib = open(&dir);
+    assert!([a, b].iter().all(|&id| !lib.get(id).unwrap().missing));
+}
+
+/// Программа упала посреди удаления или добавления.
+#[test]
+fn interrupted_work_is_finished_on_open() {
+    let dir = Dir::new();
+    let mut lib = open(&dir);
+    let a = add(&mut lib, &dir, "a");
+    let b = add(&mut lib, &dir, "b");
+    drop(lib);
+    // Файлы ушли в корзину, а список записать не успели.
+    fs::create_dir_all(dir.path("lib/trash")).unwrap();
+    for file in [format!("{a}.wav"), format!("{a}.peaks")] {
+        fs::rename(dir.path("lib/sounds").join(&file), dir.path("lib/trash").join(&file)).unwrap();
+    }
+    // Файл записали, а список нет. Рядом то, что читать нельзя.
+    fs::copy(dir.path(&format!("lib/sounds/{b}.wav")), dir.path("lib/sounds/7.wav")).unwrap();
+    fs::write(dir.path("lib/sounds/9.wav"), "не звук").unwrap();
+    for _ in 0..2 {
+        let mut lib = open(&dir);
+        assert_eq!(
+            lib.sounds().iter().map(|s| (s.id, s.missing)).collect::<Vec<_>>(),
+            [(a, false), (b, false), (7, false)]
+        );
+        assert!(lib.notices.is_empty() && !dir.path("lib/trash").exists());
+        assert_eq!(lib.get(7).unwrap().name, "Sound 7");
+        assert!(dir.path("lib/sounds/9.wav").exists());
+        let c = add(&mut lib, &dir, "c");
+        assert!(c > 9);
+        lib.remove(c).unwrap();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn stubborn_garbage_does_not_stop_the_start() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = Dir::new();
+    drop(open(&dir));
+    let locked = dir.path("lib/trash");
+    fs::create_dir_all(&locked).unwrap();
+    fs::write(locked.join("1.wav"), "").unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).unwrap();
+    open(&dir);
+    // Для root права не помеха: у него папка просто удалится.
+    let _ = fs::set_permissions(&locked, fs::Permissions::from_mode(0o700));
 }
 
 #[test]

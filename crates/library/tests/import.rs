@@ -1,7 +1,7 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use common::{Dir, ffmpeg, has_ffmpeg, read_wav, tone, tone_at};
@@ -85,6 +85,8 @@ fn formats() {
         ("s32.wav", 48_000, 1, &["-c:a", "pcm_s32le"], 1),
         ("f32.wav", 96_000, 1, &["-c:a", "pcm_f32le"], 1),
         ("a.aiff", 44_100, 1, &[], 1),
+        ("s16.caf", 44_100, 2, &["-c:a", "pcm_s16le"], 1),
+        ("alac.caf", 48_000, 1, &["-c:a", "alac"], 1),
     ];
     let dir = Dir::new();
     let mut failures = Vec::new();
@@ -321,6 +323,29 @@ fn bad_files() {
         assert_eq!(leftovers(&dir), 0, "{name}");
     }
     assert!(matches!(import(&dir.path("нет"), &dir), Err(ImportError::Io(_))));
+}
+
+fn sample(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(name)
+}
+
+/// На этих файлах паникует symphonia: в mp4 испорчен один байт, в ogg словарь vorbis.
+#[test]
+fn decoder_panic_is_a_damaged_file() {
+    let dir = Dir::new();
+    for name in ["one-byte.mp4", "broken-codebook.ogg"] {
+        let result = import(&sample(name), &dir);
+        assert!(matches!(result, Err(ImportError::Damaged)), "{name}: {result:?}");
+        assert_eq!(leftovers(&dir), 0, "{name}");
+    }
+}
+
+/// Два отрезка по 0,1 с: раньше второй молча пропадал.
+#[test]
+fn edited_m4a_keeps_every_piece() {
+    let dir = Dir::new();
+    let p = import(&sample("two-edits.m4a"), &dir).unwrap();
+    assert!(p.frames >= 9_600, "{}", p.frames);
 }
 
 #[test]

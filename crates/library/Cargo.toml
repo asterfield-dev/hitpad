@@ -1,6 +1,6 @@
 [package]
 name = "kvak-library"
-description = "Библиотека звуков kvak: импорт, разметка, хранение"
+description = "The library of sounds of kvak: import, settings of a sound, storage"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,5 +11,5 @@ publish.workspace = true
 kvak-dsp.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-symphonia = { version = "0.6", default-features = false, features = ["aac", "adpcm", "aiff", "alac", "ape", "id3v1", "id3v2", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+symphonia = { version = "0.6", default-features = false, features = ["aac", "adpcm", "aiff", "alac", "ape", "caf", "id3v1", "id3v2", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 opus-decoder = "0.1"

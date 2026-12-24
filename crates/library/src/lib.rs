@@ -1,5 +1,6 @@
 //! Библиотека звуков kvak: импорт файлов и хранение на диске.
 
+mod guard;
 mod import;
 pub mod model;
 mod mp4;
@@ -11,5 +12,5 @@ mod wav;
 pub use import::{ImportError, Prepared, find_sound, prepare};
 pub use kvak_dsp::loudness::Loudness;
 pub use peaks::Peaks;
-pub use store::{Library, Notice, Trash};
+pub use store::{Library, Notice, OpenError, Trash};
 pub use wav::measure;
