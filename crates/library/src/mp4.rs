@@ -1,0 +1,98 @@
+//! Задержка кодера в mp4: symphonia не читает список правок (`elst`), а без
+//! него в начале каждого m4a остаётся пара десятков миллисекунд тишины.
+
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
+use std::path::Path;
+
+/// Больше не читаем: у трёхчасового файла `moov` занимает единицы мегабайт.
+const MAX_MOOV: u64 = 64 << 20;
+
+/// Какой кусок декодированного звука показывать.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Edit {
+    pub skip_seconds: f64,
+    pub seconds: Option<f64>,
+}
+
+/// Правка первой звуковой дорожки, если она есть.
+pub(crate) fn audio_edit(path: &Path) -> Option<Edit> {
+    let moov = read_moov(&mut File::open(path).ok()?).ok()??;
+    let movie_scale = timescale(child(&moov, b"mvhd")?)?;
+    let trak = children(&moov).filter(|(name, _)| name == b"trak").map(|(_, body)| body).find(|trak| {
+        let handler = child(trak, b"mdia").and_then(|m| child(m, b"hdlr"));
+        handler.and_then(|h| h.get(8..12)) == Some(b"soun")
+    })?;
+    let media_scale = timescale(child(child(trak, b"mdia")?, b"mdhd")?)?;
+    let elst = child(child(trak, b"edts")?, b"elst")?;
+    let version = *elst.first()?;
+    let count = be(elst.get(4..8)?);
+    let size = if version == 1 { 20 } else { 12 };
+    for entry in elst.get(8..)?.chunks_exact(size).take(count as usize) {
+        let half = if version == 1 { 8 } else { 4 };
+        let duration = be(&entry[..half]);
+        let time = &entry[half..half * 2];
+        // Отрицательное время (все единицы) означает паузу перед звуком.
+        if time[0] & 0x80 != 0 {
+            continue;
+        }
+        return Some(Edit {
+            skip_seconds: be(time) as f64 / media_scale as f64,
+            seconds: (duration > 0).then(|| duration as f64 / movie_scale as f64),
+        });
+    }
+    None
+}
+
+fn read_moov(file: &mut File) -> io::Result<Option<Vec<u8>>> {
+    let len = file.metadata()?.len();
+    let mut at = 0u64;
+    while at + 8 <= len {
+        file.seek(SeekFrom::Start(at))?;
+        let mut head = [0u8; 16];
+        file.read_exact(&mut head[..8])?;
+        let (mut size, mut body) = (be(&head[..4]), 8);
+        if size == 1 {
+            file.read_exact(&mut head[8..])?;
+            (size, body) = (be(&head[8..]), 16);
+        } else if size == 0 {
+            size = len - at;
+        }
+        if size < body || size > len - at {
+            break;
+        }
+        if &head[4..8] == b"moov" && size - body <= MAX_MOOV {
+            let mut moov = vec![0; (size - body) as usize];
+            file.seek(SeekFrom::Start(at + body))?;
+            file.read_exact(&mut moov)?;
+            return Ok(Some(moov));
+        }
+        at += size;
+    }
+    Ok(None)
+}
+
+fn children(mut data: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
+    std::iter::from_fn(move || {
+        let size = be(data.get(..4)?) as usize;
+        let name = data.get(4..8)?;
+        let body = data.get(8..size)?;
+        data = &data[size..];
+        Some((name, body))
+    })
+}
+
+fn child<'a>(data: &'a [u8], name: &[u8]) -> Option<&'a [u8]> {
+    children(data).find(|(n, _)| *n == name).map(|(_, body)| body)
+}
+
+/// `mvhd` и `mdhd` устроены одинаково: версия, две даты, затем масштаб.
+fn timescale(body: &[u8]) -> Option<u32> {
+    let at = if *body.first()? == 1 { 20 } else { 12 };
+    let scale = be(body.get(at..at + 4)?) as u32;
+    (scale > 0).then_some(scale)
+}
+
+fn be(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0, |v, &b| (v << 8) | u64::from(b))
+}

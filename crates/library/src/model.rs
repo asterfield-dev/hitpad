@@ -53,6 +53,10 @@ pub struct Sound {
     pub peak_db: f32,
     /// Когда добавлен, секунды Unix.
     pub added: u64,
+    /// Файла нет на диске. Не сохраняется: вычисляется при открытии библиотеки,
+    /// чтобы вернувшийся файл (диск подключили) снова заиграл.
+    #[serde(skip)]
+    pub missing: bool,
 }
 
 impl Default for Sound {
@@ -77,6 +81,7 @@ impl Default for Sound {
             lufs: kvak_dsp::FLOOR_DB,
             peak_db: kvak_dsp::FLOOR_DB,
             added: 0,
+            missing: false,
         }
     }
 }
