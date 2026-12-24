@@ -34,6 +34,8 @@ microphone of its own. Discord, OBS and games see it in their list of devices.
 - **Ducking.** While you talk, the sounds get 12 dB quieter for the others and come back
   when you stop. The threshold follows the noise in your room.
 - **Two volumes.** One for your headphones, one for everyone else.
+- **The microphone is open only while somebody listens.** kvak takes it when a call begins and
+  gives it back a minute after the end.
 - **An editor for each sound.** Trim, fades, volume, a hotkey, and what a second press
   does: start over, overlap, stop, pause, or play only while the key is held.
 - **A mini panel** in the menu bar or tray, with your favorite sounds and both volumes.
@@ -60,8 +62,9 @@ are the files a release will have:
 | Windows | `kvak-<version>-windows-x64-setup.exe`, or `-portable.zip` to run without installing | Windows 10 or later, 64-bit |
 | Linux | `kvak-<version>-linux-x86_64.tar.gz`, unpack and run `./install.sh` | glibc 2.35 or later, PipeWire or PulseAudio, `pactl` |
 
-The Windows and Linux installers put kvak in your own user folder and need no
-administrator rights.
+On macOS open the image and double-click kvak: its window puts the program into
+**Applications** and starts it from there. Dragging it to the folder works too. The Windows
+and Linux installers put kvak in your own user folder and need no administrator rights.
 
 The files are not signed with a paid certificate, so the system warns about them once. On
 macOS allow the app in **System Settings → Privacy & Security → Open Anyway**. On Windows
@@ -77,17 +80,21 @@ microphone, the device that other programs listen to.
 | System | Virtual microphone | What you do |
 |:--|:--|:--|
 | macOS | a driver that comes with kvak | press **Install** and enter your password; the sound of all programs stops for about two seconds |
-| Windows | [VB-CABLE](https://vb-audio.com/Cable/), a free program by VB-Audio | download it from its site and run its installer |
+| Windows | your own microphone, kvak adds the sounds to it | press **Turn on** and agree to the question of Windows; the sound of all programs stops for a second or two |
 | Linux | a device that kvak adds to PipeWire or PulseAudio while it runs | nothing |
 
 Then, in Discord:
 
 1. Open **User Settings → Voice & Video**.
-2. Choose **Kvak Microphone** as the input device. On Windows it is called **CABLE Output**.
+2. Choose **Kvak Microphone** as the input device. On Windows leave your own microphone there.
 3. Turn noise suppression off. It removes everything that is not speech, your sounds too.
 
 In OBS, a game or another call, choose the same microphone. Keep kvak running: your voice
-goes through it, so without it the others hear silence.
+goes through it, so without it the others hear silence. On Windows only the sounds come from
+kvak, and your voice is there without it too.
+
+If Windows does not take the effect, kvak offers [VB-CABLE](https://vb-audio.com/Cable/), a free
+program by VB-Audio. Then the input device in Discord is **CABLE Output**.
 
 ---
 
@@ -132,8 +139,8 @@ and a stream of events, see [`docs/agents.md`](docs/agents.md).
 - Wayland does not let a program listen for keys pressed in other windows. Bind the
   commands above to keys in the settings of your desktop.
 - GNOME shows tray icons only with an extension, such as AppIndicator.
-- Windows loads only signed drivers, and kvak has none of its own there. That is why it
-  needs VB-CABLE.
+- On Windows a program that takes the microphone for itself alone (exclusive mode) gets your
+  voice without the sounds. On Arm64 and on Windows 10 before 1803 kvak needs VB-CABLE.
 - AAC sound with more than two channels is not supported.
 - A file can be up to three hours long.
 

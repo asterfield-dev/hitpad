@@ -1,14 +1,14 @@
-//! Окна и системы: то, что на каждой ОС делается по-своему и чего нет в Slint.
-//! Остальному приложению видно только объявленное здесь.
+//! Windows and systems: what every OS does in its own way and Slint does not have.
+//! The rest of the app sees only what is declared here.
 //!
-//! Порядок для любого окна: [`attributes`] в крючке winit, потом [`dress_main`]
-//! или [`dress_mini`], когда окно winit создано. Лучше до `show()`: тогда человек
-//! не увидит, как светофор прыгает на место. На Wayland окна до показа нет.
+//! The order for any window: [`attributes`] in the winit hook, then [`dress_main`]
+//! or [`dress_mini`] once the winit window exists. Better before `show()`: then the person
+//! does not see the lights jump into place. On Wayland there is no window before it is shown.
 
 use std::cell::Cell;
 
 use slint::winit_030::WinitWindowAccessor;
-use slint::winit_030::winit::dpi::PhysicalPosition;
+use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
 use slint::winit_030::winit::window::{Window, WindowAttributes};
 
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
@@ -18,20 +18,20 @@ mod os;
 #[cfg(any(windows, test))]
 mod tray;
 
-/// Просвет между панелью и значком или краем экрана, логические px.
+/// The gap between the panel and the icon or the edge of the screen, logical px.
 const GAP: f64 = 8.0;
 
-/// Скругление мини-панели, логические px: им же рисовать её рамку, а фон лить до
-/// самых углов. Срезает углы система. Там, где она этого не умеет (Windows 10, X11),
-/// или режет по-своему (Windows 11), панель рисуется прямоугольной.
+/// The corner radius of the mini panel, logical px: draw its border with it, and pour the
+/// background to the very corners. The system cuts the corners. Where it cannot (Windows 10,
+/// X11), or cuts in its own way (Windows 11), the panel is drawn square.
 pub const MINI_CORNER: f32 = if cfg!(target_os = "macos") { 12.0 } else { 0.0 };
 
 thread_local! {
     static MINI: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Создаёт мини-панель: `shell::mini(ui::MiniWindow::new)`. Заголовок окна в крючок
-/// winit ещё не попадает, поэтому [`attributes`] узнаёт панель по этой обёртке.
+/// Creates the mini panel: `shell::mini(ui::MiniWindow::new)`. The title of the window does not
+/// reach the winit hook yet, so [`attributes`] knows the panel by this wrapper.
 pub fn mini<T>(create: impl FnOnce() -> T) -> T {
     MINI.set(true);
     let made = create();
@@ -39,23 +39,37 @@ pub fn mini<T>(create: impl FnOnce() -> T) -> T {
     made
 }
 
-/// Для `BackendSelector::with_winit_window_attributes_hook`.
+/// Makes the backend, before the first window.
+pub fn select_backend() -> Result<(), slint::PlatformError> {
+    // Slint gives a context menu to the system, and there it is grey and square on Windows and has
+    // nothing in common with our window. With this it draws ui/style/menu.slint. The menu bar of
+    // macOS stays with the system.
+    // SAFETY: called on the main thread before kvak starts any other one.
+    unsafe { std::env::set_var("SLINT_NO_MUDA", "1") };
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .with_winit_window_attributes_hook(attributes)
+        .select()
+}
+
+/// Of every window that winit makes.
 pub fn attributes(attrs: WindowAttributes) -> WindowAttributes {
     os::attributes(attrs, MINI.get())
 }
 
-/// Главное окно: светофор, шапка, полный экран. Повторный вызов безвреден.
+/// The main window: the lights, the header, full screen. A second call does no harm.
 pub fn dress_main(window: &Window) {
     os::dress_main(window);
 }
 
-/// Мини-панель: поверх чужих окон, на текущем рабочем столе, без кнопки на панели
-/// задач. Повторный вызов безвреден.
+/// The mini panel: above the windows of others, on the current desktop, with no button on the
+/// taskbar. A second call does no harm.
 pub fn dress_mini(window: &Window) {
     os::dress_mini(window);
 }
 
-/// Фокус на мини-панель вместо `Window::focus_window`: на macOS без активации всей программы.
+/// Focus to the mini panel in place of `Window::focus_window`: on macOS it does not activate the program.
 pub fn focus_mini(window: &Window) {
     os::focus_mini(window);
 }
@@ -73,36 +87,37 @@ fn wayland() -> bool {
         .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
-/// Рамка главного окна в цвет фона `rgb`. Звать после `dress_main` и при смене темы.
+/// The frame of the main window in the background colour `rgb`. Call after `dress_main` and on a new theme.
 pub fn tint(window: &Window, dark: bool, rgb: [u8; 3]) {
     os::tint(window, dark, rgb);
 }
 
-/// Отступ слева в верхней строке, где стоит светофор, логические px. Меняется при
-/// входе в полный экран и выходе из него: перечитывать на `WindowEvent::Resized`.
+/// The left indent of the top row, where the lights are, logical px. It changes on entering
+/// and leaving full screen: read it again on `WindowEvent::Resized`.
 pub fn lead(window: &Window) -> f32 {
     os::lead(window)
 }
 
-/// Двойной щелчок по пустому месту шапки.
+/// A double click on an empty spot of the header.
 pub fn title_double_click(window: &Window) {
     os::title_double_click(window);
 }
 
-/// Отдаёт `show` значок трея под размер и цвет панели задач: сразу и после каждой их смены.
-/// Звать до `Tray::show`. Нужно только на Windows, на остальных системах `show` не зовут:
-/// там хватает картинки из tray.slint.
+/// Gives `show` the icon in the tray for the size and colour of the taskbar: at once and after each
+/// change of them. Needed only on Windows, other systems do not call `show`: the picture from
+/// tray.slint is enough there.
 pub fn tray_icon(show: impl Fn(slint::Image) + 'static) {
     os::tray_icon(show);
 }
 
-/// Учит значок в трее правой кнопке. Звать после `Tray::show`.
+/// Teaches the icon in the tray the right button: it comes as `Tray.clicked` too. Call after
+/// `Tray::show`.
 pub fn dress_tray() {
     os::dress_tray();
 }
 
-/// Есть ли кому показать значок. Панель с треем может запуститься позже нас,
-/// поэтому спрашивать, когда ответ нужен, а не один раз при старте.
+/// Is there anybody to show the icon. A panel with a tray may start later than we do,
+/// so ask when the answer is needed, not once at start.
 pub fn has_tray() -> bool {
     os::has_tray()
 }
@@ -113,19 +128,19 @@ pub fn pointer(window: &slint::Window) -> Option<(f32, f32)> {
     window.with_winit_window(os::pointer).flatten()
 }
 
-/// Место, у которого открывают мини-панель.
+/// The place where the mini panel is opened.
 #[derive(Clone, Debug)]
 pub struct Anchor(Option<Spot>);
 
-/// Координаты системные: на macOS логические, на остальных физические px,
-/// начало в левом верхнем углу главного экрана.
+/// System coordinates: logical on macOS, physical px on the others,
+/// the origin in the top left corner of the main screen.
 #[derive(Clone, Debug)]
 struct Spot {
     icon: Rect,
-    /// Экран без панелей системы.
+    /// The screen without the panels of the system.
     area: Rect,
-    /// Сколько системных px в логическом на этом экране. `None`: столько же,
-    /// сколько у окна (X11 держит один масштаб на все экраны).
+    /// How many system px are in a logical one on this screen. `None`: as many
+    /// as for the window (X11 keeps one scale for all screens).
     scale: Option<f64>,
 }
 
@@ -137,33 +152,58 @@ struct Rect {
     h: f64,
 }
 
-/// Где щёлкнули по значку. Звать первым делом из `Tray.clicked`.
+/// Where the icon was clicked. Call first thing in `Tray.clicked`.
 pub fn tray_clicked() -> Anchor {
     Anchor(os::tray_clicked())
 }
 
-/// То же, когда панель открывают не щелчком, а клавишей, командой или кнопкой.
+/// Whether that click was with the right button. Call there too.
+pub fn tray_clicked_right() -> bool {
+    os::tray_clicked_right()
+}
+
+/// The same when the panel is opened not by a click but by a key, a command or a button.
 pub fn tray_corner() -> Anchor {
     Anchor(os::tray_corner())
 }
 
-/// Куда поставить панель нынешнего размера: готово для `window.set_outer_position`.
-/// `None`: система сама решает, где стоять окнам (Wayland).
+/// Where to put the panel of its present size: ready for `window.set_outer_position`.
+/// `None`: the system decides where windows stand (Wayland).
 pub fn place(anchor: &Anchor, window: &Window) -> Option<PhysicalPosition<i32>> {
     let spot = anchor.0.as_ref()?;
-    // Панель ещё стоит на своём экране, а у экрана значка масштаб бывает другой.
+    // The panel is still on its own screen, and the screen of the icon may have another scale.
     let own = window.scale_factor();
     let scale = spot.scale.unwrap_or(own);
     let size = window.outer_size().to_logical::<f64>(own);
     let (x, y) = beside(spot.icon, spot.area, (size.width * scale, size.height * scale), GAP * scale);
-    // На macOS winit переведёт px обратно в логические по масштабу самого окна.
+    // On macOS winit turns px back into logical ones by the scale of the window itself.
     let back = if cfg!(target_os = "macos") { own } else { 1.0 };
     Some(PhysicalPosition::new((x * back).round() as i32, (y * back).round() as i32))
 }
 
-/// Под значком или над ним, смотря с какого края экрана он стоит, и не дальше границ.
+/// Whether a window of this size can be seen and dragged at `at`: its top is on some screen.
+pub fn on_screen(at: PhysicalPosition<i32>, window: &Window) -> bool {
+    let width = window.outer_size().width;
+    let mut screens = window.available_monitors().map(|m| (m.position(), m.size())).peekable();
+    // Nobody tells about the screens: leave it where it was.
+    screens.peek().is_none() || screens.any(|(from, size)| reachable(at, width, from, size))
+}
+
+fn reachable(
+    at: PhysicalPosition<i32>,
+    width: u32,
+    from: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> bool {
+    /// So much of the panel is enough to take it with the pointer.
+    const GRIP: i32 = 48;
+    let (right, bottom) = (from.x + size.width as i32, from.y + size.height as i32);
+    at.x + width as i32 >= from.x + GRIP && at.x <= right - GRIP && at.y >= from.y && at.y <= bottom - GRIP
+}
+
+/// Under the icon or above it, by the edge of the screen it is on, and not past the borders.
 fn beside(icon: Rect, area: Rect, (w, h): (f64, f64), gap: f64) -> (f64, f64) {
-    // Не clamp: панель бывает больше экрана, и тогда важнее её левый верхний угол.
+    // Not clamp: the panel can be bigger than the screen, and then its top left corner matters more.
     let keep = |at: f64, from: f64, room: f64, size: f64| at.min(from + room - size - gap).max(from + gap);
     let x = icon.x + (icon.w - w) / 2.0;
     let y =
@@ -171,7 +211,7 @@ fn beside(icon: Rect, area: Rect, (w, h): (f64, f64), gap: f64) -> (f64, f64) {
     (keep(x, area.x, area.w, w), keep(y, area.y, area.h, h))
 }
 
-/// Общая часть двух прямоугольников.
+/// The common part of two rectangles.
 #[cfg(not(windows))]
 fn overlap(a: Rect, b: Rect) -> Option<Rect> {
     let (x, y) = (a.x.max(b.x), a.y.max(b.y));
@@ -193,13 +233,13 @@ mod tests {
     fn hangs_under_menu_bar_icon() {
         let area = rect(0.0, 33.0, 1728.0, 1000.0);
         assert_eq!(beside(rect(1200.0, 0.0, 30.0, 33.0), area, PANEL, 8.0), (1055.0, 41.0));
-        // Значок у самого края: панель не вылезает за экран.
+        // The icon is at the very edge: the panel does not stick out of the screen.
         assert_eq!(beside(rect(1700.0, 0.0, 28.0, 33.0), area, PANEL, 8.0), (1400.0, 41.0));
     }
 
     #[test]
     fn stands_on_taskbar() {
-        // Второй экран слева от главного: координаты отрицательные.
+        // The second screen is left of the main one: the coordinates are negative.
         let area = rect(-1920.0, 0.0, 1920.0, 1032.0);
         assert_eq!(beside(rect(-100.0, 1032.0, 0.0, 0.0), area, PANEL, 8.0), (-328.0, 564.0));
     }
@@ -210,6 +250,17 @@ mod tests {
         let screen = rect(0.0, 0.0, 1728.0, 1117.0);
         assert_eq!(overlap(rect(0.0, 1117.0, 34.0, 33.0), screen), None);
         assert_eq!(overlap(rect(1700.0, 0.0, 34.0, 33.0), screen), Some(rect(1700.0, 0.0, 28.0, 33.0)));
+    }
+
+    #[test]
+    fn a_screen_that_is_gone() {
+        let seen = |x, y| {
+            let (from, size) = (PhysicalPosition::new(0, 0), PhysicalSize::new(1920, 1080));
+            reachable(PhysicalPosition::new(x, y), 320, from, size)
+        };
+        assert!(seen(100, 100) && seen(-200, 0) && seen(1800, 900), "a part is enough");
+        assert!(!seen(2500, 100) && !seen(-300, 100), "it stood on another screen");
+        assert!(!seen(100, -30) && !seen(100, 1060), "the header cannot be reached");
     }
 
     #[test]

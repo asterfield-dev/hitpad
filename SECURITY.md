@@ -9,12 +9,14 @@ upgrading to the newest pre-release or stable tag may be required.
 
 Please do not open a public issue for a suspected vulnerability.
 
-kvak hears your microphone, and on macOS it installs a driver with the rights of an
-administrator. Each of these counts as a vulnerability:
+kvak hears your microphone. On macOS it installs a driver and on Windows an effect of the
+microphone, both with the rights of an administrator and loaded by the audio service of the
+system. Each of these counts as a vulnerability:
 
-- a way to make the installer of the macOS driver run or install anything but the driver
-  kvak was built with;
-- a way to crash or take over the audio server of macOS through the driver;
+- a way to make the part of kvak that runs as an administrator run or install anything but the
+  driver or the effect kvak was built with;
+- a way to crash or take over the audio server of macOS through the driver, or the audio
+  engine of Windows through the effect or the memory it shares with kvak;
 - a way for another account of the computer, or for a page in a browser, to send commands
   to kvak through its socket or, on Windows, its local port;
 - a sound or video file that runs code or writes outside kvak's folder when it is
@@ -22,7 +24,7 @@ administrator. Each of these counts as a vulnerability:
 - a way to make kvak send the voice anywhere but to the devices chosen in it, or keep a
   recording of it.
 
-VB-CABLE, which kvak uses on Windows, is a separate program: report its faults to
+VB-CABLE, which kvak can use on Windows, is a separate program: report its faults to
 [VB-Audio](https://vb-audio.com/Cable/).
 
 Report it privately through GitHub:

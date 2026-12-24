@@ -23,7 +23,10 @@ export component LookPage inherits VerticalLayout {
             label: @tr("Theme");
             cards: root.ours;
             more: Prefs.themes;
-            current: Prefs.custom-theme >= 0 ? root.ours.length + Prefs.custom-theme : Prefs.theme == ThemeMode.system ? 0 : Prefs.theme == ThemeMode.dark ? 1 : Prefs.theme == ThemeMode.light ? 2 : 3;
+            // A press assigns `current`, and no binding is left there after that.
+            property <int> chosen: Prefs.custom-theme >= 0 ? root.ours.length + Prefs.custom-theme : Prefs.theme == ThemeMode.system ? 0 : Prefs.theme == ThemeMode.dark ? 1 : Prefs.theme == ThemeMode.light ? 2 : 3;
+            current: self.chosen;
+            changed chosen => { self.current = self.chosen; }
             picked => {
                 let picked = self.current;
                 if picked < root.ours.length {
@@ -58,7 +61,9 @@ export component LookPage inherits VerticalLayout {
             // i18n: Tiles: the buttons that play sounds.
             title: @tr("Tile size");
             options: [@tr("tiles" => "Normal"), @tr("tiles" => "Compact")];
-            current: Prefs.compact ? 1 : 0;
+            property <int> chosen: Prefs.compact ? 1 : 0;
+            current: self.chosen;
+            changed chosen => { self.current = self.chosen; }
             picked => { Prefs.compact = self.current == 1; }
         }
         SwitchRow {

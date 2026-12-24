@@ -1,14 +1,14 @@
-//! Проверка `shell` на своём простом окне: `cargo run --example shell -- <что>`.
+//! A check of `shell` on a plain window of its own: `cargo run --example shell -- <what>`.
 //!
-//! - `main`: главное окно, `main dark` и `main light` в заданной теме;
-//! - `mini`: панель у значка, закрывается, потеряв фокус;
-//! - `ears`: кто слушает виртуальный микрофон, раз в секунду.
+//! - `main`: the main window, `main dark` and `main light` in the given theme;
+//! - `mini`: the panel by the icon, closes when it loses focus;
+//! - `ears`: who listens to the virtual microphone, once a second.
 //!
-//! Число в аргументах: через сколько секунд выйти (20), `dock`: со значком в Dock.
-//! Команды со стандартного ввода перечислены в `command`.
+//! A number in the arguments: after how many seconds to quit (20), `dock`: with an icon in the Dock.
+//! The commands from standard input are listed in `command`.
 
 #[path = "../src/shell/mod.rs"]
-#[allow(dead_code)] // Пример зовёт не всё.
+#[allow(dead_code)] // The example does not call everything.
 mod shell;
 
 use std::io::BufRead;
@@ -40,7 +40,7 @@ slint::slint! {
             background: root.dark ? #202226 : #e6e7ea;
             WindowMoveArea {
                 TouchArea {
-                    clicked => { root.note("пустое место " + self.mouse-x / 1px + "," + self.mouse-y / 1px); }
+                    clicked => { root.note("empty spot " + self.mouse-x / 1px + "," + self.mouse-y / 1px); }
                     double-clicked => { root.double-clicked(); }
                 }
             }
@@ -55,8 +55,8 @@ slint::slint! {
                     width: parent.width - 16px;
                     vertical-alignment: center;
                     color: root.dark ? white : black;
-                    text: "поиск";
-                    changed has-focus => { root.note(self.has-focus ? "поле в фокусе" : "поле без фокуса"); }
+                    text: "search";
+                    changed has-focus => { root.note(self.has-focus ? "focus in" : "focus out"); }
                 }
             }
             Rectangle {
@@ -67,8 +67,8 @@ slint::slint! {
                 border-radius: 8px;
                 background: area.pressed ? #3c7 : #5865f2;
                 area := TouchArea {
-                    clicked => { root.note("кнопка"); }
-                    moved => { root.note("кнопка тянется"); }
+                    clicked => { root.note("button"); }
+                    moved => { root.note("button dragged"); }
                 }
             }
         }
@@ -97,7 +97,7 @@ slint::slint! {
                 border-width: 1px;
                 border-color: #5865f2;
             }
-            TouchArea { clicked => { root.note("плитка"); } }
+            TouchArea { clicked => { root.note("tile"); } }
         }
     }
 
@@ -105,7 +105,7 @@ slint::slint! {
         callback hit;
         in property <image> drawn;
         icon: root.drawn.width > 0 ? root.drawn : @image-url("../ui/tray-dark.png");
-        tooltip: "kvak: проверка shell";
+        tooltip: "kvak: shell check";
         clicked => { root.hit(); }
     }
 }
@@ -121,13 +121,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = Checks { main: Main::new()?, mini: shell::mini(Mini::new)?, tray: Tray::new()? };
     app.main.set_dark(!light);
     let quit_after = args.iter().find_map(|a| a.parse().ok()).unwrap_or(20);
-    Timer::single_shot(Duration::from_secs(quit_after), || slint::quit_event_loop().expect("цикл идёт"));
+    Timer::single_shot(Duration::from_secs(quit_after), || slint::quit_event_loop().expect("the loop runs"));
     app.start(what == "mini", !light);
     slint::run_event_loop_until_quit()?;
     Ok(())
 }
 
-/// `dock`: обычная программа со значком в Dock, как kvak с открытым окном.
+/// `dock`: a usual program with an icon in the Dock, like kvak with its window open.
 fn backend(dock: bool) -> Result<(), slint::PlatformError> {
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -157,42 +157,42 @@ impl Checks {
     fn start(&self, mini: bool, dark: bool) {
         let weak = self.tray.as_weak();
         shell::tray_icon(move |icon| weak.unwrap().set_drawn(icon));
-        self.tray.show().expect("значок");
+        self.tray.show().expect("icon");
         shell::dress_tray();
-        println!("трей есть: {}", shell::has_tray());
-        self.main.on_note(|text| println!("главное: {text}"));
-        self.mini.on_note(|text| println!("панель: {text}"));
+        println!("tray present: {}", shell::has_tray());
+        self.main.on_note(|text| println!("main: {text}"));
+        self.mini.on_note(|text| println!("panel: {text}"));
 
         let weak = self.main.as_weak();
         self.main.on_double_clicked(move || {
-            println!("двойной щелчок");
+            println!("double click");
             weak.unwrap().window().with_winit_window(shell::title_double_click);
         });
         let weak = self.main.as_weak();
         self.main.window().on_winit_window_event(move |_, event| {
             if let WindowEvent::Focused(focused) = event {
-                println!("главное в фокусе: {focused}");
+                println!("main focused: {focused}");
             }
             if let WindowEvent::Resized(size) = event {
                 let main = weak.unwrap();
                 let lead = main.window().with_winit_window(shell::lead).unwrap_or(0.0);
                 main.set_lead(lead);
-                println!("размер {size:?}, отступ {lead}");
+                println!("size {size:?}, indent {lead}");
             }
             EventResult::Propagate
         });
         let weak = self.mini.as_weak();
-        // Первым после создания окна winit присылает Focused(false): это не потеря фокуса.
+        // The first thing winit sends after creating a window is Focused(false): that is not a loss of focus.
         let had = std::cell::Cell::new(false);
         self.mini.window().on_winit_window_event(move |_, event| {
             if let WindowEvent::ThemeChanged(theme) = event {
-                println!("панель: тема {theme:?}");
+                println!("panel: theme {theme:?}");
             }
             if let WindowEvent::Focused(focused) = event {
-                println!("панель в фокусе: {focused}");
+                println!("panel focused: {focused}");
                 if had.replace(*focused) && !focused {
                     let weak = weak.clone();
-                    Timer::single_shot(Duration::ZERO, move || weak.unwrap().hide().expect("окно есть"));
+                    Timer::single_shot(Duration::ZERO, move || weak.unwrap().hide().expect("window"));
                 }
             }
             EventResult::Propagate
@@ -200,7 +200,7 @@ impl Checks {
         let weak = self.mini.as_weak();
         self.tray.on_hit(move || {
             let anchor = shell::tray_clicked();
-            println!("щелчок по значку: {anchor:?}");
+            println!("click on the icon: {anchor:?}");
             open_mini(weak.unwrap(), anchor);
         });
         if mini {
@@ -230,97 +230,97 @@ fn command(line: &str, main: &Main, mini: &Mini) {
         "size" => main.window().set_size(slint::LogicalSize::new(number(1), number(2))),
         "title" => main.set_title_now(words[1].into()),
         "full" => main.window().set_fullscreen(!main.window().is_fullscreen()),
-        "both" => main.show().expect("показ"),
+        "both" => main.show().expect("show"),
         "lead" => {
             let lead = main.window().with_winit_window(shell::lead).unwrap_or(-1.0);
-            println!("отступ {lead}, полный экран {}", main.window().is_fullscreen());
+            println!("indent {lead}, full screen {}", main.window().is_fullscreen());
         }
         "raise" => _ = main.window().with_winit_window(|w| w.focus_window()),
         "zoom" => _ = main.window().with_winit_window(shell::title_double_click),
         "tray" => open_mini(mini.clone_strong(), shell::tray_corner()),
         "body" => mini.set_body(number(1)),
         "focus" => _ = mini.window().with_winit_window(shell::focus_mini),
-        "esc" => mini.hide().expect("окно есть"),
-        // Панель создают и уничтожают на каждое открытие.
+        "esc" => mini.hide().expect("the window exists"),
+        // The panel is created and destroyed on every opening.
         "churn" => churn(number(1) as u32),
         #[cfg(target_os = "macos")]
         "theme" => {
             use objc2_app_kit::{NSAppearance, NSApplication};
             let name = objc2_foundation::NSString::from_str(words[1]);
-            let main = objc2::MainThreadMarker::new().expect("главный поток");
+            let main = objc2::MainThreadMarker::new().expect("the main thread");
             NSApplication::sharedApplication(main)
                 .setAppearance(NSAppearance::appearanceNamed(&name).as_deref());
         }
         #[cfg(target_os = "macos")]
-        "tile" => press(&ns_window(3, "kvak mini").expect("панель"), (100.0, 100.0), false, 1),
+        "tile" => press(&ns_window(3, "kvak mini").expect("panel"), (100.0, 100.0), false, 1),
         #[cfg(target_os = "macos")]
         "tray-press" => {
-            let main = objc2::MainThreadMarker::new().expect("главный поток");
+            let main = objc2::MainThreadMarker::new().expect("the main thread");
             let windows = objc2_app_kit::NSApplication::sharedApplication(main).windows();
-            let icon = windows.iter().find(|w| w.level() == 25 && w.frame().origin.y > 0.0).expect("значок");
-            println!("значок: {:?} «{}»", icon.frame(), icon.title());
+            let icon = windows.iter().find(|w| w.level() == 25 && w.frame().origin.y > 0.0).expect("icon");
+            println!("icon: {:?} «{}»", icon.frame(), icon.title());
             press(&icon, (17.0, 16.0), words.get(1) == Some(&"right"), 1);
         }
         #[cfg(target_os = "macos")]
         "press" => {
             let clicks = words.get(3).and_then(|n| n.parse().ok()).unwrap_or(1);
-            press(&ns_window(0, "kvak").expect("окно"), (number(1).into(), number(2).into()), false, clicks);
+            press(&ns_window(0, "kvak").expect("win"), (number(1).into(), number(2).into()), false, clicks);
         }
-        "quit" => slint::quit_event_loop().expect("цикл идёт"),
-        other => println!("не знаю: {other}"),
+        "quit" => slint::quit_event_loop().expect("the loop runs"),
+        other => println!("unknown: {other}"),
     }
 }
 
 fn churn(left: u32) {
-    let mini = shell::mini(Mini::new).expect("панель");
+    let mini = shell::mini(Mini::new).expect("panel");
     let task = async move {
-        let window = mini.window().winit_window().await.expect("окно winit");
+        let window = mini.window().winit_window().await.expect("winit window");
         shell::dress_mini(&window);
         drop(window);
-        mini.show().expect("показ");
+        mini.show().expect("show");
         Timer::single_shot(Duration::from_millis(30), move || {
-            mini.hide().expect("окно есть");
+            mini.hide().expect("the window exists");
             drop(mini);
-            if left > 1 { churn(left - 1) } else { println!("все панели закрыты") }
+            if left > 1 { churn(left - 1) } else { println!("all panels closed") }
         });
     };
-    slint::spawn_local(task).expect("цикл идёт");
+    slint::spawn_local(task).expect("the loop runs");
 }
 
-/// Окно winit появляется не в `new()` и не в `show()`, а на следующем обороте цикла.
+/// The winit window appears neither in `new()` nor in `show()` but on the next turn of the loop.
 fn open_main(main: Main, dark: bool) {
-    println!("окно winit сразу после new(): {}", main.window().has_winit_window());
+    println!("winit window right after new(): {}", main.window().has_winit_window());
     let task = async move {
-        let window = main.window().winit_window().await.expect("окно winit");
+        let window = main.window().winit_window().await.expect("winit window");
         shell::dress_main(&window);
         shell::tint(&window, dark, if dark { [0x17, 0x18, 0x1b] } else { [0xf4, 0xf4, 0xf6] });
         main.set_lead(shell::lead(&window));
-        println!("отступ {}", shell::lead(&window));
+        println!("indent {}", shell::lead(&window));
         drop(window);
-        main.show().expect("показ");
+        main.show().expect("show");
     };
-    slint::spawn_local(task).expect("цикл идёт");
+    slint::spawn_local(task).expect("the loop runs");
 }
 
 fn open_mini(mini: Mini, anchor: shell::Anchor) {
     let task = async move {
-        let window = mini.window().winit_window().await.expect("окно winit");
+        let window = mini.window().winit_window().await.expect("winit window");
         shell::dress_mini(&window);
         mini.set_corner(shell::MINI_CORNER);
         let at = shell::place(&anchor, &window);
-        println!("якорь {anchor:?}\nразмер {:?}, место {at:?}", window.outer_size());
+        println!("anchor {anchor:?}\nsize {:?}, place {at:?}", window.outer_size());
         if let Some(at) = at {
             window.set_outer_position(at);
         }
-        println!("после set {:?}", window.outer_position());
-        mini.show().expect("показ");
-        println!("после show {:?}", window.outer_position());
+        println!("after set {:?}", window.outer_position());
+        mini.show().expect("show");
+        println!("after show {:?}", window.outer_position());
     };
-    slint::spawn_local(task).expect("цикл идёт");
+    slint::spawn_local(task).expect("the loop runs");
 }
 
-/// Щелчок в обход мыши: те же события, что система кладёт в очередь приложения.
-/// `at`: от левого верхнего угла окна.
+/// A click past the mouse: the same events the system puts into the queue of the app.
+/// `at`: from the top left corner of the window.
 #[cfg(target_os = "macos")]
 fn press(window: &objc2_app_kit::NSWindow, at: (f64, f64), right: bool, clicks: isize) {
     use objc2::rc::Retained;
@@ -328,7 +328,7 @@ fn press(window: &objc2_app_kit::NSWindow, at: (f64, f64), right: bool, clicks: 
     use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType};
     use objc2_foundation::{NSObject, NSPoint, NSProcessInfo};
 
-    let app = NSApplication::sharedApplication(MainThreadMarker::new().expect("главный поток"));
+    let app = NSApplication::sharedApplication(MainThreadMarker::new().expect("the main thread"));
     let kinds = if right {
         [NSEventType::RightMouseDown, NSEventType::RightMouseUp]
     } else {
@@ -337,7 +337,7 @@ fn press(window: &objc2_app_kit::NSWindow, at: (f64, f64), right: bool, clicks: 
     let point = NSPoint::new(at.0, window.frame().size.height - at.1);
     for count in 1..=clicks {
         for kind in kinds {
-            // SAFETY: сигнатура из NSEvent.h; графический контекст давно не нужен.
+            // SAFETY: the signature is from NSEvent.h; a graphics context has long not been needed.
             let event: Option<Retained<NSEvent>> = unsafe {
                 msg_send![
                     NSEvent::class(),
@@ -352,7 +352,7 @@ fn press(window: &objc2_app_kit::NSWindow, at: (f64, f64), right: bool, clicks: 
                     pressure: 1f32,
                 ]
             };
-            app.postEvent_atStart(&event.expect("событие"), false);
+            app.postEvent_atStart(&event.expect("event"), false);
         }
     }
 }
@@ -367,7 +367,7 @@ fn ears() -> Result<(), Box<dyn std::error::Error>> {
     loop {
         let start = std::time::Instant::now();
         let found = kvak_platform::virtual_mic::listeners();
-        println!("{found:?} за {:?}", start.elapsed());
+        println!("{found:?} in {:?}", start.elapsed());
         std::thread::sleep(Duration::from_secs(1));
     }
 }

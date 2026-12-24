@@ -145,7 +145,7 @@ pub const SETTINGS: &[Field] = &[
         "theme",
         "theme",
         Kind::Choice(&["system", "dark", "light", "color"]),
-        "One of the own looks of kvak, system follows the system",
+        "One of the own looks of kvak in place of a theme from a file, system follows the system",
     ),
     field(
         "custom_theme",

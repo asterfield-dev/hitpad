@@ -1,28 +1,30 @@
-//! Состояние приложения и действия, которые не зависят от того, откуда их
-//! вызвали: из окна, клавишей, из трея или из консоли.
+//! The state of the program and the actions that do not depend on where they were called
+//! from: the window, a key, the tray or the console.
 
 use std::io;
 use std::time::Instant;
 
 use kvak_dsp::RATE;
 use kvak_engine as engine;
-use kvak_engine::{DeviceChoice, DuckParams, Engine, EngineConfig, MixParams, Press, Route, Voice};
+use kvak_engine::{
+    DeviceChoice, DuckParams, Engine, EngineConfig, MixParams, Press, Route, VirtualOut, Voice,
+};
 use kvak_library::model::{Device, PlayMode, Sound, SoundId};
 use kvak_library::{Library, Trash};
 use kvak_platform::hotkeys::Action;
-use kvak_platform::{paths, system};
+use kvak_platform::{paths, system, virtual_mic};
 use slint::{ComponentHandle, PlatformError};
 
 use crate::cli::watch::Hub;
-use crate::dots::Rings;
 use crate::editor::Editing;
 use crate::keys::Keys;
 use crate::live::Live;
 use crate::look::Look;
-use crate::mic::VirtualMic;
+use crate::mic::{self, VirtualMic};
 use crate::mini::Mini;
 use crate::pads::PadList;
-use crate::prefs::Calibration;
+use crate::prefs::{Calibration, DeviceWatch};
+use crate::rings::Rings;
 use crate::setup::Setup;
 use crate::toasts::ToastList;
 use crate::{shell, ui, with};
@@ -30,7 +32,7 @@ use crate::{shell, ui, with};
 pub struct App {
     pub lib: Library,
     pub engine: Engine,
-    /// Окна нет, пока приложение в трее: так память занимает только движок.
+    /// There is no window while the program is in the tray: then only the engine takes memory.
     pub ui: Option<ui::AppWindow>,
     pub mini: Option<Mini>,
     pub mini_closed: Option<Instant>,
@@ -41,9 +43,8 @@ pub struct App {
     pub editing: Editing,
     pub mic: VirtualMic,
     pub live: Live,
-    /// Значок в трее есть куда поставить.
-    pub has_tray: bool,
     pub calibration: Option<Calibration>,
+    pub device_watch: DeviceWatch,
     pub setup: Setup,
     pub hear_mix: bool,
     /// Files are held over the window.
@@ -58,8 +59,18 @@ pub struct App {
 impl App {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let lib = Library::open(paths::data_dir())?;
-        let mic = VirtualMic::new();
-        let engine = Engine::start(engine_config(&lib, &mic, false));
+        let mic = VirtualMic::new(mic::chosen(&lib.settings));
+        // First who listens, then the virtual microphone. The other way round every start would
+        // open the real one for a moment, and a Bluetooth headset would go into its call mode.
+        let config = engine_config(&lib, &mic, false);
+        let engine = Engine::start(EngineConfig { virtual_out: VirtualOut::None, ..config.clone() });
+        virtual_mic::watch(engine.listened());
+        engine.configure(config);
+        Self::with(lib, mic, engine)
+    }
+
+    /// Apart for the tests: they must not touch the devices of the person.
+    pub fn with(lib: Library, mic: VirtualMic, engine: Engine) -> Result<Self, Box<dyn std::error::Error>> {
         let tray = ui::Tray::new()?;
         let app = Self {
             lib,
@@ -75,8 +86,8 @@ impl App {
             editing: Editing::default(),
             mic,
             live: Live::default(),
-            has_tray: shell::has_tray(),
             calibration: None,
+            device_watch: DeviceWatch::default(),
             hear_mix: false,
             rings: None,
             removed: Vec::new(),
@@ -87,9 +98,8 @@ impl App {
         Ok(app)
     }
 
-    /// Цикл событий пошёл.
-    /// `adding`: запустили, чтобы добавить файлы, первая настройка подождёт.
-    pub fn launched(&mut self, hidden: bool, adding: bool) {
+    /// The loop of events runs.
+    pub fn launched(&mut self, hidden: bool) {
         if let Err(e) = self.start_tray() {
             eprintln!("kvak: no tray icon: {e}");
         }
@@ -100,9 +110,6 @@ impl App {
             self.dock(false);
         } else {
             self.show_window();
-            if !self.lib.settings.setup_done && !adding {
-                self.open_setup();
-            }
         }
         if self.lib.settings.mini_pinned {
             self.toggle_mini(None);
@@ -111,22 +118,22 @@ impl App {
 
     fn start_tray(&self) -> Result<(), PlatformError> {
         let tray = &self.tray;
-        // На macOS меню нет: оба щелчка открывают панель, а всё остальное есть в ней.
-        tray.set_has_menu(!cfg!(target_os = "macos"));
+        // On macOS and Windows both clicks open the panel, and it has all the rest. A panel of Linux
+        // may not tell about a click at all, there the menu of the desktop stays.
+        tray.set_has_menu(cfg!(all(unix, not(target_os = "macos"))));
         tray.on_icon_clicked(|| {
-            // Где щёлкнули, известно только сейчас, внутри события.
+            // Where the click was is known only now, inside the event.
             let anchor = shell::tray_clicked();
-            with(move |a| a.toggle_mini(Some(anchor)));
+            if shell::tray_clicked_right() {
+                with(move |a| a.show_mini_menu(anchor));
+            } else {
+                with(move |a| a.toggle_mini(Some(anchor)));
+            }
         });
         tray.on_mini(|| with(|a| a.toggle_mini(None)));
         tray.on_open(|| with(|a| a.show_window()));
         tray.on_settings(|| with(|a| a.open_settings()));
-        tray.on_play(|id| {
-            with(move |a| {
-                a.press(id as SoundId, Press::Down);
-                a.press(id as SoundId, Press::Up);
-            });
-        });
+        tray.on_play(|id| with(move |a| a.tap(id as SoundId)));
         tray.on_mic_toggled(|| with(|a| a.set_mic(!a.lib.settings.mic_on)));
         tray.on_duck_toggled(|| with(|a| a.set_duck(!a.lib.settings.duck)));
         tray.on_stop_all(|| with(|a| a.engine.stop_all()));
@@ -147,7 +154,10 @@ impl App {
 
     pub fn open_settings(&mut self) {
         self.show_window();
-        self.open_prefs(ui::SettingsPage::Devices);
+        // The first setup comes before the settings and has the same devices.
+        if self.lib.settings.setup_done {
+            self.open_prefs(ui::SettingsPage::Devices);
+        }
     }
 
     pub fn quit(&mut self) {
@@ -157,12 +167,26 @@ impl App {
         let _ = slint::quit_event_loop();
     }
 
-    // ---- Звуки ----
+    // ---- Sounds ----
 
-    /// Нажали или отпустили звук: плиткой, клавишей или командой.
+    /// A sound was pressed or released: by a tile, a key or a command.
     pub fn press(&mut self, id: SoundId, press: Press) {
+        self.trigger(id, press, |mode| mode);
+    }
+
+    /// Played from where nothing can be held down: a menu, Enter in the search, a screen reader.
+    /// A sound that plays while it is held begins with one tap and ends with the next.
+    pub fn tap(&mut self, id: SoundId) {
+        self.trigger(id, Press::Down, |mode| match mode {
+            engine::PlayMode::Hold => engine::PlayMode::Toggle,
+            mode => mode,
+        });
+    }
+
+    fn trigger(&mut self, id: SoundId, press: Press, mode: fn(engine::PlayMode) -> engine::PlayMode) {
         let Some(sound) = self.lib.get(id) else { return };
-        let voice = self.voice(sound, Route::Everyone);
+        let mut voice = self.voice(sound, Route::Everyone);
+        voice.mode = mode(voice.mode);
         if press == Press::Down && !voice.path.is_file() {
             let name = sound.name.clone();
             self.toast_error(|tr| tr.invoke_file_missing(name.into()));
@@ -172,7 +196,7 @@ impl App {
         self.wake_live();
     }
 
-    /// «Послушать самому»: собеседники не слышат, повторное нажатие останавливает.
+    /// "Play for yourself": the others do not hear it, a second press stops it.
     pub fn listen(&mut self, id: SoundId) {
         let Some(sound) = self.lib.get(id) else { return };
         let mut voice = self.voice(sound, Route::OnlyMe);
@@ -199,12 +223,12 @@ impl App {
         }
     }
 
-    /// `None`: выравнивание выключено целиком.
+    /// `None`: even volume is off altogether.
     pub fn target_lufs(&self) -> Option<f32> {
         self.lib.settings.normalize.then_some(self.lib.settings.target_lufs)
     }
 
-    /// Громкость звуков зависит от настроек: обновляет те, что уже играют.
+    /// The volume of sounds depends on the settings: updates those that are playing already.
     pub fn retune_playing(&self) {
         for playing in self.engine.snapshot().voices {
             if let Some(sound) = self.lib.get(playing.id) {
@@ -214,7 +238,7 @@ impl App {
         }
     }
 
-    // ---- Действия ----
+    // ---- Actions ----
 
     pub fn act(&mut self, action: Action, down: bool) {
         match action {
@@ -229,27 +253,34 @@ impl App {
     }
 
     pub fn set_mic(&mut self, on: bool) {
-        self.lib.settings.mic_on = on;
-        self.tray.set_mic_on(on);
-        for mixer in self.mixers() {
-            mixer.set_mic_on(on);
-        }
-        self.apply_mix();
+        self.turn_mic(on);
         self.save_settings();
     }
 
     pub fn set_duck(&mut self, on: bool) {
-        self.lib.settings.duck = on;
-        self.show_duck();
-        self.apply_mix();
+        self.turn_duck(on);
         self.save_settings();
     }
 
-    /// Даккинг переключается из четырёх мест, показываем везде одинаково.
+    /// Without writing it down: a command wants to know itself whether that went well.
+    pub fn turn_mic(&mut self, on: bool) {
+        self.lib.settings.mic_on = on;
+        self.show_mixer();
+        self.apply_mix();
+    }
+
+    pub fn turn_duck(&mut self, on: bool) {
+        self.lib.settings.duck = on;
+        self.show_duck();
+        self.apply_mix();
+    }
+
+    /// The ducking is switched in four places, show it the same in all of them.
     pub fn show_duck(&self) {
         let on = self.lib.settings.duck;
         for mixer in self.mixers() {
             mixer.set_duck_on(on);
+            mixer.set_duck_depth_db(self.lib.settings.duck_depth_db);
         }
         if let Some(ui) = &self.ui {
             ui.global::<ui::Prefs>().set_duck(on);
@@ -257,18 +288,18 @@ impl App {
         self.tray.set_duck_on(on);
     }
 
-    /// Микшер есть в обоих окнах, и у каждого окна свой экземпляр глобала.
+    /// Both windows have the mixer, and each has its own copy of the global.
     pub fn mixers(&self) -> impl Iterator<Item = ui::Mixer<'_>> {
         let main = self.ui.iter().map(|w| w.global::<ui::Mixer>());
         main.chain(self.mini.iter().map(|m| m.window.global::<ui::Mixer>()))
     }
 
-    /// Ползунки и переключатели: дёшево, без пересборки устройств.
+    /// Sliders and switches: cheap, the devices are not opened anew.
     pub fn apply_mix(&self) {
         self.engine.set_mix(mix(&self.lib, self.hear_mix));
     }
 
-    /// Сменились устройства.
+    /// The devices have changed.
     pub fn apply_devices(&self) {
         self.engine.configure(engine_config(&self.lib, &self.mic, self.hear_mix));
     }
@@ -280,7 +311,7 @@ impl App {
 
     pub fn apply_language(&self) {
         let language = self.language();
-        // Английский вшит как исходный: для него перевод снимается.
+        // English is built in as the source: for it the translation is taken off.
         let _ = slint::select_bundled_translation(if language == "en" { "" } else { language });
     }
 
@@ -302,7 +333,7 @@ impl App {
         }
     }
 
-    /// Значок в Dock есть, только пока есть окно.
+    /// The icon is in the Dock only while there is a window.
     pub fn dock(&self, visible: bool) {
         #[cfg(target_os = "macos")]
         crate::mac::set_dock_icon(visible);
@@ -356,7 +387,7 @@ fn play_mode(mode: PlayMode) -> engine::PlayMode {
     }
 }
 
-/// Порядок вариантов в ui::PlayMode тот же.
+/// The order of the options in ui::PlayMode is the same.
 pub fn mode_to_ui(mode: PlayMode) -> ui::PlayMode {
     match mode {
         PlayMode::Restart => ui::PlayMode::Restart,

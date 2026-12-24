@@ -3,6 +3,7 @@ import { Palette } from "std-widgets.slint";
 import { Colors, Shape, Theme, ThemeMode } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Tr } from "strings.slint";
+import { Tips } from "kit/kit.slint";
 import {
     Banner, BannerKind, Chrome, Dots, DriverState, DuckShape, Editor, EditorStage, FoundTheme, Group, Hotkey, Hotkeys, LinkState, Live,
     MicSetup, Mini, Mixer, Pad, Pads, Parts, PlayMode, Prefs, SettingsPage, Setup, Silence, SoundHotkey, Toast, Toasts
@@ -13,6 +14,7 @@ import { SettingsSheet } from "screens/settings/sheet.slint";
 import { SetupSheet } from "screens/setup.slint";
 export { MiniWindow } from "mini.slint";
 export { Tray, TraySound } from "tray.slint";
+export { Install, InstallFault, InstallPad, InstallStage, InstallWindow, Middle } from "install.slint";
 
 export {
     Colors, Icons, Shape, Theme, ThemeMode, Tr, Banner, BannerKind, Chrome, Dots, DriverState, DuckShape, Editor, EditorStage, FoundTheme, Group, Hotkey, Hotkeys,
@@ -94,5 +96,13 @@ export component AppWindow inherits Window {
 
     // A sheet has closed: without this nobody would have the keyboard.
     property <bool> sheet: Editor.open || Prefs.open || Setup.open;
-    changed sheet => { if !self.sheet { keys.focus(); } }
+    changed sheet => {
+        Tips.on = false;
+        if !self.sheet { keys.focus(); }
+    }
+    Timer {
+        interval: 50ms;
+        running: !Tips.on;
+        triggered => { Tips.on = true; }
+    }
 }

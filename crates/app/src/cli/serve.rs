@@ -107,21 +107,26 @@ pub fn answer(request: Request, peer: &mut Peer) {
         Command::Group(group) => ask(move |a| a.change_groups(group)).flatten(),
         Command::Mic(to) => ask(move |a| {
             if let Some(on) = switched(to, a.lib.settings.mic_on) {
-                a.set_mic(on);
+                if !a.mic.has_voice() {
+                    let why = "your voice does not go through kvak here: mute it in the program you talk in";
+                    return Err(Failure::new("usage", why));
+                }
+                a.turn_mic(on);
+                a.save_now()?;
             }
-            json!({ "mic": a.lib.settings.mic_on })
-        }),
+            Ok(json!({ "mic": a.lib.settings.mic_on || !a.mic.has_voice() }))
+        })
+        .flatten(),
         Command::Duck(to) => ask(move |a| {
             if let Some(on) = switched(to, a.lib.settings.duck) {
-                a.set_duck(on);
+                a.turn_duck(on);
+                a.save_now()?;
             }
-            json!({ "duck": a.lib.settings.duck })
-        }),
+            Ok(json!({ "duck": a.lib.settings.duck }))
+        })
+        .flatten(),
         Command::Show => ask(|a| {
             a.show_window();
-            if !a.lib.settings.setup_done {
-                a.open_setup();
-            }
             json!({ "window": a.ui.is_some() })
         }),
         Command::Mini => ask(|a| {
@@ -201,7 +206,7 @@ fn status() -> Answer {
         let snapshot = a.engine.snapshot();
         let settings = &a.lib.settings;
         let mut status = a.links_json(&snapshot.health);
-        status["mic"]["on"] = settings.mic_on.into();
+        status["mic"]["on"] = (settings.mic_on || !a.mic.has_voice()).into();
         for (key, value) in [
             ("version", json!(env!("CARGO_PKG_VERSION"))),
             ("listeners", json!(listeners.names)),
@@ -245,22 +250,27 @@ struct Check {
 fn doctor() -> Answer {
     mic_settled()?;
     let listeners = virtual_mic::listeners();
-    let (state, snapshot, settings, missing) = ask(|a| {
+    let (state, has_voice, snapshot, settings, missing) = ask(|a| {
         let missing = a.lib.sounds().iter().filter(|s| !a.lib.wav_path(s.id).is_file());
         let missing: Vec<String> = missing.map(|s| format!("\"{}\"", s.name)).collect();
-        (a.mic.state.clone(), a.engine.snapshot(), a.lib.settings.clone(), missing)
+        (a.mic.state.clone(), a.mic.has_voice(), a.engine.snapshot(), a.lib.settings.clone(), missing)
     })?;
     let mut checks = Vec::new();
     let mut check = |name, ok, says: String, fix| checks.push(Check { name, ok, says, fix });
-    let by_a_person = "a person does it in the window: Settings, Devices (it asks for a password)";
+    let by_a_person = "a person does it in the window: Settings, Devices (the system asks them first)";
     let mut act = None;
     match &state {
         State::Ready { name, .. } => match &snapshot.health.virtual_out {
             Link::Lost(why) => check("virtual_mic", false, format!("\"{name}\" does not work: {why}"), None),
             _ => check("virtual_mic", true, format!("\"{name}\" is there"), None),
         },
-        State::Missing => {
-            let why = format!("there is no virtual microphone, others cannot hear you; {by_a_person}");
+        State::Missing | State::Elsewhere { .. } => {
+            let what = match &state {
+                State::Elsewhere { .. } => "the sounds go into another microphone, not into the one chosen",
+                _ if has_voice => "there is no virtual microphone, others cannot hear you",
+                _ => "the sounds are not in your microphone yet, others cannot hear them",
+            };
+            let why = format!("{what}; {by_a_person}");
             act = Some(("no_virtual_mic", why.clone(), Some("kvak show")));
             check("virtual_mic", false, why, Some("kvak show"));
         }
@@ -282,6 +292,9 @@ fn doctor() -> Answer {
             check("microphone", false, why.into(), None);
         }
         (Link::Lost(why), _) => check("microphone", false, why.to_string(), Some("kvak devices")),
+        (_, _) if !has_voice => {
+            check("microphone", true, "your voice goes to the others without kvak".into(), None);
+        }
         (_, false) => {
             let why = "your microphone is off: others hear the sounds and not you";
             check("microphone", false, why.into(), Some("kvak mic on"));
@@ -354,6 +367,9 @@ impl App {
             _ if self.mic.busy => ("preparing", None, None),
             State::Ready { name, .. } => ("ready", Some(name.clone()), None),
             State::Missing => ("missing", None, None),
+            State::Elsewhere { .. } => {
+                ("missing", None, Some("the sounds go into another microphone".into()))
+            }
             State::NeedsRestart => ("needs_restart", None, None),
             State::Unsupported(reason) => ("unsupported", None, Some(reason.to_string())),
         };
@@ -556,15 +572,24 @@ impl App {
             let found = find_in(self.removed.iter().map(|trash| &trash.sound), words, false);
             ids.push(found.map_err(|f| Failure { hint: Some("kvak restore".into()), ..f })?.id);
         }
-        let mut restored = Vec::new();
-        for id in ids {
-            let Some(at) = self.removed.iter().position(|trash| trash.sound.id == id) else { continue };
-            let trash = self.removed.remove(at);
+        // The last removed goes first: every one remembers its place among those that were there.
+        let mut wanted = Vec::new();
+        for at in (0..self.removed.len()).rev() {
+            if ids.contains(&self.removed[at].sound.id) {
+                wanted.push(self.removed.remove(at));
+            }
+        }
+        let (mut restored, mut error) = (Vec::new(), None);
+        for trash in wanted {
             restored.push(brief(&trash.sound));
-            self.lib.restore(trash).map_err(not_saved)?;
+            // The sound is in the library in any case. What failed is its file or the list.
+            error = self.lib.restore(trash).err().or(error);
         }
         self.library_changed();
-        Ok(json!({ "restored": restored }))
+        match error {
+            Some(error) => Err(not_saved(error).with("restored", restored)),
+            None => Ok(json!({ "restored": restored })),
+        }
     }
 
     // ---- Groups ----
@@ -604,6 +629,8 @@ impl App {
                 let inside = self.lib.sounds().iter().filter(|s| s.group == Some(id));
                 let sounds: Value = inside.map(|s| s.id).collect();
                 self.remove_group(id);
+                // It has told the window how that went. Who asked has to know too.
+                self.save_groups()?;
                 Ok(json!({ "id": id, "name": name, "sounds": sounds }))
             }
         }
@@ -868,7 +895,9 @@ fn add(peer: &mut Peer, files: Vec<PathBuf>, mut set: Vec<Pair>, group: Option<S
                 warnings.append(&mut more);
             }
             // Who asked is gone, or kvak is closing: the rest is not wanted.
-            Err(failure) if failure.code == "not_running" || failure.code == "busy" => return Err(failure),
+            Err(failure) if failure.code == "not_running" || failure.code == "busy" => {
+                return Err(failure.with("added", added));
+            }
             Err(failure) => {
                 let mut line = json!({ "file": file.display().to_string(), "code": failure.code });
                 line["message"] = failure.message.clone().into();
@@ -1011,19 +1040,30 @@ fn change_settings(command: Settings) -> Answer {
             Settings::One(key) => Ok(prefs.describe(fields::find(fields::SETTINGS, &key)?, devices.as_ref())),
             Settings::Change(key, value) => {
                 let field = fields::find(fields::SETTINGS, &key)?;
-                let changes = prefs.set(field.name, &value, devices.as_ref())?;
+                let changes =
+                    uncovered(field.name, prefs.set(field.name, &value, devices.as_ref())?, &mut prefs);
                 let warnings = if changes.is_empty() { Vec::new() } else { a.adopt(prefs)? };
                 Ok(changed(field.name, &changes, warnings))
             }
             Settings::Reset(key) => {
                 let field = fields::find(fields::SETTINGS, &key)?;
-                let changes = prefs.reset(field)?;
+                let changes = uncovered(field.name, prefs.reset(field)?, &mut prefs);
                 let warnings = if changes.is_empty() { Vec::new() } else { a.adopt(prefs)? };
                 Ok(changed(field.name, &changes, warnings))
             }
         }
     })
     .flatten()
+}
+
+/// One of our own looks is seen only when no theme from a file stands over it. Whoever chooses
+/// it wants to see it.
+fn uncovered(key: &str, changes: Vec<Change>, prefs: &mut Prefs) -> Vec<Change> {
+    if key != "theme" || prefs.settings.custom_theme.is_empty() {
+        return changes;
+    }
+    let old = std::mem::take(&mut prefs.settings.custom_theme);
+    vec![Change { name: "theme", old: old.into(), new: json!(prefs.settings.theme) }]
 }
 
 impl App {

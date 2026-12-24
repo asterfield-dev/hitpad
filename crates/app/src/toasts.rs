@@ -1,4 +1,4 @@
-//! Короткие сообщения внизу окна и «Отменить».
+//! Short messages at the bottom of the window, and "Undo".
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -13,7 +13,7 @@ use crate::{ui, with};
 /// How long a card goes out of sight, a little more than its motion in the window.
 const LEAVE: Duration = Duration::from_millis(200);
 
-/// Больше трёх сообщений человек не читает.
+/// A person does not read more than three messages.
 const MAX: usize = 3;
 
 pub enum Undo {
@@ -55,7 +55,7 @@ impl App {
     }
 
     fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, undo: Option<Undo>, error: bool) {
-        // Окна нет: показать негде, а в трей с мелочами не лезем.
+        // No window: nowhere to show it, and we do not bother the tray with small things.
         let Some(window) = &self.ui else { return };
         let tr = window.global::<ui::Tr>();
         let text = text(&tr);

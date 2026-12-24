@@ -2,7 +2,7 @@ import {
     Theme, Button, Choice, Clock, Digits, Display, Dropdown, Fmt, Hint, HotkeyField, Icon, IconButton, Icons,
     Label, Level, NumberField, Probe, Row, ScrollArea, Sheet, SwitchRow, TextField
 } from "../kit/kit.slint";
-import { Chrome, Editor, EditorStage, Pads, Silence } from "../state.slint";
+import { Chrome, Editor, EditorStage, Pads, Prefs, Setup, Silence } from "../state.slint";
 import { Modes } from "modes.slint";
 import { Wave } from "wave.slint";
 
@@ -334,7 +334,10 @@ component Form inherits Rectangle {
                     min-height: root.wide ? Theme.bar : Theme.row;
                     room: root.wide ? root.room - 240px : root.room;
                     options: Modes.names;
-                    current: Modes.index(Editor.mode);
+                    // A press on a cell assigns `current`, and no binding is left there after that.
+                    property <int> chosen: Modes.index(Editor.mode);
+                    current: self.chosen;
+                    changed chosen => { self.current = self.chosen; }
                     label: @tr("When pressed again");
                     picked => {
                         Editor.mode = Modes.at(self.current);
@@ -430,6 +433,9 @@ export component EditorSheet inherits Sheet {
     // What was pressed may be gone with the old stage.
     property <EditorStage> stage: Editor.stage;
     changed stage => { if self.failed { root.take-focus(); } }
+    // Another sheet was over this one and took the keyboard with it.
+    property <bool> covered: Prefs.open || Setup.open;
+    changed covered => { if !self.covered { root.take-focus(); } }
 
     cancel-word := Probe { text: cancel.text; }
     skip-word := Probe { text: @tr("button, skips this file" => "Skip"); }

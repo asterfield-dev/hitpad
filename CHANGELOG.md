@@ -20,7 +20,17 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   game.
 - **The virtual microphone.** On macOS a driver that comes with kvak, installed and removed
   from the program. On Linux a device in PipeWire or PulseAudio that is there while kvak
-  runs. On Windows kvak uses VB-CABLE and opens its page.
+  runs.
+- **Sounds in your own microphone on Windows.** kvak adds an effect to the microphone you
+  already use, so there is nothing to choose in Discord. Without kvak your voice passes
+  unchanged. It takes one question of Windows, and removing it puts everything back. Where the
+  effect does not work, on Arm64 for one, there is still VB-CABLE.
+- **Your microphone is open only while somebody listens.** On macOS and Linux kvak opens it when
+  a program begins to use the virtual microphone and closes it a minute after the last one has
+  left. In the tray it is closed, and a Bluetooth headset keeps its good sound.
+- **A window that installs** on macOS. Open the image, start kvak there, press the bubble: it
+  copies itself to **Applications**, or over the version before, and goes on from there. Its
+  tiles already play.
 - **The first page** asks for the microphone and headphones, installs the virtual
   microphone and shows when Discord or another program listens to it. It can add six sounds
   to start with.
@@ -39,7 +49,8 @@ The first version, to be tagged `v0.1.0-alpha.1`.
 - **Global hotkeys** for each sound, for stopping everything, the microphone, the ducking,
   the window and the mini panel.
 - **The mini panel** at the tray icon, with your favorite sounds, both volumes, the
-  microphone and the ducking. It can be pinned above other windows.
+  microphone and the ducking. It can be pinned above other windows. On macOS and Windows a right
+  click on the icon opens it with its menu.
 - **Commands** for all that the window does: play, add and cut sounds, groups, every setting,
   themes, a picture of the window. Text for a person, JSON and exit codes for a script or an AI
   agent, and `kvak watch` for programs that show kvak in their own way. A command starts kvak in

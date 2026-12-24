@@ -1,27 +1,73 @@
-//! Экран настроек. Правило одно: поле меняется, `edited` применяет, `committed`
-//! пишет на диск.
+//! The settings. One rule: a field changes, `edited` applies it, `committed` writes it to the
+//! disk.
 
+use std::any::Any;
+use std::thread;
 use std::time::{Duration, Instant};
 
-use kvak_engine::{DeviceInfo, Engine, Snapshot};
+use kvak_engine::{DeviceInfo, Devices, Engine, Snapshot};
 use kvak_library::model::{Device, Settings, Theme};
 use kvak_platform::{autostart, system};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
 use crate::lang::LANGUAGES;
-use crate::{ui, with};
+use crate::{post, ui, with};
 
 const LEVELS: [f32; 3] = [-23.0, -18.0, -14.0];
-/// Глубина, спад, удержание, возврат.
+/// Depth, attack, hold, release.
 const DUCKS: [[f32; 4]; 3] =
     [[6.0, 150.0, 500.0, 800.0], [12.0, 80.0, 350.0, 500.0], [24.0, 40.0, 300.0, 350.0]];
 const CALIBRATION: Duration = Duration::from_secs(5);
+/// How often the system is asked for its devices while a list of them is on the screen.
+const DEVICES_EVERY: Duration = Duration::from_secs(2);
 
 pub struct Calibration {
     since: Instant,
-    /// Микрофон уже выключили, ждём число от движка.
+    /// The microphone is off already, we wait for the number from the engine.
     finishing: bool,
+}
+
+/// Looks for new devices while a list of them is on the screen.
+#[derive(Default)]
+pub struct DeviceWatch {
+    asking: bool,
+    asked: Option<Instant>,
+}
+
+/// The rows of a list of devices together with the devices. By the time somebody picks a row the
+/// system may have others, and the same number would mean another one.
+#[derive(PartialEq)]
+struct DeviceRows {
+    names: Vec<SharedString>,
+    devices: Vec<Device>,
+}
+
+impl DeviceRows {
+    /// The same list set once more would be painted once more.
+    fn differ(&self, shown: &ModelRc<SharedString>) -> bool {
+        shown.as_any().downcast_ref::<Self>() != Some(self)
+    }
+}
+
+impl Model for DeviceRows {
+    type Data = SharedString;
+
+    fn row_count(&self) -> usize {
+        self.names.len()
+    }
+
+    fn row_data(&self, row: usize) -> Option<SharedString> {
+        self.names.get(row).cloned()
+    }
+
+    fn model_tracker(&self) -> &dyn ModelTracker {
+        &()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
 }
 
 impl App {
@@ -32,6 +78,7 @@ impl App {
         p.on_page_shown(|| with(|a| a.prefs_page_shown()));
         p.on_driver_install(|| with(|a| a.install_driver()));
         p.on_driver_remove(|| with(|a| a.remove_driver()));
+        p.on_inline_install(|| with(|a| a.install_inline()));
         p.on_level_preset_picked(|| with(|a| a.level_picked()));
         p.on_duck_preset_picked(|| with(|a| a.duck_picked()));
         p.on_calibrate(|on| with(move |a| if on { a.start_calibration() } else { a.stop_calibration() }));
@@ -61,8 +108,8 @@ impl App {
         self.bind_mixer(&window.global::<ui::Mixer>(), |a| Some(a.ui.as_ref()?.global()));
     }
 
-    /// Микшер одинаков в главном окне и в мини-панели; `of` говорит, чьи
-    /// ползунки сейчас двигают.
+    /// The mixer is the same in the main window and in the mini panel; `of` tells whose
+    /// sliders are being moved now.
     pub fn bind_mixer(&self, m: &ui::Mixer, of: fn(&App) -> Option<ui::Mixer<'_>>) {
         m.on_mic_toggled(|| with(|a| a.set_mic(!a.lib.settings.mic_on)));
         m.on_duck_toggled(|| with(|a| a.set_duck(!a.lib.settings.duck)));
@@ -95,8 +142,19 @@ impl App {
         for m in self.mixers() {
             m.set_mic_on(self.lib.settings.mic_on);
         }
+        self.tray.set_mic_on(self.lib.settings.mic_on);
+        self.show_voice();
         self.show_volumes();
         self.show_duck();
+    }
+
+    /// There is a switch for the microphone only where the voice goes through kvak.
+    pub fn show_voice(&self) {
+        let has_voice = self.mic.has_voice();
+        for m in self.mixers() {
+            m.set_has_voice(has_voice);
+        }
+        self.tray.set_has_voice(has_voice);
     }
 
     pub fn open_prefs(&mut self, page: ui::SettingsPage) {
@@ -107,10 +165,24 @@ impl App {
         self.prefs_page_shown();
     }
 
-    /// Раздел открыт, сменён или закрыт.
+    /// The window goes away with the settings in it: nobody looks at the meters any more, and
+    /// nobody would remember that they hear themselves.
+    pub fn leave_prefs(&mut self) {
+        let Some(ui) = &self.ui else { return };
+        let p = ui.global::<ui::Prefs>();
+        if p.get_open() {
+            p.set_open(false);
+            self.prefs_page_shown();
+        } else {
+            // The first setup listens too. A mix that a command has turned on stays.
+            self.engine.probe(false);
+        }
+    }
+
+    /// A section was opened, changed or closed.
     fn prefs_page_shown(&mut self) {
         let page = ui_page(&self.ui);
-        // Микрофон держим открытым, только пока на него смотрят.
+        // The microphone is kept open only while somebody looks at it.
         self.engine.probe(matches!(page, Some(ui::SettingsPage::Devices | ui::SettingsPage::Ducking)));
         if page != Some(ui::SettingsPage::Loudness) {
             self.stop_calibration();
@@ -130,7 +202,7 @@ impl App {
                 p.set_autostart(autostart::is_enabled());
             }
             None if self.hear_mix => {
-                // Прослушивание микса забывают выключить, а потом слышат себя.
+                // People forget to turn off hearing the mix, and then they hear themselves.
                 self.hear_mix = false;
                 p.set_hear_mix(false);
                 self.apply_mix();
@@ -141,9 +213,11 @@ impl App {
     }
 
     pub fn show_prefs(&mut self) {
+        // These are also in the mini panel and in the menu of the tray.
+        self.show_mixer();
+        self.show_look();
         let Some(ui) = &self.ui else { return };
         let s = &self.lib.settings;
-        self.show_mixer();
         let p = ui.global::<ui::Prefs>();
         p.set_mic_gain_db(s.mic_gain_db);
         p.set_hear_mix(self.hear_mix);
@@ -170,7 +244,6 @@ impl App {
         p.set_data_dir(self.lib.dir().display().to_string().into());
         p.set_version(env!("CARGO_PKG_VERSION").into());
         self.show_languages();
-        self.show_look();
         self.show_hotkeys();
     }
 
@@ -187,7 +260,7 @@ impl App {
         p.set_language_name(name.into());
     }
 
-    /// Тема, плотность, движение: то, что видно сразу.
+    /// Theme, density, motion: what is seen at once.
     pub fn show_look(&mut self) {
         let s = &self.lib.settings;
         let language = self.language();
@@ -205,36 +278,60 @@ impl App {
     }
 
     pub fn show_devices(&self) {
-        let Some(ui) = &self.ui else { return };
-        let (p, tr) = (ui.global::<ui::Prefs>(), ui.global::<ui::Tr>());
-        let devices = Engine::devices();
-        let fill = |list: &[DeviceInfo], chosen: &Device| {
-            let default = list.iter().find(|d| d.is_default).map(|d| d.name.as_str()).unwrap_or("–");
-            let mut names = vec![tr.invoke_system_device(default.into())];
-            names.extend(list.iter().map(|d| SharedString::from(d.name.as_str())));
-            let index = match chosen {
-                Device::Default => 0,
-                Device::Off => names.len(),
-                Device::Id { id, name } => match list.iter().position(|d| d.id == *id) {
-                    Some(i) => i + 1,
-                    None => {
-                        names.push(tr.invoke_device_missing(name.as_str().into()));
-                        names.len() - 1
-                    }
-                },
-            };
-            names.push(tr.invoke_device_off());
-            (ModelRc::new(VecModel::from(names)), index as i32)
-        };
-        let (mics, mic) = fill(&devices.inputs, &self.lib.settings.mic);
-        let (outputs, output) = fill(&devices.outputs, &self.lib.settings.monitor);
-        p.set_mics(mics);
-        p.set_mic(mic);
-        p.set_outputs(outputs);
-        p.set_output(output);
+        self.fill_devices(&Engine::devices());
     }
 
-    // ---- Изменения ----
+    fn fill_devices(&self, found: &Devices) {
+        let Some(ui) = &self.ui else { return };
+        let (p, tr) = (ui.global::<ui::Prefs>(), ui.global::<ui::Tr>());
+        let rows = |list: &[DeviceInfo], chosen: &Device| {
+            let devices = devices_to_show(list, chosen);
+            let name = |device: &Device| match device {
+                Device::Default => {
+                    let default = list.iter().find(|d| d.is_default).map_or("–", |d| d.name.as_str());
+                    tr.invoke_system_device(default.into())
+                }
+                Device::Off => tr.invoke_device_off(),
+                Device::Id { id, name } if list.iter().any(|d| d.id == *id) => name.as_str().into(),
+                Device::Id { name, .. } => tr.invoke_device_missing(name.as_str().into()),
+            };
+            DeviceRows { names: devices.iter().map(name).collect(), devices }
+        };
+        let s = &self.lib.settings;
+        let (mics, outputs) = (rows(&found.inputs, &s.mic), rows(&found.outputs, &s.monitor));
+        let (mic, output) = (row_of(&mics.devices, &s.mic), row_of(&outputs.devices, &s.monitor));
+        if mics.differ(&p.get_mics()) {
+            p.set_mics(ModelRc::new(mics));
+        }
+        p.set_mic(mic.map_or(0, |row| row as i32));
+        if outputs.differ(&p.get_outputs()) {
+            p.set_outputs(ModelRc::new(outputs));
+        }
+        p.set_output(output.map_or(0, |row| row as i32));
+    }
+
+    /// Called with every frame of the meters. What is plugged in while the list is on the screen
+    /// appears in it. The system is asked aside, its answer can take a while.
+    pub fn watch_devices(&mut self) {
+        let Some(ui) = &self.ui else { return };
+        let listed =
+            ui.global::<ui::Setup>().get_open() || ui_page(&self.ui) == Some(ui::SettingsPage::Devices);
+        let watch = &mut self.device_watch;
+        let rested = watch.asked.is_none_or(|at| at.elapsed() > DEVICES_EVERY);
+        if !listed || !self.live.visible || watch.asking || !rested {
+            return;
+        }
+        watch.asking = true;
+        thread::spawn(|| {
+            let found = Engine::devices();
+            post(move |a| {
+                a.device_watch = DeviceWatch { asking: false, asked: Some(Instant::now()) };
+                a.fill_devices(&found);
+            });
+        });
+    }
+
+    // ---- Changes ----
 
     fn prefs_edited(&mut self) {
         let Some(ui) = &self.ui else { return };
@@ -274,12 +371,13 @@ impl App {
         }
 
         let autostart = p.get_autostart();
-        let (mic, output) = (p.get_mic(), p.get_output());
+        // Off this page the lists may be of another day, see `show_all_settings`.
         if p.get_page() == ui::SettingsPage::Devices {
-            self.pick_devices(mic, output);
+            pick_device(&p.get_mics(), p.get_mic(), &mut s.mic);
+            pick_device(&p.get_outputs(), p.get_output(), &mut s.monitor);
         }
-        // Автозапуск читается с диска только в своём разделе: в остальных значение
-        // переключателя ещё не настоящее.
+        // Start at login is read from the disk only in its own section: in the others the value of
+        // the switch is not the real one yet.
         if ui_page(&self.ui) == Some(ui::SettingsPage::App)
             && autostart != autostart::is_enabled()
             && let Err(e) = autostart::set(autostart)
@@ -288,7 +386,7 @@ impl App {
                 autostart::Error::Translocated => tr.invoke_autostart_translocated(),
                 autostart::Error::Io(e) => tr.invoke_save_failed(e.to_string().into()),
             });
-            // Иначе переключатель врал бы, а попытка повторялась с каждой правкой.
+            // Else the switch would lie, and the attempt would be repeated with every change.
             if let Some(ui) = &self.ui {
                 ui.global::<ui::Prefs>().set_autostart(!autostart);
             }
@@ -301,6 +399,10 @@ impl App {
         if (&s.mic, &s.monitor) != (&old.mic, &old.monitor) {
             self.forget_hidden_banner();
             self.apply_devices();
+            // There the sounds go into the very microphone that is chosen.
+            if cfg!(windows) && s.mic != old.mic {
+                self.recheck_driver();
+            }
         } else {
             self.apply_mix();
         }
@@ -312,7 +414,7 @@ impl App {
         }
         if s.language != old.language {
             self.apply_language();
-            // Списки собраны из переведённых строк, их надо собрать заново.
+            // The lists are made of translated text, so they have to be made again.
             self.show_languages();
             self.show_devices();
             self.show_groups();
@@ -322,29 +424,10 @@ impl App {
         self.show_look();
     }
 
-    fn pick_devices(&mut self, mic: i32, output: i32) {
-        let devices = Engine::devices();
-        let pick = |list: &[DeviceInfo], index: i32, old: &Device| {
-            let index = index.max(0) as usize;
-            // Между последним устройством и «Выключено» может стоять отключённое.
-            let missing = matches!(old, Device::Id { id, .. } if !list.iter().any(|d| d.id == *id)) as usize;
-            match index {
-                0 => Device::Default,
-                i if i <= list.len() => {
-                    Device::Id { id: list[i - 1].id.clone(), name: list[i - 1].name.clone() }
-                }
-                i if i < list.len() + 1 + missing => old.clone(),
-                _ => Device::Off,
-            }
-        };
-        self.lib.settings.mic = pick(&devices.inputs, mic, &self.lib.settings.mic);
-        self.lib.settings.monitor = pick(&devices.outputs, output, &self.lib.settings.monitor);
-    }
-
     fn level_picked(&mut self) {
         let Some(ui) = &self.ui else { return };
         let p = ui.global::<ui::Prefs>();
-        // Четвёртый вариант «свой»: число остаётся прежним, появляется ползунок.
+        // The fourth option is "own": the number stays as it was, and a slider appears.
         if let Some(level) = LEVELS.get(p.get_level_preset().max(0) as usize) {
             p.set_target_lufs(*level);
         }
@@ -365,7 +448,7 @@ impl App {
         self.save_settings();
     }
 
-    // ---- «Подстроить под мой голос» ----
+    // ---- "Match my voice" ----
 
     fn start_calibration(&mut self) {
         self.calibration = Some(Calibration { since: Instant::now(), finishing: false });
@@ -400,7 +483,7 @@ impl App {
             }
             return;
         }
-        // Число появляется через один-два колбэка; секунды хватит с запасом.
+        // The number comes after one or two callbacks; a second is more than enough.
         let Some(voice) = s.voice_lufs else {
             if elapsed > CALIBRATION + Duration::from_secs(1) {
                 self.calibration = None;
@@ -421,6 +504,37 @@ impl App {
         p.set_level_preset(level_preset(p.get_target_lufs()));
         self.prefs_edited();
         self.save_settings();
+    }
+}
+
+fn devices_to_show(found: &[DeviceInfo], chosen: &Device) -> Vec<Device> {
+    let mut rows = vec![Device::Default];
+    rows.extend(found.iter().map(|d| Device::Id { id: d.id.clone(), name: d.name.clone() }));
+    // The one chosen is unplugged: it stays in the list, and so stays chosen.
+    if row_of(&rows, chosen).is_none() && *chosen != Device::Off {
+        rows.push(chosen.clone());
+    }
+    rows.push(Device::Off);
+    rows
+}
+
+/// The name of a device may have changed since it was chosen, its id is the same.
+fn row_of(rows: &[Device], device: &Device) -> Option<usize> {
+    rows.iter().position(|row| match (row, device) {
+        (Device::Id { id, .. }, Device::Id { id: other, .. }) => id == other,
+        _ => row == device,
+    })
+}
+
+/// Whatever was edited, all is read again. The device changes only when somebody has picked
+/// another row, and then to the one that stood there.
+fn pick_device(shown: &ModelRc<SharedString>, row: i32, device: &mut Device) {
+    let Some(rows) = shown.as_any().downcast_ref::<DeviceRows>() else { return };
+    let picked = usize::try_from(row).ok().and_then(|row| rows.devices.get(row));
+    if let Some(picked) = picked
+        && row_of(&rows.devices, device) != Some(row as usize)
+    {
+        *device = picked.clone();
     }
 }
 
@@ -466,5 +580,78 @@ mod tests {
         assert_eq!((level_preset(s.target_lufs), duck_preset(&s)), (1, 1));
         s.duck_depth_db = 13.0;
         assert_eq!((level_preset(-17.0), duck_preset(&s)), (3, -1));
+    }
+
+    fn device(id: &str) -> Device {
+        Device::Id { id: id.into(), name: id.to_uppercase() }
+    }
+
+    fn found(ids: &[&str]) -> Vec<DeviceInfo> {
+        let info = |id: &&str| DeviceInfo { id: id.to_string(), name: id.to_uppercase(), is_default: false };
+        ids.iter().map(info).collect()
+    }
+
+    #[test]
+    fn the_chosen_device_is_always_in_the_list() {
+        let rows = |ids: &[&str], chosen: &Device| devices_to_show(&found(ids), chosen);
+        assert_eq!(rows(&[], &Device::Default), [Device::Default, Device::Off]);
+        assert_eq!(rows(&["a"], &Device::Off), [Device::Default, device("a"), Device::Off]);
+        let gone = rows(&["a"], &device("b"));
+        assert_eq!(gone, [Device::Default, device("a"), device("b"), Device::Off]);
+        assert_eq!(row_of(&gone, &device("b")), Some(2));
+        let renamed = Device::Id { id: "a".into(), name: "before".into() };
+        assert_eq!(row_of(&rows(&["a"], &renamed), &renamed), Some(1));
+    }
+
+    #[test]
+    fn a_device_changes_only_with_its_row() {
+        let shown = |ids: &[&str], chosen: &Device| {
+            let devices = devices_to_show(&found(ids), chosen);
+            ModelRc::new(DeviceRows { names: vec![SharedString::default(); devices.len()], devices })
+        };
+        let mut mic = device("b");
+        let list = shown(&["a", "b", "c"], &mic);
+        // A slider was moved: the row is the one of the device, whatever the system has by now.
+        pick_device(&list, 2, &mut mic);
+        assert_eq!(mic, device("b"));
+        pick_device(&list, 3, &mut mic);
+        assert_eq!(mic, device("c"));
+        pick_device(&list, 4, &mut mic);
+        assert_eq!(mic, Device::Off);
+        pick_device(&list, 0, &mut mic);
+        assert_eq!(mic, Device::Default);
+        // The one chosen is unplugged and the page is open: it stays.
+        let mut mic = device("b");
+        let list = shown(&["a"], &mic);
+        pick_device(&list, 2, &mut mic);
+        assert_eq!(mic, device("b"));
+        // The page was never opened, and its rows are not ours.
+        pick_device(&ModelRc::default(), 0, &mut mic);
+        assert_eq!(mic, device("b"));
+    }
+
+    #[test]
+    fn the_list_follows_the_system_and_the_choice_stays() {
+        let home = crate::editor::tests::Home::new();
+        let mut a = crate::editor::tests::app(&home);
+        a.lib.settings.mic = device("b");
+        a.lib.settings.monitor = Device::Off;
+        let system = |inputs: &[&str]| Devices { inputs: found(inputs), outputs: Vec::new() };
+        let window = a.ui.as_ref().unwrap().clone_strong();
+        let prefs = window.global::<ui::Prefs>();
+        prefs.set_page(ui::SettingsPage::Devices);
+        a.fill_devices(&system(&["b"]));
+        assert_eq!((prefs.get_mic(), prefs.get_mics().row_count()), (1, 3));
+        // The same again is not painted again.
+        let shown = prefs.get_mics();
+        a.fill_devices(&system(&["b"]));
+        assert_eq!(prefs.get_mics(), shown);
+
+        a.fill_devices(&system(&["a", "b"]));
+        assert_eq!((prefs.get_mic(), prefs.get_mics().row_count()), (2, 4));
+        prefs.set_mic_gain_db(3.0);
+        a.prefs_edited();
+        let s = &a.lib.settings;
+        assert_eq!((&s.mic, &s.monitor, s.mic_gain_db), (&device("b"), &Device::Off, 3.0));
     }
 }

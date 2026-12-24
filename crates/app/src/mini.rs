@@ -1,4 +1,4 @@
-//! Мини-панель: плитки и ползунки у значка в трее или закреплённая поверх окон.
+//! The mini panel: tiles and sliders by the icon in the tray, or pinned above windows.
 
 use std::time::{Duration, Instant};
 
@@ -15,7 +15,7 @@ use crate::shell::{self, Anchor};
 use crate::window::once_ready;
 use crate::{ui, with};
 
-/// Сколько звуков помещается в меню значка.
+/// How many sounds fit in the menu of the icon.
 const TRAY_SOUNDS: usize = 8;
 
 pub struct Mini {
@@ -23,23 +23,39 @@ pub struct Mini {
     list: PadList,
     /// Where it opens when it is not pinned.
     anchor: Anchor,
-    /// Панель уже получала фокус. До того система успевает прислать «потеряла».
+    /// The panel has had focus already. Until then the system may send "lost".
     focused: bool,
+    /// Its menu opens together with it.
+    menu: bool,
 }
 
 impl App {
-    /// `anchor`: щёлкнули по значку в трее, панель встаёт рядом с ним.
+    /// `anchor`: the icon in the tray was clicked, the panel stands next to it.
     pub fn toggle_mini(&mut self, anchor: Option<Anchor>) {
         if self.mini.is_some() {
             return self.close_mini();
         }
-        // Щелчок по значку сначала отнимает у панели фокус и закрывает её, а
-        // потом приходит сюда: второй раз открывать не надо.
+        // A click on the icon first takes focus from the panel and closes it, and
+        // then comes here: it must not open a second time.
         if anchor.is_some() && self.mini_closed.is_some_and(|at| at.elapsed() < Duration::from_millis(300)) {
             return;
         }
         if let Err(e) = self.open_mini(anchor) {
             eprintln!("kvak: cannot open the mini panel: {e}");
+        }
+    }
+
+    /// The icon was clicked with the right button: the same panel, its menu open at once.
+    pub fn show_mini_menu(&mut self, anchor: Anchor) {
+        if let Some(mini) = &self.mini {
+            mini.window.window().with_winit_window(shell::focus_mini);
+            return mini.window.invoke_open_menu();
+        }
+        if let Err(e) = self.open_mini(Some(anchor)) {
+            eprintln!("kvak: cannot open the mini panel: {e}");
+        }
+        if let Some(mini) = &mut self.mini {
+            mini.menu = true;
         }
     }
 
@@ -87,7 +103,7 @@ impl App {
             EventResult::Propagate
         });
         let anchor = anchor.unwrap_or_else(shell::tray_corner);
-        self.mini = Some(Mini { window, list, anchor, focused: false });
+        self.mini = Some(Mini { window, list, anchor, focused: false, menu: false });
         self.apply_language();
         self.show_mixer();
         self.show_look();
@@ -101,10 +117,9 @@ impl App {
         let pinned_at = self.lib.settings.mini_at.filter(|_| self.lib.settings.mini_pinned);
         window.with_winit_window(|w| {
             shell::dress_mini(w);
-            let at = match pinned_at {
-                Some([x, y]) => Some(PhysicalPosition::new(x, y)),
-                None => shell::place(&mini.anchor, w),
-            };
+            // The screen where it stood may be gone.
+            let pinned_at = pinned_at.map(PhysicalPosition::from).filter(|at| shell::on_screen(*at, w));
+            let at = pinned_at.or_else(|| shell::place(&mini.anchor, w));
             if let Some(at) = at {
                 w.set_outer_position(at);
             }
@@ -113,9 +128,12 @@ impl App {
             eprintln!("kvak: cannot show the mini panel: {e}");
         }
         window.with_winit_window(shell::focus_mini);
+        if mini.menu {
+            mini.window.invoke_open_menu();
+        }
     }
 
-    /// Панель сделала своё дело: закрепленную оставляем, обычную убираем.
+    /// The panel has done its job: a pinned one stays, a usual one goes.
     fn leave_mini(&mut self, then: fn(&mut Self)) {
         if !self.lib.settings.mini_pinned {
             self.close_mini();
@@ -128,6 +146,7 @@ impl App {
         if let Some(mini) = self.mini.take() {
             let _ = mini.window.hide();
             self.mini_closed = Some(Instant::now());
+            self.rest();
         }
     }
 
@@ -170,7 +189,7 @@ impl App {
         }
     }
 
-    /// Меню значка: то же самое там, где панель не открыть щелчком.
+    /// The menu of the icon: the same where a click cannot open the panel.
     pub fn show_tray_sounds(&self) {
         let sounds: Vec<ui::TraySound> = favorites_first(self.lib.sounds())
             .take(TRAY_SOUNDS)

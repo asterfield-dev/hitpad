@@ -1,15 +1,15 @@
-//! Языки интерфейса. Список собирает build.rs из папки lang.
+//! Languages of the interface. build.rs gathers the list from the lang folder.
 
 include!(concat!(env!("OUT_DIR"), "/languages.rs"));
 
-/// Язык интерфейса: выбранный в настройках, иначе первый из языков системы, который
-/// мы знаем, иначе английский.
+/// The language of the interface: the one chosen in settings, else the first of the system's
+/// languages that we know, else English.
 pub fn choose(chosen: &str, system: &[String]) -> &'static str {
     let exact = |code: &str| LANGUAGES.iter().map(|(c, _)| *c).find(|c| c.eq_ignore_ascii_case(code));
     exact(chosen).or_else(|| system.iter().find_map(|tag| closest(tag, exact))).unwrap_or("en")
 }
 
-/// Для "pt-PT" сгодится "pt_BR": свой язык с другим акцентом понятнее чужого.
+/// "pt_BR" will do for "pt-PT": one's own language with another accent is clearer than a foreign one.
 fn closest(tag: &str, exact: impl Fn(&str) -> Option<&'static str>) -> Option<&'static str> {
     let tag = tag.split(['.', '@']).next()?.replace('-', "_");
     let primary = |code: &str| code.split('_').next().unwrap_or_default().to_ascii_lowercase();
@@ -33,7 +33,7 @@ mod tests {
         assert_eq!(system(&["xx"]), "en");
         assert_eq!(system(&[]), "en");
         assert_eq!(choose("ru", &["en-US".into()]), "ru");
-        // Язык убрали из новой версии: возвращаемся к системному.
+        // A new version dropped the language: back to the system one.
         assert_eq!(choose("xx", &["ru-RU".into()]), "ru");
     }
 }

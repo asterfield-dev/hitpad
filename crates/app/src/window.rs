@@ -1,4 +1,4 @@
-//! Окно: создание, закрытие в трей, события системы.
+//! The window: creation, closing to the tray, events of the system.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -9,7 +9,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor};
 use slint::{CloseRequestResponse, ComponentHandle, LogicalSize, Timer};
 
 use crate::app::App;
-use crate::dots::Rings;
+use crate::rings::Rings;
 use crate::{shell, ui, with};
 
 /// Calls `then` when the window of winit exists. Slint makes it neither in `new()` nor in
@@ -33,7 +33,7 @@ pub fn once_ready<T: ComponentHandle + 'static>(ui: &T, then: fn(&mut App)) {
 }
 
 impl App {
-    /// Показывает окно; если оно было закрыто в трей, создаёт заново.
+    /// Shows the window; if it was closed to the tray, creates it anew.
     pub fn show_window(&mut self) {
         self.dock(true);
         if self.ui.is_none()
@@ -46,6 +46,11 @@ impl App {
         ui.window().set_minimized(false);
         once_ready(ui, Self::present_window);
         self.live.visible = true;
+        // Whatever opened the window, the first time it begins with the setup.
+        if !self.lib.settings.setup_done && !ui.global::<ui::Setup>().get_open() {
+            self.open_setup();
+        }
+        self.tell_theme_mistake();
         self.wake_live();
     }
 
@@ -74,9 +79,9 @@ impl App {
         self.bind_keys(&window);
         self.bind_setup(&window);
         bind_chrome(&window);
-        crate::dots::bind(&window);
+        crate::rings::bind(&window);
         window.window().on_close_requested(|| {
-            // Уничтожать окно изнутри его же события нельзя.
+            // The window cannot be destroyed from inside its own event.
             Timer::single_shot(Duration::ZERO, || with(|a| a.close_window()));
             CloseRequestResponse::KeepWindowShown
         });
@@ -92,7 +97,7 @@ impl App {
         Ok(())
     }
 
-    /// Верх окна: место под светофор (в полном экране его прячет система) и цвет рамки.
+    /// The top of the window: room for the lights (full screen hides them) and the colour of the frame.
     pub fn show_chrome(&self) {
         let Some(ui) = &self.ui else { return };
         let theme = ui.global::<ui::Theme>();
@@ -108,22 +113,24 @@ impl App {
         if !self.lib.settings.close_to_tray {
             return self.quit();
         }
-        // Прятать окно некуда: значка, чтобы вернуть его, на экране нет.
-        if !self.has_tray {
+        // Nowhere to hide: there is no icon to bring the window back. Asked now and not at the
+        // start, a panel with a tray may come up later than kvak.
+        if !shell::has_tray() {
             if let Some(ui) = &self.ui {
                 ui.window().set_minimized(true);
             }
             return;
         }
         self.remember_window();
-        self.sleep_live();
+        self.release_keys();
         self.end_capture();
-        self.engine.probe(false);
+        self.leave_prefs();
         self.toasts.clear();
-        // Недобавленные файлы ждут: окно откроют, и лист будет на месте.
+        // Files not yet added wait: open the window, and the sheet is there.
         if let Some(ui) = self.ui.take() {
             let _ = ui.hide();
         }
+        self.rest();
         self.dock(false);
     }
 
@@ -142,8 +149,9 @@ impl App {
         if focused {
             self.recheck_driver();
         } else {
-            // Отпускание клавиш в чужом окне мы не увидим.
+            // We will not see keys released in the window of another program.
             self.modifiers_changed(Default::default());
+            self.release_keys();
             self.end_capture();
         }
         self.wake_live();
@@ -151,7 +159,7 @@ impl App {
 
     fn occluded(&mut self, hidden: bool) {
         self.live.visible = !hidden;
-        if hidden { self.sleep_live() } else { self.wake_live() }
+        if hidden { self.rest() } else { self.wake_live() }
     }
 
     fn files_over(&mut self, over: bool) {
@@ -187,7 +195,7 @@ fn bind_chrome(window: &ui::AppWindow) {
     });
 }
 
-/// Возвращает true, если Slint этого события видеть не должен.
+/// Returns true if Slint must not see this event.
 fn handle(event: &WindowEvent) -> bool {
     match event {
         WindowEvent::HoveredFile(_) => with(|a| a.files_over(true)),
@@ -202,7 +210,7 @@ fn handle(event: &WindowEvent) -> bool {
             with(move |a| a.occluded(hidden));
         }
         WindowEvent::Resized(_) => with(|a| a.show_chrome()),
-        // Цвета сменятся чуть позже, когда о новой теме узнает интерфейс.
+        // The colours change a little later, when the interface learns of the new theme.
         WindowEvent::ThemeChanged(_) => {
             Timer::single_shot(Duration::from_millis(50), || with(|a| a.show_chrome()));
         }
@@ -220,7 +228,7 @@ fn handle(event: &WindowEvent) -> bool {
     false
 }
 
-/// Файлы приходят по одному. Собираем пачку, чтобы очередь сразу знала длину.
+/// Files come one by one. We gather a batch so that the queue knows its length at once.
 fn dropped(path: PathBuf) {
     thread_local! {
         static BATCH: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -240,7 +248,7 @@ fn dropped(path: PathBuf) {
     }
 }
 
-/// Лицензии чужого кода: рядом с программой, в .app внутри Resources.
+/// Licenses of the code of others: next to the program, in .app inside Resources.
 pub fn licenses() -> io::Result<PathBuf> {
     let exe = env::current_exe()?;
     let dir = exe.parent().unwrap_or(&exe);

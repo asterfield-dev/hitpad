@@ -1,7 +1,7 @@
-//! Всё, что двигается само: уровни, прогресс, время сообщений.
+//! All that moves by itself: levels, progress, the time of messages.
 //!
-//! Таймер один и работает, только пока окно видно и есть что обновлять. В трее
-//! приложение не просыпается вовсе.
+//! There is one timer, and it runs only while the window is seen and has something to update. In the
+//! tray the app does not wake at all.
 
 use std::time::Duration;
 
@@ -14,7 +14,7 @@ use crate::{ui, with};
 
 pub struct Live {
     timer: Timer,
-    /// Окно на экране, а не свёрнуто и не перекрыто целиком.
+    /// The window is on screen, not minimized and not covered whole.
     pub visible: bool,
     pub focused: bool,
     ticks: u32,
@@ -27,7 +27,7 @@ impl Default for Live {
 }
 
 impl App {
-    /// Появилось что показывать: таймер мог идти редко или стоять.
+    /// There is something new to show: the timer may run rarely or stand still.
     pub fn wake_live(&self) {
         self.tell_pressed();
         if self.watched() {
@@ -35,13 +35,24 @@ impl App {
         }
     }
 
-    /// Есть окно, на которое смотрят.
+    /// There is a window somebody looks at.
     fn watched(&self) -> bool {
         self.mini.is_some() || self.ui.is_some() && self.live.visible
     }
 
-    pub fn sleep_live(&self) {
+    fn sleep_live(&self) {
         self.live.timer.stop();
+    }
+
+    /// A window has closed or is covered: what looked after it stops, unless the other window
+    /// is still there.
+    pub fn rest(&mut self) {
+        if !self.watched() {
+            self.sleep_live();
+        }
+        if self.ui.is_none() && self.mini.is_none() {
+            self.look.stop_following();
+        }
     }
 
     fn set_interval(&self, interval: Duration) {
@@ -60,6 +71,7 @@ impl App {
         self.pads.play(&self.lib, &snapshot.voices);
         self.show_mini_playing(&snapshot.voices);
         self.setup_tick(&snapshot);
+        self.watch_devices();
         self.show_draft_playing(&snapshot.voices);
         self.show_levels(&snapshot);
         self.show_health(&snapshot);
@@ -67,7 +79,7 @@ impl App {
         self.set_interval(self.next_interval(&snapshot));
     }
 
-    /// 30 кадров в секунду, только когда на экране что-то движется.
+    /// 30 frames a second, only while something moves on screen.
     fn next_interval(&self, s: &Snapshot) -> Duration {
         let moving = s.voices.iter().any(|v| !v.paused) || self.prefs_live() || self.calibration.is_some();
         Duration::from_millis(match (moving, s.health.mic == Link::Ok, self.live.focused) {
@@ -109,7 +121,7 @@ impl App {
         self.show_banner(&s.health);
     }
 
-    /// Для открытых настроек с индикаторами частота нужна полная.
+    /// Open settings with meters need the full rate.
     fn prefs_live(&self) -> bool {
         self.ui.as_ref().is_some_and(|ui| {
             let prefs = ui.global::<ui::Prefs>();
@@ -123,7 +135,7 @@ impl App {
     }
 }
 
-/// −60…0 дБ в 0..1: тише человек в разговоре не бывает.
+/// −60…0 dB into 0..1: a person in a conversation is never quieter.
 fn scale(db: f32) -> f32 {
     ((db + 60.0) / 60.0).clamp(0.0, 1.0)
 }

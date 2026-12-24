@@ -1,18 +1,20 @@
-// Значок в трее. Отдельный корень со своими копиями глобалов, поэтому состояние
-// приходит свойствами, а не через state.slint.
+// The icon in the tray. A separate root with its own copies of the globals, so the state
+// comes through properties and not through state.slint.
 import { Palette } from "std-widgets.slint";
 
 export struct TraySound { id: int, name: string, playing: bool }
 
 export component Tray inherits SystemTrayIcon {
-    // in-out: отметку в меню Slint переворачивает сам, ещё до callback.
+    // in-out: Slint flips the check mark in the menu itself, before the callback.
     in-out property <bool> mic-on: true;
+    // See Mixer.has-voice.
+    in property <bool> has-voice: true;
     in-out property <bool> duck-on: true;
-    // На macOS меню нет: с ним щелчок по значку до нас не дойдёт.
+    // No menu on macOS: with one, a click on the icon would not reach us.
     in property <bool> has-menu: true;
-    // Первые восемь звуков, порядок как в мини-панели.
+    // The first eight sounds, in the order of the mini panel.
     in property <[TraySound]> sounds;
-    // Что делать по щелчку, решает Rust.
+    // Rust decides what a click does.
     callback icon-clicked;
     callback play(id: int);
     callback mic-toggled;
@@ -23,7 +25,7 @@ export component Tray inherits SystemTrayIcon {
     callback settings;
     callback quit;
 
-    // Схема здесь от панели, где стоит значок, а не от окна: она бывает тёмной при светлой теме.
+    // The scheme here is that of the panel with the icon, not of the window: it can be dark in a light theme.
     // On Windows Rust draws it for the size of the panel, see shell/windows.rs.
     in property <image> drawn;
     icon: root.drawn.width > 0 ? root.drawn
@@ -36,14 +38,14 @@ export component Tray inherits SystemTrayIcon {
             title: sound.name;
             checkable: true;
             checked: sound.playing;
-            // Slint уже перевернул отметку, а звучит звук или нет, знает только движок.
+            // Slint has flipped the mark already, and only the engine knows whether the sound plays.
             activated => {
                 self.checked = sound.playing;
                 root.play(sound.id);
             }
         }
         if root.sounds.length > 0: MenuSeparator { }
-        MenuItem {
+        if root.has-voice: MenuItem {
             title: @tr("Microphone");
             checkable: true;
             checked <=> root.mic-on;

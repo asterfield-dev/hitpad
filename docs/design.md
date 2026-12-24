@@ -19,7 +19,9 @@ help to hit the right tile leaves the main screen.
   so that no word mixes two fonts.
 - **Icons** are filled, with straight edges on a 20 px grid, as in framy.
 - **The system keeps what is its own**: the traffic lights, the corners of the window, file
-  dialogs. Context menus are Slint's, in our colours.
+  dialogs, the menu bar of macOS. Context menus are ours everywhere, `ui/style/menu.slint`: Slint
+  would give them to the system, and `shell::select_backend` tells it not to. The one exception is
+  the menu of the tray icon on Linux, which the desktop draws.
 - Sentence case. Verbs on buttons: "Add", "Install". Only the labels of sections are in capitals.
 - Text has a contrast of at least 4.5:1 on its ground, a target is at least 28 px high.
 
@@ -150,7 +152,8 @@ A sheet over the whole window: pages on the left, one page on the right, no wide
 A change works at once, there is no "Save". A changed value goes back with a double click.
 
 1. **Devices**: the virtual microphone, the microphone with a meter and gain, headphones,
-   "Hear the same as others".
+   "Hear the same as others". On Windows with VB-CABLE there is also "Sounds in your microphone",
+   which does without it.
 2. **Loudness**: "Even out the volume of sounds"; the level: Quieter −23, Normal −18, Louder −14,
    Custom; "Match my voice".
 3. **Ducking**: Soft (−6 dB, 150/500/800 ms), Normal (−12, 80/350/500), Strong (−24, 40/300/350),
@@ -158,6 +161,22 @@ A change works at once, there is no "Save". A changed value goes back with a dou
    with its threshold, live: a pen goes from left to right and wipes what is old. Fine tuning;
    "Lower them in my headphones too".
 4. **Playback**, 5. **Hotkeys**, 6. **Look**, 7. **App**.
+
+## The window that installs (macOS)
+
+560 × 560 px, shown when kvak is started from the disk image or from the downloads. It is the
+mark of the program made large: four tiles in two rows and the bubble in place of the fifth and
+the sixth. It is always in the violet of the mark, also in a dark system.
+
+- **A tile plays** its sound and fills as in the main window. A ring runs from it over the dots
+  behind and throws the tiles it meets up by some pixels.
+- **The bubble installs.** It fills while the program is copied, then the four tiles play in turn,
+  and kvak starts from **Applications**. When a version is there already, the word on it is
+  "Update".
+- What went wrong is said under the tiles, and the bubble tries again.
+
+The image itself shows the same picture without words (`scripts/dmg.py`), for those who drag the
+program to the folder.
 
 ## Header of the window
 
@@ -173,11 +192,14 @@ Windows and Linux: the frame of the system. Windows 11 paints it in the colour o
 Opens with a click on the tray icon, a hotkey, `kvak mini` or the button in the window. 320 px
 wide, as high as it needs to be, up to 460. No frame, above other windows.
 
-- **Header**: the group shown, a pin, the main window, a menu.
+- **Header**: the group shown, a pin, the main window, a menu with the window, the settings and
+  "Quit".
 - **Tiles** in two columns, favorites first, with the same presses as in the window.
-- **Bottom**: "Me" and "Others", then the microphone, the ducking and "Stop".
+- **Bottom**: "Me" and "Others", then the microphone, the ducking with its depth and "Stop".
+  Where a long word for "Stop" needs the room, the depth goes first and then the meter.
 
-Not pinned, it stands by the icon and closes with a click outside or Esc. Pinned, it stays above
+On macOS and Windows a right click on the tray icon opens the panel with its menu. Not pinned,
+it stands by the icon and closes with a click outside or Esc. Pinned, it stays above
 other windows, moves by its header and remembers its place. Where the icon gives no clicks
 (some Linux panels), its menu has the first eight sounds, the microphone, the ducking and
 "Stop". Where there is no tray at all, the cross minimises the window and does not hide it.

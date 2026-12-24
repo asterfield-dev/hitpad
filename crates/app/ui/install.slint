@@ -1,0 +1,300 @@
+// The window that puts kvak into its place, shown when it is started from the disk image. It is
+// the mark of the program: four tiles play, and the bubble installs. Always in the colours of
+// the mark, whatever the system looks like: it is the cover and not the program.
+import { Theme, Curve, Display, DragZone, Hint, Icon, Icons, Label } from "kit/kit.slint";
+
+export enum InstallStage { ready, copying, done, failed }
+export enum InstallFault { taken, running, other }
+
+export struct Middle { x: length, y: length }
+
+export struct InstallPad {
+    name: string,
+    // How much of it has played, 0..1.
+    part: float,
+    playing: bool,
+    // How high a ring that runs by has thrown it.
+    rise: length,
+}
+
+export global Install {
+    // Tiles in the order of reading.
+    in property <[InstallPad]> pads;
+    // There is a kvak in the place already.
+    in property <bool> update;
+    in property <InstallStage> stage;
+    // 0..1 while stage == copying.
+    in property <float> part;
+    in property <InstallFault> fault;
+    // What the system says when fault == other.
+    in property <string> fault-detail;
+    in property <string> version;
+    // The bubble, see InstallPad.rise.
+    in property <length> rise;
+    // The dots behind the tiles, a white mask.
+    in property <image> dots;
+
+    // A tile went down; the middle of it.
+    callback hit(index: int, x: length, y: length);
+    // The bubble went down, or Enter.
+    callback install(x: length, y: length);
+    callback close();
+    callback drag();
+}
+
+global Plan {
+    out property <length> side: 560px;
+    out property <length> tile: 144px;
+    out property <length> gap: 20px;
+    out property <length> tail: 108px;
+    out property <length> left: 44px;
+    // Under the traffic lights.
+    out property <length> top: 68px;
+    out property <length> low: top + tile + gap;
+    out property <length> wide: 2 * tile + gap;
+    out property <length> sink: 3px;
+    out property <length> letters: 26px;
+    out property <length> shout: 46px;
+    out property <length> mark: 34px;
+    // Where a tile stands: three above and one beside the bubble.
+    public pure function x(index: int) -> length { return left + min(index, 2) * (tile + gap); }
+    public pure function y(index: int) -> length { return index < 3 ? top : low; }
+}
+
+component Tile inherits Rectangle {
+    in property <InstallPad> pad;
+    in property <int> index;
+    callback hit;
+
+    width: Plan.tile;
+    height: Plan.tile;
+    accessible-role: button;
+    accessible-label: root.pad.name;
+    accessible-action-default => { root.hit(); }
+
+    Rectangle {
+        y: (touch.pressed ? Plan.sink : 0px) - root.pad.rise;
+        height: Plan.tile;
+        background: touch.has-hover ? Theme.tile-over : Theme.tile;
+        clip: true;
+        animate background { duration: Theme.xs; }
+
+        Rectangle {
+            x: 0;
+            width: Theme.snap(parent.width * root.pad.part);
+            visible: root.pad.playing;
+            background: Theme.solid;
+        }
+        Display {
+            x: Theme.pad;
+            y: Theme.tile-pad;
+            width: parent.width - 2 * Theme.pad;
+            text: root.pad.name;
+            font-size: Plan.letters * (Theme.system-font ? 0.74 : 1);
+            color: Theme.on-tile;
+            wrap: word-wrap;
+            vertical-alignment: top;
+        }
+        // The key that plays it, as on the tiles of the main window.
+        Label {
+            x: parent.width - self.width - Theme.pad;
+            y: parent.height - self.height - Theme.tile-pad;
+            text: root.index + 1;
+            color: Theme.on-tile;
+        }
+    }
+    touch := TouchArea {
+        // On the way down and not on the way up: a pad answers at once.
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { root.hit(); }
+        }
+    }
+}
+
+component Bubble inherits Path {
+    width: Plan.wide;
+    height: Plan.tile + Plan.tail;
+    viewbox-width: self.width / 1px;
+    viewbox-height: self.height / 1px;
+    stroke-width: 0px;
+    MoveTo { x: 0; y: 0; }
+    LineTo { x: Plan.wide / 1px; y: 0; }
+    LineTo { x: Plan.wide / 1px; y: Plan.tile / 1px; }
+    LineTo { x: Plan.tail / 1px; y: Plan.tile / 1px; }
+    LineTo { x: 0; y: (Plan.tile + Plan.tail) / 1px; }
+    Close { }
+}
+
+component Voice inherits Rectangle {
+    property <string> word:
+        Install.stage == InstallStage.done ? @tr("the program is installed" => "Done")
+        : Install.stage == InstallStage.failed ? @tr("button, after an error" => "Try again")
+        : Install.stage == InstallStage.copying ? @tr("button, installs the program" => "Installing…")
+        : Install.update ? @tr("button, installs the program" => "Update")
+        : @tr("button, installs the program" => "Install");
+    property <bool> ready: Install.stage == InstallStage.ready || Install.stage == InstallStage.failed;
+    callback pressed;
+
+    width: Plan.wide;
+    height: Plan.tile + Plan.tail;
+    accessible-role: button;
+    accessible-label: root.word;
+    accessible-enabled: root.ready;
+    accessible-action-default => { if root.ready { root.pressed(); } }
+
+    body := Rectangle {
+        y: (touch.pressed && root.ready ? Plan.sink : 0px) - Install.rise;
+        height: root.height;
+
+        Bubble { fill: root.ready ? (touch.has-hover ? Theme.solid-over : Theme.solid) : Theme.tile; }
+        // The block runs over it as over a tile that plays.
+        if !root.ready: Rectangle {
+            x: 0;
+            width: Install.stage == InstallStage.done ? root.width : Theme.snap(root.width * Install.part);
+            height: root.height;
+            clip: true;
+            Bubble { x: 0; fill: Theme.solid; }
+        }
+        if Install.stage == InstallStage.done: Icon {
+            x: Plan.letters;
+            y: (Plan.tile - self.height) / 2;
+            path: Icons.check;
+            size: Plan.mark;
+            color: Theme.on-solid;
+        }
+        // A long word is set smaller, not cut.
+        probe := Display {
+            x: 0;
+            y: 0;
+            visible: false;
+            accessible-role: none;
+            text: root.word;
+            font-size: Plan.shout * (Theme.system-font ? 0.74 : 1);
+            overflow: clip;
+        }
+        Display {
+            x: Plan.letters + (Install.stage == InstallStage.done ? Plan.mark + Theme.pad : 0px);
+            y: 0;
+            height: Plan.tile;
+            text: root.word;
+            font-size: probe.font-size * min(1, (Plan.wide - 2 * Plan.letters) / max(1px, probe.preferred-width));
+            color: Theme.on-solid;
+            overflow: clip;
+        }
+    }
+    touch := TouchArea {
+        height: Plan.tile;
+        y: 0;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left && root.ready { root.pressed(); }
+        }
+    }
+}
+
+export component InstallWindow inherits Window {
+    title: "kvak";
+    min-width: Plan.side;
+    max-width: Plan.side;
+    preferred-width: Plan.side;
+    min-height: Plan.side;
+    max-height: Plan.side;
+    preferred-height: Plan.side;
+    background: Theme.field;
+    default-font-family: Theme.text-font;
+    default-font-size: Theme.text;
+    forward-focus: keys;
+
+    property <float> scale: 1px / 1phx;
+    changed scale => { Theme.scale = self.scale; }
+    init => { Theme.scale = self.scale; }
+
+    out property <Middle> bubble: { x: Plan.left + Plan.wide / 2, y: Plan.low + Plan.tile / 2 };
+    public pure function middle(index: int) -> Middle {
+        return { x: Plan.x(index) + Plan.tile / 2, y: Plan.y(index) + Plan.tile / 2 };
+    }
+    pure function reason() -> string {
+        if Install.fault == InstallFault.taken { return @tr("The Applications folder has another program named kvak. Move it away and try again."); }
+        if Install.fault == InstallFault.running { return @tr("kvak is running and does not quit. Quit it and try again."); }
+        // i18n: {} is what the system says about the error.
+        return @tr("{}. You can drag kvak onto the Applications folder instead.", Install.fault-detail);
+    }
+    function hit(index: int) { Install.hit(index, root.middle(index).x, root.middle(index).y); }
+    function install() {
+        if Install.stage == InstallStage.ready || Install.stage == InstallStage.failed {
+            Install.install(root.bubble.x, root.bubble.y);
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                Install.close();
+                return accept;
+            }
+            if event.repeat { return reject; }
+            if event.text == Key.Return || event.text == " " {
+                root.install();
+                return accept;
+            }
+            if event.text.is-float() && event.text.to-float() >= 1 && event.text.to-float() <= Install.pads.length {
+                root.hit(event.text.to-float() - 1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Install.dots;
+        colorize: Theme.tile;
+        image-rendering: pixelated;
+    }
+    DragZone { dragged => { Install.drag(); } }
+
+    for pad[i] in Install.pads: Tile {
+        x: Plan.x(i);
+        y: Plan.y(i);
+        pad: pad;
+        index: i;
+        hit => { root.hit(i); }
+    }
+    Voice {
+        x: Plan.left;
+        y: Plan.low;
+        pressed => { root.install(); }
+    }
+
+    // Beside the tail, with no dots behind the letters.
+    Rectangle {
+        x: Plan.left + Plan.tail + Plan.gap - Theme.near;
+        y: Plan.low + Plan.tile + Plan.gap - Theme.near;
+        width: Plan.side - self.x - Plan.left + Theme.near;
+        height: words.preferred-height + 2 * Theme.near;
+        background: Theme.field;
+        words := VerticalLayout {
+            x: Theme.near;
+            y: Theme.near;
+            width: parent.width - 2 * Theme.near;
+            height: self.preferred-height;
+            spacing: Theme.near;
+            alignment: start;
+            HorizontalLayout {
+                spacing: Theme.near;
+                alignment: start;
+                Display { text: "kvak"; font-size: 34px; }
+                Hint { text: Install.version; vertical-alignment: center; }
+            }
+            Hint {
+                font-size: Theme.text;
+                color: Theme.ink;
+                text: Install.stage == InstallStage.failed ? root.reason()
+                    : Install.stage == InstallStage.done ? @tr("kvak will open by itself")
+                    : Install.update ? @tr("Hit a tile to hear it. Hit the big one to update.")
+                    // i18n: The big tile of the window says "Install".
+                    : @tr("Hit a tile to hear it. Hit the big one to install.");
+            }
+        }
+    }
+}

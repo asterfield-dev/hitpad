@@ -1,6 +1,12 @@
 import { Theme, Curve } from "../theme.slint";
 import { Label } from "label.slint";
 
+// A sheet that opens by a key covers the button under the pointer, and the button does not hear
+// about it: its hint would stay on top. So all hints go away for a moment.
+export global Tips {
+    in-out property <bool> on: true;
+}
+
 // The hint of a button: `Tooltip { Tip { text: …; } }`. Slint puts it right at the pointer, and
 // the empty strip above moves the card from under the arrow.
 export component Tip inherits Rectangle {
