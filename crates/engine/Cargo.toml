@@ -1,6 +1,6 @@
 [package]
 name = "kvak-engine"
-description = "Звук kvak: устройства, микшер, голоса, чтение с диска"
+description = "The sound of kvak: devices, mixer, voices, reading from disk"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,6 +15,8 @@ kvak-dsp.workspace = true
 # `realtime`: без него cpal оставляет поток WASAPI с обычным приоритетом.
 [target.'cfg(windows)'.dependencies]
 cpal = { version = "0.18.2", features = ["realtime"] }
+# The one cpal uses. For the memory shared with the effect in the microphone.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory", "Win32_System_Threading"] }
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 cpal = { version = "0.18.2", features = ["pulseaudio"] }

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Виртуальный микрофон kvak для macOS (AudioServerPlugIn)"
+description = "The virtual microphone of kvak for macOS (AudioServerPlugIn)"
 
 # Собирает и упаковывает в Kvak.driver скрипт scripts/build-driver.sh.
 [lib]

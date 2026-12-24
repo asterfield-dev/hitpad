@@ -1,5 +1,6 @@
 #!/bin/bash
-# Собирает Kvak.driver, виртуальный микрофон для macOS. Ничего не устанавливает.
+# Собирает Kvak.driver, виртуальный микрофон для macOS, и Kvak.driver.sha256 с
+# суммами его файлов. Ничего не устанавливает.
 #   scripts/build-driver.sh [--out DIR] [--check]
 # --out    куда положить бандл, по умолчанию dist
 # --check  после сборки прогнать crates/driver/harness на готовом бандле
@@ -57,6 +58,8 @@ plutil -lint -s "$bundle/Contents/Info.plist"
 chmod 755 "$bundle/Contents/MacOS/Kvak"
 codesign --force --sign "${KVAK_SIGN_IDENTITY:--}" --timestamp=none "$bundle"
 codesign --verify --strict "$bundle"
+# С этими суммами установщик сверяет свою копию, см. crates/driver/install.sh.
+(cd "$bundle" && find Contents -type f | sort | xargs shasum -a 256) >"$bundle.sha256"
 
 exports=$(nm -gUj -arch all "$bundle/Contents/MacOS/Kvak" | grep '^_' | sort -u)
 [ "$exports" = _Kvak_Create ] || { echo "лишние символы наружу: $exports" >&2; exit 1; }
