@@ -4,6 +4,7 @@
 #   scripts/build-driver.sh [--out DIR] [--check]
 # --out    where to put the bundle, dist by default
 # --check  then run crates/driver/harness on the finished bundle
+# KVAK_SIGN_IDENTITY: a Developer ID certificate; without it the signature is local (ad-hoc).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -56,7 +57,10 @@ install_name_tool -id Kvak "$bundle/Contents/MacOS/Kvak" 2>/dev/null
 sed -e "s/@VERSION@/$version/" -e "s/@BUILD@/${version%%-*}/" crates/driver/Info.plist >"$bundle/Contents/Info.plist"
 plutil -lint -s "$bundle/Contents/Info.plist"
 chmod 755 "$bundle/Contents/MacOS/Kvak"
-codesign --force --sign "${KVAK_SIGN_IDENTITY:--}" --timestamp=none "$bundle"
+sign=(codesign --force --sign "${KVAK_SIGN_IDENTITY:--}")
+# Apple checks the driver too when it checks the app, and asks for the same as of a program.
+if [ -n "${KVAK_SIGN_IDENTITY:-}" ]; then sign+=(--options runtime --timestamp); else sign+=(--timestamp=none); fi
+"${sign[@]}" "$bundle"
 codesign --verify --strict "$bundle"
 # The installer compares its copy with these sums, see crates/driver/install.sh.
 (cd "$bundle" && find Contents -type f | sort | xargs shasum -a 256) >"$bundle.sha256"

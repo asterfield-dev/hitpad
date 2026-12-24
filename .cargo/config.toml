@@ -1,3 +1,3 @@
-# Среда выполнения C внутри kvak.exe: иначе на чистой Windows программа просит vcredist.
+# The C runtime inside kvak.exe: else the program asks for vcredist on a clean Windows.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]

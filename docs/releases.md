@@ -119,11 +119,22 @@ refuses a tag that says something else.
 Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow adds
 `SHA256SUMS`, and it never replaces the files of a published release.
 
-**Signing.** `KVAK_SIGN_IDENTITY` names a Developer ID certificate for the app and the
-driver. Without it the macOS build is signed for the machine alone (ad-hoc), and macOS
-opens a downloaded one only after **System Settings → Privacy & Security → Open Anyway**.
-No script notarizes the app, and the Windows files have no signature, so SmartScreen warns
-about them. As long as that is so, the notes of a release say it.
+**Signing on macOS.** `scripts/bundle-macos.sh` reads two variables:
+
+| Variable | What it is |
+|:--|:--|
+| `KVAK_SIGN_IDENTITY` | The name of a "Developer ID Application" certificate in the keychain. It signs the app, the driver and the image |
+| `KVAK_NOTARY` | How `notarytool` signs in: `--keychain-profile NAME`, or `--key FILE --key-id ID --issuer ID` with a key of App Store Connect. Apple then checks the app and the image, and the answer is stapled to both |
+
+With both, macOS opens a downloaded kvak without a warning. Without the first the build is
+signed for the machine alone (ad-hoc), and macOS opens it only after **System Settings →
+Privacy & Security → Open Anyway**. The workflow sets neither yet, and the Windows files have
+no signature, so SmartScreen warns about them. As long as that is so, the notes of a release
+say it.
+
+**Pictures.** The icon, the disk image and the starter sounds are in the repository, a build
+does not draw them. After a change run `scripts/icon.py`, `scripts/dmg.py` or
+`scripts/sounds.py` and commit what they write.
 
 ## Rolling back
 
