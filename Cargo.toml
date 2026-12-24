@@ -24,6 +24,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
 debug = false
+# Декодер Opus рассчитывает на переполнение сдвигов: в отладке он паниковал
+# на исправных файлах.
+[profile.dev.package.opus-decoder]
+overflow-checks = false
 [profile.dev.build-override]
 opt-level = 1
 
@@ -31,10 +35,17 @@ opt-level = 1
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-panic = "abort"
+# Не abort: декодер Opus паникует на битых пакетах, импорт это ловит и
+# показывает ошибку вместо падения приложения.
+panic = "unwind"
 strip = "symbols"
 
 # То, что уходит людям: дольше собирается, меньше весит.
 [profile.dist]
 inherits = "release"
 lto = "fat"
+
+# Вывод кадра на macOS через IOSurface: вдвое меньше памяти и перерисовка
+# только изменившегося. Подробности в vendor/softbuffer/KVAK.md.
+[patch.crates-io]
+softbuffer = { path = "vendor/softbuffer" }
