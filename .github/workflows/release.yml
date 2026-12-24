@@ -1,44 +1,187 @@
-# Собирает готовые файлы по тегу v* и прикладывает их к черновику релиза.
-name: release
+# SPDX-License-Identifier: Apache-2.0
+# A tag becomes a GitHub Release with the programs for the three systems.
+# docs/releases.md says how to get to the tag.
+name: Release
+
 on:
   push:
     tags: ["v*"]
+  # The way round CI, for when it could not run on the tagged commit (an Actions
+  # outage, a spending limit) and the release cannot wait. It cannot happen by
+  # accident: it is started by hand, names a tag that already exists, and the
+  # reason is printed at the top of the release notes.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish without running CI
+        required: true
+        type: string
+      reason:
+        description: Why CI is skipped (printed at the top of the release notes)
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  ci:
+    name: CI
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  verify:
+    name: Verify the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SKIP_REASON: ${{ inputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Require the tag on the branch its channel is published from
+        # docs/versioning.md: pre-releases are tagged on dev, stable releases on
+        # main. A stable tag that never went through main would publish
+        # something the production branch has not seen.
+        run: |
+          commit=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if printf '%s' "${TAG}" | grep -Eq -- '-(alpha|beta|rc)\.'; then
+            branch=dev
+          else
+            branch=main
+          fi
+          git fetch --no-tags origin "${branch}:refs/remotes/origin/${branch}"
+          if ! git merge-base --is-ancestor "${commit}" "origin/${branch}"; then
+            echo "tag ${TAG} is not an ancestor of origin/${branch}"
+            exit 1
+          fi
+
+      - name: Require the version of the program to be the tag
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "Cargo.toml says ${version}, the tag says ${TAG}"
+            exit 1
+          fi
+
+      - name: Extract changelog section
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
+            printf '> **Published without CI.** %s\n\n' "${SKIP_REASON}" >notes.md
+          fi
+          # Match by literal prefix AND a boundary, so "## v0.0.1" does not
+          # capture "## v0.0.1-alpha.1".
+          awk -v ver="## ${TAG}" '
+            index($0, ver) == 1 && (length($0) == length(ver) || substr($0, length(ver) + 1, 1) == " ") { capture=1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md >section.md
+          if [ ! -s section.md ]; then
+            echo "CHANGELOG.md has no '## ${TAG}' section"
+            exit 1
+          fi
+          cat section.md >>notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes.md
+
   build:
+    name: Build for ${{ matrix.name }}
+    needs: verify
     strategy:
       matrix:
         include:
-          - { os: macos-latest, name: macos }
-          - { os: windows-latest, name: windows }
-          # Старая glibc: сборка запустится и на дистрибутивах прошлых лет.
-          - { os: ubuntu-22.04, name: linux }
+          - { os: macos-latest, name: macOS }
+          - { os: windows-latest, name: Windows }
+          # An old glibc: the build also starts on distributions of past years.
+          - { os: ubuntu-22.04, name: Linux }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
-      - if: matrix.name == 'macos'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      # No cache: what people download is built from nothing but the tag.
+      - name: macOS
+        if: runner.os == 'macOS'
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
           scripts/bundle-macos.sh --universal --dmg
-      - if: matrix.name == 'linux'
+      - name: Linux
+        if: runner.os == 'Linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev
           scripts/bundle-linux.sh
-      - if: matrix.name == 'windows'
-        shell: bash
+      - name: Windows
+        if: runner.os == 'Windows'
         run: |
+          choco install nsis --yes --no-progress
           cargo build --profile dist --locked -p kvak
-          mkdir -p dist/kvak
-          cp target/dist/kvak.exe dist/kvak/
-          python scripts/licenses.py dist/kvak/LICENSES.txt x86_64-pc-windows-msvc
-          cd dist && 7z a kvak-windows-x64.zip kvak
-      - env:
+          scripts/bundle-windows.sh
+          scripts/check-windows.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: [ci, verify, build]
+    # A pushed tag publishes only after CI passed on it; the manual run above is
+    # the only way to publish without that, and it says so in the notes.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.build.result == 'success' && (needs.ci.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: files-*
+          path: files
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+      - name: Create the GitHub Release
+        # A published release is never changed: its files are what people checked
+        # the sums of. The draft appears to nobody until all files are in it.
+        env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --prerelease --generate-notes || true
-          gh release upload "$GITHUB_REF_NAME" --clobber $(ls dist/*.dmg dist/*.zip dist/*.tar.gz 2>/dev/null)
+          (cd files && sha256sum -- * >SHA256SUMS && cat SHA256SUMS)
+          flags=(--title "${TAG}" --notes-file notes.md)
+          if printf '%s' "${TAG}" | grep -Eq -- '-(alpha|beta|rc)\.'; then
+            flags+=(--prerelease)
+          fi
+          draft=$(gh release view "${TAG}" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case "${draft}" in
+            false) echo "${TAG} is already published. Release the next version."; exit 1 ;;
+            true) gh release delete "${TAG}" --yes ;;
+          esac
+          gh release create "${TAG}" --verify-tag --draft "${flags[@]}" files/*
+          gh release edit "${TAG}" --draft=false

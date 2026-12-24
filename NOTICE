@@ -1,0 +1,29 @@
+kvak
+Copyright 2026 Asterfield
+
+This product includes software developed at Asterfield.
+Licensed under the Apache License, Version 2.0.
+
+The window is drawn with Slint (Copyright SixtyFPS GmbH), used under the Slint
+Royalty-free Desktop, Mobile, and Web Applications License, Version 2.0. That
+license asks for the attribution badge at the end of README.md.
+
+vendor/softbuffer is softbuffer 0.4.8 (MIT OR Apache-2.0, Copyright 2022 Kirill
+Chibisov) with a new way to show a frame on macOS. Its licenses are beside it, and
+vendor/softbuffer/KVAK.md lists the changes.
+
+crates/app/ui/fonts holds the Sofia Sans and Sofia Sans Extra Condensed fonts (SIL
+Open Font License 1.1, Copyright 2019 The Sofia Sans Project Authors), cut to the
+letters the program needs by scripts/fonts.py, with the license beside them in
+crates/app/ui/fonts/OFL.txt.
+
+The macOS driver in crates/driver follows the behavior of Apple's sample "Creating
+an Audio Server Driver Plug-in" (Copyright 2024 Apple Inc.). The license of the
+sample is in crates/driver/THIRD-PARTY.md.
+
+The starter sounds in assets/starter are synthesized by scripts/sounds.py and hold
+no recordings of others. The icon is drawn by scripts/icon.py. Both come under the
+license of kvak.
+
+A packaged kvak carries LICENSES.txt with the license of every library built into
+it. scripts/licenses.py puts that file together.
