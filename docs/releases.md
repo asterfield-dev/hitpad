@@ -128,9 +128,18 @@ Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow add
 
 With both, macOS opens a downloaded kvak without a warning. Without the first the build is
 signed for the machine alone (ad-hoc), and macOS opens it only after **System Settings →
-Privacy & Security → Open Anyway**. The workflow sets neither yet, and the Windows files have
-no signature, so SmartScreen warns about them. As long as that is so, the notes of a release
-say it.
+Privacy & Security → Open Anyway**. The Windows files have no signature, so SmartScreen warns
+about them. As long as that is so, the notes of a release say it.
+
+The workflow sets both from the secrets of the repository, and builds without a signature while
+they are not there:
+
+| Secret | What it is |
+|:--|:--|
+| `MACOS_CERTIFICATE` | The "Developer ID Application" certificate with its private key, a `.p12` in base64: `base64 -i certificate.p12 \| pbcopy` |
+| `MACOS_CERTIFICATE_PASSWORD` | The password of that `.p12` |
+| `MACOS_NOTARY_KEY` | A key of App Store Connect with the role Developer, the text of the `.p8` |
+| `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_ISSUER` | Its Key ID and the Issuer ID, from the page where the key was made |
 
 **Pictures.** The icon, the disk image and the starter sounds are in the repository, a build
 does not draw them. After a change run `scripts/icon.py`, `scripts/dmg.py` or
