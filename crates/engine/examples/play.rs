@@ -1,0 +1,110 @@
+//! Играет WAV через настоящие устройства и печатает снимки состояния.
+//!
+//!     cargo run -p kvak-engine --example play -- файл.wav [ключи]
+//!
+//! --volume 0.03      ползунок «Мне»
+//! --seconds 3        сколько играть
+//! --virtual ИМЯ      виртуальный выход: UID на macOS, имя на остальных
+//! --no-mic           не открывать микрофон
+//! --monitor ID|off   наушники (по умолчанию как в системе)
+//! --probe            только микрофон и индикаторы, без звука
+//! --wait 1           сколько подождать перед пуском
+//! --again            пустить второй раз, пока устройства открыты
+
+use std::time::{Duration, Instant};
+
+use kvak_engine::*;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let flag = |name: &str| args.iter().any(|a| a == name);
+    let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let number = |name: &str, or: f32| value(name).and_then(|v| v.parse().ok()).unwrap_or(or);
+
+    let devices = Engine::devices();
+    for (title, list) in [("Входы", &devices.inputs), ("Выходы", &devices.outputs)] {
+        println!("{title}:");
+        for d in list {
+            println!("  {} {}  [{}]", if d.is_default { "*" } else { " " }, d.name, d.id);
+        }
+    }
+
+    let volume = number("--volume", 0.03);
+    let engine = Engine::start(EngineConfig {
+        mic: if flag("--no-mic") { DeviceChoice::Off } else { DeviceChoice::Default },
+        monitor: match value("--monitor").as_deref() {
+            None => DeviceChoice::Default,
+            Some("off") => DeviceChoice::Off,
+            Some(id) => DeviceChoice::Id(id.into()),
+        },
+        virtual_out: match value("--virtual") {
+            None => VirtualOut::None,
+            Some(uid) if cfg!(target_os = "macos") => VirtualOut::CoreAudioUid(uid),
+            Some(name) => VirtualOut::Device(name),
+        },
+        mix: MixParams { monitor_volume: volume, out_volume: volume, mic_on: false, ..MixParams::default() },
+    });
+    engine.probe(flag("--probe"));
+    watch(&engine, number("--wait", 0.0));
+
+    if !flag("--probe") {
+        let voice = Voice {
+            id: 1,
+            path: args.first().expect("укажите WAV").into(),
+            start: 0,
+            end: u64::MAX,
+            fade_in: 240,
+            fade_out: 1440,
+            gain_db: 0.0,
+            mode: PlayMode::Restart,
+            looped: true,
+            solo: false,
+            route: Route::Everyone,
+        };
+        println!("пуск: первый отсчёт в микшере через {:?}", press(&engine, &voice));
+        if flag("--again") {
+            watch(&engine, 0.5);
+            engine.stop_all();
+            watch(&engine, 0.2);
+            println!("ещё раз: через {:?}", press(&engine, &voice));
+        }
+    }
+    watch(&engine, number("--seconds", 1.5));
+    engine.stop_all();
+    watch(&engine, 0.2);
+    let t = Instant::now();
+    drop(engine);
+    println!("закрылись за {:?}", t.elapsed());
+}
+
+fn press(engine: &Engine, voice: &Voice) -> Option<Duration> {
+    let t = Instant::now();
+    engine.trigger(voice.clone(), Press::Down);
+    while t.elapsed() < Duration::from_secs(4) {
+        if engine.snapshot().voices.iter().any(|v| v.frame > 0) {
+            return Some(t.elapsed());
+        }
+        std::thread::sleep(Duration::from_micros(50));
+    }
+    None
+}
+
+fn watch(engine: &Engine, seconds: f32) {
+    let end = Instant::now() + Duration::from_secs_f32(seconds);
+    while Instant::now() < end {
+        let s = engine.snapshot();
+        let voices: Vec<_> = s.voices.iter().map(|v| (v.id, v.frame)).collect();
+        println!(
+            "мик {:6.1} (порог {:5.1}{}) | мне {:6.1} | им {:6.1} | даккинг {:5.1} | {voices:?} | обрывы {:?} | {:?}",
+            s.mic_db,
+            s.threshold_db,
+            if s.speaking { ", говорит" } else { "" },
+            s.monitor_db,
+            s.out_db,
+            s.duck_db,
+            engine.gaps(),
+            s.health,
+        );
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
