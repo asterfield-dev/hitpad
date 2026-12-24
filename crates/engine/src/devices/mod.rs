@@ -2,17 +2,17 @@
 //! вход отдаёт моно `f32`, частота остаётся родной. Число каналов и формат
 //! отсчётов спрятаны внутри.
 
-use crate::{DeviceInfo, Devices};
+use crate::{DeviceInfo, Devices, Loss};
 
 #[cfg_attr(target_os = "macos", path = "hal.rs")]
 #[cfg_attr(not(target_os = "macos"), path = "other.rs")]
 mod imp;
 
-/// Приходится ли самим спрашивать, не сменилось ли устройство по умолчанию.
-pub use imp::POLL_DEFAULT;
 pub use imp::{Stream, mic_access, watch_system};
 
-pub type OutFn = Box<dyn FnMut(&mut [f32]) + Send>;
+/// Второе число: сколько кадров того же колбэка ещё впереди. Длинный колбэк
+/// приходит частями.
+pub type OutFn = Box<dyn FnMut(&mut [f32], usize) + Send>;
 pub type InFn = Box<dyn FnMut(&[f32]) + Send>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub enum Which {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Trouble {
     /// Устройство пропало: ждать и пробовать снова.
-    Gone(String),
+    Gone(Loss),
     /// Устройство на месте, но сменило частоту или формат: открыть заново.
     Changed,
 }
@@ -51,12 +51,12 @@ pub enum MicAccess {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OpenError {
     Denied,
-    Failed(String),
+    Lost(Loss),
 }
 
-impl From<String> for OpenError {
-    fn from(why: String) -> Self {
-        Self::Failed(why)
+impl From<Loss> for OpenError {
+    fn from(why: Loss) -> Self {
+        Self::Lost(why)
     }
 }
 
@@ -67,6 +67,9 @@ pub struct Found {
     pub rate: u32,
     /// Сколько кадров ждать в одном колбэке.
     pub block: u32,
+    /// Система сама сообщит, что устройство по умолчанию сменилось. Иначе
+    /// приходится спрашивать.
+    pub tells_default: bool,
 }
 
 /// Просим у системы блок в 5 мс. Вдвое больший сэкономил бы доли процента
@@ -78,20 +81,24 @@ pub const BLOCK: u32 = 256;
 pub fn find(dir: Dir, which: &Which, block: u32, virt: Option<&Which>) -> Result<Found, OpenError> {
     let list = imp::list(dir);
     let picked = match which {
-        Which::Default => {
-            pick_default(&list, dir, virt).ok_or_else(|| "нет ни одного устройства".to_string())?
-        }
+        Which::Default => pick_default(&list, dir, virt).ok_or(Loss::NotFound),
         Which::Id(id) if list.iter().any(|d| d.id == *id && !usable(d, dir, virt)) => {
-            return Err("это виртуальный микрофон самого kvak".to_string().into());
+            return Err(Loss::OwnDevice.into());
         }
-        _ => resolve(&list, which)?,
+        _ => resolve(&list, which),
     };
-    imp::find(dir, &picked, block)
+    imp::find(dir, &or_forget(picked)?, block)
 }
 
 /// Находит виртуальный выход. Он может быть скрыт от перечисления.
 pub fn find_virtual(which: &Which, block: u32) -> Result<Found, OpenError> {
-    imp::find(Dir::Out, &resolve(&imp::list(Dir::Out), which)?, block)
+    imp::find(Dir::Out, &or_forget(resolve(&imp::list(Dir::Out), which))?, block)
+}
+
+/// Нужного в списке нет. Список мог прийти от запасной ALSA, пока PulseAudio
+/// перезапускался, поэтому в следующий раз спросим заново.
+fn or_forget(picked: Result<String, Loss>) -> Result<String, Loss> {
+    picked.inspect_err(|_| imp::forget_lost())
 }
 
 /// Устройство, которое сейчас отвечает на «как в системе».
@@ -99,15 +106,14 @@ pub fn default_id(dir: Dir, virt: Option<&Which>) -> Option<String> {
     pick_default(&imp::list(dir), dir, virt)
 }
 
-fn resolve(list: &[DeviceInfo], which: &Which) -> Result<String, String> {
+fn resolve(list: &[DeviceInfo], which: &Which) -> Result<String, Loss> {
     match which {
         Which::Id(id) => Ok(id.clone()),
-        Which::Name(name) => list
-            .iter()
-            .find(|d| matches_name(name, d))
-            .map(|d| d.id.clone())
-            .ok_or_else(|| format!("нет устройства «{name}»")),
-        Which::Default => Err("у виртуального выхода нет устройства по умолчанию".into()),
+        Which::Name(name) => {
+            list.iter().find(|d| matches_name(name, d)).map(|d| d.id.clone()).ok_or(Loss::NotFound)
+        }
+        // Своё «по умолчанию» есть только у микрофона и наушников.
+        Which::Default => Err(Loss::NotFound),
     }
 }
 
@@ -142,7 +148,7 @@ fn matches_name(wanted: &str, d: &DeviceInfo) -> bool {
         || d.name.strip_prefix(wanted).is_some_and(|rest| rest.starts_with(" ("))
 }
 
-/// Концы виртуального микрофона kvak. Имена описаны в ARCHITECTURE.md.
+/// Концы виртуального микрофона kvak. Имена описаны в docs/driver.md.
 fn is_own(dir: Dir, id: &str, name: &str) -> bool {
     match dir {
         Dir::In => {
@@ -165,6 +171,19 @@ fn is_own(dir: Dir, id: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    thread_local!(pub static FORGOTTEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+    /// Иначе на Linux движок остался бы на запасной ALSA навсегда.
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn missing_name_makes_the_next_search_start_anew() {
+        let absent = Which::Name("нет такого".into());
+        assert!(find_virtual(&absent, BLOCK).is_err_and(|e| e == Loss::NotFound.into()));
+        assert!(FORGOTTEN.take());
+        assert!(find(Dir::Out, &absent, BLOCK, None).is_err() && FORGOTTEN.take());
+    }
 
     #[test]
     fn own_devices_are_recognised() {

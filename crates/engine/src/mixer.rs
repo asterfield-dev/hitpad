@@ -137,10 +137,7 @@ impl Mixer {
     /// Подключился другой микрофон: у него свой шум, знакомимся заново.
     pub fn new_mic(&mut self) {
         self.mic_alive = false;
-        // Посреди приглушения сброс дал бы скачок громкости.
-        if self.ducker.gain_db() == 0.0 {
-            self.ducker = Ducker::new(self.shared.mix.load().duck);
-        }
+        self.ducker.new_mic();
     }
 
     /// Считает `frames` кадров. `mic`: моно 48 кГц или `None`, если его нет.
@@ -330,12 +327,12 @@ impl Mixer {
         }
     }
 
-    /// Сводит шины. Порядок множителей тот же, что на схеме в ARCHITECTURE.md.
+    /// Сводит шины. Порядок множителей тот же, что на схеме в docs/architecture.md.
     fn combine(&mut self, n: usize, monitor: Option<&mut [f32]>, out: Option<&mut [f32]>) {
         let mut heard = [0.0f32; CHUNK * 2];
         let mut sent = [0.0f32; CHUNK * 2];
-        let mut power = 0.0;
-        for i in 0..n {
+        let mut sounds = [0.0f32; CHUNK];
+        for (i, all) in sounds[..n].iter_mut().enumerate() {
             let duck = self.duck[i];
             let mic = self.mic[i] * self.mic_on.tick();
             let out_volume = self.out_volume.tick();
@@ -345,15 +342,15 @@ impl Mixer {
             for c in i * 2..i * 2 + 2 {
                 let peers = self.everyone[c] * duck * out_volume;
                 let own = self.everyone[c] * own_duck;
-                let sounds = (own + (peers - own) * mix + self.only_me[c]) * volume;
+                let sound = (own + (peers - own) * mix + self.only_me[c]) * volume;
                 // Свой голос в опору не идёт: детектор принял бы его за эхо
                 // и перестал бы слышать речь.
-                power += sounds * sounds;
-                heard[c] = sounds + mic * mix * volume;
+                *all += sound * 0.5;
+                heard[c] = sound + mic * mix * volume;
                 sent[c] = peers + mic;
             }
         }
-        self.ducker.set_reference(power / (n * 2) as f32);
+        self.ducker.set_reference(&sounds[..n]);
         if let Some(monitor) = monitor {
             self.limit_monitor.process(&mut heard[..n * 2]);
             self.peak_monitor = peak(&heard[..n * 2], self.peak_monitor);

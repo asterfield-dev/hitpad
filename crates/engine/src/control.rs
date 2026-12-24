@@ -18,7 +18,7 @@ use crate::deck;
 use crate::devices::{self, Dir, Found, MicAccess, OpenError, Stream, Trouble, Which};
 use crate::pump::{Core, MicPump, Patch, Pump};
 use crate::shared::{Handoff, Lead, Shared};
-use crate::{DeviceChoice, EngineConfig, Health, Link, VirtualOut};
+use crate::{DeviceChoice, EngineConfig, Health, Link, Loss, VirtualOut};
 
 /// Сколько держать устройства открытыми после последнего звука.
 const LINGER: Duration = Duration::from_secs(30);
@@ -61,8 +61,11 @@ struct Vitals {
 
 /// Открытое устройство.
 pub struct Live {
-    _stream: Stream,
+    /// `None` только в тестах.
+    _stream: Option<Stream>,
     id: String,
+    /// О смене устройства по умолчанию система скажет сама.
+    tells_default: bool,
     /// Блок в миллисекундах: от него зависит запас в мостах.
     block_ms: f32,
     patch: Option<Patch>,
@@ -178,6 +181,7 @@ pub struct Control {
     me: Sender<Msg>,
     lines: [Line; 3],
     lead: Lead,
+    default_id: fn(Dir, Option<&Which>) -> Option<String>,
     probe: bool,
     calibrate: bool,
     last_sound: Option<Instant>,
@@ -205,6 +209,7 @@ impl Control {
             me,
             lines: ROLES.map(|_| Line::new()),
             lead: Lead::None,
+            default_id: devices::default_id,
             probe: false,
             calibrate: false,
             last_sound: None,
@@ -269,7 +274,7 @@ impl Control {
                 }
             }
             Msg::DevicesChanged => {
-                self.follow_defaults();
+                self.follow_defaults(true);
                 self.hurry();
             }
             Msg::Poke | Msg::Quit => {}
@@ -300,9 +305,20 @@ impl Control {
         };
         let (lead, jobs) = plan(&self.cfg, &facts);
         for (role, job) in ROLES.into_iter().zip(jobs) {
-            if self.lines[role as usize].job != job {
+            let line = &self.lines[role as usize];
+            if line.job == job {
+                continue;
+            }
+            // Сменилась только роль: неудачи того же устройства в силе, иначе
+            // пауза между попытками никогда не вырастет.
+            let same = line.job.as_ref().zip(job.as_ref()).is_some_and(|(a, b)| a.which == b.which);
+            if !(same && matches!(line.state, State::Waiting(_))) {
                 self.close(role);
-                self.lines[role as usize] = Line { job, turn: self.lines[role as usize].turn, ..Line::new() };
+            }
+            let line = &mut self.lines[role as usize];
+            line.job = job;
+            if !same {
+                (line.failures, line.trouble) = (0, None);
             }
         }
         self.set_lead(lead);
@@ -363,7 +379,7 @@ impl Control {
         };
         let spawned = std::thread::Builder::new().name("kvak-open".into()).spawn(move || opener.run());
         if spawned.is_err() {
-            self.failed(role, Link::Lost("система не дала запустить поток".into()));
+            self.failed(role, Link::Lost(Loss::Other("cannot start a thread".into())));
         }
     }
 
@@ -380,9 +396,11 @@ impl Control {
                 (line.failures, line.trouble) = (0, None);
                 line.state = State::Open(live);
                 self.next_tick = Instant::now() + TICK;
+                // Пока открывали, устройство по умолчанию могло смениться.
+                self.follow_defaults(true);
             }
             Err(OpenError::Denied) => self.failed(role, Link::Denied),
-            Err(OpenError::Failed(why)) => self.failed(role, Link::Lost(why)),
+            Err(OpenError::Lost(why)) => self.failed(role, Link::Lost(why)),
         }
     }
 
@@ -435,8 +453,8 @@ impl Control {
         for role in ROLES {
             self.check(role);
         }
-        if devices::POLL_DEFAULT && self.ticks.is_multiple_of(3) {
-            self.follow_defaults();
+        if self.ticks.is_multiple_of(3) {
+            self.follow_defaults(false);
         }
         self.drop_unheard();
     }
@@ -451,7 +469,7 @@ impl Control {
         // Бывает после сна компьютера: поток открыт, а колбэков нет.
         if stuck >= 3 {
             self.close(role);
-            return self.failed(role, Link::Lost("устройство не отвечает".into()));
+            return self.failed(role, Link::Lost(Loss::NotResponding));
         }
         if role == Role::Mic {
             self.check_access(zeros);
@@ -477,13 +495,15 @@ impl Control {
         }
     }
 
-    fn follow_defaults(&mut self) {
+    /// `all`: проверить и те потоки, о которых система предупреждает сама.
+    fn follow_defaults(&mut self, all: bool) {
         let virt = virtual_which(&self.cfg.virtual_out);
         for (role, dir) in [(Role::Monitor, Dir::Out), (Role::Mic, Dir::In)] {
             let line = &mut self.lines[role as usize];
             if line.job.as_ref().is_some_and(|j| j.which == Which::Default)
                 && let Some(live) = line.live()
-                && devices::default_id(dir, virt.as_ref()).is_some_and(|id| id != live.id)
+                && (all || !live.tells_default)
+                && (self.default_id)(dir, virt.as_ref()).is_some_and(|id| id != live.id)
             {
                 self.close(role);
             }
@@ -539,7 +559,7 @@ impl Opener {
             Role::Monitor => devices::find(Dir::Out, &self.job.which, devices::BLOCK, virt)?,
             Role::Mic => devices::find(Dir::In, &self.job.which, devices::BLOCK, virt)?,
         };
-        let id = found.id.clone();
+        let (id, tells_default) = (found.id.clone(), found.tells_default);
         let block_ms = found.block as f32 * 1000.0 / found.rate as f32;
         let vitals = Arc::new(Vitals::default());
         let (stream, patch) = match (self.role, self.job.lead) {
@@ -548,7 +568,17 @@ impl Opener {
             (Role::Monitor, false) => self.follow_monitor(found, vitals.clone())?,
             _ => self.lead_output(found, vitals.clone())?,
         };
-        Ok(Live { _stream: stream, id, block_ms, patch, vitals, seen: [0; 2], stuck: 0, zeros: 0 })
+        Ok(Live {
+            _stream: Some(stream),
+            id,
+            tells_default,
+            block_ms,
+            patch,
+            vitals,
+            seen: [0; 2],
+            stuck: 0,
+            zeros: 0,
+        })
     }
 
     fn trouble(&self) -> impl Fn(Trouble) + Send + 'static {
@@ -561,9 +591,9 @@ impl Opener {
     fn lead_output(&self, found: Found, vitals: Arc<Vitals>) -> Result<(Stream, Option<Patch>), OpenError> {
         let lead = if self.role == Role::Virtual { Lead::Virtual } else { Lead::Monitor };
         let mut pump = Pump::new(self.core.clone(), self.shared.clone(), lead, found.rate);
-        let callback = move |out: &mut [f32]| {
+        let callback = move |out: &mut [f32], later: usize| {
             vitals.beats.fetch_add(1, Relaxed);
-            pump.fill(out);
+            pump.fill(out, later);
         };
         Ok((found.open_out(Box::new(callback), self.trouble())?, None))
     }
@@ -575,9 +605,9 @@ impl Opener {
     ) -> Result<(Stream, Option<Patch>), OpenError> {
         let (tx, mut rx) = bridge(2, RATE, found.rate, reserve(self.lead_block));
         let shared = self.shared.clone();
-        let callback = move |out: &mut [f32]| {
+        let callback = move |out: &mut [f32], later: usize| {
             vitals.beats.fetch_add(1, Relaxed);
-            if rx.pull(out) {
+            if rx.pull(out, later) {
                 shared.monitor_ready.store(true, Relaxed);
             }
             shared.gaps[1].store(rx.underruns(), Relaxed);
@@ -627,8 +657,13 @@ fn reserve(block_ms: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::mpsc::channel;
+
+    use kvak_dsp::ring::ring;
+
     use super::*;
     use crate::MixParams;
+    use crate::mixer::Mixer;
 
     fn jobs(cfg: &EngineConfig, f: Facts) -> (Lead, [Option<bool>; 3]) {
         let (lead, jobs) = plan(cfg, &f);
@@ -646,6 +681,83 @@ mod tests {
 
     const IDLE: Facts =
         Facts { active: false, listen: false, hear_mix: false, virtual_fails: false, monitor_fails: false };
+
+    /// Поток управления без самого потока и без открытых устройств.
+    fn control(cfg: EngineConfig) -> Control {
+        let shared = Arc::new(Shared::new(&cfg.mix));
+        let (_, cmds) = ring(8);
+        let (trash, _) = ring(8);
+        let (patches, patch_rx) = ring(8);
+        let mixer = Mixer::new(shared.clone(), cmds, trash);
+        let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
+        Control::new(cfg, shared, core, patches, channel().0, channel().0)
+    }
+
+    fn live(id: &str, tells_default: bool) -> Live {
+        Live {
+            _stream: None,
+            id: id.into(),
+            tells_default,
+            block_ms: 5.0,
+            patch: None,
+            vitals: Arc::default(),
+            seen: [0; 2],
+            stuck: 0,
+            zeros: 0,
+        }
+    }
+
+    fn opening(c: &mut Control, role: Role) {
+        c.lines[role as usize].job = Some(Job { which: Which::Default, lead: true });
+        c.lines[role as usize].state = State::Opening;
+    }
+
+    #[test]
+    fn default_changed_while_opening() {
+        let mut c = control(config(VirtualOut::None));
+        c.default_id = |_, _| Some("новое".into());
+        for (id, stays) in [("старое", false), ("новое", true)] {
+            opening(&mut c, Role::Monitor);
+            let turn = c.lines[Role::Monitor as usize].turn;
+            c.opened(Role::Monitor, turn, Ok(live(id, true)));
+            assert_eq!(c.lines[Role::Monitor as usize].live().is_some(), stays, "{id}");
+        }
+    }
+
+    #[test]
+    fn silent_change_of_default_is_noticed() {
+        for (tells_default, stays) in [(false, false), (true, true)] {
+            let mut c = control(config(VirtualOut::None));
+            opening(&mut c, Role::Monitor);
+            c.lines[Role::Monitor as usize].state = State::Open(live("старое", tells_default));
+            c.default_id = |_, _| Some("новое".into());
+            // Колбэки идут, поток не завис.
+            for _ in 0..3 {
+                c.lines[Role::Monitor as usize].live().unwrap().vitals.beats.fetch_add(1, Relaxed);
+                c.tick();
+            }
+            assert_eq!(c.lines[Role::Monitor as usize].live().is_some(), stays);
+        }
+    }
+
+    #[test]
+    fn change_of_lead_keeps_the_pause_between_attempts() {
+        let absent = DeviceChoice::Id("нет такого".into());
+        let mut c = control(EngineConfig {
+            mic: DeviceChoice::Off,
+            monitor: absent.clone(),
+            ..config(VirtualOut::None)
+        });
+        c.last_sound = Some(Instant::now());
+        c.lines[Role::Monitor as usize].job = Some(Job { which: choice(&absent).unwrap(), lead: true });
+        c.failed(Role::Monitor, Link::Lost(Loss::NotFound));
+        c.failed(Role::Monitor, Link::Lost(Loss::NotFound));
+        c.reconcile();
+        let line = &c.lines[Role::Monitor as usize];
+        assert_eq!(line.job.as_ref().map(|j| j.lead), Some(false));
+        assert!(line.failures == 2 && matches!(line.state, State::Waiting(_)), "попытки начались заново");
+        assert_eq!(line.link(), Link::Lost(Loss::NotFound));
+    }
 
     #[test]
     fn without_virtual_everything_sleeps_in_silence() {

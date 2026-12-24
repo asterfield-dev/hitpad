@@ -12,8 +12,7 @@ use kvak_dsp::ring::Consumer;
 use crate::mixer::{Mixer, Trash, discard};
 use crate::shared::{Handoff, Lead, Shared};
 
-/// Самый большой кусок, который ведущий просит за раз. Колбэк берёт микрофон
-/// из моста целиком, иначе мост неверно оценит запас.
+/// Самый большой кусок, который ведущий просит за раз.
 const PULL: usize = 1024;
 
 /// Что поменялось в соединениях. Приходит из `kvak-control`.
@@ -66,14 +65,15 @@ impl Core {
         }
     }
 
-    /// Стерео 48 кГц для ведущего выхода, не больше [`PULL`] кадров.
-    fn render(&mut self, lead: Lead, out: &mut [f32]) {
+    /// Стерео 48 кГц для ведущего выхода, не больше [`PULL`] кадров. `later`:
+    /// сколько ещё попросит тот же колбэк.
+    fn render(&mut self, lead: Lead, out: &mut [f32], later: usize) {
         self.apply_patches();
         let n = out.len() / 2;
         // Пока мост копит запас, микрофона как бы нет: детектор речи не
         // должен знакомиться с тишиной, которой в комнате не было.
         let mic = self.mic_rx.as_mut().and_then(|rx| {
-            let full = rx.pull(&mut self.mic[..n]);
+            let full = rx.pull(&mut self.mic[..n], later);
             self.shared.gaps[0].store(rx.underruns(), Relaxed);
             (full || self.mic[..n].iter().any(|&x| x != 0.0)).then_some(&self.mic[..n])
         });
@@ -108,11 +108,14 @@ impl Pump {
         Self { core, shared, lead, res, step: RATE as f64 / rate as f64, buf, at: 0, len: 0 }
     }
 
-    /// Заполняет стерео в частоте устройства.
-    pub fn fill(&mut self, out: &mut [f32]) {
+    /// Заполняет стерео в частоте устройства. `later`: сколько кадров того же
+    /// колбэка ещё впереди.
+    pub fn fill(&mut self, out: &mut [f32], later: usize) {
         let Some(res) = &mut self.res else {
+            let mut left = out.len() / 2 + later;
             for part in out.chunks_mut(PULL * 2) {
-                pull(&self.core, &self.shared, self.lead, part);
+                left -= part.len() / 2;
+                pull(&self.core, &self.shared, self.lead, part, left);
             }
             return;
         };
@@ -123,7 +126,8 @@ impl Pump {
                 let need = ((want - made) as f64 * self.step) as usize + 1;
                 self.len = need.min(PULL) * 2;
                 self.at = 0;
-                pull(&self.core, &self.shared, self.lead, &mut self.buf[..self.len]);
+                let left = need - self.len / 2 + (later as f64 * self.step) as usize;
+                pull(&self.core, &self.shared, self.lead, &mut self.buf[..self.len], left);
             }
             let (used, n) = res.process(&self.buf[self.at..self.len], &mut out[made * 2..]);
             self.at += used * 2;
@@ -132,11 +136,11 @@ impl Pump {
     }
 }
 
-fn pull(core: &Handoff<Core>, shared: &Shared, lead: Lead, out: &mut [f32]) {
+fn pull(core: &Handoff<Core>, shared: &Shared, lead: Lead, out: &mut [f32], later: usize) {
     // При смене ведущего старый колбэк может ещё раз сработать: он молчит,
     // иначе голоса побегут вдвое быстрее.
     let mine = shared.lead.load(Acquire) == lead as u8;
-    if !mine || core.try_with(|c| c.render(lead, out)).is_none() {
+    if !mine || core.try_with(|c| c.render(lead, out, later)).is_none() {
         out.fill(0.0);
     }
 }

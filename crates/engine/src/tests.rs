@@ -314,6 +314,19 @@ fn seek_lands_exactly() {
 }
 
 #[test]
+fn seek_before_the_first_sound_plays_only_the_new_place() {
+    let mut rig = Rig::new(plain());
+    rig.down(&voice(1, counting(19_000)));
+    rig.deck.seek(1, 12_000);
+    let (h, _) = rig.run(2400);
+    let heard = frame_numbers(&h[DELAY..]);
+    // Нарастает с тишины: середина звука не начинается с нуля.
+    assert!(heard[0] < 100 && heard[..241].is_sorted(), "{:?}", &heard[..8]);
+    assert_eq!(heard[240..243], [12_241, 12_242, 12_243]);
+    assert_eq!(rig.voices()[0].frame, 12_000 + 2400);
+}
+
+#[test]
 fn new_trim_does_not_interrupt() {
     let mut rig = Rig::new(plain());
     let v = Voice { looped: true, end: 18_000, ..voice(1, counting(19_000)) };
@@ -390,6 +403,50 @@ fn finished_sound_starts_again_in_any_mode() {
         rig.run(480);
         assert_eq!(rig.voices().len(), 1, "{mode:?}");
     }
+}
+
+/// Прослушивание не мешает собеседникам слышать тот же звук, и наоборот.
+#[test]
+fn preview_and_live_do_not_touch_each_other() {
+    use PlayMode::*;
+    for mode in [Restart, Overlap, Toggle, Pause, Hold] {
+        let mut rig = Rig::new(plain());
+        let live = Voice { mode, ..voice(1, counting(19_000)) };
+        let preview = Voice { route: Route::OnlyMe, ..live.clone() };
+        for (first, second) in [(&preview, &live), (&live, &preview)] {
+            rig.down(first);
+            rig.run(960);
+            rig.down(second);
+            rig.run(960);
+            let state: Vec<_> = rig.voices().iter().map(|v| (v.only_me, v.paused, v.frame)).collect();
+            let only_me = first.route == Route::OnlyMe;
+            assert_eq!(state, [(only_me, false, 1920), (!only_me, false, 960)], "{mode:?}");
+            // Отпустили клавишу: замолкает только её голос.
+            rig.deck.press(second.clone(), Press::Up);
+            rig.run(960);
+            assert_eq!(rig.voices().len(), if mode == Hold { 1 } else { 2 }, "{mode:?}");
+            // `stop` останавливает оба.
+            rig.deck.stop(1);
+            rig.run(960);
+            assert!(rig.voices().is_empty());
+        }
+    }
+}
+
+#[test]
+fn update_keeps_the_route() {
+    let mut rig = Rig::new(plain());
+    let live = voice(1, sine(440.0, 48_000));
+    let preview = Voice { route: Route::OnlyMe, ..live.clone() };
+    rig.down(&preview);
+    rig.run(960);
+    rig.deck.update(Voice { gain_db: -6.0, ..live.clone() });
+    let (heard, sent) = rig.run(4800);
+    assert!(sent.iter().all(|&v| v == 0.0), "прослушивание ушло собеседникам");
+    assert!((rms(&heard[2400..]) - 0.3535).abs() < 0.01, "изменили чужой голос");
+    rig.deck.update(Voice { gain_db: -6.0, ..preview });
+    let (heard, _) = rig.run(9600);
+    assert!((rms(&heard[4800..]) - 0.177).abs() < 0.01);
 }
 
 #[test]
@@ -622,22 +679,65 @@ fn nothing_clicks() {
 
 #[test]
 fn slow_disk_fades_instead_of_clicking() {
-    let mut rig = Rig::new(plain());
-    rig.down(&voice(1, sine(200.0, 96_000)));
-    let mut heard = Vec::new();
-    // `kvak-io` не успевает: очередь кончается, потом дочитывается.
-    for _ in 0..3 {
-        rig.deck.service();
-        for _ in 0..60 {
-            let (mut a, mut b) = ([0.0; 960], [0.0; 960]);
-            realtime(|| rig.mixer.render(480, None, Some(&mut a), Some(&mut b)));
-            heard.extend(a.iter().step_by(2));
+    // При 256 и 512 очередь кончается ровно на границе блока.
+    for block in [480, 512, 256] {
+        let mut rig = Rig::new(plain());
+        rig.down(&voice(1, sine(200.0, 96_000)));
+        let mut heard = Vec::new();
+        // `kvak-io` не успевает: очередь кончается, потом дочитывается.
+        for _ in 0..3 {
+            rig.deck.service();
+            for _ in 0..28_800 / block {
+                let (mut a, mut b) = (vec![0.0; block * 2], vec![0.0; block * 2]);
+                realtime(|| rig.mixer.render(block, None, Some(&mut a), Some(&mut b)));
+                heard.extend(a.iter().step_by(2));
+            }
         }
+        assert!(heard.windows(4800).any(|w| w.iter().all(|&v| v == 0.0)), "голода не случилось");
+        assert!(max_jump(&heard) < 0.03, "блок {block}: {}", max_jump(&heard));
+        // Ничего не пропущено: позиция равна тому, что действительно сыграно.
+        assert_eq!(rig.voices()[0].frame, 3 * 16_384);
     }
-    assert!(heard.windows(4800).any(|w| w.iter().all(|&v| v == 0.0)), "голода не случилось");
+}
+
+#[test]
+fn broken_file_ends_softly() {
+    let mut rig = Rig::new(plain());
+    let v = voice(1, sine(200.0, 96_000));
+    rig.down(&v);
+    rig.deck.service();
+    std::fs::File::options().write(true).open(&v.path).unwrap().set_len(44).unwrap();
+    let mut heard = Vec::new();
+    for _ in 0..40 {
+        let (mut a, mut b) = ([0.0; 1024], [0.0; 1024]);
+        realtime(|| rig.mixer.render(512, None, Some(&mut a), Some(&mut b)));
+        heard.extend(a.iter().step_by(2));
+        rig.deck.service();
+    }
+    assert!(rig.voices().is_empty() && heard[16_000..16_384].iter().any(|&v| v != 0.0));
     assert!(max_jump(&heard) < 0.03, "{}", max_jump(&heard));
-    // Ничего не пропущено: позиция равна тому, что действительно сыграно.
-    assert_eq!(rig.voices()[0].frame, 3 * 16_384);
+}
+
+#[test]
+fn new_fades_and_end_do_not_jump() {
+    let base = Voice { fade_in: 4800, ..voice(1, sine(200.0, 48_000)) };
+    // Правка приходит на гребне волны, один раз посреди нарастания.
+    for (before, change) in [
+        (24_060, Voice { fade_out: 40_000, ..base.clone() }),
+        (24_060, Voice { fade_out: 9600, end: 30_000, ..base.clone() }),
+        (24_060, Voice { fade_in: 40_000, ..base.clone() }),
+        (2460, Voice { fade_in: 0, ..base.clone() }),
+        // До нового конца меньше, чем длится переход.
+        (24_060, Voice { fade_out: 9600, end: 24_160, ..base.clone() }),
+    ] {
+        let mut rig = Rig::new(plain());
+        rig.down(&base);
+        let (mut heard, _) = rig.run(before);
+        rig.deck.update(change.clone());
+        heard.extend(rig.run(48_000).0);
+        assert!(max_jump(&heard) < 0.03, "{change:?}: {}", max_jump(&heard));
+        assert_eq!(heard.last(), Some(&0.0));
+    }
 }
 
 #[test]
@@ -693,7 +793,7 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
 
         deck.press(voice(1, sine(200.0, 96_000)), Press::Down);
         let mut out = vec![1.0; 700];
-        realtime(|| pump.fill(&mut out));
+        realtime(|| pump.fill(&mut out, 0));
         assert!(out.iter().all(|&v| v == 0.0), "ведёт не он");
 
         shared.lead.store(Lead::Monitor as u8, Relaxed);
@@ -702,7 +802,7 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
         while heard.len() < rate as usize {
             deck.service();
             mic.push(&hum);
-            realtime(|| pump.fill(&mut out));
+            realtime(|| pump.fill(&mut out, 0));
             heard.extend(out.iter().step_by(2));
         }
         let peak = heard.iter().fold(0.0f32, |p: f32, v: &f32| p.max(v.abs()));
@@ -715,6 +815,34 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
 
         // Мосты тоже умирают не в аудиопотоке.
         assert!(patch_tx.push(Patch::Mic(None)).is_ok());
-        realtime(|| pump.fill(&mut out));
+        realtime(|| pump.fill(&mut out, 0));
+    }
+}
+
+/// Микрофон берут из моста частями, а новых данных до конца колбэка нет.
+#[test]
+fn long_callback_does_not_starve_the_mic() {
+    for (rate, part) in [(48_000, 8192), (48_000, 512), (96_000, 512), (44_100, 8192)] {
+        let shared = Arc::new(Shared::new(&plain()));
+        let (_, cmd_rx) = ring(8);
+        let (trash_tx, _trash) = ring(8);
+        let (mut patch_tx, patch_rx) = ring(8);
+        let mixer = Mixer::new(shared.clone(), cmd_rx, trash_tx);
+        let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
+        let mut pump = Pump::new(core, shared.clone(), Lead::Virtual, rate);
+        shared.lead.store(Lead::Virtual as u8, Relaxed);
+        let (mut mic, rx) = kvak_dsp::bridge::bridge(1, rate, 48_000, 8.7);
+        assert!(patch_tx.push(Patch::Mic(Some(Box::new(rx)))).is_ok());
+        let mut out = vec![0.0; 8192 * 2];
+        for _ in 0..60 {
+            mic.push(&[0.1; 8192]);
+            let mut left = 8192;
+            for part in out.chunks_mut(part * 2) {
+                left -= part.len() / 2;
+                realtime(|| pump.fill(part, left));
+            }
+        }
+        assert_eq!(shared.gaps[0].load(Relaxed), 0, "{rate} Гц по {part}");
+        assert!(out.iter().all(|&v| v != 0.0));
     }
 }
