@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! All that moves by itself: levels, progress, the time of messages.
 //!
 //! There is one timer, and it runs only while the window is seen and has something to update. In the

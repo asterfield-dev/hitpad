@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The minimum of CoreAudio/AudioServerPlugIn.h, AudioHardwareBase.h, CoreAudioBaseTypes.h
 //! and CoreFoundation. `harness/harness.c` checks selectors, layouts and the order of
 //! methods against the SDK headers: it is built with them and calls the finished driver.

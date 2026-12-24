@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The nearest known word to a mistyped one.
 
 /// `None` when nothing is near enough to be what was meant.

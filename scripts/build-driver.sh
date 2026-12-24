@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds Hitpad.driver, the virtual microphone for macOS, and Hitpad.driver.sha256 with the sums
 # of its files. Installs nothing.
 #   scripts/build-driver.sh [--out DIR] [--check]

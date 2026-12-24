@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The `hitpad-control` thread: which devices are open, who leads, what to do when a
 //! device is gone.
 //!

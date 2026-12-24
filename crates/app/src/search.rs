@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Search by name: case and a forgotten keyboard layout do not matter.
 
 /// The lower, the higher in the list. `None`: does not match.

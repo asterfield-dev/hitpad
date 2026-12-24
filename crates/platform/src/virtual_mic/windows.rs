@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows: our effect on the real microphone, see [`effect`]. Where it does not work, VB-CABLE
 //! of VB-Audio. That one is not ours and not in our packages: a button opens its page.
 

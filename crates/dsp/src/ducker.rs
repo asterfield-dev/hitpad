@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Auto ducking: while the person speaks, the sounds are quieter.
 //!
 //! The threshold adjusts by itself. It stays above the noise of the room and, when the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! When somebody begins to listen to the virtual microphone and when the last one has left. The
 //! voice goes through hitpad only in between.
 

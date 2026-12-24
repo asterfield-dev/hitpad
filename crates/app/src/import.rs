@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Where files come from: the file dialog, drag and drop, the queue to read.
 
 use std::collections::VecDeque;

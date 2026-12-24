@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Cuts the interface fonts out of the variable Sofia Sans.
 
     scripts/fonts.py DIR    DIR holds SofiaSans.ttf and SofiaSansExtraCondensed.ttf

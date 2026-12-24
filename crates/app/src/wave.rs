@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The wave of the editor: how tall every bar is, and nothing about pixels or colours.
 
 use hitpad_library::Peaks;

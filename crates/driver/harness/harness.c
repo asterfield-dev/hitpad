@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Checks Hitpad.driver without installing it: loads the bundle through CFPlugIn, as the
 // audio server does, and behaves like a host. Written in C with the SDK headers on purpose:
 // this way a mistake in src/ffi.rs cannot hide in shared definitions.

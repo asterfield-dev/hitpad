@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! CoreAudio directly, with no go-between.
 //!
 //! Why not cpal: the virtual microphone is hidden from enumeration, and one would have to

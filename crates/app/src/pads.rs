@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The tiles of the main screen: the selection, the groups, what is playing.
 
 use std::collections::HashMap;

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Removes the virtual microphone. The sound of all programs stops for a couple of seconds:
 # the audio server restarts. It is built into the app the same way as install.sh. By hand:
 #   sudo bash crates/driver/uninstall.sh

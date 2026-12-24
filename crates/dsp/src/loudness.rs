@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Integrated loudness by ITU-R BS.1770-4 and the true peak.
 
 use crate::biquad::{Biquad, Coeffs};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Smooth changes of volume so that sliders do not click, and a soft cut.
 
 use crate::RATE;

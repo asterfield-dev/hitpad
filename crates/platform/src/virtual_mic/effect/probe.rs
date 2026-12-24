@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Listens to a microphone for a moment, as another program would, and looks whether our effect
 //! was there.
 

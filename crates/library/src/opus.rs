@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Opus on top of `opus-decoder`. We parse a multichannel stream ourselves: the packet
 //! splitter of the crate takes the first byte (TOC) for a length and does not read what
 //! libopus writes.

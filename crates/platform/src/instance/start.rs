@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Starting hitpad in the tray from a command, as a process of its own: it outlives the
 //! terminal or the agent that asked, and holds nothing of theirs open.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! macOS: our own HAL driver `Hitpad.driver`, installed by a script with administrator rights.
 
 use super::hal::{self, device_by_uid};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What is stored in `library.json` and `settings.json`.
 //!
 //! Every field has a default: a newer version always reads an old file, and a damaged

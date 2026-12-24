@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What a command answers when it could not do its work.
 
 use serde_json::{Map, Value, json};

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The method table of AudioServerPlugInDriverInterface and the CFPlugIn factory.
 
 use std::ffi::c_void;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The library on disk: `library.json`, `settings.json`, `sounds/`.
 
 use std::cmp::Ordering;

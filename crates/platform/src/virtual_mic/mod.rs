@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The virtual microphone: one view of it for three systems.
 
 #[cfg(target_os = "macos")]

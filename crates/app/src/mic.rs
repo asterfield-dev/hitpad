@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The virtual microphone: whether it is there, how it is installed, the banner above the tiles.
 
 use std::cell::RefCell;

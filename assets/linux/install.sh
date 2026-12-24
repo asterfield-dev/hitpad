@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Installs hitpad for the current user, without root. To remove: install.sh --remove
 set -eu
 cd "$(dirname "$0")"

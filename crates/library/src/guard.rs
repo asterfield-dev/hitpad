@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Third-party decoders panic on damaged files. For us that is just a bad file, not a
 //! crash of the program.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A theme from a file: finds it, puts it into the windows and follows its changes.
 
 pub mod file;

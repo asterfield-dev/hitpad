@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows and systems: what every OS does in its own way and Slint does not have.
 //! The rest of the app sees only what is declared here.
 //!

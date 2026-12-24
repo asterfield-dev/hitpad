@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The object Windows talks to: a class factory and the interfaces of an APO.
 //!
 //! One rule goes through all of it: an error here can cost a person the microphone, so whatever

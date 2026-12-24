@@ -1,3 +1,4 @@
+; SPDX-License-Identifier: Apache-2.0
 ; The hitpad installer for the current user, without administrator rights.
 ; Built by scripts/bundle-windows.sh, which also passes:
 ;   VERSION  0.1.0-alpha.1

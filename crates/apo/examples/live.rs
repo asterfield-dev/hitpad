@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Tries the effect in a running Windows: records a microphone as another program would, plays
 //! a tone, and takes the part of hitpad. scripts/check-apo.ps1 uses it.
 //!

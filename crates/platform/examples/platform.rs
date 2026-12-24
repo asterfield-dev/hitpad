@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What the crate sees on this machine. Changes nothing.
 //!
 //! --listen   then says who begins to listen to the virtual microphone and who leaves, until Ctrl+C

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """hitpad starter sounds: all synthesized here, with no recordings or samples from others.
 
     python3 scripts/sounds.py                 # all six into assets/starter/*.opus

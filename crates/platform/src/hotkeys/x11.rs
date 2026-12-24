@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Global hotkeys of X11.
 //!
 //! `global-hotkey` looks at its connection every 50 ms: an idle program wakes for ever and a key

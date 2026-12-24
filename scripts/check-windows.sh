@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Checks the zip and the installer from dist: portable mode, silent install, update over a
 # running program, uninstall.
 #   scripts/check-windows.sh

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Mock data for preview and shots. It also shows how the controller
 //! fills the globals.
 #![allow(dead_code)] // a shared module, each example needs its own part

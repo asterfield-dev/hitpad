@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Reading Core Audio HAL properties. A few calls do not need a separate crate.
 
 use super::cf;

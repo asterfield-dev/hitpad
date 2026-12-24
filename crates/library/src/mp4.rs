@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The encoder delay in mp4: symphonia does not read the edit list (`elst`), and without
 //! it a couple of dozen milliseconds of silence stay at the start of every m4a.
 

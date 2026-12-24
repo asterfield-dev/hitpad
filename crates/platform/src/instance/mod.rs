@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! One hitpad at a time, and commands for it.
 //!
 //! Who takes the lock file is the first. It listens on a Unix socket (on Windows TCP on

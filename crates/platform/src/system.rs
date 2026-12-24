@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Small questions to the system: language, file manager, browser, memory.
 
 use std::io;

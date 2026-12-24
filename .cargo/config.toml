@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The C runtime inside hitpad.exe: else the program asks for vcredist on a clean Windows.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]

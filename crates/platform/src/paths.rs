@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Where hitpad keeps its data and socket.
 
 use std::ffi::OsString;

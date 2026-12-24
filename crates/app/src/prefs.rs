@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The settings. One rule: a field changes, `edited` applies it, `committed` writes it to the
 //! disk.
 

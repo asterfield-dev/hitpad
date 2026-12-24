@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Loads the finished DLL the way the audio engine of Windows does and checks what a person
 //! would notice. Installs nothing, and runs under Wine as well.
 //!

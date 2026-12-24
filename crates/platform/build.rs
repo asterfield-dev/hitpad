@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Puts the microphone effect for Windows into the program. `scripts/build-apo.sh` builds it
 //! first, `HITPAD_APO_DLL` says where it is. Without it hitpad offers VB-CABLE.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The tree of objects: the plug-in, two devices, one stream in each. Whether a property
 //! exists, how large it is and what it equals is decided by one function, `get`, so the
 //! answers of HasProperty, GetPropertyDataSize and GetPropertyData cannot disagree.

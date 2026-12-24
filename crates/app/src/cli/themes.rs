@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! `hitpad theme`: the files of docs/themes.md. What a theme does to the window is in `look`.
 
 use std::fmt::Write as _;

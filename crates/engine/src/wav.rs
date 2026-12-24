@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Reading WAV: 16-bit PCM, 48 kHz, 1 or 2 channels. `hitpad-library` writes nothing else.
 
 use std::fs::File;

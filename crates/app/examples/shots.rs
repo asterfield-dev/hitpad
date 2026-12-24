@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Pictures of all screens with no window: `cargo run --example shots -- <folder> [part of a name]`.
 //! After them: `--scale=1.25`, `--theme=light`, `--language=de`, `--shape=0,4,24,1.3,96,44`,
 //! `--hide=search,meter`. A scene that begins with `film`

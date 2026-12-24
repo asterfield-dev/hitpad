@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The side that answers: does in the running hitpad what a command says.
 //!
 //! A command comes in a thread of its own. What needs the state of the program goes to the main

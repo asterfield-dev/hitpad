@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! `hitpad watch`: tells who asked what has changed, a line for each thing.
 //!
 //! While nobody watches there is no timer and nothing is compared. With a watcher one timer of

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The whole way from a press to the buses without devices: a real [`Deck`] and
 //! [`Mixer`], real files, the test moves the time.
 

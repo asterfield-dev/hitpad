@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Installs the virtual microphone. The sound of all programs stops for a couple of seconds:
 # the audio server restarts.
 #

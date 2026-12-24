@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The first setup: one page where the rows get their check marks by themselves.
 
 use std::io;

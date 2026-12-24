@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The mixer: voices and the microphone come in, two buses go out. It knows nothing of
 //! devices or the OS, so tests cover all of it.
 //!

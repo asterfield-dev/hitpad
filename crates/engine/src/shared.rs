@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! What the audio thread and the rest see at the same time. Only atomics.
 
 use std::cell::UnsafeCell;

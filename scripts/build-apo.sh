@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds hitpad_apo.dll, the effect that adds sounds to a microphone on Windows. Installs nothing.
 #   scripts/build-apo.sh [--out DIR] [--check]
 # --out    where to put the DLL, dist by default

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A queue with one writer and one reader, without locks.
 
 use std::cell::UnsafeCell;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Stops Windows Audio for a moment, which is what it takes for new effects to be loaded.
 
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};

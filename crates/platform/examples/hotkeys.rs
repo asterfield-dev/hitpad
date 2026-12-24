@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! A live check of keys: registering and removing on a real system.
 //!
 //! `cargo run -p hitpad-platform --example hotkeys -- [combo] [seconds]`

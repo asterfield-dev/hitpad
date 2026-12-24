@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Windows tells when a device comes, goes or becomes the default one.
 
 use std::sync::Mutex;

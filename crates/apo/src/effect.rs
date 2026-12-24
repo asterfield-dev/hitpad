@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Adds a sound to a block of the microphone.
 //!
 //! Buffers come from outside with any alignment, so samples are read and written unaligned.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The wave for the pictures: how tall the bars are, as src/wave.rs makes them from a real file.
 
 /// Like a trombone: silence, four notes, silence.
