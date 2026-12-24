@@ -1,19 +1,19 @@
-//! Бэкенд для macOS поверх `IOSurface`. Добавлен в kvak, в softbuffer 0.4.8 его нет.
+//! The macOS backend on top of `IOSurface`. Added in kvak, softbuffer 0.4.8 does not have it.
 //!
-//! Зачем: `cg.rs` на каждый кадр выделяет новый `Vec`, а CoreAnimation копирует его к себе. Кадр
-//! живёт в памяти процесса в нескольких экземплярах, а `age()` всегда 0, поэтому рендерер каждый
-//! раз рисует окно целиком. `IOSurface` композитор читает напрямую, без копии.
+//! Why: `cg.rs` allocates a new `Vec` for every frame, and CoreAnimation copies it to itself. A
+//! frame lives in the memory of the process several times over, and `age()` is always 0, so the
+//! renderer draws the whole window each time. The compositor reads `IOSurface` with no copy.
 //!
-//! Как устроено:
-//! - `front` показан на экране, писать в него нельзя;
-//! - рисуем в свободную поверхность, перед этим догоняя её до `front` копией устаревших
-//!   прямоугольников. Поэтому `age()` почти всегда 1, и рендереру не нужно помнить, что
-//!   изменилось два кадра назад;
-//! - через [`IDLE`] без новых кадров запасные поверхности освобождаются, остаётся одна.
+//! How it works:
+//! - `front` is shown on the screen and must not be written to;
+//! - we draw into a free surface, after bringing it up to `front` by copying the stale
+//!   rectangles. So `age()` is almost always 1, and the renderer does not have to remember what
+//!   changed two frames ago;
+//! - after [`IDLE`] with no new frames the spare surfaces are freed, one stays.
 //!
-//! Слой, KVO и геометрия взяты из `cg.rs`. Подход с `IOSurface`, цветовое пространство через
-//! `IOSurfaceSetValue` и выбор любой свободной поверхности взяты из черновиков
-//! <https://github.com/rust-windowing/softbuffer/pull/329> и
+//! The layer, KVO and geometry come from `cg.rs`. The `IOSurface` approach, the color space
+//! through `IOSurfaceSetValue` and the choice of any free surface come from the drafts
+//! <https://github.com/rust-windowing/softbuffer/pull/329> and
 //! <https://github.com/rust-windowing/softbuffer/pull/389> (MIT OR Apache-2.0).
 use crate::backend_interface::*;
 use crate::error::InitError;
@@ -46,64 +46,64 @@ use std::ptr::{self, NonNull};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-/// Сколько ждать без новых кадров, прежде чем освободить запасные поверхности.
+/// How long to wait with no new frames before freeing the spare surfaces.
 ///
-/// Меньше нельзя: пауза между кадрами обычной анимации не должна приводить к пересозданию. Больше
-/// незачем: пересоздание с копией кадра Retina-окна 980×660 занимает около 2 мс.
+/// No less: a pause between frames of a normal animation must not lead to recreating them. No
+/// need for more: recreating with a frame copy for a 980×660 Retina window takes about 2 ms.
 const IDLE: Duration = Duration::from_millis(500);
 
-/// Предел числа поверхностей: показанная, та, что композитор ещё не отпустил, и рабочая.
+/// The most surfaces: the shown one, the one the compositor still holds, and the working one.
 const MAX_SURFACES: usize = 3;
 
-/// Сколько миллисекунд ждать, пока композитор отпустит вторую поверхность, прежде чем завести третью.
+/// How many ms to wait for the compositor to free the second surface before making a third.
 ///
-/// Обычно она уже свободна. Короткое ожидание изредка избавляет от лишних 10 МБ, длинное было бы
-/// заметно как рывок.
+/// Usually it is free already. A short wait now and then saves an extra 10 MB, a long one would
+/// be seen as a stutter.
 const COMPOSITOR_LATE: u32 = 4;
 
-/// Сколько миллисекунд ждать, если заняты все. Чуть больше кадра при 60 Гц.
+/// How many ms to wait if all are taken. A bit more than a frame at 60 Hz.
 const GIVE_UP: u32 = 20;
 
-/// Третья поверхность нужна, только пока композитор запаздывает. Не пригодилась столько кадров
-/// подряд, значит, пора её отпустить, не дожидаясь конца анимации.
+/// The third surface is needed only while the compositor is late. Not used for this many frames
+/// in a row means it is time to let it go without waiting for the animation to end.
 const UNUSED_FRAMES: u8 = 60;
 
-/// Сколько устаревших прямоугольников помнить на поверхность, дальше проще скопировать кадр целиком.
+/// How many stale rectangles to keep per surface, past that copying the whole frame is easier.
 const MAX_STALE_RECTS: usize = 16;
 
-/// `kCVPixelFormatType_32BGRA`. Форматы без альфы (`BGRX` и подобные) CoreAnimation не показывает.
+/// `kCVPixelFormatType_32BGRA`. CoreAnimation does not show formats without alpha (`BGRX` etc).
 const PIXEL_FORMAT_BGRA: i32 = 0x42475241;
 
 /// `NSWindowOcclusionStateVisible`.
 const OCCLUSION_STATE_VISIBLE: usize = 1 << 1;
 
-// winit и так линкует AppKit; отдельная зависимость от objc2-app-kit ради одной константы не нужна.
+// winit links AppKit anyway; one constant is no reason for a dependency on objc2-app-kit.
 #[link(name = "AppKit", kind = "framework")]
 extern "C" {
     static NSWindowDidChangeOcclusionStateNotification: &'static NSString;
 }
 
-/// Раскладка кадра в памяти.
+/// The layout of a frame in memory.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Layout {
     width: usize,
     height: usize,
-    /// Байт в строке у потребителя: softbuffer 0.4 обещает сплошной срез `width * height`.
+    /// Bytes per row for the user: softbuffer 0.4 promises one solid slice of `width * height`.
     tight: usize,
-    /// Байт в строке у `IOSurface`.
+    /// Bytes per row of the `IOSurface`.
     stride: usize,
 }
 
 impl Layout {
     fn new(width: usize, height: usize) -> Self {
         let tight = width * 4;
-        // IOSurface создаётся с любым шагом строки, но показывается не с любым: при
-        // невыровненном шаге слой остаётся пустым (проверено на M1, macOS 27). GPU Apple хватает 16
-        // байт, это 4 пикселя. Для остальных GPU берём то, что советует система.
+        // An IOSurface is created with any row stride but not shown with any: with an unaligned
+        // stride the layer stays empty (checked on M1, macOS 27). Apple GPUs are fine with 16
+        // bytes, that is 4 pixels. For other GPUs we take what the system advises.
         let align = if cfg!(target_arch = "aarch64") {
             16
         } else {
-            // SAFETY: Константа фреймворка, живёт всё время работы процесса.
+            // SAFETY: A framework constant, lives as long as the process.
             IOSurfaceRef::align_property(unsafe { kIOSurfaceBytesPerRow }, 1).max(16)
         };
         Self {
@@ -118,7 +118,7 @@ impl Layout {
         self.tight == self.stride
     }
 
-    /// Прямоугольник в границах кадра: `(x, y, ширина, высота)`.
+    /// The rectangle within the frame: `(x, y, width, height)`.
     fn clamp(&self, rect: &Rect) -> Option<(usize, usize, usize, usize)> {
         let (x, y) = (rect.x as usize, rect.y as usize);
         let width = (rect.width.get() as usize).min(self.width.checked_sub(x)?);
@@ -127,7 +127,7 @@ impl Layout {
     }
 }
 
-/// Чем поверхность отстала от показанного кадра.
+/// How far a surface is behind the shown frame.
 #[derive(Debug)]
 enum Stale {
     Rects(Vec<Rect>),
@@ -135,7 +135,7 @@ enum Stale {
 }
 
 impl Stale {
-    /// `None` означает, что изменилось всё.
+    /// `None` means everything changed.
     fn add(&mut self, damage: Option<&[Rect]>) {
         match (&mut *self, damage) {
             (Self::Rects(rects), Some(damage)) if rects.len() + damage.len() <= MAX_STALE_RECTS => {
@@ -146,25 +146,25 @@ impl Stale {
     }
 }
 
-/// Одна поверхность.
+/// One surface.
 #[derive(Debug)]
 struct Frame {
     surface: CFRetained<IOSurfaceRef>,
     stale: Stale,
-    /// Сколько кадров подряд поверхность не брали в работу.
+    /// How many frames in a row the surface was not taken for work.
     unused: u8,
 }
 
-// SAFETY: IOSurface потокобезопасна (в SDK помечена NS_SWIFT_SENDABLE), а её пиксели мы меняем
-// только через `BufferImpl`, который владеет `Frame` единолично.
+// SAFETY: IOSurface is thread safe (marked NS_SWIFT_SENDABLE in the SDK), and we change its
+// pixels only through `BufferImpl`, which is the sole owner of the `Frame`.
 unsafe impl Send for Frame {}
-// SAFETY: См. выше.
+// SAFETY: See above.
 unsafe impl Sync for Frame {}
 
 impl Frame {
     fn new(layout: &Layout) -> Result<Self, SoftBufferError> {
         let properties = CFMutableDictionary::<CFString, CFType>::empty();
-        // SAFETY: Константы фреймворка, живут всё время работы процесса.
+        // SAFETY: Framework constants, live as long as the process.
         let entries = unsafe {
             [
                 (kIOSurfaceWidth, layout.width as i64),
@@ -179,7 +179,7 @@ impl Frame {
         }
 
         let properties: &CFDictionary = properties.as_opaque();
-        // SAFETY: Ключи и типы значений соответствуют документации `IOSurfaceCreate`.
+        // SAFETY: The keys and value types match the `IOSurfaceCreate` documentation.
         let surface = unsafe { IOSurfaceRef::new(properties) }
             .filter(|surface| surface.bytes_per_row() == layout.stride)
             .ok_or_else(|| {
@@ -189,10 +189,10 @@ impl Frame {
                 ))
             })?;
 
-        // Без этого композитор считает, что пиксели уже в пространстве экрана, и на P3-дисплее
-        // цвета становятся ядовитыми. Device RGB, потому что его же использует `cg.rs`.
+        // Without this the compositor takes the pixels to be in the screen's space already, and
+        // on a P3 display the colors turn garish. Device RGB because `cg.rs` uses it too.
         if let Some(list) = CGColorSpace::new_device_rgb().and_then(|space| space.property_list()) {
-            // SAFETY: Для этого ключа ожидается property list цветового пространства.
+            // SAFETY: This key expects a property list of a color space.
             unsafe { surface.set_value(kIOSurfaceColorSpace, &list) };
         }
 
@@ -204,7 +204,7 @@ impl Frame {
     }
 
     fn lock(&self, options: IOSurfaceLockOptions) -> Result<(), SoftBufferError> {
-        // SAFETY: `seed` можно не передавать.
+        // SAFETY: `seed` may be left out.
         match unsafe { self.surface.lock(options, ptr::null_mut()) } {
             0 => Ok(()),
             code => Err(platform_error(format!("IOSurfaceLock failed: {code:#x}"))),
@@ -212,20 +212,20 @@ impl Frame {
     }
 
     fn unlock(&self, options: IOSurfaceLockOptions) {
-        // SAFETY: `seed` можно не передавать. Каждый вызов парный к `lock` с теми же флагами.
+        // SAFETY: `seed` may be left out. Each call pairs with a `lock` with the same flags.
         let code = unsafe { self.surface.unlock(options, ptr::null_mut()) };
         debug_assert_eq!(code, 0, "IOSurfaceUnlock failed");
     }
 
-    /// Адрес первого пикселя. Действителен, пока поверхность заблокирована.
+    /// The address of the first pixel. Valid while the surface is locked.
     fn base(&self) -> *mut u8 {
         self.surface.base_address().as_ptr().cast()
     }
 
-    /// Разрешает системе забрать память. До этого момента содержимое цело, но в расход
-    /// процесса (`phys_footprint`) уже не входит.
+    /// Lets the system take the memory. Until it does, the content is intact but no longer
+    /// counts against the process (`phys_footprint`).
     fn set_volatile(&self) {
-        // SAFETY: Прежнее состояние можно не запрашивать.
+        // SAFETY: The previous state need not be asked for.
         let code = unsafe {
             self.surface.set_purgeable(
                 IOSurfacePurgeabilityState::PurgeableVolatile.0,
@@ -235,10 +235,10 @@ impl Frame {
         debug_assert_eq!(code, 0, "IOSurfaceSetPurgeable failed");
     }
 
-    /// Забирает память обратно. `false`, если система успела её отдать и содержимое потеряно.
+    /// Takes the memory back. `false` if the system already gave it away and the content is lost.
     fn set_resident(&self) -> bool {
         let mut old = IOSurfacePurgeabilityState::PurgeableEmpty.0;
-        // SAFETY: `old` живёт дольше вызова.
+        // SAFETY: `old` outlives the call.
         let code = unsafe {
             self.surface
                 .set_purgeable(IOSurfacePurgeabilityState::PurgeableNonVolatile.0, &mut old)
@@ -246,17 +246,17 @@ impl Frame {
         code == 0 && old != IOSurfacePurgeabilityState::PurgeableEmpty.0
     }
 
-    /// Доводит содержимое до состояния `front`. `self` должна быть заблокирована на запись.
+    /// Brings the content up to the state of `front`. `self` must be locked for writing.
     ///
-    /// На выходе строки лежат вплотную, как их ждёт потребитель.
+    /// On return the rows are packed tight, as the user expects them.
     fn catch_up(&mut self, front: &Frame, layout: &Layout) -> Result<(), SoftBufferError> {
         front.lock(IOSurfaceLockOptions::ReadOnly)?;
         let (src, dst) = (front.base(), self.base());
         let copy = |x: usize, y: usize, width: usize, height: usize| {
             for row in y..y + height {
-                // SAFETY: `x + width <= layout.width` и `row < layout.height`, оба смещения внутри
-                // `stride * height`. Поверхности разные, значит, области не пересекаются. `front`
-                // никто не пишет: композитор только читает, а мы пишем лишь в свободные.
+                // SAFETY: `x + width <= layout.width` and `row < layout.height`, both offsets are
+                // within `stride * height`. The surfaces differ, so the areas do not overlap. No
+                // one writes `front`: the compositor only reads, and we write only to free ones.
                 unsafe {
                     ptr::copy_nonoverlapping(
                         src.add(row * layout.stride + x * 4),
@@ -267,8 +267,8 @@ impl Frame {
             }
         };
         match &self.stale {
-            // При невыровненной ширине строки этой поверхности раздвинуты прошлым показом, и
-            // сплошного кадра в ней нет: берём его целиком из `front`.
+            // With an unaligned width the last present spread the rows of this surface, and it
+            // holds no solid frame: take the whole of it from `front`.
             Stale::Rects(rects) if layout.is_tight() => {
                 for (x, y, width, height) in rects.iter().filter_map(|rect| layout.clamp(rect)) {
                     copy(x, y, width, height);
@@ -282,30 +282,30 @@ impl Frame {
     }
 }
 
-/// Поверхности окна. Общие для `IOSurfaceImpl` и наблюдателя, который чистит их по таймеру.
+/// The surfaces of a window. Shared by `IOSurfaceImpl` and the observer that frees them on a timer.
 #[derive(Debug, Default)]
 struct Pool {
-    /// Последний показанный кадр.
+    /// The last shown frame.
     front: Option<Frame>,
-    /// Остальные. Композитор может ещё держать часть из них.
+    /// The rest. The compositor may still hold some of them.
     back: Vec<Frame>,
-    /// Содержимому нельзя верить: сменился масштаб.
+    /// The content cannot be trusted: the scale changed.
     invalid: bool,
-    /// Окно убрано с экрана.
+    /// The window is off the screen.
     hidden: bool,
-    /// Таймер простоя взведён.
+    /// The idle timer is set.
     timer: bool,
     last_present: Option<Instant>,
 }
 
 impl Pool {
-    /// Забывает поверхности. Показанную держит слой, пока не получит новую.
+    /// Forgets the surfaces. The layer holds the shown one until it gets a new one.
     fn clear(&mut self) {
         self.front = None;
         self.back.clear();
     }
 
-    /// Поверхность для следующего кадра: та из свободных, что отстала меньше всех.
+    /// The surface for the next frame: the free one that is least behind.
     fn take_back(&mut self, layout: &Layout) -> Result<Frame, SoftBufferError> {
         for attempt in 0..GIVE_UP {
             let free = (0..self.back.len())
@@ -320,8 +320,8 @@ impl Pool {
             }
             std::thread::sleep(Duration::from_millis(1));
         }
-        // Композитор не отпускает ничего. Возможный разрыв кадра лучше неограниченного роста
-        // памяти, поэтому берём самую давнюю.
+        // The compositor frees nothing. A torn frame is better than memory that grows without
+        // limit, so take the oldest one.
         let oldest = (0..self.back.len()).max_by_key(|&index| self.back[index].unused);
         match oldest {
             Some(index) => Ok(self.back.swap_remove(index)),
@@ -355,8 +355,8 @@ struct Ivars {
 
 define_class!(
     #[unsafe(super(NSObject))]
-    // Имя отличается от `cg.rs`: классы Objective-C общие на процесс, и вторая копия softbuffer в
-    // программе не должна с ним столкнуться.
+    // The name differs from `cg.rs`: Objective-C classes are shared by the whole process, and a
+    // second copy of softbuffer in the program must not clash with it.
     #[name = "KvakSoftbufferObserver"]
     #[ivars = Ivars]
     #[derive(Debug)]
@@ -396,11 +396,11 @@ impl Observer {
             view: SendView(Weak::new(view)),
             pool: Mutex::default(),
         });
-        // SAFETY: Обычный `-[NSObject init]`.
+        // SAFETY: A plain `-[NSObject init]`.
         unsafe { msg_send![super(this), init] }
     }
 
-    /// Под этой блокировкой нельзя звать AppKit и CoreAnimation: они могут позвать нас обратно.
+    /// Do not call AppKit or CoreAnimation under this lock: they may call back into us.
     fn pool(&self) -> MutexGuard<'_, Pool> {
         self.ivars()
             .pool
@@ -431,8 +431,8 @@ impl Observer {
             let new = new.downcast::<NSNumber>().unwrap();
             let scale_factor = new.as_cgfloat();
 
-            // При том же размере в пикселях и новом масштабе старый кадр нарисован не так, и
-            // дорисовывать его частями нельзя.
+            // With the same size in pixels and a new scale the old frame is drawn wrong, and it
+            // cannot be redrawn part by part.
             if layer.contentsScale() != scale_factor {
                 self.pool().invalid = true;
             }
@@ -454,18 +454,18 @@ impl Observer {
         }
     }
 
-    /// Заводит таймер простоя, если он ещё не заведён.
+    /// Sets the idle timer if it is not set yet.
     ///
-    /// Один таймер на серию кадров: перезаводить его 60 раз в секунду дороже, чем один раз
-    /// проснуться и увидеть, что анимация ещё идёт.
+    /// One timer per run of frames: setting it again 60 times a second costs more than waking
+    /// once and seeing that the animation still goes on.
     fn schedule_idle(&self, delay: Duration) {
-        // Вне главного потока цикла событий может не быть, и таймер не сработает никогда. Запасные
-        // поверхности тогда просто остаются.
+        // Off the main thread there may be no run loop, and the timer would never fire. The spare
+        // surfaces then just stay.
         if MainThreadMarker::new().is_none() || std::mem::replace(&mut self.pool().timer, true) {
             return;
         }
-        // SAFETY: Селектор объявлен выше и принимает один объект, `nil` допустим. Цикл событий
-        // держит `self` до срабатывания.
+        // SAFETY: The selector is declared above and takes one object, `nil` is allowed. The run
+        // loop holds `self` until it fires.
         let _: () = unsafe {
             msg_send![
                 self,
@@ -485,7 +485,7 @@ impl Observer {
             self.schedule_idle(IDLE - quiet);
             return;
         }
-        // Если композитор какую-то ещё держит, память уйдёт, когда он её отпустит.
+        // If the compositor still holds one, its memory goes when it lets go.
         pool.back.clear();
         if pool.hidden {
             if let Some(front) = &pool.front {
@@ -494,18 +494,18 @@ impl Observer {
         }
     }
 
-    /// Окно убрали с экрана, вернули, перекрыли или открыли.
+    /// The window was taken off the screen, brought back, covered or uncovered.
     fn update_occlusion(&self, changed: Option<&AnyObject>) {
         let Some(view) = self.ivars().view.0.load() else {
             return;
         };
-        // SAFETY: `-[NSView window]` возвращает `NSWindow` или nil.
+        // SAFETY: `-[NSView window]` returns an `NSWindow` or nil.
         let window: Option<Retained<AnyObject>> = unsafe { msg_send![&*view, window] };
         let Some(window) = window.filter(|window| changed.is_some_and(|c| ptr::eq(&**window, c)))
         else {
             return;
         };
-        // SAFETY: Методы `NSWindow` без аргументов, возвращают `BOOL`, `BOOL` и `NSUInteger`.
+        // SAFETY: `NSWindow` methods with no arguments, return `BOOL`, `BOOL` and `NSUInteger`.
         let (on_screen, minimized, occlusion): (bool, bool, usize) = unsafe {
             (
                 msg_send![&*window, isVisible],
@@ -514,8 +514,8 @@ impl Observer {
             )
         };
 
-        // `orderOut` или скрытие приложения. Свёрнутое в Dock и перекрытое окно система может
-        // показать в любой момент (миниатюра, Mission Control), их кадр не трогаем.
+        // `orderOut` or a hidden app. A window minimized to the Dock or covered may be shown by
+        // the system at any moment (thumbnail, Mission Control), leave their frame alone.
         let hidden = !on_screen && !minimized;
         let mut pool = self.pool();
         pool.hidden = hidden;
@@ -535,15 +535,15 @@ impl Observer {
         }
         drop(pool);
 
-        // Просим нарисовать кадр, winit превращает `drawRect:` в `RedrawRequested`. Две причины:
+        // Ask for a frame, winit turns `drawRect:` into `RedrawRequested`. Two reasons:
         //
-        // - система могла забрать кадр, пока окно было скрыто;
-        // - ошибка Slint 1.19: на `Occluded` он очищает кэш частичной перерисовки, а вместе с ним
-        //   подписки на свойства, но новый кадр не заказывает. Пока его не вызовет что-то ещё, окно
-        //   не замечает изменений. При `age() == 0`, как в `cg.rs`, кэш не используется, поэтому
-        //   раньше на macOS этого не было видно.
+        // - the system may have taken the frame while the window was hidden;
+        // - a Slint 1.19 bug: on `Occluded` it clears the partial redraw cache, and with it the
+        //   property subscriptions, but asks for no new frame. Until something else asks, the
+        //   window does not notice changes. With `age() == 0`, as in `cg.rs`, the cache is not
+        //   used, so this did not show on macOS before.
         if occlusion & OCCLUSION_STATE_VISIBLE != 0 {
-            // SAFETY: Метод `NSView`. Мы на главном потоке: уведомления окон приходят только туда.
+            // SAFETY: An `NSView` method. Main thread: window notices only come there.
             let _: () = unsafe { msg_send![&*view, setNeedsDisplay: Bool::YES] };
         }
     }
@@ -573,10 +573,10 @@ impl<D, W> Drop for IOSurfaceImpl<D, W> {
                 .removeObserver_forKeyPath(&self.observer, ns_string!("bounds"));
             NSNotificationCenter::defaultCenter().removeObserver(&self.observer);
         }
-        // Взведённый таймер держит наблюдателя ещё до полусекунды, память возвращаем сразу.
+        // A set timer holds the observer for up to half a second more, give the memory back now.
         self.observer.pool().clear();
 
-        // В 0.4.8 слой оставался в окне вместе с последним кадром:
+        // In 0.4.8 the layer stayed in the window along with the last frame:
         // https://github.com/rust-windowing/softbuffer/issues/333
         self.layer.removeFromSuperlayer();
     }
@@ -661,8 +661,8 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
                 NSKeyValueObservingOptions::New | NSKeyValueObservingOptions::Initial,
                 ptr::null_mut(),
             );
-            // Без фильтра по окну: представление может ещё не лежать в окне. Чужие окна
-            // отсеивает обработчик.
+            // No filter by window: the view may not be in a window yet. The handler sorts out
+            // other windows.
             NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
                 &observer,
                 sel!(kvakOcclusionChanged:),
@@ -678,7 +678,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
         // resized to something that doesn't fit, see #177.
         layer.setContentsGravity(unsafe { kCAGravityTopLeft });
 
-        // Альфа у нас всегда 0xff (см. `present`), смешивать слой с фоном композитору незачем.
+        // Our alpha is always 0xff (see `present`), no need to blend the layer with what is behind.
         layer.setOpaque(true);
 
         // Grab initial width and height from the layer (whose properties have just been initialized
@@ -705,7 +705,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
 
     fn resize(&mut self, width: NonZeroU32, height: NonZeroU32) -> Result<(), SoftBufferError> {
         let layout = Layout::new(width.get() as usize, height.get() as usize);
-        // Slint зовёт `resize` на каждом кадре, поэтому прежний размер ничего не должен стоить.
+        // Slint calls `resize` on every frame, so the same size must cost nothing.
         if layout != self.layout {
             self.layout = layout;
             self.observer.pool().clear();
@@ -721,7 +721,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
 
         let invalid = std::mem::take(&mut pool.invalid);
         let synced = match &pool.front {
-            // Пока окно скрыто, показанный кадр мог быть отдан системе.
+            // While the window is hidden the shown frame may have gone to the system.
             Some(front) if !invalid && front.set_resident() => {
                 frame.catch_up(front, &layout).is_ok()
             }
@@ -729,9 +729,9 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
         };
         drop(pool);
 
-        // SAFETY: Поверхность заблокирована на запись, `stride * height` не меньше
-        // `width * height * 4`, адрес выровнен по странице. Память инициализирована: новую
-        // IOSurface ядро отдаёт обнулённой.
+        // SAFETY: The surface is locked for writing, `stride * height` is at least
+        // `width * height * 4`, the address is page aligned. The memory is initialized: the
+        // kernel hands out a new IOSurface zeroed.
         let pixels = NonNull::slice_from_raw_parts(
             unsafe { NonNull::new_unchecked(frame.base().cast::<u32>()) },
             layout.width * layout.height,
@@ -745,19 +745,19 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> SurfaceInterface<D, W> for IOSurfa
     }
 }
 
-/// Пиксели заблокированной поверхности.
+/// The pixels of a locked surface.
 #[derive(Debug)]
 struct Pixels(NonNull<[u32]>);
 
-// SAFETY: Указывает в поверхность, которой единолично владеет тот же `BufferImpl`.
+// SAFETY: Points into a surface that the same `BufferImpl` owns alone.
 unsafe impl Send for Pixels {}
-// SAFETY: См. выше.
+// SAFETY: See above.
 unsafe impl Sync for Pixels {}
 
 #[derive(Debug)]
 pub struct BufferImpl<'a, D, W> {
     imp: &'a mut IOSurfaceImpl<D, W>,
-    /// `None` только после `present`. Заблокирована на запись, строки лежат вплотную.
+    /// `None` only after `present`. Locked for writing, rows packed tight.
     frame: Option<Frame>,
     pixels: Pixels,
     age: u8,
@@ -765,8 +765,8 @@ pub struct BufferImpl<'a, D, W> {
 
 impl<D, W> Drop for BufferImpl<'_, D, W> {
     fn drop(&mut self) {
-        // Буфер взяли и не показали. Что в нём нарисовано, неизвестно, поэтому при следующем
-        // обращении он будет догнан до показанного кадра целиком.
+        // The buffer was taken and not shown. What was drawn in it is unknown, so next time it
+        // is brought up to the whole shown frame.
         if let Some(mut frame) = self.frame.take() {
             frame.unlock(IOSurfaceLockOptions::empty());
             frame.stale = Stale::All;
@@ -776,10 +776,10 @@ impl<D, W> Drop for BufferImpl<'_, D, W> {
 }
 
 impl<D: HasDisplayHandle, W: HasWindowHandle> BufferImpl<'_, D, W> {
-    /// `None` означает, что изменилось всё.
+    /// `None` means everything changed.
     fn present_inner(mut self, damage: Option<&[Rect]>) -> Result<(), SoftBufferError> {
         let layout = self.imp.layout;
-        // Прямоугольники отсчитываются от прошлого кадра. Если буфер был новым, прошлого нет.
+        // The rectangles are relative to the last frame. A new buffer has no last one.
         let damage = damage.filter(|_| self.age != 0);
         let frame = self.frame.take().expect("buffer is presented only once");
 
@@ -793,13 +793,13 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> BufferImpl<'_, D, W> {
             None => &full[..],
         };
 
-        // По договору softbuffer 0.4 старший байт пикселя ничего не значит, а CoreAnimation видит в
-        // нём альфу даже у слоя с `opaque`. `cg.rs` просил её не читать (`NoneSkipFirst`), у
-        // IOSurface такого режима нет.
+        // By the softbuffer 0.4 contract the high byte of a pixel means nothing, but
+        // CoreAnimation sees alpha in it even on an `opaque` layer. `cg.rs` asked it not to read
+        // it (`NoneSkipFirst`), IOSurface has no such mode.
         for &(x, y, width, height) in rects {
             for row in y..y + height {
-                // SAFETY: `frame` ещё заблокирована, прямоугольник обрезан по границам кадра, а
-                // `self.pixels` больше никто не держит: `self` передан по значению.
+                // SAFETY: `frame` is still locked, the rectangle is clamped to the frame, and no
+                // one else holds `self.pixels`: `self` is passed by value.
                 let row = unsafe {
                     std::slice::from_raw_parts_mut(
                         frame.base().cast::<u32>().add(row * layout.width + x),
@@ -813,7 +813,7 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> BufferImpl<'_, D, W> {
         }
 
         if !layout.is_tight() {
-            // SAFETY: `frame` заблокирована, её размер `stride * height`.
+            // SAFETY: `frame` is locked, its size is `stride * height`.
             unsafe { spread_rows(frame.base(), &layout) };
         }
         frame.unlock(IOSurfaceLockOptions::empty());
@@ -823,8 +823,8 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> BufferImpl<'_, D, W> {
         // be avoided by wrapping the operation in a transaction and disabling all actions.
         CATransaction::begin();
         CATransaction::setDisableActions(true);
-        // SAFETY: `IOSurface` в `contents` не описана в документации, но так делают WebKit, Chromium
-        // и GTK. Слой держит её сам.
+        // SAFETY: An `IOSurface` in `contents` is not documented, but WebKit, Chromium and GTK
+        // do it. The layer holds it itself.
         unsafe { self.imp.layer.setContents(Some(frame.surface.as_ref())) };
         CATransaction::commit();
 
@@ -854,13 +854,13 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> BufferInterface for BufferImpl<'_,
 
     #[inline]
     fn pixels(&self) -> &[u32] {
-        // SAFETY: Поверхность заблокирована до `present` или `Drop`, пишем в неё только мы.
+        // SAFETY: The surface is locked until `present` or `Drop`, only we write to it.
         unsafe { self.pixels.0.as_ref() }
     }
 
     #[inline]
     fn pixels_mut(&mut self) -> &mut [u32] {
-        // SAFETY: См. `pixels`, единственность даёт `&mut self`.
+        // SAFETY: See `pixels`, `&mut self` makes it unique.
         unsafe { self.pixels.0.as_mut() }
     }
 
@@ -877,18 +877,18 @@ impl<D: HasDisplayHandle, W: HasWindowHandle> BufferInterface for BufferImpl<'_,
     }
 }
 
-/// Раздвигает строки, лежащие вплотную, до шага `IOSurface`.
+/// Spreads tightly packed rows out to the `IOSurface` stride.
 ///
-/// Делается на месте: иначе при ширине, не кратной 4 пикселям, пришлось бы держать третью копию
-/// кадра. Для окна 980×660 на Retina это около миллисекунды на кадр.
+/// Done in place: otherwise a width that is not a multiple of 4 pixels would need a third copy
+/// of the frame. For a 980×660 window on Retina this is about a millisecond per frame.
 ///
 /// # Safety
 ///
-/// `base` указывает на `layout.stride * layout.height` байт, доступных для записи.
+/// `base` points to `layout.stride * layout.height` writable bytes.
 unsafe fn spread_rows(base: *mut u8, layout: &Layout) {
-    // С конца: новое место строки не ближе старого, и ещё не перенесённые строки остаются целы.
+    // From the end: a row's new place is no closer than the old, rows not yet moved stay intact.
     for row in (1..layout.height).rev() {
-        // SAFETY: Обе области внутри буфера. Они могут пересекаться, поэтому `copy`.
+        // SAFETY: Both areas are inside the buffer. They may overlap, hence `copy`.
         unsafe {
             ptr::copy(
                 base.add(row * layout.tight),
@@ -903,14 +903,14 @@ fn platform_error(message: String) -> SoftBufferError {
     SoftBufferError::PlatformError(Some(message), None)
 }
 
-/// Представление окна. Слабая ссылка: наблюдатель может пережить окно на время таймера.
+/// The view of the window. A weak reference: the observer may outlive the window for a timer.
 #[derive(Debug)]
 struct SendView(Weak<NSObject>);
 
-// SAFETY: Обращаемся к представлению только на главном потоке, из уведомлений AppKit, а сами
-// слабые ссылки Objective-C потокобезопасны.
+// SAFETY: We touch the view only on the main thread, from AppKit notices, and Objective-C weak
+// references are thread safe themselves.
 unsafe impl Send for SendView {}
-// SAFETY: См. выше.
+// SAFETY: See above.
 unsafe impl Sync for SendView {}
 
 #[derive(Debug)]
@@ -947,21 +947,21 @@ mod tests {
         }
     }
 
-    /// Рисует кадр, где у каждого пикселя своё значение, и проверяет его после показа.
+    /// Draws a frame where every pixel has its own value and checks it after a present.
     fn paint(frame: &Frame, layout: &Layout, seed: u32) {
         for i in 0..layout.width * layout.height {
-            // SAFETY: Индекс внутри кадра, поверхность заблокирована вызывающим.
+            // SAFETY: The index is inside the frame, the caller locked the surface.
             unsafe { *frame.base().cast::<u32>().add(i) = seed + i as u32 };
         }
     }
 
     fn pixel(frame: &Frame, layout: &Layout, x: usize, y: usize) -> u32 {
-        // SAFETY: Координаты внутри кадра, поверхность заблокирована вызывающим.
+        // SAFETY: The coordinates are inside the frame, the caller locked the surface.
         unsafe { *frame.base().add(y * layout.stride + x * 4).cast::<u32>() }
     }
 
-    /// Сдвиги строк при любой ширине: показанный кадр читается по шагу IOSurface, следующий буфер
-    /// снова сплошной.
+    /// Row shifts at any width: the shown frame reads by the IOSurface stride, the next buffer
+    /// is solid again.
     #[test]
     fn rows_survive_any_width() {
         let rw = IOSurfaceLockOptions::empty();
@@ -971,7 +971,7 @@ mod tests {
             front.lock(rw).unwrap();
             paint(&front, &layout, 1000);
             if !layout.is_tight() {
-                // SAFETY: Поверхность заблокирована, размер совпадает.
+                // SAFETY: The surface is locked, the size matches.
                 unsafe { spread_rows(front.base(), &layout) };
             }
             for y in 0..layout.height {
@@ -986,7 +986,7 @@ mod tests {
             back.lock(rw).unwrap();
             back.catch_up(&front, &layout).unwrap();
             for i in 0..width * layout.height {
-                // SAFETY: Индекс внутри кадра, поверхность заблокирована.
+                // SAFETY: The index is inside the frame, the surface is locked.
                 let got = unsafe { *back.base().cast::<u32>().add(i) };
                 assert_eq!(got, 1000 + i as u32, "{width}: {i}");
             }
@@ -994,7 +994,7 @@ mod tests {
         }
     }
 
-    /// При выровненной ширине копируется только устаревшее, в том числе у края и за ним.
+    /// With an aligned width only the stale parts are copied, at the edge and past it too.
     #[test]
     fn catch_up_copies_only_stale_rects() {
         let rw = IOSurfaceLockOptions::empty();
@@ -1042,7 +1042,7 @@ mod tests {
         assert!(matches!(stale, Stale::All));
     }
 
-    /// Обе поверхности чередуются, третья не заводится, а лишняя уходит сама.
+    /// Two surfaces take turns, no third is made, and an extra one goes by itself.
     #[test]
     fn pool_keeps_two_surfaces() {
         let layout = Layout::new(16, 8);
@@ -1069,7 +1069,7 @@ mod tests {
         assert!(frame.set_resident());
 
         let mut old = 0;
-        // SAFETY: `old` живёт дольше вызова.
+        // SAFETY: `old` outlives the call.
         unsafe {
             frame
                 .surface

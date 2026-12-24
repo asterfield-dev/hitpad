@@ -1,77 +1,80 @@
-# softbuffer 0.4.8 с правкой для macOS
+# softbuffer 0.4.8 with a change for macOS
 
-Копия [softbuffer 0.4.8](https://github.com/rust-windowing/softbuffer) (коммит
-`d871852faa1137d4615b99b9ad31c3ba80f345b5`, MIT OR Apache-2.0, файлы лицензий рядом). Slint
-рисует через неё окно программным рендером.
+A copy of [softbuffer 0.4.8](https://github.com/rust-windowing/softbuffer) (commit
+`d871852faa1137d4615b99b9ad31c3ba80f345b5`, MIT OR Apache-2.0, license files next to it). Slint
+draws the window through it with the software renderer.
 
-## Зачем
+## Why
 
-Прежний путь (`src/backends/cg.rs`) на каждый кадр выделяет новый буфер и отдаёт его через
-`CGImage`, а CoreAnimation копирует кадр к себе. `age()` там всегда 0, поэтому Slint
-перерисовывает окно целиком, даже если изменилась одна плитка.
+The old path (`src/backends/cg.rs`) allocates a new buffer for every frame and hands it over
+through `CGImage`, and CoreAnimation copies the frame to itself. `age()` is always 0 there, so
+Slint redraws the whole window even if only one tile changed.
 
-Окно 980×660 на Retina, один кадр 10 МБ, медиана 9 запусков на M1 Pro, macOS 27.3:
+A 980×660 window on Retina, one frame is 10 MB, median of 9 runs on M1 Pro, macOS 27.3:
 
-|                                    | было  | стало |
-| ---------------------------------- | ----- | ----- |
-| `phys_footprint` в покое           | 58 МБ | 29 МБ |
-| сразу после 10 с анимации          | 58 МБ | 47 МБ |
-| через секунду после неё            | 58 МБ | 28 МБ |
-| после 120 изменений размера        | 78 МБ | 28 МБ |
-| окно скрыто                        | 48 МБ | 19 МБ |
-| CPU, одна плитка меняется 60 раз/с | 55 %  | 3,7 % |
+|                                              | before | after |
+| -------------------------------------------- | ------ | ----- |
+| `phys_footprint` at rest                     | 58 MB  | 29 MB |
+| right after 10 s of animation                | 58 MB  | 47 MB |
+| a second after it                            | 58 MB  | 28 MB |
+| after 120 size changes                       | 78 MB  | 28 MB |
+| window hidden                                | 48 MB  | 19 MB |
+| CPU, one tile changing 60 times per second   | 55 %   | 3.7 % |
 
-Последняя строка про память скрытого окна снята одним запуском. Пустое окно AppKit на той же
-системе занимает 15 МБ.
+The "window hidden" line, the last one about memory, comes from a single run. An empty AppKit
+window on the same system takes 15 MB.
 
-## Что изменено
+## What changed
 
-- `src/backends/iosurface.rs`: новый бэкенд для macOS, устройство описано в начале файла.
-- `src/backends/mod.rs`, `src/backend_dispatch.rs`: на macOS выбирается он. На iOS и других
-  платформах Apple остаётся `cg.rs`, он не тронут. Остальные платформы тоже.
-- `Cargo.toml`: зависимость `objc2-io-surface` и нужные ей возможности `objc2-*`; убраны
-  бенчмарк, примеры и dev-зависимости; doctest выключен, потому что примерам нужен winit;
-  `publish = false` и своя `[workspace]`.
+- `src/backends/iosurface.rs`: a new backend for macOS, how it works is at the top of the file.
+- `src/backends/mod.rs`, `src/backend_dispatch.rs`: macOS picks it. iOS and other Apple
+  platforms keep `cg.rs`, which is untouched. So are the other platforms.
+- `Cargo.toml`: the `objc2-io-surface` dependency and the `objc2-*` features it needs; the
+  benchmark, the examples and the dev dependencies are removed; doctest is off because the
+  examples need winit; `publish = false` and its own `[workspace]`.
 
-Все правки в чужих файлах помечены словом `kvak`.
+All changes in files that are not ours are marked with the word `kvak`.
 
-## Что стоит знать
+## What to know
 
-- Ширина, не кратная 4 пикселям. CoreAnimation показывает `IOSurface` только с шагом строки,
-  кратным 16 байтам, а softbuffer 0.4 обязан отдать сплошной срез. Строки раздвигаются на месте
-  перед показом, лишней памяти это не требует, но стоит 1-2 мс на кадр. На Retina такова
-  половина ширин в точках (нечётные).
-- Во время анимации поверхностей две, иногда три: композитор может не успеть отпустить кадр. Если
-  заняты все три, `buffer_mut` ждёт до 20 мс. Через полсекунды покоя остаётся одна.
-- Скрытое окно (`orderOut`, Cmd+H) помечает кадр как purgeable: система вправе его забрать, и
-  тогда при показе запрашивается перерисовка. Уведомления нет, если окно в момент скрытия было
-  полностью перекрыто; тогда его 10 МБ останутся за процессом.
-- Свёрнутое в Dock окно держит на 10 МБ больше: прошлый кадр не отпускает композитор.
-- Когда окно снова становится видно, бэкенд запрашивает перерисовку. Это обход ошибки Slint
-  1.19: `WinitSoftwareRenderer::occluded` очищает кэш частичной перерисовки вместе с подписками на
-  свойства и не заказывает кадр, после чего окно не замечает изменений. Когда это исправят в
-  Slint, обход можно убрать (`Observer::update_occlusion`).
-- На Intel не проверялось. Шаг строки там берётся из `IOSurfaceAlignProperty`.
+- A width that is not a multiple of 4 pixels. CoreAnimation shows an `IOSurface` only with a
+  row stride that is a multiple of 16 bytes, and softbuffer 0.4 has to give out one solid
+  slice. The rows are spread out in place before a present. This takes no extra memory but
+  costs 1-2 ms per frame. On Retina this is half of the widths in points (the odd ones).
+- During an animation there are two surfaces, sometimes three: the compositor may be late to
+  let a frame go. If all three are taken, `buffer_mut` waits up to 20 ms. After half a second
+  of rest one is left.
+- A hidden window (`orderOut`, Cmd+H) marks its frame as purgeable: the system may take it,
+  and then a redraw is asked for when the window is shown. There is no notice if the window
+  was fully covered at the moment it was hidden; then its 10 MB stay with the process.
+- A window minimized to the Dock holds 10 MB more: the compositor does not let go of the
+  previous frame.
+- When the window becomes visible again, the backend asks for a redraw. This works around a
+  Slint 1.19 bug: `WinitSoftwareRenderer::occluded` clears the partial redraw cache along with
+  the property subscriptions and asks for no frame, after which the window does not notice
+  changes. When Slint fixes it, the workaround can go (`Observer::update_occlusion`).
+- Not checked on Intel. The row stride there comes from `IOSurfaceAlignProperty`.
 
-## Проверка
+## Testing
 
 ```sh
 cd vendor/softbuffer && CARGO_TARGET_DIR=/tmp/softbuffer cargo test
 ```
 
-Тесты создают настоящие `IOSurface`, но окно не открывают. Кадры видны в `tracing` на уровне
-`trace`, цель `softbuffer`: возраст буфера, сколько пикселей нарисовано, сколько запасных
-поверхностей.
+The tests create real `IOSurface`s but open no window. Frames show in `tracing` at the `trace`
+level, target `softbuffer`: the age of the buffer, how many pixels were drawn, how many spare
+surfaces there are.
 
-## Как обновлять
+## How to update
 
-1. Посмотреть, не попал ли `IOSurface` в сам softbuffer:
+1. Check whether `IOSurface` made it into softbuffer itself:
    [#329](https://github.com/rust-windowing/softbuffer/pull/329),
-   [#389](https://github.com/rust-windowing/softbuffer/pull/389). Если попал и Slint перешёл на эту
-   версию, копия больше не нужна: удалить каталог и строку `[patch.crates-io]`.
-2. Иначе взять исходники новой 0.4.x из `~/.cargo/registry/src`, перенести `iosurface.rs` и
-   места с пометкой `kvak`. `Cargo.toml` брать из `Cargo.toml.orig`.
-3. Сверить с новой `cg.rs` то, что `iosurface.rs` у неё заимствует: создание слоя, наблюдатель за
-   `bounds` и `contentsScale`.
-4. Версия в `Cargo.toml` должна подходить под требование Slint, иначе cargo возьмёт
-   softbuffer из crates.io. Признак: предупреждение `Patch ... was not used` при сборке.
+   [#389](https://github.com/rust-windowing/softbuffer/pull/389). If it did and Slint moved to
+   that version, the copy is no longer needed: delete the folder and the `[patch.crates-io]`
+   line.
+2. Otherwise take the sources of the new 0.4.x from `~/.cargo/registry/src` and carry over
+   `iosurface.rs` and the places marked `kvak`. Take `Cargo.toml` from `Cargo.toml.orig`.
+3. Check against the new `cg.rs` what `iosurface.rs` borrows from it: creating the layer, the
+   observer of `bounds` and `contentsScale`.
+4. The version in `Cargo.toml` must fit what Slint requires, otherwise cargo takes softbuffer
+   from crates.io. The sign: the warning `Patch ... was not used` during the build.

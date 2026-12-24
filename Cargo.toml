@@ -16,19 +16,18 @@ kvak-library = { path = "crates/library" }
 kvak-engine = { path = "crates/engine" }
 kvak-platform = { path = "crates/platform" }
 
-# В отладке зависимости и звук собираются с оптимизацией: иначе программный
-# рендер и микшер не успевают в реальном времени.
+# Debug builds optimize the dependencies and the sound code. Without it the software renderer
+# and the mixer do not keep up in real time.
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
-# Не false: без отладочной информации cargo сам включает strip, а на macOS 27 он
-# портит dylib макросов («can't find crate for slint_macros»): таблица строк
-# оказывается не выровнена, и dyld такой файл не грузит.
+# Not false: with no debug info cargo turns strip on by itself, and on macOS 27 that breaks
+# the dylib of a macro («can't find crate for slint_macros»): the string table ends up
+# misaligned and dyld does not load such a file.
 debug = "line-tables-only"
-# Декодер Opus рассчитывает на переполнение сдвигов: в отладке он паниковал
-# на исправных файлах.
+# The Opus decoder relies on shifts that overflow: in a debug build it panicked on good files.
 [profile.dev.package.opus-decoder]
 overflow-checks = false
 [profile.dev.build-override]
@@ -42,17 +41,17 @@ debug = "line-tables-only"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-# Не abort: декодер Opus паникует на битых пакетах, импорт это ловит и
-# показывает ошибку вместо падения приложения.
+# Not abort: the Opus decoder panics on broken packets. The import catches that and shows an
+# error, and the app does not go down.
 panic = "unwind"
 strip = "symbols"
 
-# То, что уходит людям: дольше собирается, меньше весит.
+# What goes out to people: takes longer to build, weighs less.
 [profile.dist]
 inherits = "release"
 lto = "fat"
 
-# Вывод кадра на macOS через IOSurface: вдвое меньше памяти и перерисовка
-# только изменившегося. Подробности в vendor/softbuffer/KVAK.md.
+# Frames on macOS go through IOSurface: half the memory, and only what changed is redrawn.
+# Details in vendor/softbuffer/KVAK.md.
 [patch.crates-io]
 softbuffer = { path = "vendor/softbuffer" }

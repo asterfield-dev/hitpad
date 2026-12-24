@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ставит kvak для текущего пользователя, без root. Удаление: install.sh --remove
+# Installs kvak for the current user, without root. To remove: install.sh --remove
 set -eu
 cd "$(dirname "$0")"
 bin=$HOME/.local/bin
@@ -14,7 +14,7 @@ fi
 install -Dm755 kvak "$bin/kvak"
 install -Dm644 kvak.png "$icon"
 install -Dm644 kvak.desktop "$desktop"
-# Меню приложений не обязано знать про ~/.local/bin.
+# The app menu does not have to know about ~/.local/bin.
 sed -i "s|^Exec=kvak|Exec=\"$bin/kvak\"|" "$desktop"
 command -v pactl >/dev/null || echo "pactl is missing: install pulseaudio-utils (libpulse on Arch)"
 echo "Installed: $bin/kvak"

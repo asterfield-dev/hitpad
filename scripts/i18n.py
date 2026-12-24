@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Переводы kvak. Строки живут в коде по-английски, переводы в crates/app/lang.
+"""kvak translations. Strings live in the code in English, translations in crates/app/lang.
 
-    scripts/i18n.py                 проверить все языки, ошибка роняет CI
-    scripts/i18n.py update          собрать строки из кода и обновить файлы .po
-    scripts/i18n.py new cs Čeština  завести новый язык
-    scripts/i18n.py linux ФАЙЛ      ярлык kvak.desktop на всех языках
-    scripts/i18n.py macos ПАПКА     Info.plist и *.lproj на всех языках (ПАПКА: Contents)
-    scripts/i18n.py windows ФАЙЛ    строки установщика для NSIS
+    scripts/i18n.py                 check all languages, an error fails CI
+    scripts/i18n.py update          collect strings from the code and update the .po files
+    scripts/i18n.py new cs Čeština  add a new language
+    scripts/i18n.py linux FILE      the kvak.desktop shortcut in all languages
+    scripts/i18n.py macos DIR       Info.plist and *.lproj in all languages (DIR: Contents)
+    scripts/i18n.py windows FILE    installer strings for NSIS
 
-Откуда берутся строки: @tr в crates/app/ui, ярлык Linux, запрос микрофона на macOS
-и установщик Windows. Подсказка переводчику пишется в коде строкой выше: // i18n: …
+Where the strings come from: @tr in crates/app/ui, the Linux shortcut, the macOS microphone
+prompt and the Windows installer. A hint for the translator goes on the line above: // i18n: …
 """
 
 import plistlib
@@ -33,7 +33,7 @@ EAST_SLAVIC = (
 POLISH = "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
 CZECH = "nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);"
 
-# Формы множественного числа; остальным языкам `new` ставит TWO и просит проверить.
+# Plural forms; for other languages `new` sets TWO and asks to check.
 PLURALS = {
     **dict.fromkeys(["id", "ja", "ko", "ms", "th", "vi", "zh_CN", "zh_TW"], ONE),
     **dict.fromkeys(["bg", "da", "de", "el", "es", "fi", "hu", "it", "nb", "nl", "pt", "sv", "tr"], TWO),
@@ -42,7 +42,7 @@ PLURALS = {
     **dict.fromkeys(["cs", "sk"], CZECH),
     "pl": POLISH,
 }
-# Имена языков в NSIS. Нет языка в списке: установщик на нём будет английским.
+# Language names in NSIS. A language not listed here gets an English installer.
 NSIS = {
     "be": "Belarusian", "bg": "Bulgarian", "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek",
     "es": "Spanish", "fi": "Finnish", "fr": "French", "hr": "Croatian", "hu": "Hungarian", "id": "Indonesian",
@@ -52,7 +52,7 @@ NSIS = {
     "uk": "Ukrainian", "vi": "Vietnamese", "zh_CN": "SimpChinese", "zh_TW": "TradChinese",
 }
 APPLE = {"zh_CN": "zh-Hans", "zh_TW": "zh-Hant"}
-# Эти слова переводить нельзя.
+# These words must not be translated.
 NAMES = ["kvak", "Discord", "VB-CABLE", "Kvak Microphone"]
 
 
@@ -67,12 +67,12 @@ class Entry:
 
 
 def write(file, text):
-    """Перевод строки один на всех системах, иначе git видит правку в каждой."""
+    """The same line ending on all systems, or git sees a change in every line."""
     with open(file, "w", encoding="utf-8", newline="\n") as out:
         out.write(text)
 
 
-# ---- Строки из кода ----
+# ---- Strings from the code ----
 
 STRING = r'"((?:[^"\\]|\\.)*)"'
 TR = re.compile(rf"@tr\(\s*(?:{STRING}\s*=>\s*)?{STRING}(?:\s*\|\s*{STRING}\s*%)?", re.S)
@@ -87,7 +87,7 @@ def escape(text):
 
 
 def hint_above(text, at, mark):
-    """Строки «// i18n: …» прямо над строкой, где стоит `at`."""
+    """The “// i18n: …” lines right above the line where `at` is."""
     lines = text[:at].split("\n")[:-1]
     found = []
     while lines and (m := re.match(rf"\s*{mark}\s*i18n:\s*(.+?)\s*$", lines[-1])):
@@ -119,7 +119,7 @@ def collect():
             found += 1
         code = re.sub(r"^\s*//.*$", "", source, flags=re.M)
         if found != code.count("@tr("):
-            sys.exit(f"{file}: не разобрал {code.count('@tr(') - found} из @tr")
+            sys.exit(f"{file}: could not parse {code.count('@tr(') - found} of the @tr")
 
     for key, value in re.findall(r"^(GenericName|Comment)=(.+)$", DESKTOP.read_text("utf-8"), re.M):
         hint = {"GenericName": "What kind of program it is", "Comment": "One line about the program"}[key]
@@ -131,11 +131,11 @@ def collect():
     return entries
 
 
-# ---- Файлы .po ----
+# ---- .po files ----
 
 
 def read_po(file):
-    """Заголовок и записи по ключу."""
+    """The header and the entries by key."""
     entries, header = {}, ""
     entry, field = None, None
 
@@ -152,7 +152,7 @@ def read_po(file):
         else:
             e.forms = [v for k, v in sorted(entry.items()) if k.startswith("msgstr[")]
         if e.key in entries:
-            sys.exit(f"{file}: дважды «{e.text}»")
+            sys.exit(f"{file}: “{e.text}” is there twice")
         entries[e.key] = e
 
     for number, line in enumerate(file.read_text("utf-8").splitlines(), 1):
@@ -167,7 +167,7 @@ def read_po(file):
         elif m := re.fullmatch(r'"(.*)"', line):
             entry[field] += unescape(m[1])
         elif line and not line.startswith("#"):
-            sys.exit(f"{file}:{number}: непонятная строка: {line}")
+            sys.exit(f"{file}:{number}: cannot read this line: {line}")
     close()
     return header, entries
 
@@ -205,18 +205,21 @@ def languages():
     return {file.parent.parent.name: file for file in sorted(LANG.glob("*/LC_MESSAGES/kvak.po"))}
 
 
-# ---- Команды ----
+# ---- Commands ----
 
 
 def merge(file, header, old):
-    """Записи из кода с переводами из `old`; чего в коде нет, пропадает."""
+    """Entries from the code with translations from `old`; what is not in the code is dropped."""
     fresh = collect()
     for key, e in fresh.items():
         blank = [""] * (1 if e.plural is None else plural_count(header))
         e.forms = old[key].forms if key in old else blank
     write_po(file, header, fresh.values())
     empty = sum(not all(e.forms) for e in fresh.values())
-    print(f"{file.relative_to(ROOT)}: строк {len(fresh)}, без перевода {empty}, убрано {len(old.keys() - fresh.keys())}")
+    print(
+        f"{file.relative_to(ROOT)}: strings {len(fresh)}, untranslated {empty}, "
+        f"removed {len(old.keys() - fresh.keys())}"
+    )
 
 
 def update():
@@ -228,7 +231,7 @@ def update():
 def new(code, name):
     file = LANG / code / "LC_MESSAGES/kvak.po"
     if file.exists():
-        sys.exit(f"{file} уже есть")
+        sys.exit(f"{file} already exists")
     header = (
         f"Language: {code}\nX-Language-Name: {name}\nMIME-Version: 1.0\n"
         "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
@@ -236,9 +239,9 @@ def new(code, name):
     )
     merge(file, header, {})
     if code not in PLURALS:
-        print("Проверьте Plural-Forms: подставлены две формы, как в английском.")
+        print("Check Plural-Forms: two forms were put in, as in English.")
     if code not in NSIS:
-        print("Чтобы перевёлся и установщик Windows, допишите язык в NSIS в scripts/i18n.py.")
+        print("To translate the Windows installer too, add the language to NSIS in scripts/i18n.py.")
 
 
 def marks(text):
@@ -247,35 +250,35 @@ def marks(text):
 
 def problems(e, count):
     if len(e.forms) != (1 if e.plural is None else count):
-        yield f"форм множественного числа {len(e.forms)}, а нужно {count}"
+        yield f"{len(e.forms)} plural forms, {count} needed"
     if not all(e.forms):
-        yield "нет перевода"
+        yield "not translated"
         return
     for form in e.forms:
         want, have = marks(e.text), marks(form)
-        # В форме для одного предмета число можно не писать.
+        # The form for one item may leave the number out.
         if e.plural and "{n}" not in have:
             want = [mark for mark in want if mark != "{n}"]
         if want != have:
-            yield f"подстановки {' '.join(have) or 'пропали'} вместо {' '.join(want) or 'ничего'}: «{form}»"
+            yield f"placeholders {' '.join(have) or 'are gone'} instead of {' '.join(want) or 'none'}: “{form}”"
         for name in NAMES:
             if len(re.findall(rf"\b{name}\b", e.text)) > len(re.findall(rf"{name}", form)):
-                yield f"пропало имя {name}: «{form}»"
+                yield f"the name {name} is gone: “{form}”"
         if form != form.strip() or "  " in form:
-            yield f"лишние пробелы: «{form}»"
+            yield f"extra spaces: “{form}”"
         if (e.text[-1] == "…") != (form[-1] == "…"):
-            yield f"многоточие в конце не как в английском: «{form}»"
+            yield f"the ellipsis at the end does not match the English: “{form}”"
 
 
 def check():
     fresh, bad = collect(), 0
     for code, file in languages().items():
         header, have = read_po(file)
-        found = [f"нет поля {name}" for name in ["X-Language-Name", "Plural-Forms"] if not field(header, name)]
+        found = [f"no field {name}" for name in ["X-Language-Name", "Plural-Forms"] if not field(header, name)]
         if field(header, "Language") != code:
-            found.append(f"Language: {field(header, 'Language')}, а папка {code}")
-        found += [f"[{e.context or ''}] {e.text}: нет в файле" for key, e in fresh.items() if key not in have]
-        found += [f"[{e.context or ''}] {e.text}: нет в коде" for key, e in have.items() if key not in fresh]
+            found.append(f"Language: {field(header, 'Language')}, but the folder is {code}")
+        found += [f"[{e.context or ''}] {e.text}: not in the file" for key, e in fresh.items() if key not in have]
+        found += [f"[{e.context or ''}] {e.text}: not in the code" for key, e in have.items() if key not in fresh]
         for key, e in have.items():
             if key in fresh:
                 found += [f"[{e.context or ''}] {e.text}: {what}" for what in problems(e, plural_count(header))]
@@ -283,12 +286,12 @@ def check():
             print(f"{code}: {what}")
         bad += len(found)
     if bad:
-        sys.exit(f"Ошибок: {bad}. Новые и убранные строки разносит scripts/i18n.py update")
-    print(f"Языков: {len(languages()) + 1}, строк: {len(fresh)}")
+        sys.exit(f"Errors: {bad}. scripts/i18n.py update adds new strings and drops removed ones")
+    print(f"Languages: {len(languages()) + 1}, strings: {len(fresh)}")
 
 
 def translated():
-    """Код языка и функция «перевод строки или None»."""
+    """A language code and a function “translation of a string, or None”."""
     for code, file in languages().items():
         _, entries = read_po(file)
 
@@ -323,7 +326,7 @@ def macos(out):
             folder = out / f"Resources/{code}.lproj"
             folder.mkdir(parents=True, exist_ok=True)
             write(folder / "InfoPlist.strings", f'NSMicrophoneUsageDescription = "{escape(text)}";\n')
-    # Без своей папки macOS считает, что английского перевода нет.
+    # Without its own folder macOS thinks there is no English translation.
     (out / "Resources/en.lproj").mkdir(parents=True, exist_ok=True)
     plist["CFBundleLocalizations"] = codes
     (out / "Info.plist").write_bytes(plistlib.dumps(plist, sort_keys=False))
@@ -331,7 +334,7 @@ def macos(out):
 
 def windows(out):
     texts = re.findall(r'^!insertmacro TEXT (\w+) "(.*)"$', SETUP.read_text("utf-8"), re.M)
-    # Первый язык достаётся тем, чьего языка в списке нет.
+    # The first language goes to those whose language is not in the list.
     rows = ['!insertmacro MUI_LANGUAGE "English"']
     for code, tr in translated():
         if code not in NSIS:

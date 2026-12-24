@@ -1,5 +1,5 @@
 #!/bin/bash
-# Собирает dist/kvak-<версия>-linux-<архитектура>.tar.gz: программа, ярлык, значок, установка в ~/.local.
+# Builds dist/kvak-<version>-linux-<arch>.tar.gz: program, shortcut, icon, install to ~/.local.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

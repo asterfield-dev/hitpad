@@ -2,13 +2,13 @@ use slint_build::{CompilerConfiguration, DefaultTranslationContext};
 
 fn main() {
     let config = CompilerConfiguration::new()
-        // Стиль задан явно, чтобы меню и подсказки были одинаковыми на трёх ОС.
+        // The style is set by hand so that menus and tooltips look the same on all three systems.
         .with_style("fluent".into())
-        // Отсюда Slint берёт вид контекстного меню и подсказок вместо своего.
+        // Slint takes the look of the context menu and tooltips from here, not its own.
         .with_include_paths(vec!["ui/style".into()])
         .with_bundled_translations("lang")
         .with_default_translation_context(DefaultTranslationContext::None);
-    slint_build::compile_with_config("ui/app.slint", config).expect("не собрался интерфейс");
+    slint_build::compile_with_config("ui/app.slint", config).expect("the interface did not compile");
 
     languages();
     if env("CARGO_CFG_TARGET_OS") == "windows" {
@@ -20,27 +20,29 @@ fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_default()
 }
 
-/// Список языков собирается из файлов перевода: положил новый .po, и он уже в
-/// настройках. Название языка на нём самом лежит в заголовке X-Language-Name.
+/// The list of languages comes from the translation files: put in a new .po and it is already
+/// in the settings. The name of a language in itself is in the X-Language-Name header.
 fn languages() {
     println!("cargo:rerun-if-changed=lang");
     let mut list = vec![("English".to_owned(), "en".to_owned())];
-    for entry in std::fs::read_dir("lang").expect("нет папки lang").flatten() {
+    for entry in std::fs::read_dir("lang").expect("no lang folder").flatten() {
         let file = entry.path().join("LC_MESSAGES/kvak.po");
         let Ok(text) = std::fs::read_to_string(&file) else { continue };
         println!("cargo:rerun-if-changed={}", file.display());
         let name = text.lines().find_map(|l| l.strip_prefix("\"X-Language-Name: ")?.strip_suffix("\\n\""));
-        let name = name.unwrap_or_else(|| panic!("нет X-Language-Name в {}", file.display()));
-        list.push((name.to_owned(), entry.file_name().into_string().expect("код языка")));
+        let name = name.unwrap_or_else(|| panic!("no X-Language-Name in {}", file.display()));
+        list.push((name.to_owned(), entry.file_name().into_string().expect("language code")));
     }
     list.sort();
     let rows: String = list.iter().map(|(name, code)| format!("    ({code:?}, {name:?}),\n")).collect();
-    let code =
-        format!("/// Код и название на самом языке.\npub const LANGUAGES: &[(&str, &str)] = &[\n{rows}];\n");
-    std::fs::write(format!("{}/languages.rs", env("OUT_DIR")), code).expect("не записался список языков");
+    let code = format!(
+        "/// Code and name in the language itself.\npub const LANGUAGES: &[(&str, &str)] = &[\n{rows}];\n"
+    );
+    std::fs::write(format!("{}/languages.rs", env("OUT_DIR")), code)
+        .expect("cannot write the list of languages");
 }
 
-/// Иконка, версия и манифест внутри kvak.exe.
+/// The icon, the version and the manifest inside kvak.exe.
 fn windows_resources() {
     let asset = |name: &str| {
         let path = format!("{}/../../assets/{name}", env("CARGO_MANIFEST_DIR"));
@@ -55,11 +57,11 @@ fn windows_resources() {
         .set("OriginalFilename", "kvak.exe")
         .compile_for("kvak");
     match result {
-        // `cargo check` для msvc на Маке или Linux: llvm-rc может не быть, а готовая
-        // программа отсюда не выходит.
+        // `cargo check` for msvc on a Mac or Linux: llvm-rc may be missing, and no finished
+        // program comes out of this anyway.
         Err(error) if env("CARGO_CFG_TARGET_ENV") == "msvc" && !cfg!(windows) => {
-            println!("cargo:warning=kvak.exe будет без иконки и манифеста: {error}");
+            println!("cargo:warning=kvak.exe will have no icon and no manifest: {error}");
         }
-        result => result.expect("не собрались ресурсы Windows"),
+        result => result.expect("the Windows resources did not build"),
     }
 }

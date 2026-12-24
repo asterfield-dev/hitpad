@@ -1,8 +1,8 @@
 #!/bin/bash
-# Собирает dist/kvak.app вместе с драйвером виртуального микрофона.
+# Builds dist/kvak.app together with the virtual microphone driver.
 #   scripts/bundle-macos.sh [--universal] [--dmg] [--fast]
-# --fast: профиль release вместо dist, чтобы не ждать полный LTO.
-# KVAK_SIGN_IDENTITY: сертификат Developer ID; без него подпись локальная (ad-hoc).
+# --fast: release profile instead of dist, to skip the wait for full LTO.
+# KVAK_SIGN_IDENTITY: a Developer ID certificate; without it the signature is local (ad-hoc).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,15 +12,15 @@ for arg in "$@"; do
     --universal) universal=1 ;;
     --dmg) dmg=1 ;;
     --fast) profile=release ;;
-    *) echo "неизвестный аргумент: $arg" >&2; exit 2 ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
     esac
 done
 
 export MACOSX_DEPLOYMENT_TARGET=11.0
-# Strip из rustc портит файлы для dyld новых macOS, режем системным (см. build-driver.sh).
+# The strip of rustc breaks files for dyld of new macOS, use the system one (see build-driver.sh).
 export CARGO_PROFILE_DIST_STRIP=none CARGO_PROFILE_RELEASE_STRIP=none
 
-# Драйвер первым: его суммы вшиваются в программу, и чужой она не установит.
+# The driver goes first: its sums are built into the program, so it will not install another one.
 scripts/build-driver.sh --out dist
 KVAK_DRIVER_MANIFEST=$(cat dist/Kvak.driver.sha256)
 export KVAK_DRIVER_MANIFEST
@@ -32,7 +32,7 @@ for target in "${targets[@]}"; do
     cargo build --profile "$profile" --locked -p kvak --target "$target"
     slice=${CARGO_TARGET_DIR:-target}/$target/$profile/kvak
     LC_ALL=C grep -qaF "${KVAK_DRIVER_MANIFEST%%$'\n'*}" "$slice" ||
-        { echo "в $slice нет сумм драйвера" >&2; exit 1; }
+        { echo "no driver sums in $slice" >&2; exit 1; }
     slices+=("$slice")
 done
 
