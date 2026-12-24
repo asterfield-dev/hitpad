@@ -1,10 +1,15 @@
-//! Глобальные клавиши.
+//! Global hotkeys.
 
 mod combo;
+#[cfg(any(target_os = "macos", windows))]
+#[path = "native.rs"]
+mod system;
+#[cfg(all(unix, not(target_os = "macos")))]
+#[path = "x11.rs"]
+mod system;
 
 pub use combo::{Combo, ComboError};
 
-use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -22,8 +27,8 @@ pub enum Action {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Support {
     Full,
-    /// Wayland не даёт программе слушать клавиши: назначьте команды `kvak play …`
-    /// в настройках рабочего стола.
+    /// Wayland lets no program listen to the keys: the commands `kvak play …` are to be
+    /// assigned in the settings of the desktop.
     WaylandNeedsCli,
 }
 
@@ -49,7 +54,7 @@ pub fn support() -> Support {
     }
 }
 
-/// Под XWayland захват X11 срабатывает только для окон X11, то есть не глобально.
+/// Under XWayland a grab of X11 works only over windows of X11, so it is not global.
 fn support_from(env: impl Fn(&str) -> Option<String>) -> Support {
     let wayland = env("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
         || env("XDG_SESSION_TYPE").is_some_and(|v| v.eq_ignore_ascii_case("wayland"));
@@ -58,16 +63,16 @@ fn support_from(env: impl Fn(&str) -> Option<String>) -> Support {
 
 type Callback = dyn Fn(Action, bool) + Send + Sync;
 
-/// Кто сейчас получает нажатия.
+/// Who gets the presses now.
 struct Events {
     callback: Box<Callback>,
-    /// id сочетания → действие.
+    /// The id of a shortcut → the action.
     bound: Mutex<HashMap<u32, Action>>,
-    /// Удерживаемые: отпускание должно уйти тому же действию, что и нажатие.
+    /// Those held down: the release has to go to the same action as the press.
     held: Mutex<HashMap<u32, Action>>,
 }
 
-/// Мьютексы здесь сторожат простые таблицы: после паники в колбэке они целы.
+/// The mutexes here guard plain tables: a panic in the callback leaves them whole.
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
@@ -78,40 +83,22 @@ impl Events {
             let mut held = lock(&self.held);
             match (down, held.entry(id)) {
                 (false, Entry::Occupied(entry)) => Some(entry.remove()),
-                // Нажатие уже удерживаемой клавиши это автоповтор.
+                // A press of a key that is held already is an auto-repeat.
                 (true, Entry::Vacant(entry)) => lock(&self.bound).get(&id).map(|a| *entry.insert(*a)),
                 _ => None,
             }
         };
-        // Замки уже отпущены: колбэк вправе звать менеджер.
+        // The locks are free by now: the callback may call the manager.
         if let Some(action) = action {
             (self.callback)(action, down);
         }
     }
 }
 
-/// Обработчик у `global-hotkey` ставится один раз на процесс, поэтому он общий
-/// и смотрит, кто текущий получатель.
-static CURRENT: Mutex<Option<Arc<Events>>> = Mutex::new(None);
-
-/// Что менеджеру нужно от системы. Отдельно ради тестов без настоящих клавиш.
+/// What the manager needs from the system. Apart, for the sake of tests without real keys.
 trait Backend {
     fn register(&self, combo: Combo) -> Result<(), Error>;
     fn unregister(&self, combo: Combo);
-}
-
-impl Backend for GlobalHotKeyManager {
-    fn register(&self, combo: Combo) -> Result<(), Error> {
-        GlobalHotKeyManager::register(self, combo.hotkey()).map_err(|error| match error {
-            global_hotkey::Error::AlreadyRegistered(_) => Error::Busy,
-            other => Error::Os(other.to_string()),
-        })
-    }
-
-    fn unregister(&self, combo: Combo) {
-        // Если снять не вышло, сделать с этим нечего: событие всё равно не найдёт действия.
-        let _ = GlobalHotKeyManager::unregister(self, combo.hotkey());
-    }
 }
 
 struct Core<B: Backend> {
@@ -143,7 +130,7 @@ impl<B: Backend> Core<B> {
         errors
     }
 
-    /// Приводит систему к `wanted`, трогая только разницу.
+    /// Brings the system to `wanted` and touches only the difference.
     fn apply(&mut self) -> Vec<(Action, Combo, Error)> {
         let target: &[(Action, Combo)] = if self.suspended { &[] } else { &self.wanted };
         let mut released = Vec::new();
@@ -171,7 +158,7 @@ impl<B: Backend> Core<B> {
             .filter(|(_, combo)| self.registered.contains(combo))
             .map(|(action, combo)| (combo.hotkey().id(), *action))
             .collect();
-        // Снятая клавиша отпускания уже не пришлёт: иначе режим «пока нажато» залипнет.
+        // A key taken off will not report its release: a sound played while held would stick.
         for id in released {
             self.events.handle(id, false);
         }
@@ -179,45 +166,37 @@ impl<B: Backend> Core<B> {
     }
 }
 
-/// Владеет регистрациями; при уничтожении всё снимает.
+/// Owns what is registered and takes it all off when dropped.
 ///
-/// На macOS создавать и менять только в главном потоке с работающим циклом
-/// событий, на Windows в потоке с циклом сообщений.
+/// On macOS create and change it only in the main thread with a running event loop, on Windows
+/// in a thread with a message loop. With X11 any thread will do.
 pub struct Manager {
-    core: Core<GlobalHotKeyManager>,
+    core: Core<system::Keys>,
 }
 
 impl Manager {
-    /// `callback(действие, нажата)`: вызывается без автоповторов. Одновременно
-    /// нужен только один менеджер: новый забирает события себе.
+    /// `callback(action, pressed)` is called without auto-repeats, with X11 in a thread of its
+    /// own. There is to be only one manager at a time.
     pub fn new(callback: impl Fn(Action, bool) + Send + Sync + 'static) -> Result<Manager, Error> {
         let no_display = cfg!(all(unix, not(target_os = "macos"))) && std::env::var_os("DISPLAY").is_none();
-        // Без X-сервера крейт молча «регистрирует» всё подряд.
         if support() != Support::Full || no_display {
             return Err(Error::Unsupported);
         }
-        let backend = GlobalHotKeyManager::new().map_err(|error| Error::Os(error.to_string()))?;
         let events = Arc::new(Events {
             callback: Box::new(callback),
             bound: Mutex::default(),
             held: Mutex::default(),
         });
-        *lock(&CURRENT) = Some(events.clone());
-        GlobalHotKeyEvent::set_event_handler(Some(|event: GlobalHotKeyEvent| {
-            let events = lock(&CURRENT).clone();
-            if let Some(events) = events {
-                events.handle(event.id, event.state == HotKeyState::Pressed);
-            }
-        }));
+        let backend = system::connect(events.clone())?;
         Ok(Manager { core: Core::new(backend, events) })
     }
 
-    /// Заменяет весь набор. Возвращает то, что назначить не удалось.
+    /// Replaces the whole set. Returns what could not be assigned.
     pub fn set(&mut self, list: Vec<(Action, Combo)>) -> Vec<(Action, Combo, Error)> {
         self.core.set(list)
     }
 
-    /// Временно отдаёт все клавиши системе: пока человек нажимает новое сочетание.
+    /// Gives all keys back to the system for a while: a person is pressing a new shortcut.
     pub fn suspend(&mut self) {
         self.core.suspended = true;
         self.core.apply();
@@ -334,7 +313,7 @@ mod tests {
         core.apply();
         assert_eq!(take(&core), ["-F13"]);
         assert_eq!(*lock(&seen), [(Action::PlaySound(1), true), (Action::PlaySound(1), false)]);
-        // Пока приостановлено, система не трогается.
+        // While suspended the system is left alone.
         assert!(core.set(vec![(Action::StopAll, c("F14"))]).is_empty());
         assert!(take(&core).is_empty());
         core.suspended = false;
