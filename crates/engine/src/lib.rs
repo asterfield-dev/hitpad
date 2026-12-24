@@ -12,6 +12,7 @@
 mod control;
 mod deck;
 mod devices;
+mod effect;
 mod engine;
 mod mixer;
 mod pump;
@@ -57,6 +58,10 @@ pub enum VirtualOut {
     CoreAudioUid(String),
     /// Имя устройства вывода, как его показывает система.
     Device(String),
+    /// The files of our effect, one for each microphone of the person that has it (Windows). The
+    /// voice goes to the others by itself and only the sounds are added, so the switch and the
+    /// gain of the microphone do not touch it, and nothing is open while kvak is silent.
+    Microphones(Vec<PathBuf>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

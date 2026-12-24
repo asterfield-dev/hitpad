@@ -5,6 +5,7 @@
 //! --volume 0.03      ползунок «Мне»
 //! --seconds 3        сколько играть
 //! --virtual ИМЯ      виртуальный выход: UID на macOS, имя на остальных
+//! --virtual X.link   Windows: the microphone that has our effect, see crates/platform/examples/microphone.rs
 //! --no-mic           не открывать микрофон
 //! --monitor ID|off   наушники (по умолчанию как в системе)
 //! --probe            только микрофон и индикаторы, без звука
@@ -40,6 +41,7 @@ fn main() {
         virtual_out: match value("--virtual") {
             None => VirtualOut::None,
             Some(uid) if cfg!(target_os = "macos") => VirtualOut::CoreAudioUid(uid),
+            Some(file) if file.ends_with(".link") => VirtualOut::Microphones(vec![file.into()]),
             Some(name) => VirtualOut::Device(name),
         },
         mix: MixParams { monitor_volume: volume, out_volume: volume, mic_on: false, ..MixParams::default() },

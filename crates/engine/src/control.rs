@@ -5,6 +5,7 @@
 //! действительность к плану. Открытие может длиться секунды (Bluetooth,
 //! запрос разрешения), поэтому идёт в отдельном потоке.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering::*};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
@@ -15,7 +16,8 @@ use kvak_dsp::bridge::bridge;
 use kvak_dsp::ring::Producer;
 
 use crate::deck;
-use crate::devices::{self, Dir, Found, MicAccess, OpenError, Stream, Trouble, Which};
+use crate::devices::{self, Dir, Found, MicAccess, OpenError, OutFn, Stream, Trouble, Which};
+use crate::effect;
 use crate::pump::{Core, MicPump, Patch, Pump};
 use crate::shared::{Handoff, Lead, Shared};
 use crate::{DeviceChoice, EngineConfig, Health, Link, Loss, VirtualOut};
@@ -62,7 +64,7 @@ struct Vitals {
 /// Открытое устройство.
 pub struct Live {
     /// `None` только в тестах.
-    _stream: Option<Stream>,
+    _stream: Option<Open>,
     id: String,
     /// О смене устройства по умолчанию система скажет сама.
     tells_default: bool,
@@ -74,6 +76,12 @@ pub struct Live {
     /// Сколько секунд подряд нет колбэков или нет ненулевых отсчётов.
     stuck: u32,
     zeros: u32,
+}
+
+/// What stops when it is dropped.
+enum Open {
+    Device(#[allow(dead_code)] Stream),
+    Effect(#[allow(dead_code)] effect::Stream),
 }
 
 /// Какое устройство нужно и будет ли оно вести.
@@ -124,9 +132,11 @@ impl Line {
 struct Facts {
     /// Звучит, звучало недавно, открыты настройки или идёт калибровка.
     active: bool,
-    /// Микрофон нужен и без собеседников: калибровка, индикаторы в
-    /// настройках или даккинг в своих наушниках.
+    /// Микрофон нужен и без собеседников: калибровка или индикаторы в
+    /// настройках.
     listen: bool,
+    /// Звуки приглушаются и в своих наушниках.
+    duck_self: bool,
     hear_mix: bool,
     virtual_fails: bool,
     monitor_fails: bool,
@@ -134,14 +144,22 @@ struct Facts {
 
 /// Кто ведёт и что должно быть открыто, в порядке [`ROLES`].
 fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
-    let virt = virtual_which(&cfg.virtual_out);
+    let effect = matches!(cfg.virtual_out, VirtualOut::Microphones(_));
+    // The effect leaves the voice alone, so in silence there is nothing to play into it.
+    let virt = virtual_which(&cfg.virtual_out).filter(|_| !effect || f.active);
     let has_virtual = virt.is_some() && !f.virtual_fails;
+    // On the way of the voice to the others stand we, and not the effect.
+    let carries_voice = has_virtual && !effect;
     // Свой голос в наушниках нужен и в тишине между звуками.
-    let monitor = choice(&cfg.monitor).filter(|_| f.active || (has_virtual && f.hear_mix));
+    let monitor = choice(&cfg.monitor).filter(|_| f.active || (carries_voice && f.hear_mix));
     // Лишний раз микрофон не трогаем: Bluetooth-гарнитура перешла бы в режим
     // разговора и испортила звук.
-    let mic = choice(&cfg.mic).filter(|_| f.listen || has_virtual);
-    let lead = if has_virtual {
+    // For ducking the effect tells how loud the voice is, and its microphone stays closed.
+    let duck_self = f.duck_self && f.active && !has_virtual;
+    let mic = choice(&cfg.mic).filter(|_| f.listen || duck_self || carries_voice);
+    let lead = if has_virtual && effect {
+        Lead::Effect
+    } else if has_virtual {
         Lead::Virtual
     } else if monitor.is_some() && !f.monitor_fails {
         Lead::Monitor
@@ -169,6 +187,8 @@ fn virtual_which(v: &VirtualOut) -> Option<Which> {
         VirtualOut::None => None,
         VirtualOut::CoreAudioUid(uid) => Some(Which::Id(format!("coreaudio:{uid}"))),
         VirtualOut::Device(name) => Some(Which::Name(name.clone())),
+        VirtualOut::Microphones(files) if files.is_empty() => None,
+        VirtualOut::Microphones(files) => Some(Which::Effect(files.clone())),
     }
 }
 
@@ -298,7 +318,8 @@ impl Control {
         let mix = self.shared.mix.load();
         let facts = Facts {
             active,
-            listen: self.probe || self.calibrate || (active && mix.duck_monitor && mix.duck.enabled),
+            listen: self.probe || self.calibrate,
+            duck_self: mix.duck_monitor && mix.duck.enabled,
             hear_mix: mix.hear_mix,
             virtual_fails: fails(Role::Virtual),
             monitor_fails: fails(Role::Monitor),
@@ -513,7 +534,7 @@ impl Control {
     /// Звук, который некуда играть, не должен внезапно заиграть через минуту.
     fn drop_unheard(&mut self) {
         let out = match self.lead {
-            Lead::Virtual => Some(Role::Virtual),
+            Lead::Virtual | Lead::Effect => Some(Role::Virtual),
             Lead::Monitor => Some(Role::Monitor),
             _ => None,
         };
@@ -553,6 +574,9 @@ impl Opener {
     }
 
     fn open(self) -> Result<Live, OpenError> {
+        if let Which::Effect(files) = &self.job.which {
+            return self.open_effect(files);
+        }
         let virt = self.virt.as_ref();
         let found = match self.role {
             Role::Virtual => devices::find_virtual(&self.job.which, devices::BLOCK)?,
@@ -569,11 +593,28 @@ impl Opener {
             _ => self.lead_output(found, vitals.clone())?,
         };
         Ok(Live {
-            _stream: Some(stream),
+            _stream: Some(Open::Device(stream)),
             id,
             tells_default,
             block_ms,
             patch,
+            vitals,
+            seen: [0; 2],
+            stuck: 0,
+            zeros: 0,
+        })
+    }
+
+    fn open_effect(&self, files: &[PathBuf]) -> Result<Live, OpenError> {
+        let vitals = Arc::new(Vitals::default());
+        let callback = self.leading(Lead::Effect, RATE, vitals.clone());
+        let stream = effect::open(files, callback, effect::hear(self.core.clone()))?;
+        Ok(Live {
+            _stream: Some(Open::Effect(stream)),
+            id: String::new(),
+            tells_default: true,
+            block_ms: effect::BLOCK as f32 * 1000.0 / RATE as f32,
+            patch: None,
             vitals,
             seen: [0; 2],
             stuck: 0,
@@ -590,12 +631,16 @@ impl Opener {
 
     fn lead_output(&self, found: Found, vitals: Arc<Vitals>) -> Result<(Stream, Option<Patch>), OpenError> {
         let lead = if self.role == Role::Virtual { Lead::Virtual } else { Lead::Monitor };
-        let mut pump = Pump::new(self.core.clone(), self.shared.clone(), lead, found.rate);
-        let callback = move |out: &mut [f32], later: usize| {
+        let callback = self.leading(lead, found.rate, vitals);
+        Ok((found.open_out(callback, self.trouble())?, None))
+    }
+
+    fn leading(&self, lead: Lead, rate: u32, vitals: Arc<Vitals>) -> OutFn {
+        let mut pump = Pump::new(self.core.clone(), self.shared.clone(), lead, rate);
+        Box::new(move |out, later| {
             vitals.beats.fetch_add(1, Relaxed);
             pump.fill(out, later);
-        };
-        Ok((found.open_out(Box::new(callback), self.trouble())?, None))
+        })
     }
 
     fn follow_monitor(
@@ -679,8 +724,14 @@ mod tests {
         }
     }
 
-    const IDLE: Facts =
-        Facts { active: false, listen: false, hear_mix: false, virtual_fails: false, monitor_fails: false };
+    const IDLE: Facts = Facts {
+        active: false,
+        listen: false,
+        duck_self: false,
+        hear_mix: false,
+        virtual_fails: false,
+        monitor_fails: false,
+    };
 
     /// Поток управления без самого потока и без открытых устройств.
     fn control(cfg: EngineConfig) -> Control {
@@ -765,8 +816,9 @@ mod tests {
         assert_eq!(jobs(&cfg, IDLE), (Lead::None, [None; 3]));
         let playing = Facts { active: true, ..IDLE };
         assert_eq!(jobs(&cfg, playing), (Lead::Monitor, [None, Some(true), None]));
-        let listening = Facts { active: true, listen: true, ..IDLE };
+        let listening = Facts { active: true, duck_self: true, ..IDLE };
         assert_eq!(jobs(&cfg, listening), (Lead::Monitor, [None, Some(true), Some(false)]));
+        assert_eq!(jobs(&cfg, Facts { duck_self: true, ..IDLE }).0, Lead::None);
         // «Слышать микс» само по себе устройства не держит.
         assert_eq!(jobs(&cfg, Facts { hear_mix: true, ..IDLE }).0, Lead::None);
     }
@@ -791,7 +843,22 @@ mod tests {
         let muted = EngineConfig { mic: DeviceChoice::Off, monitor: DeviceChoice::Off, ..cfg };
         assert_eq!(jobs(&muted, both_lost()).0, Lead::None);
         fn both_lost() -> Facts {
-            Facts { active: true, listen: true, virtual_fails: true, monitor_fails: true, hear_mix: false }
+            Facts { active: true, listen: true, virtual_fails: true, monitor_fails: true, ..IDLE }
         }
+    }
+
+    #[test]
+    fn effect_needs_nothing_in_silence_and_never_the_microphone() {
+        let cfg = config(VirtualOut::Microphones(vec!["x".into()]));
+        assert_eq!(jobs(&cfg, Facts { hear_mix: true, ..IDLE }), (Lead::None, [None; 3]));
+        let playing = Facts { active: true, duck_self: true, ..IDLE };
+        assert_eq!(jobs(&cfg, playing), (Lead::Effect, [Some(true), Some(false), None]));
+        // The meters in the settings work when nobody listens, too.
+        let probing = Facts { active: true, listen: true, ..IDLE };
+        assert_eq!(jobs(&cfg, probing).1[2], Some(false));
+        let lost = Facts { active: true, duck_self: true, virtual_fails: true, ..IDLE };
+        assert_eq!(jobs(&cfg, lost), (Lead::Monitor, [Some(true), Some(true), Some(false)]));
+        let none = config(VirtualOut::Microphones(Vec::new()));
+        assert_eq!(jobs(&none, Facts { active: true, ..IDLE }).0, Lead::Monitor);
     }
 }

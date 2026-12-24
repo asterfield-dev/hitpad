@@ -7,6 +7,7 @@ pub mod biquad;
 pub mod bridge;
 pub mod ducker;
 pub mod limiter;
+pub mod link;
 pub mod loudness;
 pub mod resample;
 pub mod ring;

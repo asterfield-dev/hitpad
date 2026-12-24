@@ -21,6 +21,9 @@ use crate::{MixParams, Playing, Route};
 
 /// Дольше голос не ждёт, пока откроются наушники: 250 мс.
 const MAX_WAIT: u32 = RATE / 4;
+/// The effect tells the loudness with every block of the microphone. After 200 ms without it
+/// nobody listens to that microphone any more.
+const TOLD: u32 = RATE / 5;
 /// Сколько секунд голоса измеряет калибровка.
 pub const CALIBRATE_SECONDS: usize = 30;
 
@@ -90,6 +93,11 @@ pub struct Mixer {
     /// просыпается Bluetooth) система отдаёт ровные нули: детектор принял бы
     /// их за идеально тихую комнату, а потом шум настоящей за речь.
     mic_alive: bool,
+    /// Frames for which the last loudness from the effect is still good.
+    told: u32,
+    /// The voice reaches the others without us: only the sounds go out. Samples of the
+    /// microphone, if there are any, already hold our sounds.
+    pub apart: bool,
     limit_monitor: Limiter,
     limit_out: Limiter,
     meter: Option<Box<Meter>>,
@@ -120,6 +128,8 @@ impl Mixer {
             hear_mix: knob(m.hear_mix as u8 as f32),
             ducker: Ducker::new(m.duck),
             mic_alive: false,
+            told: 0,
+            apart: false,
             limit_monitor: Limiter::new(-1.0, 80.0),
             limit_out: Limiter::new(-1.0, 80.0),
             meter: None,
@@ -138,6 +148,17 @@ impl Mixer {
     pub fn new_mic(&mut self) {
         self.mic_alive = false;
         self.ducker.new_mic();
+    }
+
+    /// The loudness of the voice in the next 5 ms, measured by the effect in the microphone.
+    pub fn hear_level(&mut self, power: f32) {
+        let gain = self.mic_gain.target();
+        let power = power * gain * gain;
+        self.mic_alive |= power > 0.0;
+        if self.mic_alive && power.is_finite() {
+            self.told = TOLD;
+            self.ducker.hear(power);
+        }
     }
 
     /// Считает `frames` кадров. `mic`: моно 48 кГц или `None`, если его нет.
@@ -271,9 +292,15 @@ impl Mixer {
 
     /// Микрофон: усиление, измерение, решение «говорит или нет».
     fn hear(&mut self, mic: Option<&[f32]>, n: usize) {
+        let told = self.told > 0;
+        self.told = self.told.saturating_sub(n as u32);
         let Some(mic) = mic else {
             self.mic[..n].fill(0.0);
-            self.ducker.idle(&mut self.duck[..n]);
+            if told {
+                self.ducker.coast(&mut self.duck[..n]);
+            } else {
+                self.ducker.idle(&mut self.duck[..n]);
+            }
             return;
         };
         for (to, &x) in self.mic[..n].iter_mut().zip(mic) {
@@ -286,7 +313,11 @@ impl Mixer {
             self.ducker.idle(&mut self.duck[..n]);
             return;
         }
-        self.ducker.process(&self.mic[..n], &mut self.duck[..n]);
+        if told {
+            self.ducker.coast(&mut self.duck[..n]);
+        } else {
+            self.ducker.process(&self.mic[..n], &mut self.duck[..n]);
+        }
         if let Some(meter) = &mut self.meter
             && meter.frames() + n as u64 <= CALIBRATE_SECONDS as u64 * RATE as u64
         {
@@ -332,9 +363,10 @@ impl Mixer {
         let mut heard = [0.0f32; CHUNK * 2];
         let mut sent = [0.0f32; CHUNK * 2];
         let mut sounds = [0.0f32; CHUNK];
+        let voice = if self.apart { 0.0 } else { 1.0 };
         for (i, all) in sounds[..n].iter_mut().enumerate() {
             let duck = self.duck[i];
-            let mic = self.mic[i] * self.mic_on.tick();
+            let mic = self.mic[i] * self.mic_on.tick() * voice;
             let out_volume = self.out_volume.tick();
             let volume = self.monitor_volume.tick();
             let own_duck = 1.0 + (duck - 1.0) * self.duck_monitor.tick();

@@ -22,6 +22,8 @@ pub enum Lead {
     Monitor = 2,
     /// Выводить некуда, но индикаторы в настройках должны жить.
     Mic = 3,
+    /// The microphones that have our effect, see [`crate::effect`].
+    Effect = 4,
 }
 
 pub struct Level(AtomicU32);
