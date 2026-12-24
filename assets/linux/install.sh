@@ -8,7 +8,7 @@ desktop=$data/applications/kvak.desktop
 icon=$data/icons/hicolor/512x512/apps/kvak.png
 if [ "${1:-}" = --remove ]; then
     rm -f "$bin/kvak" "$desktop" "$icon"
-    echo "kvak удалён. Звуки остались в $data/kvak"
+    echo "kvak is removed. Your sounds are still in $data/kvak"
     exit 0
 fi
 install -Dm755 kvak "$bin/kvak"
@@ -16,5 +16,5 @@ install -Dm644 kvak.png "$icon"
 install -Dm644 kvak.desktop "$desktop"
 # Меню приложений не обязано знать про ~/.local/bin.
 sed -i "s|^Exec=kvak|Exec=\"$bin/kvak\"|" "$desktop"
-command -v pactl >/dev/null || echo "Нужен pactl: поставьте пакет pulseaudio-utils (или libpulse в Arch)"
-echo "Готово: $bin/kvak"
+command -v pactl >/dev/null || echo "pactl is missing: install pulseaudio-utils (libpulse on Arch)"
+echo "Installed: $bin/kvak"

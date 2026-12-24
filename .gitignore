@@ -2,3 +2,8 @@
 /dist
 .DS_Store
 *.log
+.env
+.env.*
+.idea/
+.vscode/
+__pycache__/
