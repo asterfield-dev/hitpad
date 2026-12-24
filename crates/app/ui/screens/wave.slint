@@ -1,0 +1,218 @@
+// Волна с ручками обрезки и фейдов. Столбики рисует Rust одной картинкой, поэтому
+// курсор и ручки перерисовывают узкие полоски, а не всю волну.
+import { Theme, FocusRing } from "../kit/kit.slint";
+import { Editor, EditorStage } from "../state.slint";
+
+// Невидимая зона захвата вокруг тонкой ручки. x: центр ручки.
+component Grip {
+    in property <length> center;
+    in property <string> label;
+    in property <length> ring-radius: 4px;
+    out property <bool> active: touch.has-hover || touch.pressed || keys.has-focus;
+    // Новое место центра в px волны.
+    callback dragged(center: length);
+    callback nudged(direction: int);
+    callback dropped;
+
+    x: root.center - self.width / 2;
+    accessible-role: slider;
+    accessible-label: root.label;
+
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.ew-resize;
+        moved => { root.dragged(root.center + self.mouse-x - self.pressed-x); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel { root.dropped(); }
+        }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow { root.nudged(-1); return accept; }
+            if event.text == Key.RightArrow { root.nudged(1); return accept; }
+            return reject;
+        }
+        key-released(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow { root.dropped(); return accept; }
+            return reject;
+        }
+    }
+    @children
+    if keys.has-focus: FocusRing { radius: root.ring-radius; }
+}
+
+component TrimGrip inherits Grip {
+    width: 16px;
+    Rectangle {
+        width: 2px;
+        background: root.active ? Theme.text : Theme.dim;
+    }
+    Rectangle {
+        width: 6px;
+        height: 28px;
+        border-radius: 3px;
+        background: root.active ? Theme.text : Theme.dim;
+    }
+}
+
+component FadeGrip inherits Grip {
+    width: 20px;
+    height: 20px;
+    ring-radius: 10px;
+    Rectangle {
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        border-width: 2px;
+        border-color: root.active ? Theme.text : Theme.dim;
+        background: Theme.well;
+    }
+}
+
+export component Wave inherits Rectangle {
+    property <float> seconds: max(0.001, Editor.total-seconds);
+    // Меньше этого не обрезать: 50 мс.
+    property <float> least: min(1, 0.05 / root.seconds);
+    property <length> ms: root.width / (root.seconds * 1000);
+    property <length> from: root.width * Editor.start;
+    property <length> to: root.width * Editor.end;
+    property <length> fade-from: min(root.to, root.from + Editor.fade-in-ms * root.ms);
+    property <length> fade-to: max(root.from, root.to - Editor.fade-out-ms * root.ms);
+    // Высота линии громкости: под ручками фейдов.
+    property <length> top: 12px;
+    property <bool> ready: Editor.stage == EditorStage.ready;
+
+    function set-start(part: float) {
+        Editor.start = part.clamp(0, Editor.end - root.least);
+        root.fit-fades();
+        Editor.trim-changed();
+    }
+    function set-end(part: float) {
+        Editor.end = part.clamp(Editor.start + root.least, 1);
+        root.fit-fades();
+        Editor.trim-changed();
+    }
+    // Фейды не длиннее того, что осталось после обрезки.
+    function fit-fades() {
+        let left = round((Editor.end - Editor.start) * root.seconds * 1000);
+        if Editor.fade-in-ms + Editor.fade-out-ms > left {
+            Editor.fade-in-ms = min(Editor.fade-in-ms, left);
+            Editor.fade-out-ms = left - Editor.fade-in-ms;
+            Editor.fades-changed();
+        }
+    }
+    function set-fade-in(x: length) {
+        Editor.fade-in-ms = round(((x - root.from) / root.ms).clamp(0, (root.fade-to - root.from) / root.ms));
+        Editor.fades-changed();
+    }
+    function set-fade-out(x: length) {
+        Editor.fade-out-ms = round(((root.to - x) / root.ms).clamp(0, (root.to - root.fade-from) / root.ms));
+        Editor.fades-changed();
+    }
+
+    height: 140px;
+    vertical-stretch: 0;
+    init => { Editor.wave-resized(root.width, root.height); }
+    changed width => { Editor.wave-resized(root.width, root.height); }
+
+    Rectangle {
+        border-radius: Theme.radius;
+        background: Theme.well;
+        clip: true;
+
+        if root.ready: Image {
+            width: 100%;
+            height: 100%;
+            source: Editor.wave;
+            image-fit: fill;
+            colorize: Theme.dim;
+        }
+        if root.ready: Rectangle {
+            x: 0;
+            width: root.from;
+            background: Theme.veil;
+        }
+        if root.ready: Rectangle {
+            x: root.to;
+            width: root.width - root.to;
+            background: Theme.veil;
+        }
+    }
+
+    if root.ready: TouchArea {
+        clicked => { Editor.seek((self.pressed-x / self.width).clamp(0, 1)); }
+    }
+
+    // Линия громкости: подъём, полка, спад. Наклонные куски отдельными Path, потому что
+    // Path растеризуется целиком: один на всю ширину стоил бы дороже волны.
+    if root.ready && root.fade-from - root.from > 1px: Path {
+        x: root.from;
+        y: root.top;
+        width: root.fade-from - root.from;
+        height: root.height - root.top;
+        fit: fill;
+        viewbox-width: 1;
+        viewbox-height: 1;
+        commands: "M0 1 L1 0";
+        stroke: Theme.focus;
+        stroke-width: 1.5px;
+    }
+    if root.ready: Rectangle {
+        x: root.fade-from;
+        y: root.top - 0.75px;
+        width: max(0px, root.fade-to - root.fade-from);
+        height: 1.5px;
+        background: Theme.focus;
+    }
+    if root.ready && root.to - root.fade-to > 1px: Path {
+        x: root.fade-to;
+        y: root.top;
+        width: root.to - root.fade-to;
+        height: root.height - root.top;
+        fit: fill;
+        viewbox-width: 1;
+        viewbox-height: 1;
+        commands: "M0 0 L1 1";
+        stroke: Theme.focus;
+        stroke-width: 1.5px;
+    }
+
+    if root.ready && Editor.position >= 0: Rectangle {
+        x: root.width * Editor.position - 1px;
+        width: 2px;
+        background: Theme.accent;
+    }
+
+    if root.ready: TrimGrip {
+        center: root.from;
+        height: root.height;
+        label: @tr("Start");
+        dragged(x) => { root.set-start(x / root.width); }
+        nudged(direction) => { root.set-start(Editor.start + direction * 0.01 / root.seconds); }
+        dropped => { Editor.trim-released(); }
+    }
+    if root.ready: TrimGrip {
+        center: root.to;
+        height: root.height;
+        label: @tr("End");
+        dragged(x) => { root.set-end(x / root.width); }
+        nudged(direction) => { root.set-end(Editor.end + direction * 0.01 / root.seconds); }
+        dropped => { Editor.trim-released(); }
+    }
+    if root.ready: FadeGrip {
+        center: root.fade-from;
+        y: root.top - self.height / 2;
+        label: @tr("Fade in");
+        dragged(x) => { root.set-fade-in(x); }
+        nudged(direction) => { root.set-fade-in(root.fade-from + direction * 10 * root.ms); }
+        dropped => { Editor.trim-released(); }
+    }
+    if root.ready: FadeGrip {
+        center: root.fade-to;
+        y: root.top - self.height / 2;
+        label: @tr("Fade out");
+        dragged(x) => { root.set-fade-out(x); }
+        nudged(direction) => { root.set-fade-out(root.fade-to + direction * 10 * root.ms); }
+        dropped => { Editor.trim-released(); }
+    }
+}

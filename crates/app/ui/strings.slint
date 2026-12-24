@@ -1,0 +1,84 @@
+// Форматы чисел и строки, которые нужны Rust. Остальные подписи живут в экранах.
+
+export global Fmt {
+    // Разделитель берём от выбранного языка, а не от системы: иначе в русском
+    // интерфейсе на английской системе появится «1.2 с».
+    pure function localized(text: string) -> string {
+        return text.replace-all(Platform.decimal-separator, @tr("decimal mark" => "."));
+    }
+
+    // Целое пишем целым, остальное с одним знаком.
+    public pure function number(value: float) -> string {
+        if abs(value - round(value)) < 0.05 { return round(abs(value)); }
+        return localized(abs(value).to-fixed(1));
+    }
+
+    public pure function signed(value: float) -> string {
+        return (value < -0.05 ? "−" : value > 0.05 ? "+" : "") + number(value);
+    }
+
+    public pure function db(value: float) -> string { return @tr("{} dB", signed(value)); }
+
+    // LUFS и пороги: плюс перед ними не пишут.
+    public pure function level(value: float) -> string { return (value < -0.05 ? "−" : "") + number(value); }
+
+    public pure function percent(part: float) -> string { return round(part * 100) + "%"; }
+
+    public pure function ms(value: float) -> string {
+        if value >= 1000 { return @tr("{} s", number(value / 1000)); }
+        return @tr("{} ms", round(value));
+    }
+
+    // Длительность звука: короткие в секундах с десятыми, от минуты «1:24».
+    public pure function duration(seconds: float) -> string {
+        if seconds < 9.95 { return @tr("{} s", localized(max(0.1, seconds).to-fixed(1))); }
+        if seconds < 59.5 { return @tr("{} s", round(seconds)); }
+        return floor(round(seconds) / 60) + ":" + two(mod(round(seconds), 60));
+    }
+
+    pure function two(value: float) -> string { return value < 10 ? "0" + floor(value) : floor(value); }
+
+    public pure function size(mb: float) -> string {
+        if mb >= 1000 { return @tr("{} GB", number(mb / 1000)); }
+        return @tr("{} MB", mb < 10 ? number(mb) : "" + round(mb));
+    }
+}
+
+// Переводы для строк, которые собирает контроллер: ui.global::<Tr>().invoke_undo().
+export global Tr {
+    public pure function undo() -> string { return @tr("Undo"); }
+    public pure function sound-removed(name: string) -> string { return @tr("“{}” deleted", name); }
+    public pure function group-removed(name: string) -> string { return @tr("Group “{}” deleted, its sounds are still here", name); }
+    public pure function sounds-added(count: int) -> string { return @tr("{n} sound added" | "{n} sounds added" % count); }
+    public pure function not-audio(name: string) -> string { return @tr("“{}” has no sound in it", name); }
+    public pure function file-missing(name: string) -> string { return @tr("The file for “{}” is gone", name); }
+    public pure function save-failed(reason: string) -> string { return @tr("Could not save: {}", reason); }
+    // Почему файл не добавился.
+    public pure function not-supported(name: string) -> string { return @tr("Could not read “{}”: this format is not supported", name); }
+    public pure function too-long(name: string) -> string { return @tr("“{}” is longer than three hours", name); }
+    public pure function not-readable(name: string, reason: string) -> string { return @tr("Could not open “{0}”: {1}", name, reason); }
+    public pure function damaged(name: string) -> string { return @tr("“{}” is damaged", name); }
+    // Файлы данных не прочитались при запуске. backup: куда отложен прежний файл.
+    public pure function library-broken(count: int, backup: string) -> string {
+        return @tr("The sound list was damaged, {n} sound recovered. The old file: {}"
+            | "The sound list was damaged, {n} sounds recovered. The old file: {}" % count, backup);
+    }
+    public pure function settings-broken(backup: string) -> string { return @tr("The settings were damaged and have been reset. The old file: {}", backup); }
+    public pure function partly-broken(backup: string) -> string { return @tr("Part of the sound list could not be read. The old file: {}", backup); }
+    public pure function voice-not-heard() -> string { return @tr("No voice heard. Check the microphone and try again"); }
+    public pure function hotkey-needs-modifier() -> string {
+        return Platform.os == OperatingSystemType.macos
+            ? @tr("Add Ctrl, Alt or ⌘, or you will not be able to type with this key")
+            : @tr("Add Ctrl or Alt, or you will not be able to type with this key");
+    }
+    public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
+    public pure function no-group() -> string { return @tr("No group"); }
+    public pure function system-device(name: string) -> string { return @tr("System default ({})", name); }
+    public pure function device-off() -> string { return @tr("device" => "Off"); }
+    public pure function device-missing(name: string) -> string { return @tr("{} (disconnected)", name); }
+    public pure function system-language() -> string { return @tr("System language"); }
+    public pure function action-stop-all() -> string { return @tr("Stop all sounds"); }
+    public pure function action-mic() -> string { return @tr("Microphone on and off"); }
+    public pure function action-show() -> string { return @tr("Show the window"); }
+    public pure function action-duck() -> string { return @tr("Ducking on and off"); }
+}

@@ -1,0 +1,63 @@
+// Повторяющиеся куски настроек: каждая строка пишет значение и зовёт edited() и committed().
+import { Theme, Dropdown, Reading, Row, Segments, Slider, Toggle } from "../../kit/kit.slint";
+import { Prefs } from "../../state.slint";
+
+// Ширина правого столбца: списки, ползунки и поля стоят по одному краю. Ставит sheet.slint:
+// взять её от ширины строки нельзя, строка сама меряет своё содержимое.
+export global Columns {
+    in-out property <length> side: 280px;
+}
+
+export component SwitchRow inherits Row {
+    in-out property <bool> checked <=> toggle.checked;
+    toggle := Toggle {
+        label: root.title;
+        enabled: root.enabled;
+        toggled => { Prefs.edited(); Prefs.committed(); }
+    }
+}
+
+export component SliderRow inherits Row {
+    in-out property <float> value <=> slider.value;
+    in property <float> minimum <=> slider.minimum;
+    in property <float> maximum <=> slider.maximum;
+    in property <float> step <=> slider.step;
+    in property <float> initial <=> slider.initial;
+    in property <float> origin: root.minimum;
+    in property <string> caption;
+    slider := Slider {
+        width: Columns.side - 60px - Theme.s;
+        label: root.title;
+        enabled: root.enabled;
+        origin: root.origin;
+        moved => { Prefs.edited(); }
+        released => { Prefs.committed(); }
+    }
+    Reading {
+        text: root.caption;
+        ink: root.enabled ? Theme.text : Theme.faint;
+    }
+}
+
+export component ChoiceRow inherits Row {
+    in property <[string]> options <=> choice.options;
+    in-out property <int> current <=> choice.current;
+    callback picked;
+    choice := Segments {
+        label: root.title;
+        enabled: root.enabled;
+        picked => { root.picked(); Prefs.edited(); Prefs.committed(); }
+    }
+}
+
+export component ListRow inherits Row {
+    in property <[string]> options <=> list.options;
+    in-out property <int> current <=> list.current;
+    callback picked;
+    list := Dropdown {
+        width: Columns.side;
+        label: root.title;
+        enabled: root.enabled;
+        picked => { root.picked(); Prefs.edited(); Prefs.committed(); }
+    }
+}

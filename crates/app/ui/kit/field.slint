@@ -1,0 +1,207 @@
+import { Theme } from "../theme.slint";
+import { Icon, IconName } from "../icons.slint";
+
+export component TextField inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <IconName> icon: IconName.none;
+    // Крестик справа и Esc чистят поле.
+    in property <bool> clearable;
+    in property <bool> enabled: true;
+    in property <string> label: root.placeholder;
+    out property <bool> has-focus: input.has-focus;
+    callback edited;
+    callback accepted;
+    callback lost-focus;
+    // Клавиши, которые поле само не использует: стрелки вниз и вверх, Esc в пустом поле.
+    callback key(event: KeyEvent) -> EventResult;
+    key(event) => { return reject; }
+
+    public function select-all() { input.select-all(); }
+    public function cursor-to-end() {
+        let end = input.text.character-count * 4;
+        input.set-selection-offsets(end, end);
+    }
+    function clear() {
+        input.text = "";
+        root.edited();
+    }
+
+    height: Theme.control;
+    min-width: 80px;
+    preferred-width: 200px;
+    vertical-stretch: 0;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.focus : hover.has-hover ? Theme.edge : Theme.line;
+    background: Theme.well;
+    animate border-color { duration: Theme.fast; easing: ease-out; }
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value: root.text;
+
+    hover := TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+    }
+
+    HorizontalLayout {
+        padding-left: root.icon == IconName.none ? 10px : Theme.s;
+        padding-right: root.clearable && root.text != "" ? 2px : Theme.s;
+        spacing: 6px;
+        cross-axis-alignment: center;
+
+        if root.icon != IconName.none: Icon {
+            name: root.icon;
+            color: Theme.dim;
+        }
+
+        Rectangle {
+            clip: true;
+            height: root.height;
+            horizontal-stretch: 1;
+
+            Text {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                text: input.text == "" && input.preedit-text == "" ? root.placeholder : "";
+                color: Theme.dim;
+                font-size: Theme.font;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            input := TextInput {
+                property <length> shift;
+                x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.shift));
+                width: max(parent.width - self.text-cursor-width, self.preferred-width);
+                height: 100%;
+                enabled: root.enabled;
+                color: root.enabled ? Theme.text : Theme.faint;
+                selection-background-color: Theme.selection;
+                selection-foreground-color: Theme.text;
+                font-size: Theme.font;
+                vertical-alignment: center;
+                accessible-role: none;
+                // Длинный текст прокручивается вслед за курсором.
+                cursor-position-changed(at) => {
+                    if at.x + self.shift < 0px {
+                        self.shift = -at.x;
+                    } else if at.x + self.shift > parent.width - self.text-cursor-width {
+                        self.shift = parent.width - at.x - self.text-cursor-width;
+                    }
+                }
+                edited => { root.edited(); }
+                accepted => { root.accepted(); }
+                key-pressed(event) => {
+                    if event.text == Key.Escape && root.clearable && self.text != "" {
+                        root.clear();
+                        return accept;
+                    }
+                    return root.key(event);
+                }
+                changed has-focus => { if !self.has-focus { root.lost-focus(); } }
+            }
+        }
+
+        if root.clearable && root.text != "": Rectangle {
+            width: Theme.control-small;
+            height: Theme.control-small;
+            Icon {
+                size: 12px;
+                name: IconName.close;
+                color: wipe.has-hover ? Theme.text : Theme.dim;
+            }
+            wipe := TouchArea {
+                clicked => {
+                    root.clear();
+                    input.focus();
+                }
+            }
+        }
+    }
+}
+
+// Целое число с единицей. Стрелки вверх и вниз меняют на шаг, Enter и уход фокуса применяют.
+export component NumberField inherits Rectangle {
+    in-out property <int> value;
+    in property <int> minimum: 0;
+    in property <int> maximum: 10000;
+    in property <int> step: 10;
+    in property <string> unit;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback edited;
+    callback accepted;
+
+    function assign(value: int) {
+        let fixed = value.clamp(root.minimum, root.maximum);
+        if fixed != root.value {
+            root.value = fixed;
+            root.edited();
+        }
+        input.text = fixed;
+    }
+
+    width: 88px;
+    height: Theme.control;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.focus : hover.has-hover ? Theme.edge : Theme.line;
+    background: Theme.well;
+    animate border-color { duration: Theme.fast; easing: ease-out; }
+    forward-focus: input;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+
+    init => { input.text = root.value; }
+    changed value => { input.text = root.value; }
+
+    hover := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+        double-clicked => { input.focus(); input.select-all(); }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s;
+        padding-right: 10px;
+        spacing: 6px;
+        cross-axis-alignment: center;
+        input := TextInput {
+            horizontal-stretch: 1;
+            height: root.height;
+            enabled: root.enabled;
+            input-type: InputType.number;
+            color: root.enabled ? Theme.text : Theme.faint;
+            selection-background-color: Theme.selection;
+            selection-foreground-color: Theme.text;
+            font-size: Theme.font;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            accessible-role: none;
+            accepted => {
+                root.assign(self.text.to-float());
+                root.accepted();
+            }
+            key-pressed(event) => {
+                if event.text == Key.UpArrow { root.assign(root.value + root.step); return accept; }
+                if event.text == Key.DownArrow { root.assign(root.value - root.step); return accept; }
+                return reject;
+            }
+            changed has-focus => {
+                if self.has-focus { self.select-all(); } else { root.assign(self.text.to-float()); }
+            }
+        }
+        Text {
+            text: root.unit;
+            color: Theme.dim;
+            font-size: Theme.font;
+            vertical-alignment: center;
+        }
+    }
+}

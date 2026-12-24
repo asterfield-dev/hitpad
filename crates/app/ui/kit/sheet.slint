@@ -1,0 +1,78 @@
+import { Theme } from "../theme.slint";
+
+// Лист поверх экрана: затемнение, выезд снизу, Esc и круговой Tab внутри листа.
+export component Sheet inherits Rectangle {
+    in property <length> panel-width: root.width;
+    in property <length> panel-height: root.height;
+    // Лист на всё окно: без затемнения и скруглений.
+    in property <bool> full;
+    callback dismissed;
+    // Enter, если его не забрал элемент внутри.
+    callback confirmed;
+    // Пробел, если его не забрал элемент внутри.
+    callback spaced;
+    // Tab дошёл до края: хозяин ставит фокус на первый или последний элемент листа.
+    callback focus-first;
+    callback focus-last;
+
+    public function take-focus() { keys.focus(); }
+
+    property <length> shift: 16px;
+    property <float> shade: 0;
+    animate shift { duration: Theme.slow; easing: ease-out; }
+    animate shade { duration: Theme.slow; easing: ease-out; }
+    init => {
+        root.shift = 0px;
+        root.shade = 1;
+        keys.focus();
+    }
+
+    // Закрывает экран под листом от мыши.
+    TouchArea {
+        scroll-event(event) => { return accept; }
+    }
+    if !root.full: Rectangle {
+        background: Theme.scrim.with-alpha(Theme.scrim.alpha / 255 * root.shade);
+    }
+
+    FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        focus-gained(reason) => { root.focus-last(); }
+    }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape { root.dismissed(); return accept; }
+            if event.text == Key.Return { root.confirmed(); return accept; }
+            if event.text == " " { root.spaced(); return accept; }
+            return reject;
+        }
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + root.shift;
+            width: root.panel-width;
+            height: root.panel-height;
+            background: root.full ? Theme.bg : Theme.surface;
+            border-radius: root.full ? 0px : Theme.radius-panel;
+            drop-shadow-blur: root.full ? 0px : 32px;
+            drop-shadow-offset-y: root.full ? 0px : 8px;
+            drop-shadow-color: Theme.shadow;
+            // Щелчок по пустому месту листа возвращает фокус ему, чтобы работали Esc и пробел.
+            TouchArea {
+                clicked => { keys.focus(); }
+            }
+            @children
+        }
+    }
+
+    FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        focus-gained(reason) => { root.focus-first(); }
+    }
+}

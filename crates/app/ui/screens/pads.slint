@@ -1,0 +1,370 @@
+// Середина главного экрана: плитки или строки. В дереве живут только видимые места,
+// при прокрутке они получают другие звуки, поэтому 500 звуков стоят как 40.
+import { Theme, Icon, IconName, Fmt, FocusRing, ScrollArea, Hint, Button, ButtonKind } from "../kit/kit.slint";
+import { Pad, Pads, PlayMode } from "../state.slint";
+import { Modes } from "modes.slint";
+
+// Место в сетке: какой звук показывать, нажатия и меню. Вид кладут внутрь.
+component PadCell {
+    in property <int> slot;
+    in property <int> columns: 1;
+    in property <int> first-row;
+    in property <int> window-rows: 1;
+    in property <int> menu-at;
+    in property <bool> ring;
+    in property <length> radius: Theme.radius-panel;
+
+    // Строка закреплена за местом, пока видна: иначе при прокрутке наведение и нажатие
+    // прыгали бы на соседний звук.
+    property <int> slot-row: floor(root.slot / root.columns);
+    out property <int> at-row: root.first-row + mod(root.slot-row - root.first-row, root.window-rows);
+    out property <int> column: mod(root.slot, root.columns);
+    out property <int> index: root.at-row * root.columns + root.column;
+    out property <bool> used: root.index < Pads.items.length;
+
+    // Модель будит всех читателей при изменении любой строки. Копия через `changed`
+    // сравнивает значение, и перерисовывается только та плитка, что правда изменилась.
+    property <Pad> source: Pads.items[root.index];
+    out property <Pad> pad;
+    init => { root.pad = root.source; }
+    changed source => { root.pad = root.source; }
+
+    out property <bool> hover: touch.has-hover;
+    out property <bool> down: touch.pressed;
+    property <int> held: -1;
+
+    property <bool> menu-wanted: root.menu-at == root.index;
+    changed menu-wanted => {
+        if root.menu-wanted { menu.show({ x: root.width / 2, y: root.height / 2 }); }
+    }
+
+    function release() {
+        if root.held >= 0 {
+            Pads.up(root.held);
+            root.held = -1;
+        }
+    }
+
+    visible: root.used;
+    accessible-role: button;
+    accessible-label: root.pad.name;
+    accessible-action-default => { Pads.down(root.pad.id); Pads.up(root.pad.id); }
+
+    @children
+
+    if root.ring: FocusRing { radius: root.radius; }
+
+    menu := ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Listen alone");
+                activated => { Pads.preview(root.pad.id); }
+            }
+            MenuItem {
+                title: @tr("Edit");
+                activated => { Pads.edit(root.pad.id); }
+            }
+            MenuItem {
+                title: root.pad.favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
+                activated => { Pads.favorite-toggled(root.pad.id); }
+            }
+            Menu {
+                title: @tr("Move to group");
+                enabled: Pads.groups.length > 0;
+                MenuItem {
+                    title: @tr("No group");
+                    activated => { Pads.moved(root.pad.id, -1); }
+                }
+                for group in Pads.groups: MenuItem {
+                    title: group.name;
+                    activated => { Pads.moved(root.pad.id, group.id); }
+                }
+            }
+            MenuItem {
+                title: @tr("Show file");
+                activated => { Pads.reveal(root.pad.id); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Delete");
+                activated => { Pads.remove(root.pad.id); }
+            }
+        }
+
+        touch := TouchArea {
+            pointer-event(event) => {
+                if event.button != PointerEventButton.left { return; }
+                if event.kind == PointerEventKind.down {
+                    root.release();
+                    root.held = root.pad.id;
+                    Pads.current = root.index;
+                    Pads.down(root.held);
+                } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    root.release();
+                }
+            }
+        }
+    }
+}
+
+// Заливка проигранного. Отдельно от фона плитки: двигается часто, перерисовывает мало.
+component Played inherits Rectangle {
+    in property <int> index;
+    in property <bool> paused;
+    Rectangle {
+        x: 0;
+        width: root.width * Pads.progress[root.index].clamp(0, 1);
+        background: root.paused ? Theme.press : Theme.accent-fill;
+    }
+}
+
+component Tile inherits PadCell {
+    in property <bool> compact;
+
+    Rectangle {
+        border-radius: Theme.radius-panel;
+        clip: root.pad.playing;
+        background: root.down ? Theme.press : root.hover ? Theme.hover : Theme.surface;
+        animate background { duration: Theme.fast; easing: ease-out; }
+
+        if root.pad.playing: Played { index: root.index; paused: root.pad.paused; }
+
+        VerticalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-top: root.compact ? 6px : 8px;
+            padding-bottom: root.compact ? 6px : 8px;
+            Text {
+                vertical-stretch: 1;
+                text: root.pad.name;
+                color: Theme.text;
+                font-size: Theme.font;
+                font-weight: Theme.medium;
+                wrap: root.compact ? no-wrap : word-wrap;
+                max-lines: root.compact ? 1 : 2;
+                overflow: elide;
+                vertical-alignment: top;
+            }
+            HorizontalLayout {
+                height: 14px;
+                spacing: 6px;
+                cross-axis-alignment: center;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: root.pad.hotkey;
+                    color: Theme.dim;
+                    font-size: Theme.font-small;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.pad.preview: Icon { name: IconName.headphones; size: 12px; color: Theme.accent; }
+                if root.pad.paused: Icon { name: IconName.pause; size: 10px; color: Theme.text; }
+                if root.pad.looped: Icon { name: IconName.loop; size: 12px; color: Theme.dim; }
+                if root.pad.favorite: Icon { name: IconName.star-filled; size: 11px; color: Theme.dim; }
+                Text {
+                    text: Fmt.duration(root.pad.seconds);
+                    color: Theme.dim;
+                    font-size: Theme.font-small;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    if root.pad.playing: Rectangle {
+        border-radius: Theme.radius-panel;
+        border-width: 2px;
+        // Зелёный только у звучащего: на паузе рамка серая.
+        border-color: root.pad.paused ? Theme.dim : Theme.accent;
+    }
+}
+
+component Line inherits PadCell {
+    in property <bool> wide;
+    radius: Theme.radius;
+
+    Rectangle {
+        border-radius: Theme.radius;
+        clip: root.pad.playing;
+        background: root.down ? Theme.press : root.hover ? Theme.hover : transparent;
+        animate background { duration: Theme.fast; easing: ease-out; }
+
+        if root.pad.playing: Played { index: root.index; paused: root.pad.paused; }
+
+        HorizontalLayout {
+            padding-left: Theme.m;
+            padding-right: Theme.m;
+            spacing: Theme.m;
+            cross-axis-alignment: center;
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.pad.name;
+                color: Theme.text;
+                font-size: Theme.font;
+                font-weight: Theme.medium;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                cross-axis-alignment: center;
+                if root.pad.preview: Icon { name: IconName.headphones; size: 13px; color: Theme.accent; }
+                if root.pad.paused: Icon { name: IconName.pause; size: 11px; color: Theme.text; }
+                if root.pad.looped: Icon { name: IconName.loop; size: 13px; color: Theme.dim; }
+                if root.pad.favorite: Icon { name: IconName.star-filled; size: 12px; color: Theme.dim; }
+            }
+            if root.wide: Hint {
+                width: 84px;
+                text: Modes.name(root.pad.mode);
+                vertical-alignment: center;
+            }
+            Hint {
+                width: 60px;
+                text: abs(root.pad.gain-db) >= 0.05 ? Fmt.db(root.pad.gain-db) : "";
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Hint {
+                width: 116px;
+                text: root.pad.hotkey;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+                wrap: no-wrap;
+            }
+            Hint {
+                width: 48px;
+                text: Fmt.duration(root.pad.seconds);
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if root.pad.playing: Rectangle {
+        border-radius: Theme.radius;
+        border-width: 2px;
+        // Зелёный только у звучащего: на паузе рамка серая.
+        border-color: root.pad.paused ? Theme.dim : Theme.accent;
+    }
+}
+
+export component PadsView inherits Rectangle {
+    // Место для полей по краям; у прокрутки своё.
+    property <length> side: Theme.m;
+    // Сверху меньше: у верхней панели снизу уже есть своё поле.
+    property <length> top: Theme.xs;
+    property <length> gap: Pads.as-list ? 0px : Theme.s;
+    property <length> cell-height: Pads.as-list ? 40px : Pads.compact ? 48px : 64px;
+    property <length> least-width: Pads.compact ? 136px : 168px;
+    property <length> inner: root.width - 2 * root.side;
+    property <int> columns: Pads.as-list ? 1 : max(1, floor((root.inner + root.gap) / (root.least-width + root.gap)));
+    property <length> cell-width: (root.inner - (root.columns - 1) * root.gap) / root.columns;
+    property <length> pitch: root.cell-height + root.gap;
+    property <int> count: Pads.items.length;
+    property <int> rows: ceil(root.count / root.columns);
+    property <int> first-row: max(0, floor((-area.offset - root.top) / root.pitch));
+    property <int> window-rows: ceil(root.height / root.pitch) + 1;
+    property <int> slots: root.window-rows * root.columns;
+    // Индекс плитки, у которой просят меню с клавиатуры.
+    property <int> menu-at: -1;
+    property <int> held: -1;
+
+    callback leave-up;
+
+    // Выборка сократилась: Enter не должен нажимать то, чего в ней уже нет.
+    changed count => { Pads.current = Pads.current.clamp(0, max(0, root.count - 1)); }
+
+    public function take-focus() { keys.focus(); }
+    // Нажать текущую плитку: Enter в поиске играет первый результат.
+    public function tap-current() {
+        if root.count > 0 {
+            Pads.down(Pads.items[Pads.current].id);
+            Pads.up(Pads.items[Pads.current].id);
+        }
+    }
+    function go(index: int) {
+        Pads.current = index.clamp(0, max(0, root.count - 1));
+        area.reveal(root.top + floor(Pads.current / root.columns) * root.pitch - root.gap, root.cell-height + 2 * root.gap);
+    }
+
+    forward-focus: keys;
+
+    keys := FocusScope {
+        focus-on-click: false;
+        enabled: root.count > 0;
+        key-pressed(event) => {
+            if event.modifiers.control || event.modifiers.meta || event.modifiers.alt { return reject; }
+            root.menu-at = -1;
+            if event.text == Key.LeftArrow { root.go(Pads.current - 1); return accept; }
+            if event.text == Key.RightArrow { root.go(Pads.current + 1); return accept; }
+            if event.text == Key.UpArrow {
+                if Pads.current < root.columns { root.leave-up(); } else { root.go(Pads.current - root.columns); }
+                return accept;
+            }
+            if event.text == Key.DownArrow { root.go(Pads.current + root.columns); return accept; }
+            if event.text == Key.PageUp { root.go(Pads.current - root.columns * max(1, root.window-rows - 2)); return accept; }
+            if event.text == Key.PageDown { root.go(Pads.current + root.columns * max(1, root.window-rows - 2)); return accept; }
+            if event.text == Key.Home { root.go(0); return accept; }
+            if event.text == Key.End { root.go(root.count - 1); return accept; }
+            if event.text == Key.Return {
+                if !event.repeat && root.held < 0 {
+                    root.held = Pads.items[Pads.current].id;
+                    Pads.down(root.held);
+                }
+                return accept;
+            }
+            if event.text == Key.F2 { Pads.edit(Pads.items[Pads.current].id); return accept; }
+            if event.text == Key.Delete { Pads.remove(Pads.items[Pads.current].id); return accept; }
+            if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
+                root.menu-at = Pads.current;
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if event.text == Key.Return && root.held >= 0 {
+                Pads.up(root.held);
+                root.held = -1;
+                return accept;
+            }
+            return reject;
+        }
+        focus-lost => {
+            if root.held >= 0 {
+                Pads.up(root.held);
+                root.held = -1;
+            }
+        }
+
+        area := ScrollArea {
+            body-height: root.rows * root.pitch - root.gap + root.top + root.side;
+
+            for slot in Pads.as-list ? 0 : root.slots: tile := Tile {
+                x: root.side + self.column * (root.cell-width + root.gap);
+                y: root.top + self.at-row * root.pitch;
+                width: root.cell-width;
+                height: root.cell-height;
+                slot: slot;
+                columns: root.columns;
+                first-row: root.first-row;
+                window-rows: root.window-rows;
+                menu-at: root.menu-at;
+                compact: Pads.compact;
+                ring: keys.has-focus && Pads.current == self.index;
+            }
+            for slot in Pads.as-list ? root.slots : 0: Line {
+                x: root.side;
+                y: root.top + self.at-row * root.pitch;
+                width: root.cell-width;
+                height: root.cell-height;
+                slot: slot;
+                first-row: root.first-row;
+                window-rows: root.window-rows;
+                menu-at: root.menu-at;
+                wide: root.width >= 760px;
+                ring: keys.has-focus && Pads.current == self.index;
+            }
+        }
+    }
+}

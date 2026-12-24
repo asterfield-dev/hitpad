@@ -1,0 +1,47 @@
+import { Theme } from "../theme.slint";
+
+// Уровень 0..1. Двигается только заливка: перерисовывается полоска, а не панель.
+export component LevelMeter {
+    in property <float> level;
+    // Метка порога на той же шкале, меньше нуля: не рисовать.
+    in property <float> mark: -1;
+    in property <bool> active: true;
+
+    height: 4px;
+    min-width: 40px;
+    horizontal-stretch: 1;
+
+    Rectangle {
+        border-radius: 2px;
+        background: Theme.press;
+    }
+    if root.active: Rectangle {
+        x: 0;
+        width: parent.width * root.level.clamp(0, 1);
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    if root.mark >= 0: Rectangle {
+        x: parent.width * root.mark.clamp(0, 1) - 1px;
+        y: -4px;
+        width: 2px;
+        height: parent.height + 8px;
+        background: Theme.text;
+    }
+}
+
+// Готовность 0..1.
+export component Progress {
+    in property <float> value;
+    height: 4px;
+    Rectangle {
+        border-radius: 2px;
+        background: Theme.press;
+    }
+    Rectangle {
+        x: 0;
+        width: max(4px, parent.width * root.value.clamp(0, 1));
+        border-radius: 2px;
+        background: Theme.dim;
+    }
+}

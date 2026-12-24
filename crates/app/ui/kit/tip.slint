@@ -1,0 +1,25 @@
+import { Theme } from "../theme.slint";
+
+// Содержимое подсказки: `Tooltip { Tip { text: …; } }`. Slint ставит её вплотную к острию
+// курсора, пустая полоса сверху уводит карточку из-под стрелки и с самой кнопки.
+export component Tip inherits VerticalLayout {
+    in property <string> text;
+    padding-top: Theme.l;
+    Rectangle {
+        background: Theme.raised;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.edge;
+        HorizontalLayout {
+            padding-left: Theme.s;
+            padding-right: Theme.s;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            Text {
+                text: root.text;
+                color: Theme.text;
+                font-size: Theme.font-small;
+            }
+        }
+    }
+}

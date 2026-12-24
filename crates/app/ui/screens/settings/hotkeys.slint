@@ -1,0 +1,46 @@
+import { Theme, Hint, HotkeyField, Panel, Row } from "../../kit/kit.slint";
+import { Hotkey, Prefs } from "../../state.slint";
+import { SwitchRow } from "parts.slint";
+
+component KeyRow inherits Row {
+    in property <string> target;
+    in property <Hotkey> hotkey;
+    HotkeyField {
+        target: root.target;
+        hotkey: root.hotkey;
+        label: root.title;
+    }
+}
+
+export component HotkeysPage inherits VerticalLayout {
+    spacing: Theme.xl;
+
+    Panel {
+        SwitchRow {
+            first: true;
+            title: @tr("Hotkeys work in every window");
+            hint: @tr("Turn off if they get in the way of a game");
+            checked <=> Prefs.hotkeys-on;
+        }
+    }
+    Panel {
+        title: @tr("Actions");
+        KeyRow { first: true; title: @tr("Stop all sounds"); target: "stop-all"; hotkey: Prefs.key-stop-all; }
+        KeyRow { title: @tr("Microphone on and off"); target: "mic"; hotkey: Prefs.key-mic; }
+        KeyRow { title: @tr("Show the window"); target: "show"; hotkey: Prefs.key-show; }
+        KeyRow { title: @tr("Ducking on and off"); target: "duck"; hotkey: Prefs.key-duck; }
+    }
+    Panel {
+        title: @tr("Sounds");
+        if Prefs.sound-keys.length == 0: HorizontalLayout {
+            padding: Theme.l;
+            Hint { text: @tr("No sound has a hotkey yet. Set one with a right click, “Edit”"); }
+        }
+        for key[index] in Prefs.sound-keys: KeyRow {
+            first: index == 0;
+            title: key.name;
+            target: "sound:" + key.id;
+            hotkey: key.hotkey;
+        }
+    }
+}

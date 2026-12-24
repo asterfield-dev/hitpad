@@ -1,0 +1,692 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# Числа и единицы
+msgctxt "decimal mark"
+msgid "."
+msgstr ","
+
+msgid "{} dB"
+msgstr "{} дБ"
+
+msgid "{} s"
+msgstr "{} с"
+
+msgid "{} ms"
+msgstr "{} мс"
+
+msgid "ms"
+msgstr "мс"
+
+msgid "{} GB"
+msgstr "{} ГБ"
+
+msgid "{} MB"
+msgstr "{} МБ"
+
+msgid "{} LUFS"
+msgstr "{} LUFS"
+
+# Общее
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Hide"
+msgstr "Скрыть"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Start"
+msgstr "Начать"
+
+msgid "Again"
+msgstr "Ещё раз"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Settings"
+msgstr "Настройки"
+
+# Клавиши
+msgid "Press the keys…"
+msgstr "Нажмите клавиши…"
+
+msgctxt "hotkey"
+msgid "Not set"
+msgstr "Не назначена"
+
+msgid "Also used by “{}”"
+msgstr "Та же клавиша: «{}»"
+
+msgid "Hotkey"
+msgstr "Клавиша"
+
+msgid "{} is taken by another app"
+msgstr "{} занята другой программой"
+
+# Верх и группы
+msgid "Search"
+msgstr "Поиск"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Favorites"
+msgstr "Избранное"
+
+msgid "New group"
+msgstr "Новая группа"
+
+msgid "Group name"
+msgstr "Имя группы"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Delete group"
+msgstr "Удалить группу"
+
+msgid "Show as tiles"
+msgstr "Показать плитками"
+
+msgid "Show as a list"
+msgstr "Показать списком"
+
+# Меню плитки
+msgid "Listen alone"
+msgstr "Послушать самому"
+
+msgid "Edit"
+msgstr "Изменить"
+
+msgid "Add to favorites"
+msgstr "В избранное"
+
+msgid "Remove from favorites"
+msgstr "Убрать из избранного"
+
+msgid "Move to group"
+msgstr "Переместить в группу"
+
+msgid "No group"
+msgstr "Без группы"
+
+msgid "Show file"
+msgstr "Показать файл"
+
+msgid "Delete"
+msgstr "Удалить"
+
+# Главный экран
+msgid "Drop a sound or a video here"
+msgstr "Перетащите сюда звук или видео"
+
+msgid "Drop to add"
+msgstr "Отпустите, чтобы добавить"
+
+msgid "Nothing found"
+msgstr "Ничего не нашлось"
+
+msgid "No favorites yet: right-click a sound to add one"
+msgstr "В избранном пусто: добавьте звук правой кнопкой"
+
+msgid "Nothing in this group yet"
+msgstr "В этой группе пока пусто"
+
+# Низ
+msgid "Turn the microphone off"
+msgstr "Выключить микрофон"
+
+msgid "Turn the microphone on"
+msgstr "Включить микрофон"
+
+msgctxt "volume"
+msgid "Me"
+msgstr "Мне"
+
+msgctxt "volume"
+msgid "Others"
+msgstr "Собеседникам"
+
+msgid "Stop"
+msgstr "Стоп"
+
+# Плашка
+msgid "Others can't hear you through kvak yet"
+msgstr "Собеседники вас пока не слышат через kvak"
+
+msgid "Install"
+msgstr "Установить"
+
+msgid "Installing…"
+msgstr "Установка…"
+
+msgid "The virtual microphone was not installed: {}"
+msgstr "Виртуальный микрофон не установился: {}"
+
+msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it cuts sounds out"
+msgstr "Выберите в Discord микрофон {} и отключите там шумоподавление: оно вырезает звуки"
+
+msgid "Got it"
+msgstr "Понятно"
+
+msgid "Restart the computer and the virtual microphone will appear"
+msgstr "Перезагрузите компьютер, и виртуальный микрофон появится"
+
+msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
+msgstr "Система не даёт kvak микрофон: собеседники слышат звуки, но не вас"
+
+msgid "Open settings"
+msgstr "Открыть настройки"
+
+msgid "Microphone disconnected: {}. It will come back once you plug it in"
+msgstr "Микрофон отключён: {}. Включится сам, когда вернёте"
+
+msgid "Headphones disconnected: {}. They will come back once you plug them in"
+msgstr "Наушники отключены: {}. Включатся сами, когда вернёте"
+
+# Тосты
+msgid "“{}” deleted"
+msgstr "Звук «{}» удалён"
+
+msgid "{n} sound added"
+msgid_plural "{n} sounds added"
+msgstr[0] "Добавлен {n} звук"
+msgstr[1] "Добавлено {n} звука"
+msgstr[2] "Добавлено {n} звуков"
+
+msgid "Could not read “{}”: this format is not supported"
+msgstr "Не удалось прочитать «{}»: такой формат не поддерживается"
+
+msgid "“{}” is longer than three hours"
+msgstr "«{}» длиннее трёх часов"
+
+msgid "Could not open “{0}”: {1}"
+msgstr "Не удалось открыть «{0}»: {1}"
+
+msgid "“{}” is damaged"
+msgstr "«{}» повреждён"
+
+msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
+msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
+msgstr[0] "Список звуков был повреждён, восстановлен {n} звук. Прежний файл: {}"
+msgstr[1] "Список звуков был повреждён, восстановлено {n} звука. Прежний файл: {}"
+msgstr[2] "Список звуков был повреждён, восстановлено {n} звуков. Прежний файл: {}"
+
+msgid "The settings were damaged and have been reset. The old file: {}"
+msgstr "Настройки были повреждены и сброшены. Прежний файл: {}"
+
+msgid "Part of the sound list could not be read. The old file: {}"
+msgstr "Часть списка звуков не прочиталась. Прежний файл: {}"
+
+msgid "No voice heard. Check the microphone and try again"
+msgstr "Голоса не слышно. Проверьте микрофон и попробуйте ещё раз"
+
+msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
+msgstr "Добавьте Ctrl, Alt или ⌘: иначе этой клавишей нельзя будет печатать"
+
+msgid "Add Ctrl or Alt, or you will not be able to type with this key"
+msgstr "Добавьте Ctrl или Alt: иначе этой клавишей нельзя будет печатать"
+
+msgid "Group “{}” deleted, its sounds are still here"
+msgstr "Группа «{}» удалена, звуки остались"
+
+msgid "“{}” has no sound in it"
+msgstr "В «{}» нет звука"
+
+msgid "The file for “{}” is gone"
+msgstr "Файл звука «{}» пропал"
+
+msgid "Could not save: {}"
+msgstr "Не удалось сохранить: {}"
+
+# Режимы
+msgctxt "play mode"
+msgid "Restart"
+msgstr "Заново"
+
+msgctxt "play mode"
+msgid "Overlap"
+msgstr "Наложение"
+
+msgctxt "play mode"
+msgid "Start/stop"
+msgstr "Старт/стоп"
+
+msgctxt "play mode"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "play mode"
+msgid "Hold"
+msgstr "Удержание"
+
+msgid "The sound starts over"
+msgstr "Звук начинается сначала"
+
+msgid "One more copy plays on top"
+msgstr "Поверх играет ещё одна копия"
+
+msgid "The first press starts it, the second one stops it"
+msgstr "Первое нажатие включает, второе выключает"
+
+msgid "The sound pauses, then goes on from the same place"
+msgstr "Звук замирает, потом продолжается с того же места"
+
+msgid "Plays while the key is held down"
+msgstr "Играет, пока держите клавишу"
+
+# Редактор
+msgid "New sound"
+msgstr "Новый звук"
+
+msgid "Edit sound"
+msgstr "Изменить звук"
+
+msgid "{0} of {1}"
+msgstr "{0} из {1}"
+
+msgid "Preparing the file… {}"
+msgstr "Готовим файл… {}"
+
+msgid "Play"
+msgstr "Играть"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "{} of silence removed"
+msgstr "Убрано {} тишины"
+
+msgid "Remove silence"
+msgstr "Убрать тишину"
+
+msgid "Put back"
+msgstr "Вернуть"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "When pressed again"
+msgstr "При повторном нажатии"
+
+msgid "Repeat in a loop"
+msgstr "Повторять по кругу"
+
+msgid "Stop other sounds"
+msgstr "Останавливать другие звуки"
+
+msgid "Even out the volume"
+msgstr "Выравнивать громкость"
+
+msgid "Measuring…"
+msgstr "Измеряем…"
+
+msgid "Was {0} LUFS, will be {1}"
+msgstr "Было {0} LUFS, станет {1}"
+
+msgid "Fade in"
+msgstr "Нарастание"
+
+msgid "Fade out"
+msgstr "Затухание"
+
+msgid "Skip"
+msgstr "Пропустить"
+
+msgid "Add all with these settings"
+msgstr "Добавить все с этими настройками"
+
+# Настройки: разделы
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "Loudness"
+msgstr "Громкость"
+
+msgid "Ducking"
+msgstr "Даккинг"
+
+msgid "Playback"
+msgstr "Воспроизведение"
+
+msgid "Hotkeys"
+msgstr "Клавиши"
+
+msgid "Look"
+msgstr "Вид"
+
+msgid "App"
+msgstr "Приложение"
+
+# Устройства
+msgid "Virtual microphone"
+msgstr "Виртуальный микрофон"
+
+msgid "Installed: {}"
+msgstr "Установлен: {}"
+
+msgid "Not installed"
+msgstr "Не установлен"
+
+msgid "Restart the computer to finish"
+msgstr "Перезагрузите компьютер, чтобы закончить"
+
+msgid "Does not work on this system"
+msgstr "На этой системе не работает"
+
+msgid "Pick it as the microphone in Discord and turn noise suppression off there"
+msgstr "Выберите его в Discord и отключите там шумоподавление"
+
+msgid "Without it only you hear the sounds"
+msgstr "Без него звуки слышите только вы"
+
+msgid "Uninstall"
+msgstr "Удалить"
+
+msgid "Your voice"
+msgstr "Ваш голос"
+
+msgid "Microphone"
+msgstr "Микрофон"
+
+msgid "Level"
+msgstr "Уровень"
+
+msgid "Say something: the bar should move"
+msgstr "Скажите что-нибудь: полоса должна двигаться"
+
+msgid "Gain"
+msgstr "Усиление"
+
+msgid "If others can barely hear you"
+msgstr "Если собеседники вас плохо слышат"
+
+msgid "What you hear"
+msgstr "Что слышите вы"
+
+msgid "Headphones"
+msgstr "Наушники"
+
+msgid "Hear the same as others"
+msgstr "Слышать то же, что собеседники"
+
+msgid "Your own voice and the ducking included"
+msgstr "Вместе с вашим голосом и даккингом"
+
+msgid "Disconnected. It will come back once you plug it in"
+msgstr "Отключено. Вернётся само, когда подключите"
+
+msgid "The system does not allow it: turn the microphone on in the privacy settings"
+msgstr "Система не разрешает: включите микрофон в настройках приватности"
+
+msgid "System default ({})"
+msgstr "Как в системе ({})"
+
+msgctxt "device"
+msgid "Off"
+msgstr "Выключено"
+
+msgid "{} (disconnected)"
+msgstr "{} (отключено)"
+
+# Громкость
+msgid "Even out the volume of sounds"
+msgstr "Выравнивать громкость звуков"
+
+msgid "Quiet and loud files play equally loud"
+msgstr "Тихие и громкие файлы звучат одинаково"
+
+msgctxt "level"
+msgid "Quieter"
+msgstr "Тише"
+
+msgctxt "level"
+msgid "Normal"
+msgstr "Обычно"
+
+msgctxt "level"
+msgid "Louder"
+msgstr "Громче"
+
+msgctxt "level"
+msgid "Custom"
+msgstr "Свой"
+
+msgid "Custom level"
+msgstr "Свой уровень"
+
+msgid "Match my voice"
+msgstr "Подстроить под мой голос"
+
+msgid "Speak as you usually do…"
+msgstr "Говорите, как обычно…"
+
+msgid "Your voice is {} LUFS, the level is set to match"
+msgstr "Ваш голос {} LUFS, уровень поставлен такой же"
+
+msgid "Speak for 5 seconds and the level is set for you"
+msgstr "Говорите 5 секунд, уровень поставится сам"
+
+# Даккинг
+msgid "Quiet the sounds down while I speak"
+msgstr "Приглушать звуки, когда я говорю"
+
+msgid "Others hear your words, not the sound over them"
+msgstr "Собеседники слышат слова, а не звук поверх них"
+
+msgid "Threshold"
+msgstr "Порог"
+
+msgid "Volume of sounds"
+msgstr "Громкость звуков"
+
+msgid "Strength"
+msgstr "Характер"
+
+msgid "{0}, {1} / {2} / {3} ms"
+msgstr "{0}, {1} / {2} / {3} мс"
+
+msgctxt "ducking"
+msgid "Soft"
+msgstr "Мягко"
+
+msgctxt "ducking"
+msgid "Normal"
+msgstr "Обычно"
+
+msgctxt "ducking"
+msgid "Strong"
+msgstr "Сильно"
+
+msgid "Quiet them down in my headphones too"
+msgstr "Приглушать и в моих наушниках"
+
+msgid "Fine tuning"
+msgstr "Точная настройка"
+
+msgid "Depth"
+msgstr "Глубина"
+
+msgid "How much quieter the sounds get"
+msgstr "Насколько тише становятся звуки"
+
+msgid "Sensitivity"
+msgstr "Чувствительность"
+
+msgid "Higher reacts to a quieter voice"
+msgstr "Чем выше, тем тише голос, который её включает"
+
+msgid "Attack"
+msgstr "Спад"
+
+msgid "How fast the sounds go down"
+msgstr "Как быстро звуки стихают"
+
+msgctxt "ducking"
+msgid "Hold"
+msgstr "Удержание"
+
+msgid "How long they stay quiet in a pause"
+msgstr "Сколько ждать в паузе между словами"
+
+msgid "Release"
+msgstr "Возврат"
+
+msgid "How fast they come back"
+msgstr "Как быстро громкость возвращается"
+
+# Воспроизведение
+msgid "Stopping"
+msgstr "Остановка"
+
+msgid "Stop all sounds"
+msgstr "Остановить все звуки"
+
+msgid "Fade out when stopped"
+msgstr "Затухание при остановке"
+
+msgid "Zero cuts at once, with a click"
+msgstr "Ноль обрывает сразу, со щелчком"
+
+msgid "For new sounds"
+msgstr "Для новых звуков"
+
+msgid "Remove silence at the edges"
+msgstr "Убирать тишину по краям"
+
+# Раздел «Клавиши»
+msgid "Hotkeys work in every window"
+msgstr "Клавиши работают в любом окне"
+
+msgid "Turn off if they get in the way of a game"
+msgstr "Выключите, если мешают игре"
+
+msgid "Actions"
+msgstr "Действия"
+
+msgid "Microphone on and off"
+msgstr "Включить и выключить микрофон"
+
+msgid "Show the window"
+msgstr "Показать окно"
+
+msgid "Ducking on and off"
+msgstr "Включить и выключить даккинг"
+
+msgid "Sounds"
+msgstr "Звуки"
+
+msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
+msgstr "Пока ни у одного звука нет клавиши. Назначить: правая кнопка, «Изменить»"
+
+# Вид
+msgid "Theme"
+msgstr "Тема"
+
+msgctxt "theme"
+msgid "As in system"
+msgstr "Как в системе"
+
+msgctxt "theme"
+msgid "Dark"
+msgstr "Тёмная"
+
+msgctxt "theme"
+msgid "Light"
+msgstr "Светлая"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "System language"
+msgstr "Как в системе"
+
+msgid "Tile size"
+msgstr "Размер плиток"
+
+msgctxt "tiles"
+msgid "Normal"
+msgstr "Обычный"
+
+msgctxt "tiles"
+msgid "Compact"
+msgstr "Компактный"
+
+msgid "Less motion"
+msgstr "Меньше движения"
+
+msgid "Panels and buttons change at once"
+msgstr "Панели и кнопки меняются сразу"
+
+# Приложение
+msgid "Close to tray"
+msgstr "Закрывать в трей"
+
+msgid "The cross hides the window, hotkeys keep working"
+msgstr "Крестик прячет окно, клавиши продолжают работать"
+
+msgid "Start at login"
+msgstr "Запускать при входе"
+
+msgid "Data folder"
+msgstr "Папка с данными"
+
+msgid "Memory in use"
+msgstr "Занято памяти"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Licenses"
+msgstr "Лицензии"
+
+msgid "kvak is free software under the MIT license"
+msgstr "kvak: свободная программа под лицензией MIT"
+
+msgid "About Slint"
+msgstr "О Slint"
+
+msgid "The interface is built with it"
+msgstr "На нём сделан интерфейс"
+
+# Трей
+msgid "Open kvak"
+msgstr "Открыть kvak"
+
+msgid "Quit"
+msgstr "Выйти"

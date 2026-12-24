@@ -1,0 +1,170 @@
+import { Theme, Fmt, Hint, Icon, IconName, Panel, Row } from "../../kit/kit.slint";
+import { Live, Prefs } from "../../state.slint";
+import { ChoiceRow, SliderRow, SwitchRow } from "parts.slint";
+
+component Legend inherits HorizontalLayout {
+    in property <string> text;
+    in property <color> color;
+    in property <bool> block;
+    spacing: 6px;
+    horizontal-stretch: 0;
+    cross-axis-alignment: center;
+    Rectangle {
+        width: 12px;
+        height: root.block ? 8px : 2px;
+        border-radius: root.block ? 2px : 1px;
+        background: root.color;
+    }
+    Hint {
+        text: root.text;
+        vertical-alignment: center;
+        wrap: no-wrap;
+    }
+}
+
+// Живой график: голос заливкой, порог линией, громкость звуков поверх.
+component DuckGraph inherits VerticalLayout {
+    padding: Theme.l;
+    padding-top: Theme.xs;
+    spacing: Theme.s;
+    vertical-stretch: 0;
+
+    Rectangle {
+        height: 96px;
+        border-radius: Theme.radius;
+        background: Theme.well;
+        clip: true;
+        Path {
+            width: 100%;
+            height: 100%;
+            fit: fill;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            commands: Live.voice-graph;
+            fill: Theme.edge;
+        }
+        Rectangle {
+            y: parent.height * (1 - Live.threshold.clamp(0, 1));
+            height: 1px;
+            background: Theme.text;
+        }
+        Path {
+            y: 4px;
+            width: 100%;
+            height: parent.height - 8px;
+            fit: fill;
+            viewbox-width: 100;
+            viewbox-height: 100;
+            commands: Live.duck-graph;
+            stroke: Theme.accent;
+            stroke-width: 2px;
+            stroke-line-join: round;
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.l;
+        Legend { text: @tr("Your voice"); color: Theme.edge; block: true; }
+        Legend { text: @tr("Threshold"); color: Theme.text; }
+        Legend { text: @tr("Volume of sounds"); color: Theme.accent; }
+    }
+}
+
+export component DuckingPage inherits VerticalLayout {
+    property <bool> details;
+    spacing: Theme.xl;
+
+    Panel {
+        SwitchRow {
+            first: true;
+            title: @tr("Quiet the sounds down while I speak");
+            hint: @tr("Others hear your words, not the sound over them");
+            checked <=> Prefs.duck;
+        }
+        if Prefs.duck: DuckGraph { }
+        ChoiceRow {
+            title: @tr("Strength");
+            hint: @tr("{0}, {1} / {2} / {3} ms", Fmt.db(-Prefs.duck-depth-db),
+                round(Prefs.duck-attack-ms), round(Prefs.duck-hold-ms), round(Prefs.duck-release-ms));
+            enabled: Prefs.duck;
+            options: [
+                @tr("ducking" => "Soft"),
+                @tr("ducking" => "Normal"),
+                @tr("ducking" => "Strong"),
+            ];
+            current <=> Prefs.duck-preset;
+            picked => { Prefs.duck-preset-picked(); }
+        }
+        SwitchRow {
+            title: @tr("Quiet them down in my headphones too");
+            enabled: Prefs.duck;
+            checked <=> Prefs.duck-monitor;
+        }
+        Row {
+            title: @tr("Fine tuning");
+            pressable: true;
+            clicked => { root.details = !root.details; }
+            Icon {
+                name: root.details ? IconName.chevron-down : IconName.chevron-right;
+                color: Theme.dim;
+            }
+        }
+        if root.details: VerticalLayout {
+            SliderRow {
+                title: @tr("Depth");
+                hint: @tr("How much quieter the sounds get");
+                enabled: Prefs.duck;
+                value <=> Prefs.duck-depth-db;
+                minimum: 0;
+                maximum: 40;
+                step: 1;
+                initial: 12;
+                caption: Fmt.db(-Prefs.duck-depth-db);
+            }
+            SliderRow {
+                title: @tr("Sensitivity");
+                hint: @tr("Higher reacts to a quieter voice");
+                enabled: Prefs.duck;
+                value <=> Prefs.duck-sensitivity;
+                minimum: 0;
+                maximum: 1;
+                step: 0.01;
+                initial: 0.5;
+                caption: Fmt.percent(Prefs.duck-sensitivity);
+            }
+            SliderRow {
+                title: @tr("Attack");
+                hint: @tr("How fast the sounds go down");
+                enabled: Prefs.duck;
+                value <=> Prefs.duck-attack-ms;
+                minimum: 5;
+                maximum: 500;
+                step: 5;
+                initial: 80;
+                caption: Fmt.ms(Prefs.duck-attack-ms);
+            }
+            SliderRow {
+                title: @tr("ducking" => "Hold");
+                hint: @tr("How long they stay quiet in a pause");
+                enabled: Prefs.duck;
+                value <=> Prefs.duck-hold-ms;
+                minimum: 0;
+                maximum: 2000;
+                step: 10;
+                initial: 350;
+                caption: Fmt.ms(Prefs.duck-hold-ms);
+            }
+            SliderRow {
+                title: @tr("Release");
+                hint: @tr("How fast they come back");
+                enabled: Prefs.duck;
+                value <=> Prefs.duck-release-ms;
+                minimum: 50;
+                maximum: 3000;
+                step: 10;
+                initial: 500;
+                caption: Fmt.ms(Prefs.duck-release-ms);
+            }
+        }
+    }
+}

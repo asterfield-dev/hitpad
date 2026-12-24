@@ -1,0 +1,76 @@
+import { Theme, Button, Fmt, HotkeyField, NumberField, Panel, Row } from "../../kit/kit.slint";
+import { Mixer, Prefs } from "../../state.slint";
+import { Modes } from "../modes.slint";
+import { Columns, ListRow, SliderRow, SwitchRow } from "parts.slint";
+
+component FadeRow inherits Row {
+    in-out property <int> value <=> field.value;
+    field := NumberField {
+        unit: @tr("ms");
+        label: root.title;
+        edited => { Prefs.edited(); Prefs.committed(); }
+    }
+}
+
+export component PlaybackPage inherits VerticalLayout {
+    spacing: Theme.xl;
+
+    Panel {
+        title: @tr("Stopping");
+        Row {
+            first: true;
+            title: @tr("Stop all sounds");
+            HorizontalLayout {
+                width: Columns.side;
+                spacing: Theme.s;
+                alignment: stretch;
+                cross-axis-alignment: start;
+                Button {
+                    text: @tr("Stop");
+                    on-surface: true;
+                    clicked => { Mixer.stop-all(); }
+                }
+                HotkeyField {
+                    horizontal-stretch: 1;
+                    target: "stop-all";
+                    hotkey: Prefs.key-stop-all;
+                    label: @tr("Stop all sounds");
+                }
+            }
+        }
+        SliderRow {
+            title: @tr("Fade out when stopped");
+            hint: @tr("Zero cuts at once, with a click");
+            value <=> Prefs.stop-fade-ms;
+            minimum: 0;
+            maximum: 1000;
+            step: 10;
+            initial: 80;
+            caption: Fmt.ms(Prefs.stop-fade-ms);
+        }
+    }
+
+    Panel {
+        title: @tr("For new sounds");
+        ListRow {
+            first: true;
+            title: @tr("When pressed again");
+            hint: Modes.hint(Prefs.new-mode);
+            options: Modes.names;
+            current: Modes.index(Prefs.new-mode);
+            picked => { Prefs.new-mode = Modes.at(self.current); }
+        }
+        SwitchRow {
+            title: @tr("Remove silence at the edges");
+            checked <=> Prefs.new-trim-silence;
+        }
+        FadeRow {
+            title: @tr("Fade in");
+            value <=> Prefs.new-fade-in-ms;
+        }
+        FadeRow {
+            title: @tr("Fade out");
+            value <=> Prefs.new-fade-out-ms;
+        }
+    }
+}

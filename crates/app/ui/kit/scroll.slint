@@ -1,0 +1,65 @@
+import { Theme } from "../theme.slint";
+
+// Полоса прокрутки: тонкая, появляется, только когда есть что листать.
+export component ScrollBar {
+    in property <length> content;
+    in property <length> page;
+    in-out property <length> offset;
+
+    property <length> thumb: max(24px, root.height * (root.page / max(root.content, 1px)));
+    property <length> range: max(1px, root.content - root.page);
+    property <length> grab-offset;
+
+    width: 10px;
+    visible: root.content > root.page + 1px;
+
+    Rectangle {
+        x: parent.width - self.width - 2px;
+        y: (root.height - self.height) * (-root.offset / root.range);
+        width: touch.has-hover || touch.pressed ? 6px : 4px;
+        height: root.thumb;
+        border-radius: self.width / 2;
+        background: touch.pressed ? Theme.dim : Theme.edge;
+    }
+
+    touch := TouchArea {
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down { root.grab-offset = root.offset; }
+        }
+        moved => {
+            root.offset = (root.grab-offset - (self.mouse-y - self.pressed-y) * (root.range / max(1px, root.height - root.thumb)))
+                .clamp(-root.range, 0px);
+        }
+    }
+}
+
+// Прокручиваемая область. Высоту содержимого задаёт хозяин: `body-height`.
+export component ScrollArea inherits Rectangle {
+    in property <length> body-height;
+    out property <length> offset <=> flick.content-y;
+    out property <length> page: flick.height;
+
+    // Прокрутить ровно настолько, чтобы кусок [y, y + height) стал виден.
+    public function reveal(y: length, height: length) {
+        if y < -flick.content-y {
+            flick.content-y = -max(0px, y);
+        } else if y + height > flick.height - flick.content-y {
+            flick.content-y = flick.height - y - height;
+        }
+    }
+
+    flick := Flickable {
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: max(self.height, root.body-height);
+        @children
+    }
+
+    ScrollBar {
+        x: parent.width - self.width;
+        height: parent.height;
+        content: flick.content-height;
+        page: flick.height;
+        offset <=> flick.content-y;
+    }
+}

@@ -1,0 +1,35 @@
+import { Theme, ThemeMode, Panel } from "../../kit/kit.slint";
+import { Prefs } from "../../state.slint";
+import { ChoiceRow, ListRow, SwitchRow } from "parts.slint";
+
+export component LookPage inherits VerticalLayout {
+    spacing: Theme.xl;
+
+    Panel {
+        ChoiceRow {
+            first: true;
+            title: @tr("Theme");
+            options: [@tr("theme" => "As in system"), @tr("theme" => "Dark"), @tr("theme" => "Light")];
+            current: Prefs.theme == ThemeMode.system ? 0 : Prefs.theme == ThemeMode.dark ? 1 : 2;
+            picked => {
+                Prefs.theme = self.current == 0 ? ThemeMode.system : self.current == 1 ? ThemeMode.dark : ThemeMode.light;
+            }
+        }
+        ListRow {
+            title: @tr("Language");
+            options: Prefs.languages;
+            current <=> Prefs.language;
+        }
+        ChoiceRow {
+            title: @tr("Tile size");
+            options: [@tr("tiles" => "Normal"), @tr("tiles" => "Compact")];
+            current: Prefs.compact ? 1 : 0;
+            picked => { Prefs.compact = self.current == 1; }
+        }
+        SwitchRow {
+            title: @tr("Less motion");
+            hint: @tr("Panels and buttons change at once");
+            checked <=> Prefs.reduce-motion;
+        }
+    }
+}

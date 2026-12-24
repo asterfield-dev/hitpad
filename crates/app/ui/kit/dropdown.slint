@@ -1,0 +1,165 @@
+import { Theme } from "../theme.slint";
+import { Icon, IconName } from "../icons.slint";
+import { FocusRing } from "press.slint";
+import { ScrollArea } from "scroll.slint";
+
+export component Dropdown {
+    in property <[string]> options;
+    in-out property <int> current;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback picked;
+
+    property <length> row-height: 30px;
+    property <int> visible-rows: min(8, root.options.length);
+    // Строка под указателем или стрелками, пока список открыт.
+    property <int> marked;
+
+    function open() {
+        root.marked = root.current;
+        list.show();
+    }
+    function pick(index: int) {
+        list.close();
+        if index >= 0 && index < root.options.length && index != root.current {
+            root.current = index;
+            root.picked();
+        }
+    }
+
+    min-width: 140px;
+    preferred-width: 240px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    height: Theme.control;
+    forward-focus: scope;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.options[root.current];
+    accessible-expandable: true;
+    accessible-expanded: list.is-open;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.open(); }
+    accessible-action-expand => { root.open(); }
+
+    Rectangle {
+        border-radius: Theme.radius;
+        background: (touch.has-hover && root.enabled) || list.is-open ? Theme.press : Theme.hover;
+        animate background { duration: Theme.fast; easing: ease-out; }
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: Theme.s;
+            spacing: Theme.s;
+            cross-axis-alignment: center;
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.options[root.current];
+                color: root.enabled ? Theme.text : Theme.faint;
+                font-size: Theme.font;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Icon {
+                name: IconName.chevron-down;
+                color: root.enabled ? Theme.dim : Theme.faint;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.open(); }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " || event.text == Key.DownArrow || event.text == Key.UpArrow {
+                root.open();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if scope.has-focus: FocusRing { }
+
+    list := PopupWindow {
+        y: root.height + 4px;
+        width: max(root.width, 180px);
+        height: root.visible-rows * root.row-height + 8px;
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+
+        keys := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    root.marked = min(root.options.length - 1, root.marked + 1);
+                    area.reveal(root.marked * root.row-height, root.row-height);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.marked = max(0, root.marked - 1);
+                    area.reveal(root.marked * root.row-height, root.row-height);
+                    return accept;
+                }
+                if event.text == Key.Return || event.text == " " { root.pick(root.marked); return accept; }
+                if event.text == Key.Escape || event.text == Key.Tab { list.close(); return accept; }
+                return accept;
+            }
+
+            Rectangle {
+                background: Theme.surface;
+                border-radius: Theme.radius + 2px;
+                border-width: 1px;
+                border-color: Theme.line;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 4px;
+                drop-shadow-color: Theme.shadow;
+
+                area := ScrollArea {
+                    x: 4px;
+                    y: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height - 8px;
+                    body-height: root.options.length * root.row-height;
+
+                    for option[index] in root.options: Rectangle {
+                        y: index * root.row-height;
+                        height: root.row-height;
+                        border-radius: 4px;
+                        background: index == root.marked ? Theme.hover : transparent;
+                        HorizontalLayout {
+                            // Вместе с полем списка 10 px: текст строк под текстом кнопки.
+                            padding-left: 6px;
+                            padding-right: Theme.s;
+                            spacing: Theme.s;
+                            cross-axis-alignment: center;
+                            Text {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: option;
+                                color: Theme.text;
+                                font-size: Theme.font;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Icon {
+                                name: IconName.check;
+                                color: Theme.text;
+                                visible: index == root.current;
+                            }
+                        }
+                        TouchArea {
+                            changed has-hover => { if self.has-hover { root.marked = index; } }
+                            clicked => { root.pick(index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

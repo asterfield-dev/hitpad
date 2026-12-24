@@ -1,0 +1,89 @@
+// Вид контекстного меню. Slint собирает меню из своих деталей и ищет их по имени в папке
+// стиля; эти файлы стоят в пути поиска раньше, поэтому меню выглядит как всё остальное.
+import { Theme } from "../theme.slint";
+import { Icon, IconName } from "../icons.slint";
+
+export component MenuFrame inherits Rectangle {
+    min-width: 200px;
+    background: Theme.surface;
+    border-radius: Theme.radius + 2px;
+    border-width: 1px;
+    border-color: Theme.line;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Theme.shadow;
+    VerticalLayout {
+        padding: Theme.xs;
+        @children
+    }
+}
+
+export component MenuItem {
+    in property <bool> is-current;
+    in property <MenuEntry> entry;
+    callback set-current;
+    callback clear-current;
+    callback activate(entry: MenuEntry, y: length);
+
+    // Меню открывается под указателем: отпускание той же кнопки не должно выбрать пункт.
+    property <duration> opened;
+    property <bool> pressed-here;
+    init => { root.opened = animation-tick(); }
+
+    height: root.entry.is-separator ? 9px : 28px;
+
+    if root.entry.is-separator: Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    if !root.entry.is-separator: Rectangle {
+        border-radius: 4px;
+        background: root.is-current && root.entry.enabled ? Theme.hover : transparent;
+
+        HorizontalLayout {
+            padding-left: Theme.s;
+            padding-right: Theme.s;
+            spacing: Theme.l;
+            cross-axis-alignment: center;
+            Text {
+                horizontal-stretch: 1;
+                text: root.entry.title;
+                color: root.entry.enabled ? Theme.text : Theme.faint;
+                font-size: Theme.font;
+                vertical-alignment: center;
+            }
+            if root.entry.checked: Icon { name: IconName.check; }
+            if root.entry.has-sub-menu: Icon {
+                name: IconName.chevron-right;
+                size: 14px;
+                color: root.entry.enabled ? Theme.dim : Theme.faint;
+            }
+        }
+        touch := TouchArea {
+            enabled: root.entry.enabled;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.move && !root.is-current {
+                    root.set-current();
+                } else if event.kind == PointerEventKind.down {
+                    root.pressed-here = true;
+                    if root.entry.has-sub-menu { root.activate(root.entry, self.absolute-position.y); }
+                } else if event.kind == PointerEventKind.up && !root.entry.has-sub-menu
+                    && (root.pressed-here || animation-tick() - root.opened > 300ms)
+                    && self.mouse-x > 0 && self.mouse-x < self.width && self.mouse-y > 0 && self.mouse-y < self.height {
+                    root.activate(root.entry, self.absolute-position.y);
+                }
+            }
+            changed has-hover => { if !self.has-hover && root.is-current { root.clear-current(); } }
+        }
+    }
+}
+
+// Строки меню у окна нет, но Slint требует эти имена.
+export component MenuBar inherits Rectangle {
+    HorizontalLayout { @children }
+}
+export component MenuBarItem {
+    in property <MenuEntry> entry;
+    callback clicked;
+    callback hovered;
+}

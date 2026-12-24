@@ -1,0 +1,65 @@
+import { Theme } from "../theme.slint";
+import { FocusRing } from "press.slint";
+
+export component Toggle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled;
+
+    function flip() {
+        root.checked = !root.checked;
+        root.toggled();
+    }
+
+    width: 36px;
+    height: 20px;
+    forward-focus: scope;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.flip(); } }
+
+    track := Rectangle {
+        border-radius: self.height / 2;
+        background: !root.enabled ? Theme.press
+            : root.checked ? Theme.accent : Theme.edge;
+        animate background { duration: Theme.fast; easing: ease-out; }
+
+        Rectangle {
+            x: root.checked ? parent.width - self.width - 3px : 3px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: !root.enabled ? Theme.faint
+                : root.checked ? Theme.on-accent : Theme.knob;
+            animate x { duration: Theme.fast; easing: ease-out; }
+        }
+    }
+
+    // Зона нажатия шире самого переключателя: 28 px по высоте.
+    TouchArea {
+        x: -6px;
+        y: -6px;
+        width: parent.width + 12px;
+        height: parent.height + 12px;
+        enabled: root.enabled;
+        clicked => { root.flip(); }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.flip();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if scope.has-focus: FocusRing { radius: 10px; }
+}

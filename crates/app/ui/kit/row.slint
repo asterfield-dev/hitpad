@@ -1,0 +1,84 @@
+import { Theme } from "../theme.slint";
+import { Hint } from "label.slint";
+import { Press } from "press.slint";
+
+// Группа строк: одна поверхность, строки разделены линией.
+export component Panel inherits VerticalLayout {
+    in property <string> title;
+    spacing: Theme.s;
+    vertical-stretch: 0;
+
+    if root.title != "": Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: Theme.font;
+        font-weight: Theme.semibold;
+    }
+    Rectangle {
+        background: Theme.surface;
+        border-radius: Theme.radius-panel;
+        VerticalLayout {
+            @children
+        }
+    }
+}
+
+// Строка настройки: название, пояснение, управление справа.
+export component Row inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <color> hint-color: Theme.dim;
+    // У первой строки в панели линии сверху нет.
+    in property <bool> first;
+    in property <bool> enabled: true;
+    // Нажимается вся строка: раскрывает подробности.
+    in property <bool> pressable;
+    callback clicked;
+
+    vertical-stretch: 0;
+
+    if !root.first: Rectangle {
+        x: Theme.l;
+        y: 0;
+        width: parent.width - 2 * Theme.l;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.l;
+        padding-right: Theme.l;
+        padding-top: Theme.m;
+        padding-bottom: Theme.m;
+        spacing: Theme.l;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 120px;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                color: root.enabled ? Theme.text : Theme.faint;
+                font-size: Theme.font;
+                wrap: word-wrap;
+            }
+            if root.hint != "": Hint {
+                text: root.hint;
+                color: root.enabled ? root.hint-color : Theme.faint;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: Theme.s;
+            cross-axis-alignment: center;
+            alignment: end;
+            @children
+        }
+    }
+
+    if root.pressable: Press {
+        label: root.title;
+        clicked => { root.clicked(); }
+    }
+}

@@ -1,0 +1,155 @@
+import { Theme, Icon, IconButton, IconName, Press, ScrollArea, Sheet } from "../../kit/kit.slint";
+import { Prefs, SettingsPage } from "../../state.slint";
+import { Columns } from "parts.slint";
+import { DevicesPage } from "devices.slint";
+import { LoudnessPage } from "loudness.slint";
+import { DuckingPage } from "ducking.slint";
+import { PlaybackPage } from "playback.slint";
+import { HotkeysPage } from "hotkeys.slint";
+import { LookPage } from "look.slint";
+import { AppPage } from "app.slint";
+
+struct Tab { page: SettingsPage, title: string, icon: IconName }
+
+component NavItem inherits Rectangle {
+    in property <Tab> tab;
+    // Раздел сменили мышью. С клавиатуры фокус остаётся на самом пункте.
+    callback pointed;
+    property <bool> chosen: Prefs.page == root.tab.page;
+    height: Theme.control;
+    border-radius: Theme.radius;
+    background: root.chosen ? Theme.press : press.hover ? Theme.hover : transparent;
+    animate background { duration: Theme.fast; easing: ease-out; }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Icon {
+            name: root.tab.icon;
+            color: root.chosen ? Theme.text : Theme.dim;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.tab.title;
+            color: root.chosen ? Theme.text : Theme.dim;
+            font-size: Theme.font;
+            font-weight: Theme.medium;
+            vertical-alignment: center;
+        }
+    }
+    press := Press {
+        label: root.tab.title;
+        clicked => {
+            Prefs.page = root.tab.page;
+            Prefs.page-shown();
+            if !press.focused { root.pointed(); }
+        }
+    }
+}
+
+export component SettingsSheet inherits Sheet {
+    property <[Tab]> tabs: [
+        { page: SettingsPage.devices, title: @tr("Devices"), icon: IconName.headphones },
+        { page: SettingsPage.loudness, title: @tr("Loudness"), icon: IconName.volume },
+        { page: SettingsPage.ducking, title: @tr("Ducking"), icon: IconName.duck },
+        { page: SettingsPage.playback, title: @tr("Playback"), icon: IconName.play },
+        { page: SettingsPage.hotkeys, title: @tr("Hotkeys"), icon: IconName.keyboard },
+        { page: SettingsPage.look, title: @tr("Look"), icon: IconName.palette },
+        { page: SettingsPage.app, title: @tr("App"), icon: IconName.app },
+    ];
+    property <string> title: Prefs.page == SettingsPage.devices ? @tr("Devices")
+        : Prefs.page == SettingsPage.loudness ? @tr("Loudness")
+        : Prefs.page == SettingsPage.ducking ? @tr("Ducking")
+        : Prefs.page == SettingsPage.playback ? @tr("Playback")
+        : Prefs.page == SettingsPage.hotkeys ? @tr("Hotkeys")
+        : Prefs.page == SettingsPage.look ? @tr("Look") : @tr("App");
+
+    function close() {
+        Prefs.open = false;
+        Prefs.page-shown();
+    }
+
+    property <length> side: root.width < 760px ? 230px : 280px;
+    init => { Columns.side = root.side; }
+    changed side => { Columns.side = root.side; }
+
+    full: true;
+    dismissed => { root.close(); }
+    focus-first => { shut.focus(); }
+    focus-last => { shut.focus(); }
+
+    HorizontalLayout {
+        Rectangle {
+            width: 176px;
+            background: Theme.surface;
+            VerticalLayout {
+                padding-left: Theme.s;
+                padding-right: Theme.s;
+                spacing: 2px;
+                alignment: start;
+                HorizontalLayout {
+                    height: 52px;
+                    padding-left: 10px;
+                    Text {
+                        text: @tr("Settings");
+                        color: Theme.text;
+                        font-size: Theme.font-title;
+                        font-weight: Theme.semibold;
+                        vertical-alignment: center;
+                    }
+                }
+                for tab in root.tabs: NavItem {
+                    tab: tab;
+                    // Прежний раздел исчез вместе с элементом, где мог быть фокус: без этого
+                    // Esc уже никто не услышит.
+                    pointed => { root.take-focus(); }
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                height: 52px;
+                padding-left: Theme.xl;
+                padding-right: Theme.m;
+                cross-axis-alignment: center;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.semibold;
+                    vertical-alignment: center;
+                }
+                shut := IconButton {
+                    icon: IconName.close;
+                    tip: @tr("Close");
+                    clicked => { root.close(); }
+                }
+            }
+            area := ScrollArea {
+                vertical-stretch: 1;
+                body-height: page.preferred-height;
+                page := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: min(area.width, 620px + 2 * Theme.xl);
+                    height: self.preferred-height;
+                    padding-left: Theme.xl;
+                    padding-right: Theme.xl;
+                    padding-top: Theme.xs;
+                    padding-bottom: Theme.xl;
+                    if Prefs.page == SettingsPage.devices: DevicesPage { }
+                    if Prefs.page == SettingsPage.loudness: LoudnessPage { }
+                    if Prefs.page == SettingsPage.ducking: DuckingPage { }
+                    if Prefs.page == SettingsPage.playback: PlaybackPage { }
+                    if Prefs.page == SettingsPage.hotkeys: HotkeysPage { }
+                    if Prefs.page == SettingsPage.look: LookPage { }
+                    if Prefs.page == SettingsPage.app: AppPage { }
+                }
+            }
+        }
+    }
+}

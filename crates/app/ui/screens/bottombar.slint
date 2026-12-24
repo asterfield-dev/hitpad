@@ -1,0 +1,103 @@
+import { Theme, Button, Icon, IconName, IconButton, Slider, LevelMeter, Digits, Label } from "../kit/kit.slint";
+import { Live, LinkState, Mixer } from "../state.slint";
+
+component Volume inherits HorizontalLayout {
+    in property <string> title;
+    in-out property <float> value;
+    callback moved <=> slider.moved;
+    callback released <=> slider.released;
+
+    // Не шире нужного: на большом окне лишнее место уходит в пустоту справа.
+    horizontal-stretch: 0;
+    max-width: self.preferred-width;
+    spacing: Theme.s;
+    cross-axis-alignment: center;
+    Label {
+        horizontal-stretch: 0;
+        min-width: self.preferred-width;
+        text: root.title;
+        color: Theme.dim;
+        overflow: clip;
+    }
+    slider := Slider {
+        value <=> root.value;
+        label: root.title;
+        initial: 1;
+        preferred-width: 200px;
+        min-width: 56px;
+    }
+    Digits {
+        value: round(root.value * 100);
+        cells: 3;
+        suffix: "%";
+        color: Theme.dim;
+        font-size: Theme.font-small;
+    }
+}
+
+export component BottomBar inherits Rectangle {
+    in property <bool> narrow;
+    property <bool> alive: Mixer.mic-on && Mixer.mic-link == LinkState.ok;
+
+    height: 60px;
+    vertical-stretch: 0;
+    background: Theme.surface;
+
+    HorizontalLayout {
+        // Значок стоит внутри кнопки 32 px: сдвигаем, чтобы он встал под край плиток.
+        padding-left: Theme.xs;
+        padding-right: Theme.m;
+        spacing: root.narrow ? Theme.l : Theme.xl;
+        cross-axis-alignment: center;
+
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: Theme.s;
+            cross-axis-alignment: center;
+            IconButton {
+                icon: Mixer.mic-on ? IconName.mic : IconName.mic-off;
+                ink: !Mixer.mic-on ? Theme.dim : root.alive ? Theme.accent
+                    : Mixer.mic-link == LinkState.lost || Mixer.mic-link == LinkState.denied ? Theme.danger : Theme.dim;
+                tip: Mixer.mic-on ? @tr("Turn the microphone off") : @tr("Turn the microphone on");
+                clicked => {
+                    Mixer.mic-on = !Mixer.mic-on;
+                    Mixer.mic-toggled();
+                }
+            }
+            LevelMeter {
+                width: root.narrow ? 48px : 88px;
+                level: Live.mic;
+                active: root.alive;
+            }
+        }
+
+        Volume {
+            title: @tr("volume" => "Me");
+            value <=> Mixer.monitor-volume;
+            moved => { Mixer.monitor-changed(); }
+            released => { Mixer.monitor-released(); }
+        }
+        Volume {
+            title: @tr("volume" => "Others");
+            value <=> Mixer.out-volume;
+            moved => { Mixer.out-changed(); }
+            released => { Mixer.out-released(); }
+        }
+
+        // Место под кнопку занято всегда: ползунки не должны ездить под рукой.
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: stop.preferred-width;
+            height: Theme.control;
+            stop := Button {
+                x: parent.width - self.width;
+                width: self.preferred-width;
+                visible: Mixer.playing;
+                on-surface: true;
+                icon: IconName.stop;
+                text: @tr("Stop");
+                clicked => { Mixer.stop-all(); }
+            }
+        }
+    }
+}

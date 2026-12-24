@@ -1,0 +1,81 @@
+// Единственное место с цветами, отступами, кеглями и длительностями.
+
+export enum ThemeMode { system, dark, light }
+
+export global Theme {
+    // Задаёт Rust из настроек.
+    in property <ThemeMode> mode: ThemeMode.system;
+    in property <bool> reduce-motion: false;
+    // Тема системы. Ставит само окно (app.slint): отсюда взять Palette нельзя, его меню
+    // красится этими же цветами, и импорт замкнулся бы в кольцо.
+    in-out property <bool> system-dark: true;
+
+    out property <bool> dark: mode == ThemeMode.system
+        ? system-dark
+        : mode == ThemeMode.dark;
+
+    // Фоны: чем ближе к человеку, тем светлее. Теней нет, кроме всплывающего.
+    out property <color> bg: dark ? #151718 : #F4F5F5;
+    out property <color> surface: dark ? #1C1F20 : #FFFFFF;
+    out property <color> hover: dark ? #24282A : #ECEEEE;
+    out property <color> press: dark ? #2D3234 : #DCE0E0;
+    out property <color> line: dark ? #2D3234 : #DCE0E0;
+    // Граница полей и дорожки ползунков: линия заметнее обычной, иначе не видно, куда жать.
+    out property <color> edge: dark ? #454C4F : #B4BBBC;
+
+    out property <color> text: dark ? #E7EAEA : #1A1D1E;
+    out property <color> dim: dark ? #98A1A3 : #5C6567;
+    // Только для выключенного: на него контраст 4.5:1 не распространяется.
+    out property <color> faint: dark ? #5E6769 : #A3ABAC;
+
+    // Зелёный: «звучит или включено», красный: удаление и ошибка. Больше ни для чего.
+    out property <color> accent: dark ? #5BBB7B : #1E7B45;
+    out property <color> accent-fill: dark ? #22372B : #D5EADD;
+    out property <color> accent-fill-hover: dark ? #294233 : #C6E2D1;
+    out property <color> on-accent: dark ? #10180F : #FFFFFF;
+    out property <color> danger: dark ? #E5695E : #C23B30;
+
+    // Главная кнопка: перевёрнутая пара «текст и фон», чтобы не тратить на неё зелёный.
+    out property <color> strong: text;
+    out property <color> strong-hover: dark ? #FFFFFF : #33393B;
+    out property <color> on-strong: dark ? #151718 : #FFFFFF;
+
+    out property <color> focus: dark ? #C3CACB : #40484A;
+    out property <color> scrim: dark ? #0B0C0DB8 : #1A1D1E66;
+    out property <color> shadow: dark ? #00000080 : #1A1D1E33;
+    // Утопленный фон полей и дорожек; кружок выключенного переключателя.
+    out property <color> well: dark ? #111314 : #EBEEEE;
+    out property <color> raised: dark ? #33393C : #FFFFFF;
+    out property <color> knob: dark ? #D3D8D9 : #FFFFFF;
+    out property <color> selection: dark ? #4A5255 : #C9D0D1;
+    out property <color> slider-knob: dark ? #C9CFD0 : #4A5254;
+    // Почти глухая накладка «отпустите файлы»: экран под ней угадывается, но не спорит с текстом.
+    out property <color> cover: dark ? #151718EB : #F4F5F5EB;
+    // Вуаль над отрезанными краями волны.
+    out property <color> veil: dark ? #151718CC : #F4F5F5CC;
+
+    out property <length> xs: 4px;
+    out property <length> s: 8px;
+    out property <length> m: 12px;
+    out property <length> l: 16px;
+    out property <length> xl: 24px;
+
+    out property <length> radius: 6px;
+    out property <length> radius-panel: 10px;
+
+    out property <length> font-small: 12px;
+    out property <length> font: 13px;
+    out property <length> font-title: 15px;
+    out property <length> font-page: 20px;
+    out property <int> regular: 400;
+    out property <int> medium: 500;
+    out property <int> semibold: 600;
+
+    // Высота обычного элемента управления; меньше 28 цель нажатия не бывает.
+    out property <length> control: 32px;
+    out property <length> control-small: 28px;
+    out property <length> icon: 16px;
+
+    out property <duration> fast: reduce-motion ? 0ms : 120ms;
+    out property <duration> slow: reduce-motion ? 0ms : 180ms;
+}

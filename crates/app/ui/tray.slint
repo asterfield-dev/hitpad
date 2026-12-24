@@ -1,0 +1,39 @@
+// Значок в трее. Отдельный корень со своими копиями глобалов, поэтому состояние
+// приходит свойствами, а не через state.slint.
+import { Palette } from "std-widgets.slint";
+
+export component Tray inherits SystemTrayIcon {
+    in property <bool> mic-on: true;
+    callback open;
+    callback mic-toggled;
+    callback stop-all;
+    callback quit;
+
+    // Схема здесь от панели, где стоит значок, а не от окна: она бывает тёмной при светлой теме.
+    icon: Palette.color-scheme == ColorScheme.dark ? @image-url("tray-light.png") : @image-url("tray-dark.png");
+    tooltip: "kvak";
+    clicked => { root.open(); }
+
+    Menu {
+        MenuItem {
+            title: @tr("Open kvak");
+            activated => { root.open(); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: @tr("Microphone");
+            checkable: true;
+            checked: root.mic-on;
+            activated => { root.mic-toggled(); }
+        }
+        MenuItem {
+            title: @tr("Stop all sounds");
+            activated => { root.stop-all(); }
+        }
+        MenuSeparator { }
+        MenuItem {
+            title: @tr("Quit");
+            activated => { root.quit(); }
+        }
+    }
+}

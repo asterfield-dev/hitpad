@@ -23,13 +23,20 @@ opt-level = 1
 debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
-debug = false
+# Не false: без отладочной информации cargo сам включает strip, а на macOS 27 он
+# портит dylib макросов («can't find crate for slint_macros»): таблица строк
+# оказывается не выровнена, и dyld такой файл не грузит.
+debug = "line-tables-only"
 # Декодер Opus рассчитывает на переполнение сдвигов: в отладке он паниковал
 # на исправных файлах.
 [profile.dev.package.opus-decoder]
 overflow-checks = false
 [profile.dev.build-override]
 opt-level = 1
+debug = "line-tables-only"
+
+[profile.release.build-override]
+debug = "line-tables-only"
 
 [profile.release]
 opt-level = 3

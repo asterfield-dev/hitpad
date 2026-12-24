@@ -1,0 +1,148 @@
+import { Theme, Button, ButtonKind, Icon, IconName, Notice, ToastCard, Label } from "../kit/kit.slint";
+import { Banner, BannerKind, Pads, Toasts } from "../state.slint";
+import { TopBar } from "topbar.slint";
+import { BottomBar } from "bottombar.slint";
+import { PadsView } from "pads.slint";
+
+component MainNotice inherits Notice {
+    property <BannerKind> kind: Banner.kind;
+
+    icon: root.error ? IconName.warning : kind == BannerKind.pick-in-discord ? IconName.check : IconName.info;
+    error: kind == BannerKind.error || kind == BannerKind.mic-lost || kind == BannerKind.output-lost
+        || kind == BannerKind.mic-denied || (kind == BannerKind.install-mic && Banner.detail != "");
+    busy: Banner.busy;
+    text: kind == BannerKind.install-mic ? (Banner.detail == ""
+            ? @tr("Others can't hear you through kvak yet")
+            : @tr("The virtual microphone was not installed: {}", Banner.detail))
+        : kind == BannerKind.pick-in-discord ? @tr("Pick {} as the microphone in Discord and turn noise suppression off there: it cuts sounds out", Banner.detail)
+        : kind == BannerKind.restart ? @tr("Restart the computer and the virtual microphone will appear")
+        : kind == BannerKind.mic-denied ? @tr("The system does not let kvak use the microphone: others hear the sounds but not you")
+        : kind == BannerKind.mic-lost ? @tr("Microphone disconnected: {}. It will come back once you plug it in", Banner.detail)
+        : kind == BannerKind.output-lost ? @tr("Headphones disconnected: {}. They will come back once you plug them in", Banner.detail)
+        : Banner.detail;
+    action: kind == BannerKind.install-mic ? (Banner.busy ? @tr("Installing…") : @tr("Install"))
+        : kind == BannerKind.pick-in-discord ? @tr("Got it")
+        : kind == BannerKind.mic-denied ? @tr("Open settings")
+        : "";
+    closable: kind != BannerKind.pick-in-discord;
+    act => { Banner.act(); }
+    dismiss => { Banner.dismiss(); }
+}
+
+component Empty {
+    property <bool> library: Pads.total == 0;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: Theme.l;
+        Text {
+            horizontal-alignment: center;
+            text: root.library ? @tr("Drop a sound or a video here")
+                : Pads.query != "" ? @tr("Nothing found")
+                : Pads.group == -2 ? @tr("No favorites yet: right-click a sound to add one")
+                : @tr("Nothing in this group yet");
+            color: root.library ? Theme.text : Theme.dim;
+            font-size: root.library ? Theme.font-title : Theme.font;
+        }
+        if root.library: HorizontalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Add");
+                kind: ButtonKind.primary;
+                clicked => { Pads.add(); }
+            }
+        }
+    }
+}
+
+export component DropHint inherits Rectangle {
+    background: Theme.cover;
+    Rectangle {
+        x: Theme.s;
+        y: Theme.s;
+        width: parent.width - 2 * Theme.s;
+        height: parent.height - 2 * Theme.s;
+        border-radius: Theme.radius-panel;
+        border-width: 2px;
+        border-color: Theme.focus;
+        Rectangle {
+            // Своя подложка: иначе надпись ложится на названия плиток под накладкой.
+            width: hint.preferred-width;
+            height: hint.preferred-height;
+            border-radius: Theme.radius-panel;
+            background: Theme.surface;
+            hint := VerticalLayout {
+                padding: Theme.xl;
+                padding-left: Theme.xl + Theme.l;
+                padding-right: Theme.xl + Theme.l;
+                spacing: Theme.m;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon { name: IconName.drop; size: 32px; }
+                }
+                Text {
+                    text: @tr("Drop to add");
+                    horizontal-alignment: center;
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                }
+            }
+        }
+    }
+}
+
+export component MainScreen inherits Rectangle {
+    // Окно узкое: поиск и индикатор уступают место.
+    in property <bool> narrow;
+    // Поле ввода закрылось: клавиатуру забирает окно, чтобы работала печать в пустом окне.
+    callback closed;
+    public function find() { top.focus-search(); }
+    public function enter-pads() { pads.take-focus(); }
+    // Печать в пустом окне: символ уже набран, он уходит в поиск.
+    public function type(text: string) { top.start-search(text); }
+
+    VerticalLayout {
+        // С явным x раскладка не диктует размер окну, и ширина окна может менять её саму.
+        x: 0;
+        top := TopBar {
+            narrow: root.narrow;
+            leave-down => { pads.take-focus(); }
+            closed => { root.closed(); }
+            submitted => { pads.tap-current(); }
+        }
+        if Banner.kind != BannerKind.none: HorizontalLayout {
+            padding-left: Theme.m;
+            padding-right: Theme.m;
+            padding-bottom: Theme.xs;
+            MainNotice { }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            pads := PadsView {
+                leave-up => { top.focus-search(); }
+            }
+            if Pads.items.length == 0: Empty { }
+        }
+        BottomBar { narrow: root.narrow; }
+    }
+}
+
+export component ToastHost inherits VerticalLayout {
+    // По умолчанию элемент окна встаёт по центру своим размером, а тосты живут внизу.
+    width: 100%;
+    height: 100%;
+    alignment: end;
+    padding-bottom: 60px + Theme.m;
+    spacing: Theme.s;
+    for toast in Toasts.items: HorizontalLayout {
+        alignment: center;
+        ToastCard {
+            text: toast.text;
+            action: toast.action;
+            error: toast.error;
+            act => { Toasts.act(toast.id); }
+            dismiss => { Toasts.dismiss(toast.id); }
+        }
+    }
+}

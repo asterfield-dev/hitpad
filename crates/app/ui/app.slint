@@ -1,0 +1,79 @@
+// Окно и трей. Отсюда в Rust уходит всё, что объявлено `export`.
+import { Palette } from "std-widgets.slint";
+import { Theme, ThemeMode } from "theme.slint";
+import { Tr } from "strings.slint";
+import {
+    Banner, BannerKind, DriverState, Editor, EditorStage, Group, Hotkey, Hotkeys, LinkState, Live, Mixer, Pad,
+    Pads, PlayMode, Prefs, SettingsPage, Silence, SoundHotkey, Toast, Toasts
+} from "state.slint";
+import { DropHint, MainScreen, ToastHost } from "screens/main.slint";
+import { EditorSheet } from "screens/editor.slint";
+import { SettingsSheet } from "screens/settings/sheet.slint";
+export { Tray } from "tray.slint";
+
+export {
+    Theme, ThemeMode, Tr, Banner, BannerKind, DriverState, Editor, EditorStage, Group, Hotkey, Hotkeys, LinkState,
+    Live, Mixer, Pad, Pads, PlayMode, Prefs, SettingsPage, Silence, SoundHotkey, Toast, Toasts
+}
+
+export component AppWindow inherits Window {
+    title: "kvak";
+    preferred-width: 900px;
+    preferred-height: 600px;
+    min-width: 640px;
+    min-height: 420px;
+    background: Theme.bg;
+    default-font-size: Theme.font;
+
+    forward-focus: keys;
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+
+        key-pressed(event) => {
+            if Editor.open || Prefs.open { return reject; }
+            // На русской раскладке та же клавиша приходит буквой «а», поэтому не @keys(Control + F).
+            if event.modifiers.control && (event.text.to-lowercase() == "f" || event.text.to-lowercase() == "а") {
+                main.find();
+                return accept;
+            }
+            if event.modifiers.control || event.modifiers.meta || event.modifiers.alt { return reject; }
+            if event.text == Key.DownArrow {
+                main.enter-pads();
+                return accept;
+            }
+            if event.text == Key.Escape && Pads.query != "" {
+                Pads.query = "";
+                Pads.search();
+                return accept;
+            }
+            // Буква, если у неё есть два регистра, или цифра: остальное не похоже на поиск.
+            if event.text.character-count == 1
+                && (event.text.to-lowercase() != event.text.to-uppercase() || event.text.is-float()) {
+                main.type(event.text);
+                return accept;
+            }
+            return reject;
+        }
+
+        // Настройки закрывают окно целиком: спрятанный экран не рисуется и не ловит Tab.
+        main := MainScreen {
+            visible: !Prefs.open;
+            narrow: root.width < 760px;
+            closed => { keys.focus(); }
+        }
+    }
+
+    if Editor.open: EditorSheet { }
+    if Prefs.open: SettingsSheet { }
+    ToastHost { }
+    if Pads.files-over: DropHint { }
+
+    property <bool> system-dark: Palette.color-scheme != ColorScheme.light;
+    init => { Theme.system-dark = self.system-dark; }
+    changed system-dark => { Theme.system-dark = self.system-dark; }
+
+    // Лист закрылся: без этого клавиатура осталась бы ни у кого.
+    property <bool> sheet: Editor.open || Prefs.open;
+    changed sheet => { if !self.sheet { keys.focus(); } }
+}
