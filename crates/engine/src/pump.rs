@@ -8,6 +8,7 @@ use kvak_dsp::RATE;
 use kvak_dsp::bridge::{BridgeRx, BridgeTx};
 use kvak_dsp::resample::{Quality, Resampler};
 use kvak_dsp::ring::Consumer;
+use kvak_dsp::smooth::{Smooth, Tail};
 
 use crate::mixer::{Mixer, Trash, discard};
 use crate::shared::{Handoff, Lead, Shared};
@@ -121,6 +122,14 @@ impl Pump {
         Self { core, shared, lead, res, step: RATE as f64 / rate as f64, buf, at: 0, len: 0 }
     }
 
+    /// Forgets what is left from the last time it led.
+    fn reset(&mut self) {
+        (self.at, self.len) = (0, 0);
+        if let Some(res) = &mut self.res {
+            res.reset();
+        }
+    }
+
     /// Fills stereo at the rate of the device. `later`: how many frames of the same
     /// callback are still ahead.
     pub fn fill(&mut self, out: &mut [f32], later: usize) {
@@ -145,6 +154,56 @@ impl Pump {
             let (used, n) = res.process(&self.buf[self.at..self.len], &mut out[made * 2..]);
             self.at += used * 2;
             made += n;
+        }
+    }
+}
+
+/// The headphones. While they lead they run the mixer, else they take from the bridge what the
+/// leader has made. One stream does both, so a sound goes on in them when a call begins or ends.
+pub struct Headphones {
+    pump: Pump,
+    rx: BridgeRx,
+    leads: bool,
+    /// Where the lead changed the sound breaks off: the end is faded out and the new one in.
+    tail: Tail,
+    rise: Smooth,
+}
+
+impl Headphones {
+    pub fn new(core: Arc<Handoff<Core>>, shared: Arc<Shared>, rx: BridgeRx, rate: u32) -> Self {
+        let leads = shared.lead.load(Acquire) == Lead::Monitor as u8;
+        let pump = Pump::new(core, shared, Lead::Monitor, rate);
+        Self { pump, rx, leads, tail: Tail::default(), rise: Smooth::new(1.0, 5.0) }
+    }
+
+    pub fn fill(&mut self, out: &mut [f32], later: usize) {
+        let leads = self.pump.shared.lead.load(Acquire) == Lead::Monitor as u8;
+        if leads != self.leads {
+            self.leads = leads;
+            self.tail.cut();
+            if leads {
+                self.pump.reset();
+                self.rise.snap(0.0);
+                self.rise.set(1.0);
+            }
+        }
+        if leads {
+            // What the leader of before has left would be played as soon as another one leads.
+            self.rx.clear();
+            self.pump.fill(out, later);
+            if !self.rise.is_settled() {
+                for frame in out.as_chunks_mut::<2>().0 {
+                    let gain = self.rise.tick();
+                    frame.iter_mut().for_each(|v| *v *= gain);
+                }
+            }
+        } else if self.rx.pull(out, later) {
+            self.pump.shared.monitor_ready.store(true, Relaxed);
+        }
+        self.pump.shared.gaps[1].store(self.rx.underruns(), Relaxed);
+        self.tail.add(out, 2);
+        if let Some(last) = out.as_chunks::<2>().0.last() {
+            self.tail.keep(last);
         }
     }
 }

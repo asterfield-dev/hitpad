@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use kvak_dsp::RATE;
 use kvak_dsp::bridge::{BridgeRx, BridgeTx, bridge};
-use kvak_dsp::link::{FRAMES, Feed, Memory, Place};
+use kvak_dsp::link::{Broom, FRAMES, Feed, Memory, Place};
 use kvak_dsp::ring::{Consumer, Producer, ring};
 
 use crate::Loss;
@@ -33,6 +33,8 @@ use crate::shared::Handoff;
 pub const BLOCK: usize = RATE as usize / 200;
 /// How often to look for new listeners. A sound that already plays reaches them this much late.
 const LOOK: Duration = Duration::from_millis(50);
+/// After this many looks the slot of a stream that stands still is given to others: a second.
+const DEAD: u32 = 20;
 const LISTENERS: usize = 32;
 /// Blocks after which a microphone that does not move is not listened to any more.
 const STILL: u32 = 40;
@@ -108,6 +110,7 @@ fn pair(files: Vec<Arc<File>>, out: OutFn, hear: HearFn) -> (Scout, Player) {
         block: [0.0; BLOCK * 2],
         spare: [0.0; BLOCK * 2],
     };
+    let files = files.into_iter().map(|file| (file, Broom::default())).collect();
     (Scout { files, known: Vec::new(), new: new_tx, gone: gone_rx }, player)
 }
 
@@ -273,7 +276,7 @@ impl Player {
 }
 
 struct Scout {
-    files: Vec<Arc<File>>,
+    files: Vec<(Arc<File>, Broom)>,
     known: Vec<(usize, usize)>,
     new: Producer<Box<Listener>>,
     gone: Consumer<Box<Listener>>,
@@ -284,7 +287,8 @@ impl Scout {
         while let Some(gone) = self.gone.pop() {
             self.known.retain(|&slot| slot != gone.slot);
         }
-        for (at, file) in self.files.iter().enumerate() {
+        for (at, (file, broom)) in self.files.iter_mut().enumerate() {
+            broom.sweep(file.memory(), DEAD);
             let room = LISTENERS.saturating_sub(self.known.len());
             let known = &self.known;
             let found: Vec<_> =
@@ -452,7 +456,7 @@ pub fn hear(core: Arc<Handoff<crate::pump::Core>>) -> HearFn {
 mod tests {
     use std::sync::mpsc::{Receiver, channel};
 
-    use kvak_dsp::link::{Mouth, SIZE, Stream, blank};
+    use kvak_dsp::link::{Mouth, SIZE, SLOTS, Stream, blank};
 
     use super::*;
     use crate::tests::realtime;
@@ -491,7 +495,7 @@ mod tests {
 
         fn at(file: &Arc<File>, rate: u32, block: usize, drift: f64, place: Place) -> Self {
             let stream = Stream { rate, block: block as u32, place };
-            let mouth = Mouth::open(file.memory(), stream, 1).unwrap();
+            let mouth = Mouth::open(file.memory(), stream);
             Self { mouth, rate: rate as f64 * (1.0 + drift), block, clock: 0.0, heard: Vec::new() }
         }
 
@@ -590,7 +594,7 @@ mod tests {
         assert_eq!(player.listeners.iter().flatten().count(), 2);
         first.mouth.close();
         let raw = Stream { rate: 8000, block: 80, place: Place::Raw };
-        first.mouth = Mouth::open(files[0].memory(), raw, 1).unwrap();
+        first.mouth = Mouth::open(files[0].memory(), raw);
         realtime_turn(&mut player);
         assert_eq!(player.listeners.iter().flatten().count(), 1);
         scout.look();
@@ -598,6 +602,27 @@ mod tests {
         assert!(player.listeners.iter().flatten().any(|listener| listener.feed.stream() == raw));
         assert_eq!(scout.known.len(), 2);
         drop(second);
+    }
+
+    #[test]
+    fn what_a_crash_left_makes_room_for_the_living() {
+        let files = vec![file(1)];
+        let stream = Stream { rate: 48_000, block: 480, place: Place::Stream };
+        (0..SLOTS).for_each(|_| _ = Mouth::open(files[0].memory(), stream));
+        let mut mic = Mic::new(&files[0], 48_000, 480, 0.0);
+        let (mut scout, mut player, levels) = tone(files);
+        for block in 0..600 {
+            if block % 10 == 0 {
+                scout.look();
+            }
+            player.turn(1);
+            mic.until(block as f64 * 0.005);
+        }
+        let start = mic.heard.iter().position(|x| x.abs() > 0.1).unwrap();
+        assert!((45_000..55_000).contains(&start), "{start}");
+        assert_eq!(player.listeners.iter().flatten().count(), 1);
+        assert_eq!(scout.known.len(), 1);
+        assert!(levels.try_iter().count() > 150);
     }
 
     #[test]

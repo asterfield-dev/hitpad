@@ -18,13 +18,22 @@ use kvak_dsp::ring::Producer;
 use crate::deck;
 use crate::devices::{self, Dir, Found, MicAccess, OpenError, OutFn, Stream, Trouble, Which};
 use crate::effect;
-use crate::pump::{Core, MicPump, Patch, Pump};
+use crate::pump::{Core, Headphones, MicPump, Patch, Pump};
 use crate::shared::{Handoff, Lead, Shared};
 use crate::{DeviceChoice, EngineConfig, Health, Link, Loss, VirtualOut};
 
 /// How long to keep devices open after the last sound.
 const LINGER: Duration = Duration::from_secs(30);
+/// How long the voice still goes to the virtual microphone after the last listener has left. A
+/// game with push-to-talk may open it anew for every phrase, and a Bluetooth headset would switch
+/// its mode each time.
+const LISTENER_LINGER: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_secs(1);
+/// How often to look whether an open virtual output has begun to ask for sound, and after how
+/// many of its callbacks to believe it. PulseAudio asks once at the opening and then for tens of
+/// milliseconds not at all.
+const HAND_OVER: Duration = Duration::from_millis(5);
+const STEADY: u32 = 3;
 const RETRY: [Duration; 4] =
     [Duration::from_millis(500), Duration::from_secs(1), Duration::from_secs(2), Duration::from_secs(5)];
 /// How long a voice waits for somewhere to play.
@@ -38,6 +47,8 @@ pub enum Msg {
     Poke,
     Probe(bool),
     Calibrate(bool),
+    /// See [`crate::Engine::listened`].
+    Listened(Option<bool>),
     Opened(Role, u32, Result<Live, OpenError>),
     Trouble(Role, u32, Trouble),
     DevicesChanged,
@@ -68,6 +79,8 @@ pub struct Live {
     id: String,
     /// The system reports a change of the default device by itself.
     tells_default: bool,
+    /// The system ends the stream when its device is gone.
+    tells_loss: bool,
     /// A block in milliseconds: the reserve in the bridges depends on it.
     block_ms: f32,
     patch: Option<Patch>,
@@ -135,6 +148,9 @@ struct Facts {
     /// The microphone is needed even without the others: calibration or the meters in
     /// the settings.
     listen: bool,
+    /// Another program listens to the virtual microphone, did so a moment ago, or nobody can
+    /// tell.
+    listened: bool,
     /// The sounds are ducked in your own headphones too.
     duck_self: bool,
     hear_mix: bool,
@@ -145,8 +161,10 @@ struct Facts {
 /// Who leads and what must be open, in the order of [`ROLES`].
 fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
     let effect = matches!(cfg.virtual_out, VirtualOut::Microphones(_));
-    // The effect leaves the voice alone, so in silence there is nothing to play into it.
-    let virt = virtual_which(&cfg.virtual_out).filter(|_| !effect || f.active);
+    // The effect leaves the voice alone, so in silence there is nothing to play into it. The
+    // virtual microphone needs the voice all the time, but only while somebody listens.
+    let needed = if effect { f.active } else { f.listened || f.hear_mix };
+    let virt = virtual_which(&cfg.virtual_out).filter(|_| needed);
     let has_virtual = virt.is_some() && !f.virtual_fails;
     // On the way of the voice to the others stand we, and not the effect.
     let carries_voice = has_virtual && !effect;
@@ -172,6 +190,13 @@ fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
     // The virtual output is always ready to lead, even while something stands in for it.
     let virt = virt.map(|which| Job { which, lead: true });
     (lead, [virt, job(monitor, Lead::Monitor), job(mic, Lead::Mic)])
+}
+
+/// Who leads now. The headphones keep the lead until the virtual output runs: else the sound in
+/// them would stop for that time.
+fn hand_over(now: Lead, planned: Lead, runs: bool, monitor_stays: bool) -> Lead {
+    let to_virtual = matches!(planned, Lead::Virtual | Lead::Effect);
+    if now == Lead::Monitor && to_virtual && monitor_stays && !runs { now } else { planned }
 }
 
 fn choice(c: &DeviceChoice) -> Option<Which> {
@@ -201,9 +226,17 @@ pub struct Control {
     me: Sender<Msg>,
     lines: [Line; 3],
     lead: Lead,
+    /// The virtual output is open, and the headphones still lead.
+    hands_over: bool,
     default_id: fn(Dir, Option<&Which>) -> Option<String>,
+    all_ids: fn() -> Vec<String>,
     probe: bool,
     calibrate: bool,
+    /// `None`: nobody can tell, which counts as yes. Silence for the others in a call is worse
+    /// than an open microphone.
+    listened: Option<bool>,
+    /// When the last listener left.
+    left: Option<Instant>,
     last_sound: Option<Instant>,
     /// Since when there have been voices but nowhere to play them.
     mute_since: Option<Instant>,
@@ -229,9 +262,13 @@ impl Control {
             me,
             lines: ROLES.map(|_| Line::new()),
             lead: Lead::None,
+            hands_over: false,
             default_id: devices::default_id,
+            all_ids: devices::all_ids,
             probe: false,
             calibrate: false,
+            listened: None,
+            left: None,
             last_sound: None,
             mute_since: None,
             next_tick: Instant::now(),
@@ -272,7 +309,8 @@ impl Control {
             || self.lines.iter().any(|l| matches!(l.state, State::Open(_)));
         let retry =
             self.lines.iter().filter_map(|l| if let State::Waiting(t) = l.state { Some(t) } else { None });
-        retry.chain(awake.then_some(self.next_tick)).min()
+        let soon = self.hands_over.then(|| Instant::now() + HAND_OVER);
+        retry.chain(awake.then_some(self.next_tick)).chain(soon).min()
     }
 
     fn handle(&mut self, msg: Msg) {
@@ -284,6 +322,17 @@ impl Control {
             }
             Msg::Probe(on) => self.probe = on,
             Msg::Calibrate(on) => self.calibrate = on,
+            Msg::Listened(now) => {
+                self.left = match (self.listened, now) {
+                    (Some(true), Some(false)) => Some(Instant::now()),
+                    // Said twice, it is still the same one who left.
+                    (Some(false), Some(false)) => self.left,
+                    // Nobody was heard of, so there is nobody to wait for.
+                    _ => None,
+                };
+                self.listened = now;
+                self.hurry();
+            }
             Msg::Opened(role, turn, result) => self.opened(role, turn, result),
             Msg::Trouble(role, turn, what) => {
                 if self.lines[role as usize].turn == turn {
@@ -313,18 +362,30 @@ impl Control {
     // ---- Open and close ----
 
     fn reconcile(&mut self) {
-        let active = self.is_active();
+        let (active, listened) = (self.is_active(), self.is_listened());
         let fails = |role: Role| self.lines[role as usize].failures > 0;
         let mix = self.shared.mix.load();
         let facts = Facts {
             active,
             listen: self.probe || self.calibrate,
+            listened,
             duck_self: mix.duck_monitor && mix.duck.enabled,
             hear_mix: mix.hear_mix,
             virtual_fails: fails(Role::Virtual),
             monitor_fails: fails(Role::Monitor),
         };
         let (lead, jobs) = plan(&self.cfg, &facts);
+        // Before anything closes: who leads next takes over from a stream that still runs.
+        let beats = match &self.lines[Role::Virtual as usize].state {
+            State::Open(live) => Some(live.vitals.beats.load(Relaxed)),
+            _ => None,
+        };
+        let runs = beats.is_some_and(|beats| beats >= STEADY);
+        let monitor_stays = jobs[Role::Monitor as usize].is_some();
+        let now = hand_over(self.lead, lead, runs, monitor_stays);
+        // An output that is still opening tells by itself when it is ready.
+        self.hands_over = now != lead && beats.is_some();
+        self.set_lead(now);
         for (role, job) in ROLES.into_iter().zip(jobs) {
             let line = &self.lines[role as usize];
             if line.job == job {
@@ -333,7 +394,9 @@ impl Control {
             // Only the role changed: the failures of the same device stand, or the pause
             // between attempts would never grow.
             let same = line.job.as_ref().zip(job.as_ref()).is_some_and(|(a, b)| a.which == b.which);
-            if !(same && matches!(line.state, State::Waiting(_))) {
+            // The headphones lead and follow with one stream, so the sound in them goes on.
+            let stays = role == Role::Monitor || matches!(line.state, State::Waiting(_));
+            if !(same && stays) {
                 self.close(role);
             }
             let line = &mut self.lines[role as usize];
@@ -342,7 +405,6 @@ impl Control {
                 (line.failures, line.trouble) = (0, None);
             }
         }
-        self.set_lead(lead);
         for role in ROLES {
             let line = &self.lines[role as usize];
             let due = match line.state {
@@ -366,6 +428,13 @@ impl Control {
             self.last_sound = None;
         }
         self.last_sound.is_some() || self.probe || self.calibrate
+    }
+
+    fn is_listened(&mut self) -> bool {
+        if self.left.is_some_and(|t| t.elapsed() >= LISTENER_LINGER) {
+            self.left = None;
+        }
+        self.listened != Some(false) || self.left.is_some()
     }
 
     fn set_lead(&mut self, lead: Lead) {
@@ -440,12 +509,11 @@ impl Control {
         let was_open = matches!(line.state, State::Open(_));
         // The stream stops here, and only then do the connections change.
         line.state = State::Closed;
-        if was_open && line.job.as_ref().is_some_and(|j| !j.lead) {
-            match role {
-                Role::Mic => self.patch(Patch::Mic(None)),
-                Role::Monitor => self.patch(Patch::Monitor(None)),
-                Role::Virtual => {}
-            }
+        let led = line.job.as_ref().is_some_and(|j| j.lead);
+        match role {
+            Role::Mic if was_open && !led => self.patch(Patch::Mic(None)),
+            Role::Monitor if was_open => self.patch(Patch::Monitor(None)),
+            _ => {}
         }
     }
 
@@ -474,10 +542,33 @@ impl Control {
         for role in ROLES {
             self.check(role);
         }
-        if self.ticks.is_multiple_of(3) {
+        let gone = self.gone();
+        if gone.contains(&true) || self.ticks.is_multiple_of(3) {
             self.follow_defaults(false);
         }
+        for role in ROLES {
+            // What followed the default to another device is closed already.
+            if gone[role as usize] && self.lines[role as usize].live().is_some() {
+                self.close(role);
+                self.failed(role, Link::Lost(Loss::Unplugged));
+            }
+        }
         self.drop_unheard();
+    }
+
+    /// Whose device is no longer there, though the stream runs. PulseAudio and PipeWire put such
+    /// a stream onto another device and cpal does not tell. That can be our own virtual
+    /// microphone: the others would hear a loop. Hence every second and not every third.
+    fn gone(&self) -> [bool; 3] {
+        let quiet = self.lines.each_ref().map(|line| match &line.state {
+            State::Open(live) if !live.tells_loss => Some(live.id.as_str()),
+            _ => None,
+        });
+        if quiet == [None; 3] {
+            return [false; 3];
+        }
+        let ids = (self.all_ids)();
+        quiet.map(|id| id.is_some_and(|id| devices::is_gone(id, &ids)))
     }
 
     fn check(&mut self, role: Role) {
@@ -583,19 +674,20 @@ impl Opener {
             Role::Monitor => devices::find(Dir::Out, &self.job.which, devices::BLOCK, virt)?,
             Role::Mic => devices::find(Dir::In, &self.job.which, devices::BLOCK, virt)?,
         };
-        let (id, tells_default) = (found.id.clone(), found.tells_default);
+        let (id, tells_default, tells_loss) = (found.id.clone(), found.tells_default, found.tells_loss);
         let block_ms = found.block as f32 * 1000.0 / found.rate as f32;
         let vitals = Arc::new(Vitals::default());
         let (stream, patch) = match (self.role, self.job.lead) {
             (Role::Mic, true) => self.lead_mic(found, vitals.clone())?,
             (Role::Mic, false) => self.follow_mic(found, block_ms, vitals.clone())?,
-            (Role::Monitor, false) => self.follow_monitor(found, vitals.clone())?,
-            _ => self.lead_output(found, vitals.clone())?,
+            (Role::Monitor, _) => self.headphones(found, vitals.clone())?,
+            (Role::Virtual, _) => self.lead_virtual(found, vitals.clone())?,
         };
         Ok(Live {
             _stream: Some(Open::Device(stream)),
             id,
             tells_default,
+            tells_loss,
             block_ms,
             patch,
             vitals,
@@ -613,6 +705,7 @@ impl Opener {
             _stream: Some(Open::Effect(stream)),
             id: String::new(),
             tells_default: true,
+            tells_loss: true,
             block_ms: effect::BLOCK as f32 * 1000.0 / RATE as f32,
             patch: None,
             vitals,
@@ -629,9 +722,8 @@ impl Opener {
         }
     }
 
-    fn lead_output(&self, found: Found, vitals: Arc<Vitals>) -> Result<(Stream, Option<Patch>), OpenError> {
-        let lead = if self.role == Role::Virtual { Lead::Virtual } else { Lead::Monitor };
-        let callback = self.leading(lead, found.rate, vitals);
+    fn lead_virtual(&self, found: Found, vitals: Arc<Vitals>) -> Result<(Stream, Option<Patch>), OpenError> {
+        let callback = self.leading(Lead::Virtual, found.rate, vitals);
         Ok((found.open_out(callback, self.trouble())?, None))
     }
 
@@ -643,19 +735,12 @@ impl Opener {
         })
     }
 
-    fn follow_monitor(
-        &self,
-        found: Found,
-        vitals: Arc<Vitals>,
-    ) -> Result<(Stream, Option<Patch>), OpenError> {
-        let (tx, mut rx) = bridge(2, RATE, found.rate, reserve(self.lead_block));
-        let shared = self.shared.clone();
+    fn headphones(&self, found: Found, vitals: Arc<Vitals>) -> Result<(Stream, Option<Patch>), OpenError> {
+        let (tx, rx) = bridge(2, RATE, found.rate, reserve(self.lead_block));
+        let mut headphones = Headphones::new(self.core.clone(), self.shared.clone(), rx, found.rate);
         let callback = move |out: &mut [f32], later: usize| {
             vitals.beats.fetch_add(1, Relaxed);
-            if rx.pull(out, later) {
-                shared.monitor_ready.store(true, Relaxed);
-            }
-            shared.gaps[1].store(rx.underruns(), Relaxed);
+            headphones.fill(out, later);
         };
         let stream = found.open_out(Box::new(callback), self.trouble())?;
         Ok((stream, Some(Patch::Monitor(Some(Box::new(tx))))))
@@ -727,6 +812,7 @@ mod tests {
     const IDLE: Facts = Facts {
         active: false,
         listen: false,
+        listened: true,
         duck_self: false,
         hear_mix: false,
         virtual_fails: false,
@@ -749,6 +835,7 @@ mod tests {
             _stream: None,
             id: id.into(),
             tells_default,
+            tells_loss: true,
             block_ms: 5.0,
             patch: None,
             vitals: Arc::default(),
@@ -831,6 +918,104 @@ mod tests {
         assert_eq!(jobs(&cfg, playing), (Lead::Virtual, [Some(true), Some(false), Some(false)]));
         let hearing = Facts { hear_mix: true, ..IDLE };
         assert_eq!(jobs(&cfg, hearing).1[1], Some(false));
+    }
+
+    #[test]
+    fn nobody_listens_and_it_is_as_without_virtual() {
+        let cfg = config(VirtualOut::Device("x".into()));
+        let nobody = Facts { listened: false, ..IDLE };
+        assert_eq!(jobs(&cfg, nobody), (Lead::None, [None; 3]));
+        let playing = Facts { active: true, listened: false, ..IDLE };
+        assert_eq!(jobs(&cfg, playing), (Lead::Monitor, [None, Some(true), None]));
+        let ducking = Facts { active: true, listened: false, duck_self: true, ..IDLE };
+        assert_eq!(jobs(&cfg, ducking), (Lead::Monitor, [None, Some(true), Some(false)]));
+        let probing = Facts { active: true, listened: false, listen: true, ..IDLE };
+        assert_eq!(jobs(&cfg, probing).1, [None, Some(true), Some(false)]);
+        // "Hear the same as others" needs the whole way of the voice.
+        let hearing = Facts { listened: false, hear_mix: true, ..IDLE };
+        assert_eq!(jobs(&cfg, hearing), (Lead::Virtual, [Some(true), Some(false), Some(false)]));
+    }
+
+    #[test]
+    fn who_has_left_may_come_back() {
+        let mut c = control(config(VirtualOut::None));
+        assert!(c.is_listened(), "nobody has said anything yet");
+        c.handle(Msg::Listened(Some(false)));
+        assert!(!c.is_listened(), "there was nobody to wait for");
+        c.handle(Msg::Listened(Some(true)));
+        c.handle(Msg::Listened(Some(false)));
+        assert!(c.is_listened());
+        // Said twice, it is still the same one who left.
+        let left = c.left;
+        c.handle(Msg::Listened(Some(false)));
+        assert_eq!(c.left, left);
+        c.left = Instant::now().checked_sub(LISTENER_LINGER);
+        assert!(!c.is_listened() && c.left.is_none());
+        c.handle(Msg::Listened(None));
+        assert!(c.is_listened(), "nobody can tell");
+    }
+
+    #[test]
+    fn call_begins_while_a_sound_plays() {
+        let mut c = control(EngineConfig {
+            mic: DeviceChoice::Off,
+            ..config(VirtualOut::Device("no such one".into()))
+        });
+        c.default_id = |_, _| Some("phones".into());
+        c.last_sound = Some(Instant::now());
+        c.handle(Msg::Listened(Some(false)));
+        opening(&mut c, Role::Monitor);
+        c.lines[Role::Monitor as usize].state = State::Open(live("phones", true));
+        let turn = c.lines[Role::Monitor as usize].turn;
+        c.reconcile();
+        assert_eq!((c.lead, c.lines[Role::Virtual as usize].link()), (Lead::Monitor, Link::Off));
+
+        c.handle(Msg::Listened(Some(true)));
+        c.reconcile();
+        assert_eq!(c.lead, Lead::Monitor, "the sound goes on until the virtual output is open");
+        let virtual_turn = c.lines[Role::Virtual as usize].turn;
+        c.opened(Role::Virtual, virtual_turn, Ok(live("feed", true)));
+        c.reconcile();
+        let wait = c.deadline().unwrap().saturating_duration_since(Instant::now());
+        assert!(c.lead == Lead::Monitor && wait <= HAND_OVER, "open, but it does not ask for sound yet");
+        c.lines[Role::Virtual as usize].live().unwrap().vitals.beats.store(STEADY, Relaxed);
+        c.reconcile();
+        let wait = c.deadline().unwrap().saturating_duration_since(Instant::now());
+        assert!(c.lead == Lead::Virtual && wait > HAND_OVER);
+
+        c.handle(Msg::Listened(Some(false)));
+        c.left = None;
+        c.reconcile();
+        assert_eq!((c.lead, c.lines[Role::Virtual as usize].link()), (Lead::Monitor, Link::Off));
+        let phones = &c.lines[Role::Monitor as usize];
+        assert!(matches!(phones.state, State::Open(_)) && phones.turn == turn, "opened anew");
+    }
+
+    /// Linux: the stream runs, but on a device that nobody chose.
+    #[test]
+    fn stream_on_a_wrong_device_is_closed() {
+        let at =
+            |which: Which, ids: fn() -> Vec<String>, default: fn(Dir, Option<&Which>) -> Option<String>| {
+                let mut c = control(config(VirtualOut::None));
+                (c.all_ids, c.default_id) = (ids, default);
+                let line = &mut c.lines[Role::Mic as usize];
+                line.job = Some(Job { which, lead: false });
+                line.state = State::Open(Live { tells_loss: false, ..live("pulseaudio:mic", false) });
+                c.tick();
+                let line = &c.lines[Role::Mic as usize];
+                (line.link(), matches!(line.state, State::Waiting(_)))
+            };
+        let chosen = || Which::Id("pulseaudio:mic".into());
+        let there = || vec!["pulseaudio:kvak_microphone".into(), "pulseaudio:mic".into()];
+        let gone = || vec!["pulseaudio:kvak_microphone".into()];
+        let lost = (Link::Lost(Loss::Unplugged), true);
+        assert_eq!(at(chosen(), there, |_, _| None), (Link::Ok, false));
+        assert_eq!(at(chosen(), gone, |_, _| None), lost);
+        assert_eq!(at(Which::Default, gone, |_, _| None), lost);
+        // There is another default: closed without a pause, to be opened there.
+        assert_eq!(at(Which::Default, gone, |_, _| Some("pulseaudio:usb".into())), (Link::Starting, false));
+        // The server is silent: the stream itself will tell.
+        assert_eq!(at(chosen(), Vec::new, |_, _| None), (Link::Ok, false));
     }
 
     #[test]

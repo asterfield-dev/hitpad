@@ -29,7 +29,8 @@ mod host {
     use std::time::{Duration, Instant};
 
     use kvak_dsp::link::{
-        ENDPOINT_EFFECT, Feed, Memory, Place, RAW_EFFECT, SIZE, SLOTS, STREAM_EFFECT, blank,
+        Broom, ENDPOINT_EFFECT, Feed, Memory, Mouth, Place, RAW_EFFECT, SIZE, SLOTS, STREAM_EFFECT, Stream,
+        blank,
     };
     use windows::Win32::Foundation::*;
     use windows::Win32::Media::Audio::Apo::*;
@@ -605,7 +606,7 @@ mod host {
         let names: Vec<&str> = dll.imports.iter().map(|import| import.name.as_str()).collect();
         println!("imports: {}", names.join(" "));
         type Check = (&'static str, fn(&Dll));
-        let checks: [Check; 14] = [
+        let checks: [Check; 15] = [
             ("classes", classes),
             ("formats", formats),
             ("nothing installed: bit for bit", |dll| untouched(dll, "no file")),
@@ -620,6 +621,7 @@ mod host {
             ("kvak vanishes in the middle of a sound", vanishing),
             ("silent and invalid blocks", silence),
             ("the ninth stream", crowd),
+            ("after eight crashes", crashes),
             ("noise in the memory", noise),
             ("somebody holds the file", oplock),
             ("speed", speed),
@@ -894,13 +896,43 @@ mod host {
             let expected = if i < SLOTS { (i + 1) as f32 / 16.0 } else { 0.0 };
             assert!(buffer.floats().iter().all(|&x| x == expected), "stream {i}");
         }
-        // One leaves without a word, as after a crash of its process it would, and one properly.
+        // One leaves, and the ninth gets its sounds from the next block on.
         all.remove(3).unlock();
-        let mut late = Apo::new(dll, STREAM_EFFECT, Setup::V2(DEFAULT), ENDPOINT);
-        late.lock(Shape::float(1, 48_000)).unwrap();
-        assert!(Feed::find(memory, |index| index != 3).next().is_some());
-        late.unlock();
+        let ninth = all.last().unwrap();
+        ninth.process(dll, &buffer, &buffer, BLOCK, BUFFER_VALID);
+        let mut feed = Feed::find(memory, |index| index != 3).next().unwrap();
+        feed.push(&[0.25; BLOCK * 2]);
+        buffer.fill_floats(|_| 0.0);
+        ninth.process(dll, &buffer, &buffer, BLOCK, BUFFER_VALID);
+        assert!(buffer.floats().iter().all(|&x| x == 0.25));
         all.iter().for_each(Apo::unlock);
+        assert_eq!(Feed::find(memory, |_| false).count(), 0);
+    }
+
+    /// The audio engine crashed so often that nothing is free. A kvak that plays makes room.
+    fn crashes(dll: &Dll) {
+        dll.write_link(&blank());
+        let memory = memory(dll);
+        let stream = Stream { rate: 48_000, block: BLOCK as u32, place: Place::Stream };
+        (0..SLOTS).for_each(|_| _ = Mouth::open(memory, stream));
+        let mut apo = Apo::new(dll, STREAM_EFFECT, Setup::V2(DEFAULT), ENDPOINT);
+        apo.lock(Shape::float(1, 48_000)).unwrap();
+        let buffer = Buffer::new(BLOCK * 4);
+        let mut broom = Broom::default();
+        let voice = |i: usize| (i % 7) as f32 / 10.0;
+        for _ in 0..=20 {
+            buffer.fill_floats(voice);
+            apo.process(dll, &buffer, &buffer, BLOCK, BUFFER_VALID);
+            assert!(buffer.floats().iter().enumerate().all(|(i, &x)| x == voice(i)));
+            broom.sweep(memory, 20);
+        }
+        apo.process(dll, &buffer, &buffer, BLOCK, BUFFER_VALID);
+        let mut feed = Feed::find(memory, |_| false).next().unwrap();
+        feed.push(&[0.25; BLOCK * 2]);
+        buffer.fill_floats(|_| 0.0);
+        apo.process(dll, &buffer, &buffer, BLOCK, BUFFER_VALID);
+        assert!(buffer.floats().iter().all(|&x| x == 0.25));
+        apo.unlock();
     }
 
     /// Another program writes whatever it likes. The worst it gets is a sound.

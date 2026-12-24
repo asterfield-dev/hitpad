@@ -1,5 +1,6 @@
-//! Restarts Windows Audio, which is what it takes for new effects to be loaded.
+//! Stops Windows Audio for a moment, which is what it takes for new effects to be loaded.
 
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{ERROR_SERVICE_ALREADY_RUNNING, ERROR_SERVICE_NOT_ACTIVE, ERROR_TIMEOUT};
@@ -81,9 +82,10 @@ impl Service {
     }
 }
 
-/// All programs lose their sound for a second or two. Whatever goes wrong, the services that ran
-/// before are started again.
-pub fn restart() -> Result<()> {
+/// Does the work while the service is not there to write into the same values, and tells it whether
+/// the service did stop. All programs lose their sound for a second or two. Whatever goes wrong,
+/// the services that ran before are started again.
+pub fn pause<T>(work: impl FnOnce(Result<()>) -> Result<T>) -> Result<T> {
     // SAFETY: a plain call, the handle goes to an owner.
     let manager = unsafe { Owned::new(OpenSCManagerW(None, None, SC_MANAGER_CONNECT)?) };
     let audio = Service::open(*manager, &HSTRING::from("Audiosrv"))?;
@@ -91,10 +93,12 @@ pub fn restart() -> Result<()> {
     let others: Vec<Service> =
         audio.dependents().iter().filter_map(|name| Service::open(*manager, name).ok()).collect();
     let stopped = others.iter().try_for_each(Service::stop).and_then(|()| audio.stop());
+    let result = catch_unwind(AssertUnwindSafe(|| work(stopped)));
     let started = audio.start();
     for other in others.iter().rev() {
         // One of them may be broken on its own. The sound is back without it.
         let _ = other.start();
     }
-    stopped.and(started)
+    let result = result.unwrap_or_else(|panic| resume_unwind(panic))?;
+    started.map(|()| result)
 }

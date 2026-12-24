@@ -14,7 +14,7 @@ use kvak_dsp::{db_to_gain, gain_to_db};
 
 use crate::deck::Deck;
 use crate::mixer::Mixer;
-use crate::pump::{Core, Patch, Pump};
+use crate::pump::{Core, Headphones, Patch, Pump};
 use crate::shared::{Handoff, Lead, MAX_VOICES, Shared};
 use crate::{DuckParams, MixParams, PlayMode, Playing, Press, Route, Voice};
 
@@ -537,6 +537,25 @@ fn ducking_touches_only_what_it_should() {
     }
 }
 
+/// Somebody begins to listen, and the microphone opens in the middle of a sound. The speakers are
+/// heard in it.
+#[test]
+fn ducking_starts_sanely_in_the_middle_of_a_sound() {
+    let mut rig = Rig::new(MixParams { duck: DuckParams::default(), ..plain() });
+    rig.down(&Voice { gain_db: -12.0, looped: true, ..voice(1, sine(480.0, 48_000)) });
+    rig.run(96_000);
+    let echo = |i: usize| (i as f32 * 480.0 * TAU / 48_000.0).sin() * 0.004;
+    rig.mixer.new_mic();
+    rig.mic = Some(Box::new(move |i| room(i) + echo(i)));
+    for _ in 0..200 {
+        rig.run(BLOCK);
+        assert!(!rig.shared.snapshot().speaking, "took the sound for a voice");
+    }
+    rig.mic = Some(Box::new(move |i| speech(i) + echo(i)));
+    let heard = (0..100).position(|_| (rig.run(BLOCK), rig.shared.snapshot().speaking).1);
+    assert!(heard.is_some_and(|block| block < 30), "{heard:?}");
+}
+
 /// With the effect the voice reaches the others by itself, and only its loudness comes to us.
 #[test]
 fn effect_gets_the_sounds_alone_and_still_ducks() {
@@ -853,6 +872,47 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
         // Bridges also die outside the audio thread.
         assert!(patch_tx.push(Patch::Mic(None)).is_ok());
         realtime(|| pump.fill(&mut out, 0));
+    }
+}
+
+/// A call begins while a sound plays, and ends. The headphones stay open, first they run the
+/// mixer, then the virtual output does.
+#[test]
+fn lead_passes_without_a_click() {
+    for rate in [44_100, 48_000] {
+        let shared = Arc::new(Shared::new(&plain()));
+        let (cmd_tx, cmd_rx) = ring(128);
+        let (trash_tx, trash_rx) = ring(256);
+        let (mut patch_tx, patch_rx) = ring(8);
+        let mut deck = Deck::new(shared.clone(), cmd_tx, trash_rx);
+        let mixer = Mixer::new(shared.clone(), cmd_rx, trash_tx);
+        let core = Arc::new(Handoff::new(Core::new(shared.clone(), mixer, patch_rx)));
+        shared.lead.store(Lead::Monitor as u8, Relaxed);
+        let (tx, rx) = kvak_dsp::bridge::bridge(2, 48_000, rate, 8.7);
+        let mut phones = Headphones::new(core.clone(), shared.clone(), rx, rate);
+        assert!(patch_tx.push(Patch::Monitor(Some(Box::new(tx)))).is_ok());
+        let mut feed = Pump::new(core, shared.clone(), Lead::Virtual, 48_000);
+
+        deck.press(voice(1, sine(200.0, 480_000)), Press::Down);
+        let (mut heard, mut sent) = (Vec::new(), Vec::new());
+        // Ten blocks of 5 ms with each leader. The second round finds what the first has left.
+        for block in 0..60 {
+            let lead = if block / 10 % 2 == 0 { Lead::Monitor } else { Lead::Virtual };
+            shared.lead.store(lead as u8, Relaxed);
+            deck.service();
+            let (mut a, mut b) = (vec![0.0; rate as usize / 200 * 2], vec![0.0; 240 * 2]);
+            realtime(|| feed.fill(&mut b, 0));
+            realtime(|| phones.fill(&mut a, 0));
+            heard.extend(a.iter().step_by(2).copied());
+            sent.extend(b.iter().step_by(2).copied());
+        }
+        assert!(max_jump(&heard) < 0.03, "{rate}: {}", max_jump(&heard));
+        // From the start of the sound the only silence is that of the bridge while it saves up.
+        let sounds = |b: &[f32]| rms(b) > 0.05;
+        let start = heard.chunks(rate as usize / 200).position(sounds).unwrap();
+        let silent = heard.chunks(rate as usize / 200).skip(start).filter(|b| !sounds(b)).count();
+        assert!(silent <= 3 * 2, "{rate}: {silent} blocks of 5 ms");
+        assert!(rms(&sent[10 * 240..20 * 240]) > 0.3 && sent[..2400].iter().all(|&v| v == 0.0));
     }
 }
 

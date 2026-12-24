@@ -90,6 +90,9 @@ pub struct Library {
     sounds: Vec<Sound>,
     groups: Vec<Group>,
     next_id: SoundId,
+    /// As with sounds, the id of a removed group is not given to a new one: whoever still
+    /// holds it would mean another group.
+    next_group_id: GroupId,
     version: u64,
     /// Fields from newer versions: kept and written back.
     extra: Map<String, Value>,
@@ -113,6 +116,7 @@ impl Library {
             sounds: Vec::new(),
             groups: Vec::new(),
             next_id: 1,
+            next_group_id: 1,
             version: VERSION,
             extra: Map::new(),
             sound_extra: HashMap::new(),
@@ -213,6 +217,7 @@ impl Library {
             sound.end = sound.frames;
         }
         clamp_range(&mut sound);
+        self.forget_lost_group(&mut sound);
         if sound.lufs <= kvak_dsp::FLOOR_DB {
             let loudness = wav::measure(&target, sound.start..sound.end)?;
             (sound.lufs, sound.peak_db) = (loudness.lufs, loudness.peak_db);
@@ -230,6 +235,7 @@ impl Library {
         let Some(i) = self.index(sound.id) else { return false };
         let mut sound = sound;
         clamp_range(&mut sound);
+        self.forget_lost_group(&mut sound);
         self.sounds[i] = sound;
         true
     }
@@ -271,9 +277,7 @@ impl Library {
         let id = sound.id;
         let moved = self.take_from_trash(id);
         sound.missing = !self.wav_path(id).is_file();
-        if sound.group.is_some_and(|g| !self.groups.iter().any(|x| x.id == g)) {
-            sound.group = None;
-        }
+        self.forget_lost_group(&mut sound);
         self.sounds.insert(trash.index.min(self.sounds.len()), sound);
         if let Some(extra) = trash.extra.take() {
             self.sound_extra.insert(id, extra);
@@ -309,8 +313,17 @@ impl Library {
         &self.groups
     }
 
+    /// The group may have been removed while the sound was somewhere else: in the trash, on the
+    /// sheet, or among files that are being read.
+    fn forget_lost_group(&self, sound: &mut Sound) {
+        if sound.group.is_some_and(|id| !self.groups.iter().any(|g| g.id == id)) {
+            sound.group = None;
+        }
+    }
+
     pub fn add_group(&mut self, name: impl Into<String>) -> GroupId {
-        let id = self.groups.iter().map(|g| g.id).max().unwrap_or(0) + 1;
+        let id = self.next_group_id;
+        self.next_group_id += 1;
         self.groups.push(Group { id, name: name.into() });
         id
     }
@@ -368,6 +381,7 @@ impl Library {
         let mut root = self.extra.clone();
         root.insert("version".into(), json!(self.version));
         root.insert("next_id".into(), json!(self.next_id));
+        root.insert("next_group_id".into(), json!(self.next_group_id));
         let groups = self.groups.iter().map(|g| merged(g, self.group_extra.get(&g.id)));
         root.insert("groups".into(), Value::Array(groups.collect::<io::Result<_>>()?));
         let sounds = self.sounds.iter().map(|s| merged(s, self.sound_extra.get(&s.id)));
@@ -454,7 +468,12 @@ impl Library {
     fn parse_library(&mut self, mut root: Map<String, Value>) -> bool {
         let mut damaged = false;
         self.version = root.remove("version").and_then(|v| v.as_u64()).unwrap_or(VERSION).max(VERSION);
-        let next_id = root.remove("next_id").and_then(|v| v.as_u64());
+        let mut next = |key: &str| {
+            let id = root.remove(key).and_then(|v| v.as_u64());
+            id.and_then(|n| u32::try_from(n).ok()).unwrap_or(1)
+        };
+        // Older files have no `next_group_id`.
+        let (next_id, next_group_id) = (next("next_id"), next("next_group_id"));
         let mut take = |key: &str| match root.remove(key) {
             Some(Value::Array(items)) => items,
             _ => Vec::new(),
@@ -479,6 +498,8 @@ impl Library {
             }
             self.groups.push(group);
         }
+        let max_id = seen.into_iter().max().unwrap_or(0);
+        self.next_group_id = next_group_id.max(max_id.saturating_add(1));
 
         let mut seen = HashSet::new();
         for item in sounds {
@@ -492,17 +513,14 @@ impl Library {
                 damaged = true;
                 continue;
             }
-            if sound.group.is_some_and(|g| !self.groups.iter().any(|x| x.id == g)) {
-                sound.group = None;
-            }
+            self.forget_lost_group(&mut sound);
             if !extra.is_empty() {
                 self.sound_extra.insert(sound.id, extra);
             }
             self.sounds.push(sound);
         }
         let max_id = seen.into_iter().max().unwrap_or(0);
-        let stored = next_id.and_then(|n| u32::try_from(n).ok()).unwrap_or(1);
-        self.next_id = stored.max(max_id.saturating_add(1));
+        self.next_id = next_id.max(max_id.saturating_add(1));
         damaged
     }
 

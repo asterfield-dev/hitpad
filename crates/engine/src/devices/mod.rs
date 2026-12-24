@@ -10,7 +10,7 @@ use crate::{DeviceInfo, Devices, Loss};
 #[cfg_attr(not(target_os = "macos"), path = "other.rs")]
 mod imp;
 
-pub use imp::{Stream, mic_access, watch_system};
+pub use imp::{Stream, all_ids, mic_access, watch_system};
 
 /// The second number: how many frames of the same callback are still ahead. A long
 /// callback comes in parts.
@@ -74,6 +74,9 @@ pub struct Found {
     /// The system reports a change of the default device by itself. Otherwise one has to
     /// ask.
     pub tells_default: bool,
+    /// The system ends the stream when its device is gone. Otherwise it may put it onto another
+    /// one without a word.
+    pub tells_loss: bool,
 }
 
 /// We ask the system for a block of 5 ms. Twice as large would save fractions of a percent
@@ -108,6 +111,14 @@ fn or_forget(picked: Result<String, Loss>) -> Result<String, Loss> {
 /// The device that answers to "system default" right now.
 pub fn default_id(dir: Dir, virt: Option<&Which>) -> Option<String> {
     pick_default(&imp::list(dir), dir, virt)
+}
+
+/// Whether the device of an open stream is missing from the list of all ids. A list that knows no
+/// device of the same sound system says nothing: the connection to the server is lost, or this is
+/// the fallback ALSA. Such a stream ends by itself.
+pub fn is_gone(id: &str, all: &[String]) -> bool {
+    let system = |id: &str| id.split_once(':').map(|(system, _)| system.to_owned());
+    all.iter().any(|other| system(other) == system(id)) && all.iter().all(|other| other != id)
 }
 
 fn resolve(list: &[DeviceInfo], which: &Which) -> Result<String, Loss> {
@@ -199,6 +210,16 @@ mod tests {
 
     fn device(id: &str, name: &str, is_default: bool) -> DeviceInfo {
         DeviceInfo { id: id.into(), name: name.into(), is_default }
+    }
+
+    #[test]
+    fn only_a_list_of_the_same_system_tells_of_a_loss() {
+        let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let mic = "pulseaudio:mic";
+        assert!(!is_gone(mic, &ids(&["pulseaudio:mic", "pulseaudio:kvak_microphone"])));
+        assert!(is_gone(mic, &ids(&["pulseaudio:kvak_microphone"])));
+        // The server does not answer, and the fallback has devices of its own.
+        assert!(!is_gone(mic, &[]) && !is_gone(mic, &ids(&["alsa:default"])));
     }
 
     #[test]

@@ -1,5 +1,5 @@
-//! Windows: TCP на 127.0.0.1. Подключиться может любая программа этой машины,
-//! поэтому команды принимаются только с токеном из файла в папке пользователя.
+//! Windows: TCP on 127.0.0.1. Any program of this machine can connect,
+//! so commands are accepted only with the token from a file in the user's folder.
 
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -21,7 +21,7 @@ pub struct Listener {
 
 fn random_token() -> io::Result<String> {
     let mut bytes = [0u8; 16];
-    // SAFETY: системный генератор заполняет переданный срез.
+    // SAFETY: the system generator fills the slice it is given.
     unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }
         .ok()
         .map_err(io::Error::other)?;
@@ -33,7 +33,7 @@ impl Listener {
         let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let token = random_token()?;
         let file = dir.join(PORT_FILE);
-        // Через переименование: клиент не должен прочесть половину файла.
+        // By renaming: a client must not read half a file.
         let tmp = dir.join("instance.port.tmp");
         std::fs::write(&tmp, format!("{} {token}", socket.local_addr()?.port()))?;
         std::fs::rename(&tmp, &file)?;
@@ -68,8 +68,8 @@ pub fn connect(dir: &Path) -> io::Result<(Stream, Option<String>)> {
         .ok_or(io::ErrorKind::InvalidData)?;
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     let stream = TcpStream::connect_timeout(&address, Duration::from_millis(300))?;
-    // Без этого Windows не даст работающему kvak вынести окно вперёд по `show`.
-    // SAFETY: вызов без указателей.
+    // Without this Windows does not let a running kvak bring its window forward on `show`.
+    // SAFETY: a call without pointers.
     let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
     Ok((stream, Some(token)))
 }

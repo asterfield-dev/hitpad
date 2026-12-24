@@ -152,6 +152,14 @@ impl BridgeRx {
         false
     }
 
+    /// Throws away what has piled up and starts as at first: with the reserve and a soft start.
+    pub fn clear(&mut self) {
+        self.rx.skip(usize::MAX);
+        (self.buf_at, self.buf_len) = (0, 0);
+        self.primed = false;
+        self.tail = Tail::default();
+    }
+
     pub fn underruns(&self) -> u32 {
         self.underruns
     }

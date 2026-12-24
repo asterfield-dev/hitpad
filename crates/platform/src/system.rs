@@ -1,21 +1,21 @@
-//! Мелкие вопросы к системе: язык, файловый менеджер, браузер, память.
+//! Small questions to the system: language, file manager, browser, memory.
 
 use std::io;
 use std::path::Path;
 
-/// Языки, которые человек выбрал в системе, по убыванию: "uk-UA", "pt_BR.UTF-8".
+/// The languages the person chose in the system, most preferred first: "uk-UA", "pt_BR.UTF-8".
 pub fn languages() -> Vec<String> {
     os::language_tags()
 }
 
-/// Показывает файл в Finder или Проводнике. На Linux открывает папку:
-/// общего способа выделить файл там нет.
+/// Shows a file in Finder or Explorer. On Linux it opens the folder:
+/// there is no common way to select a file there.
 pub fn reveal(path: &Path) -> io::Result<()> {
     os::reveal(&std::path::absolute(path)?)
 }
 
-/// Открывает ссылку в браузере. Только http, https и mailto: системный
-/// обработчик иначе запустил бы и программу по пути.
+/// Opens a link in the browser. Only http, https and mailto: otherwise the system
+/// handler would also run a program by its path.
 pub fn open_url(url: &str) -> io::Result<()> {
     if !is_web_url(url) {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a web or mail link"));
@@ -23,12 +23,30 @@ pub fn open_url(url: &str) -> io::Result<()> {
     os::open_url(url)
 }
 
+/// Opens the page in the settings of the system where programs are let to the microphone.
+pub fn open_microphone_access() -> io::Result<()> {
+    if cfg!(target_os = "macos") {
+        os::open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+    } else if cfg!(windows) {
+        os::open_url("ms-settings:privacy-microphone")
+    } else {
+        // Linux has no such permission, so nobody comes here.
+        Err(io::ErrorKind::Unsupported.into())
+    }
+}
+
+/// A message of the system, for when there is no window of ours to say it. The person may read
+/// it after this process has ended, except on Windows: there it waits for them.
+pub fn alert(title: &str, text: &str) {
+    os::alert(title, text);
+}
+
 fn is_web_url(url: &str) -> bool {
     ["http://", "https://", "mailto:"].iter().any(|scheme| url.starts_with(scheme))
         && !url.chars().any(|c| c.is_control() || c == ' ')
 }
 
-/// Сколько памяти занимает процесс, в байтах: то же число, что покажет системный монитор.
+/// How much memory the process takes, in bytes: the same number the system monitor shows.
 pub fn memory_bytes() -> Option<u64> {
     os::memory_bytes()
 }
@@ -54,9 +72,9 @@ pub fn give_back_memory() {
     }
 }
 
-/// Windows: программа с окном не подключена к консоли, из которой её запустили, и
-/// ответ на `kvak list` в ней не виден. Зовётся до первого вывода. Перенаправленный
-/// в файл или другую программу вывод не трогает.
+/// Windows: a program with a window is not connected to the console it was started from, and
+/// the answer to `kvak list` is not seen there. Called before the first output. Output
+/// redirected to a file or another program is left alone.
 pub fn attach_console() {
     #[cfg(windows)]
     os::attach_console();
@@ -70,7 +88,7 @@ fn run_opener(program: &str, args: &[&std::ffi::OsStr]) -> io::Result<()> {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()?;
-    // xdg-open может жить, пока открыта программа: ждём в стороне, чтобы не было зомби.
+    // xdg-open can live as long as the program is open: wait aside so that there is no zombie.
     std::thread::spawn(move || child.wait());
     Ok(())
 }
@@ -88,7 +106,7 @@ mod os {
             fn CFArrayGetCount(array: *const c_void) -> isize;
             fn CFArrayGetValueAtIndex(array: *const c_void, index: isize) -> *const c_void;
         }
-        // SAFETY: массив наш (Copy) и освобождается один раз; элемент живёт не дольше массива.
+        // SAFETY: the array is ours (Copy) and is released once; an element lives no longer than the array.
         unsafe {
             let languages = CFLocaleCopyPreferredLanguages();
             if languages.is_null() {
@@ -110,9 +128,33 @@ mod os {
         run_opener("/usr/bin/open", &[url.as_ref()])
     }
 
+    pub fn alert(title: &str, text: &str) {
+        #[link(name = "CoreFoundation", kind = "framework")]
+        unsafe extern "C" {
+            fn CFUserNotificationDisplayNotice(
+                timeout: f64,
+                flags: usize,
+                icon: *const c_void,
+                sound: *const c_void,
+                localization: *const c_void,
+                title: *const c_void,
+                text: *const c_void,
+                button: *const c_void,
+            ) -> i32;
+        }
+        const STOP: usize = 0;
+        let (title, text) = (cf::from_str(title), cf::from_str(text));
+        let none = std::ptr::null();
+        // SAFETY: both strings live until they are released, once, and null is allowed for the rest.
+        unsafe {
+            CFUserNotificationDisplayNotice(0.0, STOP, none, none, none, title, text, none);
+            [title, text].into_iter().filter(|s| !s.is_null()).for_each(|s| cf::CFRelease(s));
+        }
+    }
+
     pub fn memory_bytes() -> Option<u64> {
-        // rusage_info_v0: phys_footprint тот же, что отдаёт task_info, но без
-        // хрупкой раскладки task_vm_info.
+        // rusage_info_v0: phys_footprint is the same that task_info gives, but without the
+        // brittle layout of task_vm_info.
         #[repr(C)]
         #[derive(Default)]
         struct RusageInfoV0 {
@@ -132,7 +174,7 @@ mod os {
             fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut RusageInfoV0) -> i32;
         }
         let mut info = RusageInfoV0::default();
-        // SAFETY: буфер ровно той структуры, что соответствует RUSAGE_INFO_V0 (0).
+        // SAFETY: the buffer is exactly the struct that matches RUSAGE_INFO_V0 (0).
         let status = unsafe { proc_pid_rusage(std::process::id() as i32, 0, &mut info) };
         (status == 0).then_some(info.phys_footprint)
     }
@@ -155,6 +197,21 @@ mod os {
         run_opener("xdg-open", &[url.as_ref()])
     }
 
+    pub fn alert(title: &str, text: &str) {
+        // Every desktop has one of them, and there is no other way without a toolkit.
+        let ways: [(&str, &[&str]); 3] = [
+            ("zenity", &["--error", "--no-markup", "--title", title, "--text", text]),
+            ("kdialog", &["--title", title, "--error", text]),
+            ("xmessage", &["-center", text]),
+        ];
+        for (program, args) in ways {
+            let args: Vec<&std::ffi::OsStr> = args.iter().map(|arg| arg.as_ref()).collect();
+            if run_opener(program, &args).is_ok() {
+                return;
+            }
+        }
+    }
+
     pub fn memory_bytes() -> Option<u64> {
         let read = |file: &str, key: &str| {
             std::fs::read_to_string(file).ok().and_then(|text| super::kib_field(&text, key))
@@ -163,8 +220,8 @@ mod os {
     }
 }
 
-/// Порядок переменных задан POSIX, список в `LANGUAGE` придумал gettext: он
-/// действует, только если язык вообще выбран.
+/// The order of the variables is set by POSIX, the list in `LANGUAGE` is gettext's idea: it
+/// works only if a language is chosen at all.
 #[cfg(any(test, all(unix, not(target_os = "macos"))))]
 fn locales_from(env: impl Fn(&str) -> Option<String>) -> Vec<String> {
     let get = |name: &str| env(name).filter(|v| !v.is_empty());
@@ -176,7 +233,7 @@ fn locales_from(env: impl Fn(&str) -> Option<String>) -> Vec<String> {
     list.split(':').filter(|tag| !tag.is_empty()).map(str::to_owned).chain([locale]).collect()
 }
 
-/// Строка "Pss:   1234 kB" из /proc.
+/// The line "Pss:   1234 kB" from /proc.
 #[cfg(any(test, all(unix, not(target_os = "macos"))))]
 fn kib_field(text: &str, key: &str) -> Option<u64> {
     let value = text.lines().find_map(|line| line.strip_prefix(key))?;
@@ -196,14 +253,14 @@ mod os {
     };
     use windows::Win32::System::Threading::GetCurrentProcess;
     use windows::Win32::UI::Shell::ShellExecuteW;
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW, SW_SHOWNORMAL};
     use windows::core::{HSTRING, PCWSTR, PWSTR, w};
 
-    /// Языки интерфейса, а не формат дат: у русской Windows с английскими датами
-    /// `GetUserDefaultLocaleName` ответил бы "en-US".
+    /// Languages of the interface, not the date format: for a Russian Windows with English dates
+    /// `GetUserDefaultLocaleName` would answer "en-US".
     pub fn language_tags() -> Vec<String> {
         let (mut count, mut length) = (0, 0);
-        // SAFETY: первый вызов узнаёт длину, второй пишет не больше неё.
+        // SAFETY: the first call learns the length, the second writes no more than that.
         let buffer = unsafe {
             if GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, None, &mut length).is_err() {
                 return Vec::new();
@@ -215,12 +272,12 @@ mod os {
             }
             buffer
         };
-        // Строки разделены нулями, в конце два нуля.
+        // The strings are separated by zeros, with two zeros at the end.
         buffer.split(|&c| c == 0).filter(|tag| !tag.is_empty()).map(String::from_utf16_lossy).collect()
     }
 
     pub fn reveal(path: &Path) -> io::Result<()> {
-        // Проводник разбирает строку сам: кавычки нужны вокруг пути, а не всего аргумента.
+        // Explorer parses the line itself: quotes go around the path, not the whole argument.
         let mut arg = std::ffi::OsString::from("/select,\"");
         arg.push(path);
         arg.push("\"");
@@ -229,20 +286,26 @@ mod os {
 
     pub fn open_url(url: &str) -> io::Result<()> {
         let url = HSTRING::from(url);
-        // SAFETY: строки живут до конца вызова.
+        // SAFETY: the strings live until the call ends.
         let result =
             unsafe { ShellExecuteW(None, w!("open"), &url, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
-        // Значения до 32 у ShellExecuteW означают ошибку.
+        // Values up to 32 from ShellExecuteW mean an error.
         if result.0 as usize > 32 { Ok(()) } else { Err(io::Error::other("cannot open the link")) }
     }
 
+    pub fn alert(title: &str, text: &str) {
+        let (title, text) = (HSTRING::from(title), HSTRING::from(text));
+        // SAFETY: the strings live until the call ends.
+        unsafe { MessageBoxW(None, &text, &title, MB_OK | MB_ICONERROR) };
+    }
+
     pub fn attach_console() {
-        // SAFETY: вызовы без указателей.
+        // SAFETY: calls without pointers.
         unsafe {
             if GetStdHandle(STD_OUTPUT_HANDLE).is_ok_and(|handle| !handle.0.is_null()) {
                 return;
             }
-            // Ошибка значит, что запустили не из консоли.
+            // An error means we were not started from a console.
             let _ = AttachConsole(ATTACH_PARENT_PROCESS);
         }
     }
@@ -250,7 +313,7 @@ mod os {
     pub fn memory_bytes() -> Option<u64> {
         let mut counters = PROCESS_MEMORY_COUNTERS_EX::default();
         let size = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
-        // SAFETY: расширенная структура начинается с базовой, размер передан честный.
+        // SAFETY: the extended struct starts with the base one, the size is passed truthfully.
         unsafe {
             GetProcessMemoryInfo(
                 GetCurrentProcess(),
@@ -302,8 +365,8 @@ mod tests {
 
     #[test]
     fn memory_and_language_on_this_machine() {
-        let bytes = memory_bytes().expect("память процесса");
+        let bytes = memory_bytes().expect("process memory");
         assert!((100 * 1024..10 << 30).contains(&bytes), "{bytes}");
-        println!("память: {bytes}, языки: {:?}", languages());
+        println!("memory: {bytes}, languages: {:?}", languages());
     }
 }

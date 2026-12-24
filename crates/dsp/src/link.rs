@@ -25,7 +25,8 @@ const MAGIC: u32 = u32::from_le_bytes(*b"kvMi");
 /// Goes up with every change of the layout. Sides of different versions ignore each other.
 pub const VERSION: u32 = 1;
 
-/// Programs that can listen to one microphone at once. The ninth hears only the voice.
+/// Programs that can listen to one microphone at once. The ninth hears only the voice until one
+/// of them leaves.
 pub const SLOTS: usize = 8;
 /// Frames in the queue of a slot: 170 ms at 48 kHz, 42 ms at 192 kHz.
 pub const FRAMES: usize = 8192;
@@ -34,8 +35,6 @@ const LEVELS: usize = 128;
 /// Loudness is measured this many times a second.
 pub const LEVELS_PER_SECOND: u32 = 200;
 
-/// How long a stream must stand still before its slot may go to another, if none is free.
-const DEAD_MS: u64 = 10_000;
 /// After a cut the last sample fades by this factor per frame: to nothing in about 5 ms.
 const TAIL: f32 = 0.97;
 /// A sound that comes back after a cut grows over this many frames.
@@ -80,9 +79,6 @@ struct MicSide {
     clock: AtomicU64,
     read: AtomicU64,
     levels: AtomicU64,
-    /// Where the clock stood, and when, as noted by a stream that looked for a slot.
-    seen_clock: AtomicU64,
-    seen_at: AtomicU64,
 }
 
 /// Written by kvak.
@@ -151,6 +147,11 @@ impl Memory {
             other => Err(Misfit::Version(other)),
         }
     }
+
+    /// Frees all slots. For when there is no audio engine and so no stream.
+    pub fn free_slots(&self) {
+        self.slots.iter().for_each(|slot| slot.mic.owner.store(0, Release));
+    }
 }
 
 /// The side of the effect. After [`Mouth::open`] nothing here allocates, waits or panics.
@@ -158,6 +159,7 @@ pub struct Mouth<'a> {
     memory: &'a Memory,
     slot: &'a Slot,
     stream: Stream,
+    /// 0 while there is no slot for us.
     turn: u32,
     clock: u64,
     read: u64,
@@ -170,15 +172,13 @@ pub struct Mouth<'a> {
 }
 
 impl<'a> Mouth<'a> {
-    /// Takes a slot. `now`: milliseconds of any clock that all copies of the effect share.
-    pub fn open(memory: &'a Memory, stream: Stream, now: u64) -> Option<Self> {
-        let turn = memory.turns.fetch_add(1, Relaxed).wrapping_add(1).max(1);
-        let slot = free_slot(memory, turn).or_else(|| dead_slot(memory, turn, now))?;
-        let mouth = Self {
+    /// Without a free slot it waits for one in [`Mouth::pass`].
+    pub fn open(memory: &'a Memory, stream: Stream) -> Self {
+        let mut mouth = Self {
             memory,
-            slot,
+            slot: &memory.slots[0],
             stream,
-            turn,
+            turn: 0,
             clock: 0,
             read: 0,
             levels: 0,
@@ -187,8 +187,24 @@ impl<'a> Mouth<'a> {
             fade: 1.0,
             dry: 0,
         };
-        mouth.introduce();
-        Some(mouth)
+        mouth.settle();
+        mouth
+    }
+
+    /// Takes a free slot, if there is one. Always with a new number: what kvak left in the slot
+    /// is for the old one.
+    fn settle(&mut self) {
+        let is_free = |slot: &&Slot| slot.mic.owner.load(Relaxed) == 0;
+        let slots = &self.memory.slots;
+        if !slots.iter().any(|slot| is_free(&slot)) {
+            return;
+        }
+        let turn = self.memory.turns.fetch_add(1, Relaxed).wrapping_add(1).max(1);
+        let take = |slot: &&Slot| slot.mic.owner.compare_exchange(0, turn, AcqRel, Relaxed).is_ok();
+        if let Some(slot) = slots.iter().find(take) {
+            (self.slot, self.turn, self.read) = (slot, turn, 0);
+            self.introduce();
+        }
     }
 
     fn introduce(&self) {
@@ -204,7 +220,7 @@ impl<'a> Mouth<'a> {
     }
 
     fn is_ours(&self) -> bool {
-        self.slot.mic.owner.load(Relaxed) == self.turn
+        self.turn != 0 && self.slot.mic.owner.load(Relaxed) == self.turn
     }
 
     /// Whether kvak feeds this stream.
@@ -240,12 +256,8 @@ impl<'a> Mouth<'a> {
     /// The next `frames` of the microphone went by. Calls `add` for the frames that sound.
     pub fn pass(&mut self, frames: usize, mut add: impl FnMut(usize, [f32; 2])) {
         if !self.is_ours() {
-            // Another stream took us for dead. A free slot is as good.
-            if let Some(slot) = free_slot(self.memory, self.turn) {
-                self.slot = slot;
-                self.read = 0;
-                self.introduce();
-            }
+            // There was none for us, or we stood still and kvak gave ours away.
+            self.settle();
         }
         let ready = self.waiting().min(frames);
         self.dry = if ready > 0 { 0 } else { self.dry.saturating_add(frames as u32) };
@@ -307,25 +319,6 @@ impl<'a> Mouth<'a> {
             let _ = self.slot.mic.owner.compare_exchange(self.turn, 0, Release, Relaxed);
         }
     }
-}
-
-fn free_slot(memory: &Memory, turn: u32) -> Option<&Slot> {
-    memory.slots.iter().find(|slot| slot.mic.owner.compare_exchange(0, turn, AcqRel, Relaxed).is_ok())
-}
-
-/// A slot whose stream does not move. The audio engine crashed and left it, or a program keeps
-/// its microphone on pause; that one takes a free slot when it goes on.
-fn dead_slot(memory: &Memory, turn: u32, now: u64) -> Option<&Slot> {
-    memory.slots.iter().find(|slot| {
-        let mic = &slot.mic;
-        let (owner, clock) = (mic.owner.load(Acquire), mic.clock.load(Relaxed));
-        if mic.seen_clock.swap(clock, Relaxed) != clock || mic.seen_at.load(Relaxed) == 0 {
-            mic.seen_at.store(now.max(1), Relaxed);
-            return false;
-        }
-        now.saturating_sub(mic.seen_at.load(Relaxed)) > DEAD_MS
-            && mic.owner.compare_exchange(owner, turn, AcqRel, Relaxed).is_ok()
-    })
 }
 
 /// Other people can write here, so a sample is anything until it is looked at.
@@ -450,8 +443,35 @@ impl<'a> Feed<'a> {
     }
 }
 
-/// How many streams have a slot and whether their clocks moved since `before`. `before` is what
-/// the last call gave.
+/// Frees the slots of streams that do not move. A crash of the audio engine leaves them, and
+/// turning off the computer may. A program that keeps its microphone on pause looks the same: its
+/// stream takes another slot when it goes on.
+#[derive(Default)]
+pub struct Broom {
+    /// Who has the slot, where the clock stood, and how many looks ago it moved.
+    seen: [(u32, u64, u32); SLOTS],
+}
+
+impl Broom {
+    /// Call it at an even pace. A slot goes when it looks the same `looks` times.
+    pub fn sweep(&mut self, memory: &Memory, looks: u32) {
+        for (slot, seen) in memory.slots.iter().zip(&mut self.seen) {
+            let (owner, clock) = (slot.mic.owner.load(Acquire), slot.mic.clock.load(Relaxed));
+            if owner == 0 || (owner, clock) != (seen.0, seen.1) {
+                *seen = (owner, clock, 0);
+                continue;
+            }
+            seen.2 += 1;
+            if seen.2 >= looks {
+                let _ = slot.mic.owner.compare_exchange(owner, 0, Release, Relaxed);
+                *seen = Default::default();
+            }
+        }
+    }
+}
+
+/// Where the clock of each slot stands, `None` where no stream was or it has closed. To see from
+/// outside whether one moves.
 pub fn clocks(memory: &Memory) -> [Option<u64>; SLOTS] {
     std::array::from_fn(|i| {
         let mic = &memory.slots[i].mic;
@@ -518,7 +538,7 @@ mod tests {
     fn sound_arrives_in_order_and_whole() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         assert!(pass(&mut mouth, 480).iter().all(|&x| x == 0.0));
         let mut feed = Feed::find(memory, |_| false).next().unwrap();
         assert_eq!((feed.stream(), feed.clock(), feed.index()), (STREAM, 480, 0));
@@ -537,7 +557,7 @@ mod tests {
     fn a_cut_fades_and_is_counted_once() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         let mut feed = Feed::find(memory, |_| false).next().unwrap();
         feed.push(&[0.5; 200]);
         let mut heard = pass(&mut mouth, 480);
@@ -563,7 +583,7 @@ mod tests {
     fn nonsense_is_never_louder_than_full_scale() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         let mut feed = Feed::find(memory, |_| false).next().unwrap();
         feed.push(&[f32::NAN, f32::INFINITY, 7.0, -1e30]);
         assert_eq!(pass(&mut mouth, 2), [0.0, 0.0, 1.0, -1.0]);
@@ -581,7 +601,7 @@ mod tests {
     fn a_new_kvak_goes_on_where_the_old_one_stopped() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         let mut old = Feed::find(memory, |_| false).next().unwrap();
         old.push(&ramp(0, 100));
         let mut new = Feed::find(memory, |_| false).next().unwrap();
@@ -595,7 +615,7 @@ mod tests {
     fn nothing_is_measured_for_a_kvak_that_left() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         assert!(!mouth.is_heard());
         let mut feed = Feed::find(memory, |_| false).next().unwrap();
         feed.push(&[0.5; 960]);
@@ -615,41 +635,60 @@ mod tests {
     }
 
     #[test]
-    fn slots_are_taken_freed_and_inherited() {
+    fn a_stream_without_a_slot_waits_for_one() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut all: Vec<_> = (0..SLOTS).map(|_| Mouth::open(memory, STREAM, 1).unwrap()).collect();
+        let mut all: Vec<_> = (0..SLOTS).map(|_| Mouth::open(memory, STREAM)).collect();
         assert_eq!(Feed::find(memory, |_| false).count(), SLOTS);
-        assert!(Mouth::open(memory, STREAM, 1000).is_none());
-        let mut first = all.remove(0);
-        let second = all.remove(0);
+        let mut late = Mouth::open(memory, STREAM);
+        assert!(!late.is_ours() && !late.is_fed());
+        assert_eq!(pass(&mut late, 480), [0.0; 960]);
+        late.say_level(0.5);
         let feed = Feed::find(memory, |_| false).nth(1).unwrap();
-        second.close();
+        all.remove(1).close();
         assert!(!feed.is_open());
-        assert!(Mouth::open(memory, STREAM, 1000).is_some_and(|mouth| mouth.turn > SLOTS as u32));
-        // Everybody but the first moves. Its slot is taken after ten seconds, not sooner.
-        all.iter_mut().for_each(|mouth| _ = pass(mouth, 480));
-        assert!(Mouth::open(memory, STREAM, 2000).is_none());
-        assert!(Mouth::open(memory, STREAM, 11_000).is_none());
-        all.iter_mut().for_each(|mouth| _ = pass(mouth, 480));
-        let heir = Mouth::open(memory, STREAM, 13_000).unwrap();
-        assert!(!first.is_ours() && heir.is_ours());
-        // The one on pause comes back: with no free slot it is silent, with one it plays.
-        pass(&mut first, 480);
-        assert!(!first.is_ours());
-        heir.close();
-        pass(&mut first, 480);
-        assert!(first.is_ours());
+        pass(&mut late, 480);
+        let mut feed = Feed::find(memory, |index| index != 1).next().unwrap();
+        feed.push(&ramp(0, 480));
+        assert_eq!(pass(&mut late, 480), ramp(0, 480));
+        // One that never got a slot leaves those of the others alone.
+        Mouth::open(memory, STREAM).close();
+        assert!(all.iter().all(Mouth::is_ours) && late.is_ours());
+    }
+
+    #[test]
+    fn streams_that_stand_still_make_room() {
+        let mut file = File::new();
+        let memory = file.memory();
+        let mut all: Vec<_> = (0..SLOTS).map(|_| Mouth::open(memory, STREAM)).collect();
+        // This one was cut off before it could say who it is.
+        memory.slots[5].mic.ready.store(0, Relaxed);
+        let mut paused = Feed::find(memory, |_| false).next().unwrap();
+        paused.push(&[0.5; 960]);
+        let mut broom = Broom::default();
+        for _ in 0..=10 {
+            all[1..5].iter_mut().for_each(|mouth| _ = pass(mouth, 480));
+            assert!(all.iter().all(Mouth::is_ours));
+            broom.sweep(memory, 10);
+        }
+        let left: Vec<_> = (0..SLOTS).filter(|&i| all[i].is_ours()).collect();
+        assert_eq!(left, [1, 2, 3, 4]);
+        assert!(!paused.is_open());
+        // It goes on in the same slot, without what was meant for it before.
+        assert_eq!(pass(&mut all[0], 480), [0.0; 960]);
+        assert!(all[0].is_ours() && !all[0].is_fed());
         let mut feed = Feed::find(memory, |index| index != 0).next().unwrap();
         feed.push(&ramp(0, 480));
-        assert_eq!(pass(&mut first, 480), ramp(0, 480));
+        assert_eq!(pass(&mut all[0], 480), ramp(0, 480));
+        memory.free_slots();
+        assert_eq!(Feed::find(memory, |_| false).count(), 0);
     }
 
     #[test]
     fn levels_come_back() {
         let mut file = File::new();
         let memory = file.memory();
-        let mut mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mut mouth = Mouth::open(memory, STREAM);
         let mut feed = Feed::find(memory, |_| false).next().unwrap();
         let mut heard = Vec::new();
         for i in 0..100 {
@@ -671,7 +710,7 @@ mod tests {
     fn noise_in_the_memory_does_no_harm() {
         let mut file = File::new();
         let memory = file.memory();
-        let mouth = Mouth::open(memory, STREAM, 1).unwrap();
+        let mouth = Mouth::open(memory, STREAM);
         let stop = std::sync::atomic::AtomicBool::new(false);
         std::thread::scope(|scope| {
             scope.spawn(|| {

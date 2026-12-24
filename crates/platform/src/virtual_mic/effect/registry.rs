@@ -125,6 +125,19 @@ impl Key {
         found(status, ()).map(|_| ())
     }
 
+    /// A few values at once.
+    pub fn some<const N: usize>(&self, names: &[&str; N]) -> Result<[Option<Value>; N]> {
+        let mut values = [const { None }; N];
+        for (value, name) in values.iter_mut().zip(names) {
+            *value = self.get(name)?;
+        }
+        Ok(values)
+    }
+
+    pub fn set_some<const N: usize>(&self, names: &[&str; N], values: &[Option<Value>; N]) -> Result<()> {
+        names.iter().zip(values).try_for_each(|(name, value)| self.set(name, value.as_ref()))
+    }
+
     /// All values, in the order of the registry.
     pub fn values(&self) -> Result<Fx> {
         let mut all = Vec::new();

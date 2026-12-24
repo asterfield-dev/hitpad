@@ -12,9 +12,10 @@ manual.
 | `kvak-dsp` | loudness, resampler, ducker, limiter, queues, bridges between devices | nothing |
 | `kvak-library` | the model of a sound and of the settings, import of files, storage | `kvak-dsp`, symphonia, opus-decoder, serde |
 | `kvak-engine` | devices, mixer, voices, reading from disk | `kvak-dsp`; cpal on Windows and Linux, Core Audio on macOS |
-| `kvak-platform` | virtual microphone, hotkeys, start at login, single instance, commands | the system |
+| `kvak-platform` | virtual microphone, hotkeys, start at login, single instance, commands | the system; `kvak-dsp` on Windows |
 | `kvak-driver` | the virtual microphone for macOS, a plug-in of the audio server | the system |
-| `kvak` in `crates/app` | the window in [Slint](https://slint.dev) and the controller that ties the rest together | all but `kvak-driver` |
+| `kvak-apo` | the effect in the microphone on Windows, loaded by the audio engine | `kvak-dsp` |
+| `kvak` in `crates/app` | the window in [Slint](https://slint.dev) and the controller that ties the rest together | all but `kvak-driver` and `kvak-apo` |
 
 `kvak-library`, `kvak-engine` and `kvak-platform` do not know about each other. Only
 `crates/app` joins them: it takes a `Sound` of the library and hands a `Voice` to the
@@ -67,8 +68,11 @@ next callback of the device. 32 voices can sound at once.
 | `kvak-control` | opens and closes devices, retries, follows the default device |
 | the callback of the leading device | runs the mixer |
 | the callbacks of the other devices | move samples to and from the mixer through bridges |
+| `kvak-effect` | Windows: runs the mixer for the effect in the microphone while sounds play, by the clock of the computer. The rules of a callback hold for it |
+| `kvak-links` | beside it: finds programs that begin to listen and frees what those that left had |
+| `kvak-ears` | is told by the system when a program begins to listen to the virtual microphone, and passes that to `kvak-control` |
 
-`kvak-io` and `kvak-control` sleep when there is nothing to do.
+`kvak-io`, `kvak-control` and `kvak-ears` sleep when there is nothing to do.
 
 ### Rules of the audio thread
 
@@ -86,20 +90,35 @@ The driver has a stricter form of the same rules, see [driver.md](driver.md#maco
 ## Devices
 
 The mixer runs in the callback of one device, the leading one: the virtual microphone if
-there is one, which keeps the delay of the voice lowest; else the headphones; else the
+it is open, which keeps the delay of the voice lowest; else the headphones; else the
 microphone, when only the meters are needed. The others are connected through
 `kvak_dsp::bridge`, which evens out the difference between their clocks.
 
 What is open when is decided by one function, `plan` in `crates/engine/src/control.rs`:
 
-- **With a virtual microphone**, it and your microphone are open all the time. The
-  headphones open for a sound and close 30 s after the last one.
-- **Without one**, the headphones open the same way, and your microphone opens only when
+- **The headphones** open for a sound and close 30 s after the last one.
+- **While another program listens to the virtual microphone**, it and your microphone are
+  open, and for 60 s after the last one has left: a game with push-to-talk may open it for
+  every phrase. "Hear the same as others" keeps them open too. The system tells when somebody
+  begins and leaves, see [driver.md](driver.md#who-is-listening). When it cannot tell, that
+  counts as "somebody listens": silence for the others is worse than an open microphone.
+- **While nobody listens**, or there is no virtual microphone, your microphone opens only when
   something needs it: ducking in your own headphones, "Match my voice", or a page with a
   meter. A Bluetooth headset with an open microphone switches to its call mode and spoils
-  the sound, so it is not opened without a reason.
+  the sound, so it is not opened without a reason. In the tray nothing is open, and none of
+  the audio threads runs.
+- **A call that begins while a sound plays** goes on in the headphones. They lead until the
+  virtual microphone asks for sound at a steady pace, then they take the sound from it. Their
+  stream stays the same, see `Headphones` in `crates/engine/src/pump.rs`. What is left is a
+  pause with soft edges in which the bridge fills, 15 to 20 ms with PipeWire.
+- **The effect on Windows** does not carry the voice. It gets the sounds while they play, and
+  this does not depend on who listens.
 - A device that is gone is retried after 0.5, 1, 2 and then every 5 s. When the default
   device of the system changes, kvak moves to the new one.
+- **On Linux** the sound server does not end the stream of a device that is gone but moves it to
+  another one. For a microphone that can be Kvak Microphone, a loop in the call. So while
+  something is open, kvak asks once a second for the list of devices and closes a stream whose
+  device is not in it.
 
 ## Loudness
 
@@ -168,7 +187,7 @@ What the commands are is in [agents.md](agents.md), how they are done in `crates
 - `crates/app/src/shell` knows what differs between the systems: the tray, the place of the
   mini panel, the title bar. The rest of the app sees only `shell/mod.rs`.
 - The window is drawn in software through a changed copy of softbuffer:
-  [`vendor/softbuffer/KVAK.md`](../vendor/softbuffer/KVAK.md) (in Russian). On macOS it
+  [`vendor/softbuffer/KVAK.md`](../vendor/softbuffer/KVAK.md). On macOS it
   halves the memory of the window and repaints only what changed.
 - In the tray there is no window at all, so only the engine takes memory.
 - Errors of the other crates come as an `enum`, and the window finds the words for them.

@@ -1,6 +1,7 @@
-//! Linux: null-sink и remap-source через `pactl`. Работает на PulseAudio и pipewire-pulse.
+//! Linux: a null-sink and a remap-source through `pactl`. Works on PulseAudio and pipewire-pulse.
 
 use super::pactl::{self, SINK};
+use super::pulse::Server;
 use super::{Error, Listeners, Reason, State, Target};
 use crate::instance::shared_dir;
 use std::fs::{File, OpenOptions};
@@ -10,11 +11,14 @@ use std::process::Command;
 use std::time::Duration;
 
 const NAME: &str = "Kvak Microphone";
+/// How soon to look for the sound server after it was lost. The pause doubles.
+const RECONNECT: Duration = Duration::from_millis(500);
+const RECONNECT_MAX: Duration = Duration::from_secs(60);
 
 fn run<S: AsRef<str>>(args: &[S]) -> Result<String, Error> {
     let output = Command::new("pactl")
         .args(args.iter().map(AsRef::as_ref))
-        // Подписи в `pactl info` переводятся.
+        // The labels in `pactl info` get translated.
         .env("LC_ALL", "C")
         .output()
         .map_err(|error| {
@@ -79,7 +83,10 @@ pub fn install(_prompt: &str) -> Result<(), Error> {
     if plan.load_sink {
         let mut args = vec!["load-module".to_owned()];
         args.extend(pactl::sink_args());
-        run(&args)?;
+        let plain = args.clone();
+        args.push(pactl::SHORT_BLOCKS.into());
+        // An old server refuses a module with an argument that it does not know.
+        run(&args).or_else(|_| run(&plain))?;
     }
     if plan.load_source {
         let mut args = vec!["load-module".to_owned()];
@@ -87,7 +94,7 @@ pub fn install(_prompt: &str) -> Result<(), Error> {
         run(&args)?;
     }
     restore_defaults(&previous);
-    // WirePlumber и module-switch-on-connect переключают устройства чуть позже загрузки.
+    // WirePlumber and module-switch-on-connect switch devices a little after loading.
     std::thread::sleep(Duration::from_millis(300));
     restore_defaults(&previous);
     Ok(())
@@ -100,9 +107,9 @@ pub fn uninstall(_prompt: &str) -> Result<(), Error> {
     Ok(())
 }
 
-/// Модули одни на весь сеанс, а копий программы бывает несколько: обычная и
-/// портативная не знают друг о друге. Каждая держит общую блокировку одного файла,
-/// и снимает модули та, что осталась последней. Упавшую отпускает ядро.
+/// The modules are one for the whole session, and there can be several copies of the program: a
+/// usual and a portable one do not know of each other. Each holds a shared lock on one file,
+/// and the last one left unloads the modules. The kernel releases a crashed one.
 pub struct Share(Option<File>);
 
 impl Share {
@@ -119,7 +126,7 @@ impl Drop for Share {
     }
 }
 
-/// Папка сеанса, а не данных: у копий программы данные разные.
+/// The folder of the session, not of the data: copies of the program have different data.
 fn session_dir() -> io::Result<PathBuf> {
     match std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_absolute()) {
         Some(dir) => {
@@ -131,7 +138,7 @@ fn session_dir() -> io::Result<PathBuf> {
     }
 }
 
-/// Ждёт, если последняя копия как раз снимает модули.
+/// Waits if the last copy is just unloading the modules.
 fn join(path: &Path) -> io::Result<File> {
     let lock = OpenOptions::new().create(true).truncate(false).write(true).open(path)?;
     lock.lock_shared()?;
@@ -143,14 +150,30 @@ fn is_last(lock: &File) -> bool {
 }
 
 pub fn listeners() -> Listeners {
-    let outputs = run(&["-f", "json", "list", "source-outputs"]).unwrap_or_default();
-    // Чаще всего не пишет никто, и второй запуск не нужен.
-    if !pactl::any(&outputs) {
-        return Listeners::default();
+    let readers = Server::connect().and_then(|mut server| server.readers());
+    Listeners::collect(readers.ok().flatten().unwrap_or_default().into_iter())
+}
+
+/// The sound server reports everybody who comes and leaves. While it is restarted, and until our
+/// devices are there again, nobody can tell who listens. The engine then opens the devices and
+/// notices the loss, and that brings them back.
+pub fn watch(mut tell: impl FnMut(Option<bool>)) {
+    let mut pause = RECONNECT;
+    loop {
+        let mut until_lost = || -> io::Result<()> {
+            let mut server = Server::connect()?;
+            server.subscribe()?;
+            loop {
+                tell(server.readers()?.map(|all| !all.is_empty()));
+                pause = RECONNECT;
+                server.wait()?;
+            }
+        };
+        let _ = until_lost();
+        tell(None);
+        std::thread::sleep(pause);
+        pause = (pause * 2).min(RECONNECT_MAX);
     }
-    let sources = run(&["list", "short", "sources"]).unwrap_or_default();
-    let Some(source) = pactl::index_of(&sources, pactl::SOURCE) else { return Listeners::default() };
-    Listeners::collect(pactl::readers(&outputs, source, std::process::id()).into_iter())
 }
 
 #[cfg(test)]
@@ -167,9 +190,9 @@ mod tests {
         std::fs::remove_file(path).unwrap();
     }
 
-    /// Вживую: нужен PulseAudio или pipewire-pulse, лучше отдельный.
+    /// Live: needs PulseAudio or pipewire-pulse, better a separate one.
     #[test]
-    #[ignore = "меняет устройства звукового сервера"]
+    #[ignore = "changes the devices of the sound server"]
     fn two_copies_share_the_devices() {
         let ready = || matches!(detect(), State::Ready { .. });
         let first = Share::new();

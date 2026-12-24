@@ -652,13 +652,11 @@ fn connect(endpoint: &Name, format: Format, block: usize, place: Place) -> Optio
         }
 
         let stream = Stream { rate: format.rate, block: block as u32, place };
-        let mouth = Memory::at(view.cast(), SIZE)
-            .ok()
-            .and_then(|memory| Mouth::open(memory, stream, GetTickCount64()));
-        let Some(mouth) = mouth else {
+        let Ok(memory) = Memory::at(view.cast(), SIZE) else {
             UnmapViewOfFile(view);
             return None;
         };
+        let mouth = Mouth::open(memory, stream);
         let (start, size) = mouth.place();
         // So that a block never waits for the disk. If it is refused, the pages stay in memory
         // anyway while they are in use.
