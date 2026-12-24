@@ -1,5 +1,5 @@
-//! Публичный API. Сам ничего не делает: раздаёт поручения двум потокам и
-//! читает атомики.
+//! The public API. It does nothing itself: it hands orders to two threads and reads
+//! atomics.
 
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, channel};
@@ -20,13 +20,13 @@ pub struct Engine {
     shared: Arc<Shared>,
     deck: Sender<deck::Msg>,
     control: Sender<control::Msg>,
-    /// Последние настройки микса: чтобы не будить потоки по пустякам.
+    /// The last mix settings, so that the threads are not woken for nothing.
     mix: Mutex<MixParams>,
     threads: Vec<JoinHandle<()>>,
 }
 
 impl Engine {
-    /// Не падает: проблемы видны в `snapshot().health`.
+    /// Does not fail: problems show up in `snapshot().health`.
     pub fn start(cfg: EngineConfig) -> Engine {
         let mix = cfg.mix;
         let shared = Arc::new(Shared::new(&mix));
@@ -54,17 +54,17 @@ impl Engine {
         }
     }
 
-    /// Пересобирает только то, что изменилось.
+    /// Rebuilds only what changed.
     pub fn configure(&self, cfg: EngineConfig) {
         self.set_mix(cfg.mix);
         let _ = self.control.send(control::Msg::Configure(Box::new(cfg)));
     }
 
-    /// Дёшево, можно на каждое движение ползунка.
+    /// Cheap, fine on every move of a slider.
     pub fn set_mix(&self, mix: MixParams) {
         let mut old = self.mix.lock().unwrap_or_else(|e| e.into_inner());
         self.shared.mix.store(&mix);
-        // От этого зависит, какие устройства держать открытыми.
+        // Which devices to keep open depends on this.
         let duck_self = |m: &MixParams| m.duck_monitor && m.duck.enabled;
         if old.hear_mix != mix.hear_mix || duck_self(&old) != duck_self(&mix) {
             let _ = self.control.send(control::Msg::Poke);
@@ -79,13 +79,13 @@ impl Engine {
         let _ = self.deck.send(deck::Msg::Press(Box::new(voice), press));
     }
 
-    /// Меняет громкость, фейды, обрезку и повтор у голосов с тем же `id` и
+    /// Changes volume, fades, trim and looping of the voices with the same `id` and
     /// `route`.
     pub fn update(&self, voice: Voice) {
         let _ = self.deck.send(deck::Msg::Update(Box::new(voice)));
     }
 
-    /// Если звук играет в несколько слоёв, перематывает последний.
+    /// If the sound plays in several layers, seeks the last one.
     pub fn seek(&self, id: u32, frame: u64) {
         let _ = self.deck.send(deck::Msg::Seek(id, frame));
     }
@@ -98,19 +98,19 @@ impl Engine {
         let _ = self.deck.send(deck::Msg::StopAll);
     }
 
-    /// Держать микрофон открытым ради индикаторов в настройках.
+    /// Keep the microphone open for the meters in the settings.
     pub fn probe(&self, on: bool) {
         let _ = self.control.send(control::Msg::Probe(on));
     }
 
-    /// Измеряет громкость голоса, пока включено, но не дольше 30 с. Результат
-    /// появляется в `snapshot().voice_lufs` после выключения.
+    /// Measures the loudness of the voice while on, but for no more than 30 s. The result
+    /// appears in `snapshot().voice_lufs` after turning it off.
     pub fn calibrate(&self, on: bool) {
         let _ = self.deck.send(deck::Msg::Calibrate(on));
         let _ = self.control.send(control::Msg::Calibrate(on));
     }
 
-    /// Аудиопоток не задерживает, можно звать на каждый кадр интерфейса.
+    /// Does not hold up the audio thread, fine to call on every frame of the window.
     pub fn snapshot(&self) -> Snapshot {
         self.shared.snapshot()
     }
@@ -119,7 +119,7 @@ impl Engine {
         devices::all()
     }
 
-    /// Сколько раз не хватило данных от микрофона и в наушниках. Для отладки.
+    /// How many times data ran short from the microphone and in the headphones. For debugging.
     #[doc(hidden)]
     pub fn gaps(&self) -> [u32; 2] {
         [0, 1].map(|i| self.shared.gaps[i].load(Relaxed))

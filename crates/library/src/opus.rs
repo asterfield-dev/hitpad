@@ -1,6 +1,6 @@
-//! Opus поверх `opus-decoder`. Многоканальный поток разбираем сами: делитель
-//! пакетов в крейте принимает первый байт (TOC) за длину и не читает то, что
-//! пишет libopus.
+//! Opus on top of `opus-decoder`. We parse a multichannel stream ourselves: the packet
+//! splitter of the crate takes the first byte (TOC) for a length and does not read what
+//! libopus writes.
 
 use kvak_dsp::RATE;
 use opus_decoder::OpusDecoder;
@@ -17,7 +17,7 @@ struct Elementary {
 
 pub(crate) struct Opus {
     streams: Vec<Elementary>,
-    /// Для каждого выходного канала: (поток, канал в нём); `None`: тишина.
+    /// For each output channel: (stream, channel in it). `None`: silence.
     mapping: Vec<Option<(usize, usize)>>,
     pub layout: Vec<Position>,
     pub pre_skip: u64,
@@ -25,14 +25,14 @@ pub(crate) struct Opus {
 }
 
 impl Opus {
-    /// `None`: такую раскладку декодировать нечем.
+    /// `None`: there is nothing to decode such a layout with.
     pub fn new(params: &AudioCodecParameters, big_endian: bool) -> Option<Self> {
         let head = params.extra_data.as_deref().filter(|h| h.len() >= 19 && h.starts_with(b"OpusHead"));
         let channels = match head {
             Some(h) => usize::from(h[9]),
             None => params.channels.as_ref().map_or(2, Channels::count),
         };
-        // В mp4 тот же заголовок лежит в `dOps`, но числа там big-endian.
+        // In mp4 the same header is in `dOps`, but the numbers there are big-endian.
         let word = |h: &[u8], at: usize| {
             let b = [h[at], h[at + 1]];
             if big_endian { u16::from_be_bytes(b) } else { u16::from_le_bytes(b) }
@@ -67,7 +67,7 @@ impl Opus {
             .map(|i| {
                 let channels = if i < coupled { 2 } else { 1 };
                 let decoder = OpusDecoder::new(RATE, channels).ok()?;
-                // Предел пакета по стандарту: 120 мс.
+                // The limit of a packet by the standard: 120 ms.
                 let pcm = vec![0.0; OpusDecoder::MAX_FRAME_SIZE_48K * channels];
                 Some(Elementary { decoder, channels, pcm })
             })
@@ -76,7 +76,7 @@ impl Opus {
         Some(Self { streams, mapping, layout, pre_skip, gain })
     }
 
-    /// Пишет чередующиеся кадры в `out`; `false`: пакет испорчен.
+    /// Writes interleaved frames to `out`. `false`: the packet is damaged.
     pub fn decode(&mut self, mut data: &[u8], out: &mut Vec<f32>) -> bool {
         let count = self.streams.len();
         let mut frames = 0;
@@ -89,7 +89,7 @@ impl Opus {
                 (own, data) = (packet, rest);
                 &own
             };
-            // Пустой пакет декодер принял бы за потерю и стал бы досочинять.
+            // The decoder would take an empty packet for a loss and start making sound up.
             if packet.is_empty() {
                 return false;
             }
@@ -114,14 +114,14 @@ impl Opus {
     }
 }
 
-/// Крейт декодера паникует на части испорченных пакетов, а в отладочной сборке
-/// и на исправных (переполнение сдвига). Один пакет не должен ронять импорт.
+/// The decoder crate panics on some damaged packets, and in a debug build on good ones
+/// too (shift overflow). One packet must not bring down the import.
 fn decode_guarded(decoder: &mut OpusDecoder, packet: &[u8], pcm: &mut [f32]) -> Option<usize> {
     guarded(|| decoder.decode_float(packet, pcm, false).ok()).flatten()
 }
 
-/// Отделяет пакет с собственной длиной (RFC 6716, приложение B) и переводит
-/// его в обычный, выкидывая лишнее поле длины.
+/// Splits off a packet with its own length (RFC 6716, appendix B) and turns it into a
+/// normal one by dropping the extra length field.
 fn split_self_delimited(data: &[u8]) -> Option<(Vec<u8>, &[u8])> {
     let code = data.first()? & 3;
     let mut at = 1;
@@ -173,7 +173,7 @@ fn split_self_delimited(data: &[u8]) -> Option<(Vec<u8>, &[u8])> {
     Some((packet, &data[end..]))
 }
 
-/// Порядок каналов Vorbis, им же пользуется Opus.
+/// The channel order of Vorbis, Opus uses it too.
 fn vorbis_layout(channels: usize) -> Option<Vec<Position>> {
     use Position as P;
     let (l, c, r) = (P::FRONT_LEFT, P::FRONT_CENTER, P::FRONT_RIGHT);

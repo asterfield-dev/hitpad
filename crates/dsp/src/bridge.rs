@@ -1,16 +1,16 @@
-//! Мост между двумя устройствами с разными часами.
+//! A bridge between two devices with different clocks.
 //!
-//! У микрофона, наушников и виртуального кабеля свои кварцы: за час набегают
-//! секунды расхождения. Мост держит в очереди постоянный запас и чуть
-//! ускоряет или замедляет чтение. На слух поправка незаметна (до 0,5%).
+//! The microphone, the headphones and the virtual cable each have their own crystal: in an
+//! hour they drift apart by seconds. The bridge keeps a steady reserve in a queue and reads
+//! a little faster or slower. The correction (up to 0.5%) is not heard.
 
 use crate::resample::{Quality, Resampler};
 use crate::ring::{Consumer, Producer, ring};
 use crate::smooth::Tail;
 
 const CHUNK: usize = 256;
-/// Через сколько секунд без обрывов запас начинает убывать, и на какую долю
-/// в секунду. Медленнее поправки скорости, иначе очередь не успеет следом.
+/// After this many seconds without a gap the reserve starts to shrink, by this share per
+/// second. Slower than the speed correction, or the queue cannot follow.
 const CALM: f64 = 20.0;
 const CALM_MAX: f64 = 3600.0;
 const SHRINK: f64 = 0.005;
@@ -24,19 +24,19 @@ pub struct BridgeRx {
     rx: Consumer<f32>,
     channels: usize,
     res: Resampler,
-    /// Прочитано из очереди, но ещё не съедено ресемплером.
+    /// Read from the queue but not yet eaten by the resampler.
     buf: [f32; CHUNK * 2],
     buf_at: usize,
     buf_len: usize,
-    /// Секунд на кадр выхода и кадров входа на кадр выхода.
+    /// Seconds per frame of output, and frames of input per frame of output.
     period: f64,
     ratio: f64,
-    /// Запас, к которому стремимся, в кадрах входа: сейчас, наименьший и
-    /// наибольший.
+    /// The reserve to aim for, in frames of input: the current, the smallest and the
+    /// largest.
     target: f64,
     min_target: f64,
     max_target: f64,
-    /// Секунд без обрывов, и сколько их ждать, прежде чем уменьшать запас.
+    /// Seconds without a gap, and how many to wait before shrinking the reserve.
     calm: f64,
     patience: f64,
     fill_avg: f64,
@@ -47,12 +47,12 @@ pub struct BridgeRx {
     underruns: u32,
 }
 
-/// `target_ms`: начальный запас. При нехватке данных он вырастет сам, а когда
-/// обрывы кончатся, понемногу вернётся.
+/// `target_ms`: the reserve to start with. It grows by itself when data runs short, and
+/// slowly comes back once the gaps stop.
 pub fn bridge(channels: usize, in_rate: u32, out_rate: u32, target_ms: f32) -> (BridgeTx, BridgeRx) {
     assert!((1..=2).contains(&channels));
     let target = (target_ms as f64 * 0.001 * in_rate as f64).max(32.0);
-    let cap = in_rate as usize / 2; // полсекунды
+    let cap = in_rate as usize / 2; // half a second
     let (tx, rx) = ring(cap * channels);
     (
         BridgeTx { tx, channels },
@@ -81,7 +81,7 @@ pub fn bridge(channels: usize, in_rate: u32, out_rate: u32, target_ms: f32) -> (
 }
 
 impl BridgeTx {
-    /// Пишет целые кадры. Лишнее отбрасывается: читатель отстал навсегда.
+    /// Writes whole frames. What does not fit is dropped: the reader has fallen behind for good.
     pub fn push(&mut self, frames: &[f32]) {
         let room = self.tx.free() / self.channels * self.channels;
         self.tx.push_slice(&frames[..frames.len().min(room)]);
@@ -89,11 +89,11 @@ impl BridgeTx {
 }
 
 impl BridgeRx {
-    /// Заполняет `out` целиком. Возвращает false, если данных не хватило и
-    /// остаток заполнен тишиной.
+    /// Fills all of `out`. Returns false if there was not enough data and the rest is
+    /// filled with silence.
     ///
-    /// `later`: сколько кадров тот же колбэк попросит следом. Пока он их
-    /// забирает, новых данных не будет.
+    /// `later`: how many frames the same callback asks for next. No new data arrives while
+    /// it takes them.
     pub fn pull(&mut self, out: &mut [f32], later: usize) -> bool {
         let ch = self.channels;
         let want = out.len() / ch;
@@ -101,7 +101,7 @@ impl BridgeRx {
         let fill = (self.rx.len() / ch + (self.buf_len - self.buf_at) / ch) as f64;
 
         if !self.primed {
-            // Ждём запас и ещё столько, сколько заберём прямо сейчас.
+            // Wait for the reserve and for what is about to be taken right now.
             if fill < self.target + need {
                 out.fill(0.0);
                 self.tail.add(out, ch);
@@ -137,14 +137,14 @@ impl BridgeRx {
             return true;
         }
 
-        // Данные кончились: копим запас побольше.
+        // The data ran out: save up a larger reserve.
         self.tail.cut();
         out[made * ch..].fill(0.0);
         self.tail.add(&mut out[made * ch..], ch);
         self.primed = false;
         self.underruns += 1;
         self.target = (self.target * 1.5).min(self.max_target);
-        // Запас убавили рано: в следующий раз ждём дольше.
+        // The reserve was shrunk too early: wait longer next time.
         if self.calm > self.patience {
             self.patience = (self.patience * 2.0).min(CALM_MAX);
         }
@@ -160,7 +160,7 @@ impl BridgeRx {
         self.target as usize
     }
 
-    /// Одна запинка не должна остаться задержкой до конца звонка.
+    /// One hiccup must not stay as a delay until the end of the call.
     fn relax(&mut self, want: usize) {
         let dt = want as f64 * self.period;
         self.calm += dt;
@@ -169,10 +169,10 @@ impl BridgeRx {
         }
     }
 
-    /// Запас меряем после чтения всего колбэка, поэтому вычитаем `need`.
+    /// The reserve is measured after the whole callback has read, hence minus `need`.
     fn steer(&mut self, fill: f64, need: f64) {
         let left = fill - need;
-        // После зависания накопилось слишком много: перепрыгиваем.
+        // Too much has piled up after a hang: jump over it.
         if left > self.target * 4.0 + need * 2.0 {
             self.tail.cut();
             self.jump(fill, need);
@@ -183,9 +183,9 @@ impl BridgeRx {
         self.res.set_speed(1.0 + (err * 0.002 + self.integral).clamp(-0.005, 0.005));
     }
 
-    /// Оставляет ровно запас, лишнее выбрасывает, начиная с самого старого.
-    /// Старое в очереди и в памяти фильтра дало бы стык там, где звук уже
-    /// нарос.
+    /// Keeps exactly the reserve and throws the rest away, the oldest first. Old samples in
+    /// the queue and in the memory of the filter would leave a seam where the sound has
+    /// already faded back in.
     fn jump(&mut self, fill: f64, need: f64) {
         let extra = (fill - need - self.target).max(0.0) as usize * self.channels;
         let old = extra.min(self.buf_len - self.buf_at);
@@ -196,7 +196,7 @@ impl BridgeRx {
         self.fade = 0.0;
     }
 
-    /// Плавное начало за 5 мс после паузы.
+    /// A soft start over 5 ms after a pause.
     fn fade_in(&mut self, out: &mut [f32]) {
         if self.fade >= 1.0 {
             return;
@@ -212,19 +212,19 @@ impl BridgeRx {
 mod tests {
     use super::*;
 
-    /// Два устройства со своими часами. Громкость 0,5, период 109 кадров.
+    /// Two devices with their own clocks. Volume 0.5, period of 109 frames.
     struct Rig {
         tx: BridgeTx,
         rx: BridgeRx,
-        /// Настоящая частота и блок писателя и читателя.
+        /// The real rate and the block of the writer and of the reader.
         input: (f64, usize),
         output: (f64, usize),
-        /// Читатель забирает блок частями не больше этой.
+        /// The reader takes a block in parts no larger than this.
         part: usize,
         t_in: f64,
         t_out: f64,
         n: u64,
-        /// До какого времени писатель молчит, потом отдаёт накопленное разом.
+        /// The writer is silent until this time, then hands over all that piled up at once.
         stall: f64,
         late: Vec<f32>,
         last: f32,
@@ -292,13 +292,13 @@ mod tests {
             let mut rig = Rig::new((48_000, ppm, i), (48_000, o), 20.0);
             rig.run(240.0);
             let rx = &rig.rx;
-            assert!(rx.underruns() <= 4, "ppm {ppm}, блоки {i}/{o}: обрывов {}", rx.underruns());
-            // Чистый синус даже на обрывах: соседние отсчёты не прыгают.
-            assert!(rig.jump < 0.035, "ppm {ppm}, блоки {i}/{o}: скачок {}", rig.jump);
+            assert!(rx.underruns() <= 4, "ppm {ppm}, blocks {i}/{o}: {} gaps", rx.underruns());
+            // A clean sine even across gaps: neighbouring samples do not jump.
+            assert!(rig.jump < 0.035, "ppm {ppm}, blocks {i}/{o}: jump {}", rig.jump);
         }
     }
 
-    /// Запас меряется в кадрах входа, а просят кадры выхода.
+    /// The reserve is measured in frames of input, but frames of output are asked for.
     #[test]
     fn first_blocks_fit_any_rate_and_any_callback() {
         for (out_rate, block, part) in [
@@ -312,7 +312,7 @@ mod tests {
             let mut rig = Rig::new((48_000, 100.0, 256), (out_rate, block), 8.7);
             rig.part = part;
             rig.run(60.0);
-            assert_eq!(rig.rx.underruns(), 0, "{out_rate} Гц, {block} по {part}");
+            assert_eq!(rig.rx.underruns(), 0, "{out_rate} Hz, {block} by {part}");
         }
     }
 
@@ -321,16 +321,16 @@ mod tests {
         for block in [128, 512] {
             let mut rig = Rig::new((48_000, 0.0, 256), (48_000, block), 10.0);
             for _ in 0..40 {
-                // Каждый раз в другом месте волны.
+                // A different place of the wave each time.
                 rig.run(0.37);
                 rig.hiccup(0.1);
             }
-            assert!(rig.rx.underruns() > 3, "обрывов не было");
-            assert!(rig.jump < 0.035, "блок {block}: скачок {}", rig.jump);
+            assert!(rig.rx.underruns() > 3, "there were no gaps");
+            assert!(rig.jump < 0.035, "block {block}: jump {}", rig.jump);
         }
     }
 
-    /// Очередь может опустеть на любом кадре блока, в том числе на первом.
+    /// The queue can run dry on any frame of a block, the first one too.
     #[test]
     fn end_of_data_never_clicks() {
         for extra in 0..256 {
@@ -343,7 +343,7 @@ mod tests {
             heard[128..].chunks_mut(128).for_each(|block| _ = rx.pull(block, 0));
             assert_eq!((rx.underruns(), heard.last()), (1, Some(&0.0)));
             let jump = heard.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-            assert!(jump < 0.035, "{extra}: скачок {jump}");
+            assert!(jump < 0.035, "{extra}: jump {jump}");
         }
     }
 
@@ -358,10 +358,10 @@ mod tests {
         }
         let grown = rig.rx.target_frames();
         let gaps = rig.rx.underruns();
-        assert!(gaps > 0 && grown > start * 3 / 2, "запас {start}, стал {grown}");
+        assert!(gaps > 0 && grown > start * 3 / 2, "reserve {start}, became {grown}");
         rig.run(600.0);
         assert_eq!((rig.rx.target_frames(), rig.rx.underruns()), (start, gaps));
-        // И сама очередь стала короче, а не только цель.
+        // The queue itself got shorter too, not only the target.
         assert!(rig.rx.fill_avg < start as f64 + 256.0, "{}", rig.rx.fill_avg);
     }
 

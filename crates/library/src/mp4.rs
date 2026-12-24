@@ -1,21 +1,21 @@
-//! Задержка кодера в mp4: symphonia не читает список правок (`elst`), а без
-//! него в начале каждого m4a остаётся пара десятков миллисекунд тишины.
+//! The encoder delay in mp4: symphonia does not read the edit list (`elst`), and without
+//! it a couple of dozen milliseconds of silence stay at the start of every m4a.
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
-/// Больше не читаем: у трёхчасового файла `moov` занимает единицы мегабайт.
+/// We read no more: the `moov` of a three-hour file takes a few megabytes.
 const MAX_MOOV: u64 = 64 << 20;
 
-/// Какой кусок декодированного звука показывать.
+/// Which piece of the decoded sound to show.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Edit {
     pub skip_seconds: f64,
     pub seconds: Option<f64>,
 }
 
-/// Правка первой звуковой дорожки, если она есть.
+/// The edit of the first audio track, if there is one.
 pub(crate) fn audio_edit(path: &Path) -> Option<Edit> {
     let moov = read_moov(&mut File::open(path).ok()?).ok()??;
     let movie_scale = timescale(child(&moov, b"mvhd")?)?;
@@ -32,13 +32,13 @@ pub(crate) fn audio_edit(path: &Path) -> Option<Edit> {
         .get(8..)?
         .chunks_exact(size)
         .take(count as usize)
-        // Отрицательное время (все единицы) означает паузу перед звуком.
+        // A negative time (all ones) means a pause before the sound.
         .filter(|entry| entry[half] & 0x80 == 0)
         .map(|entry| (be(&entry[half..half * 2]), be(&entry[..half])))
         .collect();
     let skip = pieces.iter().map(|&(time, _)| time).min()?;
-    // Монтаж из нескольких кусков не повторяем: лучше отдать звук целиком, чем
-    // молча потерять всё после первого.
+    // An edit of several pieces is not reproduced: better to give the whole sound than to
+    // silently lose all that comes after the first.
     let length = if let [(_, length)] = pieces[..] { length } else { 0 };
     Some(Edit {
         skip_seconds: skip as f64 / media_scale as f64,
@@ -88,7 +88,7 @@ fn child<'a>(data: &'a [u8], name: &[u8]) -> Option<&'a [u8]> {
     children(data).find(|(n, _)| *n == name).map(|(_, body)| body)
 }
 
-/// `mvhd` и `mdhd` устроены одинаково: версия, две даты, затем масштаб.
+/// `mvhd` and `mdhd` are built the same way: a version, two dates, then the timescale.
 fn timescale(body: &[u8]) -> Option<u32> {
     let at = if *body.first()? == 1 { 20 } else { 12 };
     let scale = be(body.get(at..at + 4)?) as u32;

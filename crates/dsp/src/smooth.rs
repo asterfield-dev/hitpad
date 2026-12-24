@@ -1,4 +1,4 @@
-//! Плавное изменение громкости, чтобы ползунки не щёлкали, и мягкий обрыв.
+//! Smooth changes of volume so that sliders do not click, and a soft cut.
 
 use crate::RATE;
 
@@ -10,7 +10,7 @@ pub struct Smooth {
 }
 
 impl Smooth {
-    /// `ms`: время, за которое проходится 95% пути.
+    /// `ms`: the time in which 95% of the way is covered.
     pub fn new(value: f32, ms: f32) -> Self {
         Self { value, target: value, k: Self::coeff(ms) }
     }
@@ -28,7 +28,7 @@ impl Smooth {
         self.k = Self::coeff(ms);
     }
 
-    /// Перескочить к значению без перехода.
+    /// Jump to the value with no transition.
     pub fn snap(&mut self, value: f32) {
         self.value = value;
         self.target = value;
@@ -61,9 +61,9 @@ impl Smooth {
     }
 }
 
-/// Мягкий обрыв. О нехватке данных узнают, когда гасить уже нечего: прошлый
-/// блок ушёл в устройство на полной громкости. Поэтому последний отсчёт
-/// сводится к нулю поверх того, что идёт следом.
+/// A soft cut. A lack of data shows up when there is nothing left to fade: the previous
+/// block went to the device at full volume. So the last sample is brought down to zero
+/// on top of what follows.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tail {
     last: [f32; 2],
@@ -74,13 +74,13 @@ pub struct Tail {
 impl Tail {
     const LEN: u32 = 64;
 
-    /// Запоминает последний прозвучавший кадр.
+    /// Remembers the last frame that was heard.
     #[inline]
     pub fn keep(&mut self, frame: &[f32]) {
         self.last[..frame.len()].copy_from_slice(frame);
     }
 
-    /// Звук оборвался сразу после запомненного кадра.
+    /// The sound broke off right after the remembered frame.
     pub fn cut(&mut self) {
         let rest = self.left as f32 / Self::LEN as f32;
         for (from, last) in self.from.iter_mut().zip(&mut self.last) {
@@ -89,7 +89,7 @@ impl Tail {
         self.left = Self::LEN;
     }
 
-    /// Подмешивает продолжение хвоста, если он есть.
+    /// Mixes in the rest of the tail, if there is one.
     #[inline]
     pub fn add(&mut self, out: &mut [f32], channels: usize) {
         if self.left == 0 {
@@ -116,7 +116,7 @@ mod tests {
         for block in out.chunks_mut(14) {
             t.add(block, 2);
         }
-        // Новый обрыв посреди хвоста продолжает его, а не прыгает.
+        // A new cut in the middle of a tail carries it on and does not jump.
         let left: Vec<f32> = [1.0].into_iter().chain(out.iter().step_by(2).copied()).collect();
         assert!(left.windows(2).all(|w| (0.0..0.02).contains(&(w[0] - w[1]))));
         assert_eq!((out[1], out[199]), (-out[0], 0.0));

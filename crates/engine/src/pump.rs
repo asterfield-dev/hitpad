@@ -1,5 +1,5 @@
-//! Связывает микшер с колбэками устройств: кто ведёт, откуда микрофон,
-//! куда уходит копия для наушников.
+//! Ties the mixer to the callbacks of the devices: who leads, where the microphone
+//! comes from, where the copy for the headphones goes.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::{Acquire, Relaxed};
@@ -12,10 +12,10 @@ use kvak_dsp::ring::Consumer;
 use crate::mixer::{Mixer, Trash, discard};
 use crate::shared::{Handoff, Lead, Shared};
 
-/// Самый большой кусок, который ведущий просит за раз.
+/// The largest piece the leading device asks for at once.
 const PULL: usize = 1024;
 
-/// Что поменялось в соединениях. Приходит из `kvak-control`.
+/// What changed in the connections. Comes from `kvak-control`.
 pub enum Patch {
     Mic(Option<Box<BridgeRx>>),
     Monitor(Option<Box<BridgeTx>>),
@@ -47,7 +47,7 @@ impl Core {
         }
     }
 
-    /// Звука нет, но команды выполнить надо: их ждёт интерфейс.
+    /// There is no sound, but the commands must still be run: the window waits for them.
     pub fn idle(&mut self) {
         self.apply_patches();
         self.mixer.idle();
@@ -77,14 +77,14 @@ impl Core {
         }
     }
 
-    /// Стерео 48 кГц для ведущего выхода, не больше [`PULL`] кадров. `later`:
-    /// сколько ещё попросит тот же колбэк.
+    /// Stereo 48 kHz for the leading output, at most [`PULL`] frames. `later`: how many
+    /// more the same callback will ask for.
     fn render(&mut self, lead: Lead, out: &mut [f32], later: usize) {
         self.apply_patches();
         self.mixer.apart = lead == Lead::Effect;
         let n = out.len() / 2;
-        // Пока мост копит запас, микрофона как бы нет: детектор речи не
-        // должен знакомиться с тишиной, которой в комнате не было.
+        // While the bridge saves up its reserve, it is as if there were no microphone: the
+        // speech detector must not get to know a silence that was not in the room.
         let mic = self.mic_rx.as_mut().and_then(|rx| {
             let full = rx.pull(&mut self.mic[..n], later);
             self.shared.gaps[0].store(rx.underruns(), Relaxed);
@@ -101,13 +101,13 @@ impl Core {
     }
 }
 
-/// Источник для ведущего выхода: микшер, переведённый в частоту устройства.
+/// The source for the leading output: the mixer converted to the rate of the device.
 pub struct Pump {
     core: Arc<Handoff<Core>>,
     shared: Arc<Shared>,
     lead: Lead,
     res: Option<Resampler>,
-    /// Кадров 48 кГц на один кадр устройства.
+    /// Frames at 48 kHz per frame of the device.
     step: f64,
     buf: Vec<f32>,
     at: usize,
@@ -121,8 +121,8 @@ impl Pump {
         Self { core, shared, lead, res, step: RATE as f64 / rate as f64, buf, at: 0, len: 0 }
     }
 
-    /// Заполняет стерео в частоте устройства. `later`: сколько кадров того же
-    /// колбэка ещё впереди.
+    /// Fills stereo at the rate of the device. `later`: how many frames of the same
+    /// callback are still ahead.
     pub fn fill(&mut self, out: &mut [f32], later: usize) {
         let Some(res) = &mut self.res else {
             let mut left = out.len() / 2 + later;
@@ -150,15 +150,15 @@ impl Pump {
 }
 
 fn pull(core: &Handoff<Core>, shared: &Shared, lead: Lead, out: &mut [f32], later: usize) {
-    // При смене ведущего старый колбэк может ещё раз сработать: он молчит,
-    // иначе голоса побегут вдвое быстрее.
+    // When the leader changes, the old callback may fire once more: it stays silent,
+    // otherwise voices would run twice as fast.
     let mine = shared.lead.load(Acquire) == lead as u8;
     if !mine || core.try_with(|c| c.render(lead, out, later)).is_none() {
         out.fill(0.0);
     }
 }
 
-/// Микрофон в роли ведущего: выводить некуда, живут только индикаторы.
+/// The microphone as the leader: nothing to output to, only the meters live.
 pub struct MicPump {
     core: Arc<Handoff<Core>>,
     shared: Arc<Shared>,

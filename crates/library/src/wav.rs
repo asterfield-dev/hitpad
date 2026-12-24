@@ -1,4 +1,4 @@
-//! WAV i16 48 кГц: единственный формат, в котором библиотека хранит звуки.
+//! WAV i16 48 kHz: the only format the library stores sounds in.
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -15,7 +15,7 @@ pub(crate) fn header(channels: u16, data_len: u32) -> [u8; HEADER_LEN as usize] 
     let align = channels * 2;
     let mut h = [0u8; HEADER_LEN as usize];
     h[0..4].copy_from_slice(b"RIFF");
-    // С переполнением: длина приходит и из чужих испорченных файлов.
+    // Wrapping: the length also comes from damaged files of others.
     h[4..8].copy_from_slice(&data_len.wrapping_add(HEADER_LEN as u32 - 8).to_le_bytes());
     h[8..16].copy_from_slice(b"WAVEfmt ");
     h[16..20].copy_from_slice(&16u32.to_le_bytes());
@@ -30,7 +30,7 @@ pub(crate) fn header(channels: u16, data_len: u32) -> [u8; HEADER_LEN as usize] 
     h
 }
 
-/// Читает только то, что пишет сама библиотека (заголовок в 44 байта).
+/// Reads only what the library writes itself (a header of 44 bytes).
 pub(crate) struct WavReader {
     file: File,
     pub channels: u8,
@@ -48,13 +48,13 @@ impl WavReader {
         if !(1..=2).contains(&channels) || h != header(channels, data_len) {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "not a sound from the library"));
         }
-        // Обрезанный файл читается до того места, где он кончается.
+        // A truncated file is read up to where it ends.
         let available = file.metadata()?.len().saturating_sub(HEADER_LEN);
         let frames = u64::from(data_len).min(available) / (u64::from(channels) * 2);
         Ok(Self { file, channels: channels as u8, frames, bytes: Vec::new() })
     }
 
-    /// Отсчёты кадров `range` с чередованием каналов.
+    /// Samples of the frames `range`, channels interleaved.
     pub fn read(&mut self, range: Range<u64>, out: &mut Vec<i16>) -> io::Result<()> {
         let end = range.end.min(self.frames);
         let start = range.start.min(end);
@@ -68,8 +68,8 @@ impl WavReader {
     }
 }
 
-/// Переписывает стерео с одинаковыми каналами в моно на том же месте: запись
-/// всегда отстаёт от чтения, поэтому второй файл не нужен.
+/// Rewrites stereo with identical channels as mono in place: writing always lags
+/// behind reading, so no second file is needed.
 pub(crate) fn collapse_to_mono(file: &mut File, frames: u64) -> io::Result<()> {
     let mut stereo = vec![0u8; BLOCK_FRAMES * 4];
     let mut mono = Vec::with_capacity(BLOCK_FRAMES * 2);
@@ -91,7 +91,7 @@ pub(crate) fn collapse_to_mono(file: &mut File, frames: u64) -> io::Result<()> {
     file.write_all(&header(1, (frames * 2) as u32))
 }
 
-/// Громкость куска `range` (в кадрах) готового звука.
+/// The loudness of the piece `range` (in frames) of a finished sound.
 pub fn measure(wav: &Path, range: Range<u64>) -> io::Result<Loudness> {
     let mut reader = WavReader::open(wav)?;
     let end = range.end.min(reader.frames);

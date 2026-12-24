@@ -1,8 +1,8 @@
-# Чужие материалы
+# Third-party material
 
-Устройство плагина, набор обязательных свойств и ответы на граничные случаи сверены с
-примером Apple «Creating an Audio Server Driver Plug-in» (NullAudio.c). Код написан
-заново, но поведение повторяет пример, поэтому вот его лицензия.
+The layout of the plug-in, the set of required properties and the answers to edge cases were
+checked against Apple's example "Creating an Audio Server Driver Plug-in" (NullAudio.c). The
+code is written anew, but the behaviour repeats the example, so here is its license.
 
 ```
 Copyright © 2024 Apple Inc.

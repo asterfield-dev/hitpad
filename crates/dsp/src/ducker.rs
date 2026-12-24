@@ -1,34 +1,34 @@
-//! Авто-даккинг: пока человек говорит, звуки тише.
+//! Auto ducking: while the person speaks, the sounds are quieter.
 //!
-//! Порог подстраивается сам. Он держится над шумом комнаты, а если звуки
-//! играют через колонки, то и над их эхом в микрофоне: иначе саундпад
-//! приглушал бы сам себя.
+//! The threshold adjusts by itself. It stays above the noise of the room and, when the
+//! sounds play through speakers, above their echo in the microphone too: otherwise the
+//! soundboard would duck itself.
 
 use crate::biquad::{Biquad, Coeffs};
 use crate::{FLOOR_DB, RATE, db_to_gain, power_to_db};
 
-/// Решение «говорит или нет» принимается раз в 5 мс.
+/// Whether someone speaks is decided every 5 ms.
 const HOP: usize = RATE as usize / 200;
 const HOP_SEC: f32 = HOP as f32 / RATE as f32;
-/// Громкость пересчитывается раз в 16 кадров, между ними прямая.
+/// The volume is recomputed every 16 frames, with a straight line between.
 const STEP: usize = 16;
-/// Вниз огибающая идёт за 40 мс: слоги не рвутся на куски.
+/// The envelope falls over 40 ms: syllables are not torn apart.
 const FALL: f32 = 0.12;
-/// На столько шагов эхо может отстать от звука: 200 мс.
+/// The echo may lag behind the sound by this many steps: 200 ms.
 const ECHO_LAG: usize = 40;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DuckParams {
     pub enabled: bool,
-    /// На сколько приглушать, дБ (положительное число).
+    /// How much to duck, dB (a positive number).
     pub depth_db: f32,
-    /// 0.0 только громкая речь, 1.0 даже шёпот.
+    /// 0.0 is loud speech only, 1.0 is even a whisper.
     pub sensitivity: f32,
-    /// За сколько звук приглушается.
+    /// The time it takes to duck the sound.
     pub attack_ms: f32,
-    /// Сколько ждать после последнего слова.
+    /// How long to wait after the last word.
     pub hold_ms: f32,
-    /// За сколько звук возвращается.
+    /// The time it takes to bring the sound back.
     pub release_ms: f32,
 }
 
@@ -45,8 +45,8 @@ impl Default for DuckParams {
     }
 }
 
-/// Полоса голоса. В цикле работает копия: её состояние живёт в регистрах, это
-/// заметно быстрее.
+/// The band of a voice. The loop works on a copy: its state then lives in registers,
+/// which is noticeably faster.
 #[derive(Clone, Copy)]
 struct Band {
     high_pass: Biquad,
@@ -73,23 +73,23 @@ impl Band {
     }
 }
 
-/// Шум комнаты до знакомства с ней.
+/// The noise of the room before it is known.
 const NOISE: Lowest = Lowest::new(-60.0, 0.2, 400);
-/// Насколько эхо громче звука. Падает медленно: на провалах отдельных нот
-/// комната и колонки глотают лишние децибелы.
+/// How much louder the echo is than the sound. It falls slowly: in the dips of single
+/// notes the room and the speakers swallow extra decibels.
 const COUPLING: Lowest = Lowest::new(-30.0, 0.02, 200);
 
-/// Уровень, ниже которого вход не опускался. Вниз идёт сразу, вверх только по
-/// минимуму за один-два отрезка `span`: в речи за это время паузы есть всегда,
-/// поэтому за голосом он не поднимется.
+/// The level the input has not gone below. It goes down at once, and up only to the
+/// minimum of one or two stretches of `span`: speech always has pauses within that time,
+/// so it does not rise after a voice.
 struct Lowest {
     db: f32,
-    /// Какую долю пути вниз проходит за шаг.
+    /// The share of the way down covered per step.
     pace: f32,
-    /// Отрезок в шагах по 5 мс.
+    /// A stretch in steps of 5 ms.
     span: u32,
     hops: u32,
-    /// Минимумы этого отрезка и прошлого.
+    /// The minimums of this stretch and the previous one.
     seen: [f32; 2],
 }
 
@@ -119,7 +119,7 @@ impl Lowest {
 pub struct Ducker {
     p: DuckParams,
     mic_band: Band,
-    /// Опору слушаем в той же полосе: бас из колонок микрофону не слышен.
+    /// The reference is heard in the same band: the microphone does not hear bass from speakers.
     played_band: Band,
     acc: f32,
     in_hop: usize,
@@ -128,12 +128,12 @@ pub struct Ducker {
     level_db: f32,
     noise: Lowest,
     threshold_db: f32,
-    /// Огибающая того, что играет, и её последние значения в дБ.
+    /// The envelope of what is playing, and its latest values in dB.
     played: f32,
     played_db: [f32; ECHO_LAG],
     played_at: usize,
     coupling: Lowest,
-    /// Последние 8 решений, по биту на каждое.
+    /// The last 8 decisions, one bit each.
     recent: u8,
     speaking: bool,
     hold_left: f32,
@@ -174,16 +174,16 @@ impl Ducker {
         self.p = p;
     }
 
-    /// Другой микрофон: знакомимся заново. Громкость звуков не прыгает.
+    /// Another microphone: get to know it anew. The volume of the sounds does not jump.
     pub fn new_mic(&mut self) {
         let Self { p, gain_db, gain, gain_step, in_step, .. } = *self;
         *self = Self { gain_db, gain, gain_step, in_step, ..Self::new(p) };
     }
 
-    /// Что сейчас играет в наушниках или колонках, моно. Нужно, чтобы не
-    /// принять эхо за голос.
+    /// What is playing now in the headphones or speakers, mono. Needed so that the echo
+    /// is not taken for a voice.
     pub fn set_reference(&mut self, sounds: &[f32]) {
-        // В тишине не считаем: kvak почти всегда в ней.
+        // Nothing is computed in silence: kvak is almost always in it.
         if sounds.iter().all(|&x| x == 0.0) {
             return;
         }
@@ -202,22 +202,22 @@ impl Ducker {
         self.speaking
     }
 
-    /// Уровень голоса, дБ.
+    /// The level of the voice, dB.
     pub fn level_db(&self) -> f32 {
         self.level_db
     }
 
-    /// Текущий порог, дБ.
+    /// The current threshold, dB.
     pub fn threshold_db(&self) -> f32 {
         self.threshold_db
     }
 
-    /// Текущее приглушение, дБ (0 или меньше).
+    /// The current gain of ducking, dB (0 or less).
     pub fn gain_db(&self) -> f32 {
         self.gain_db
     }
 
-    /// Слушает моно-сигнал микрофона и пишет громкость звуков по кадрам.
+    /// Listens to the mono signal of the microphone and writes the gain of the sounds per frame.
     pub fn process(&mut self, mic: &[f32], gains: &mut [f32]) {
         debug_assert_eq!(mic.len(), gains.len());
         let mut band = self.mic_band;
@@ -236,7 +236,7 @@ impl Ducker {
         self.mic_band = band;
     }
 
-    /// Микрофона нет: звуки возвращаются к полной громкости.
+    /// There is no microphone: the sounds go back to full volume.
     pub fn idle(&mut self, gains: &mut [f32]) {
         self.speaking = false;
         self.recent = 0;
@@ -274,18 +274,18 @@ impl Ducker {
         let echo = echo.unwrap_or(FLOOR_DB);
         self.threshold_db = room.max(echo);
 
-        // Начало речи ищем по мгновенной энергии: огибающая растягивает
-        // щелчок клавиши до длины слога. Конец ищем по огибающей.
+        // The start of speech is found by the instant energy: the envelope stretches the
+        // click of a key to the length of a syllable. The end is found by the envelope.
         let over = self.warmup >= 60
             && if self.speaking {
-                // Эхо меняется сильнее шума и само дотянуло бы до порога,
-                // опущенного на 4 дБ.
+                // The echo varies more than noise and would reach a threshold lowered by 4 dB
+                // on its own.
                 self.level_db > (room - 4.0).max(echo - 2.0)
             } else {
                 now_db > self.threshold_db
             };
         self.recent = (self.recent << 1) | over as u8;
-        // Щелчок клавиши короче 30 мс и не считается речью.
+        // The click of a key is shorter than 30 ms and does not count as speech.
         if self.recent.count_ones() >= 6 || (self.speaking && over) {
             self.speaking = true;
             self.hold_left = self.p.hold_ms;
@@ -297,16 +297,16 @@ impl Ducker {
 
     fn learn_noise(&mut self, muted: bool, sounds: bool) {
         if muted {
-            // Ровные нули: микрофон выключен кнопкой или закрыт шумодавом.
-            // Какой потом будет шум, неизвестно, узнаем за один отрезок.
+            // Exact zeros: the microphone is muted by a button or gated by noise suppression.
+            // The noise that comes after is unknown, one stretch will tell.
             self.noise = Lowest { db: -80.0, ..NOISE };
         } else if self.warmup < 60 {
-            // Первые 300 мс только знакомимся.
+            // The first 300 ms only get to know the room.
             self.warmup += 1;
             let k = if self.warmup == 1 { 1.0 } else { 0.1 };
             self.noise.db += (self.level_db - self.noise.db) * k;
         } else if sounds {
-            // Вверх нельзя: минимум может оказаться эхом.
+            // It must not go up: the minimum may turn out to be the echo.
             self.noise.fall(self.level_db);
         } else {
             self.noise.follow(self.level_db);
@@ -314,12 +314,12 @@ impl Ducker {
         self.noise.db = self.noise.db.clamp(-80.0, -30.0);
     }
 
-    /// Насколько громким может быть эхо звуков в микрофоне. `None`: не слышно
-    /// никаких.
+    /// How loud the echo of the sounds in the microphone can be. `None`: no sounds
+    /// are heard.
     ///
-    /// Насколько эхо отстаёт, неизвестно, поэтому смотрим на все задержки до
-    /// [`ECHO_LAG`] сразу: ждём его от самого громкого места, а громкость
-    /// микрофона сравниваем с самым тихим, тише которого эхо быть не могло.
+    /// How far the echo lags is unknown, so all delays up to [`ECHO_LAG`] are looked at
+    /// at once: the echo is expected from the loudest place, and the volume of the
+    /// microphone is compared with the quietest one, below which the echo could not be.
     fn echo_threshold(&mut self, muted: bool) -> Option<f32> {
         self.played_db[self.played_at] = power_to_db(self.played);
         self.played_at = (self.played_at + 1) % ECHO_LAG;
@@ -342,7 +342,7 @@ impl Ducker {
             let ducked = self.p.enabled && self.speaking;
             let target = if ducked { -self.p.depth_db.max(0.0) } else { 0.0 };
             let ms = if ducked { self.p.attack_ms } else { self.p.release_ms };
-            // За заданное время проходится 95% пути.
+            // 95% of the way is covered in the given time.
             let k = 1.0 - (-3.0 * STEP as f32 / (ms.max(1.0) * 0.001 * RATE as f32)).exp();
             self.gain_db += (target - self.gain_db) * k;
             if (self.gain_db - target).abs() < 0.01 {
@@ -364,7 +364,7 @@ mod tests {
     const SILENT: f32 = -200.0;
     const SPEAKERS: Option<(usize, f32)> = Some((30, -18.0));
 
-    /// Комната: голос, шум, звук саундпада и его эхо в микрофоне.
+    /// A room: a voice, noise, a sound of the soundboard and its echo in the microphone.
     struct Rig {
         d: Ducker,
         seed: u32,
@@ -372,16 +372,16 @@ mod tests {
         last_gain: f32,
         max_step: f32,
         noise_db: f32,
-        /// Голос идёт слогами по 250 мс, а не тянется.
+        /// The voice comes in syllables of 250 ms and is not drawn out.
         syllables: bool,
-        /// Сколько мс звучит и сколько молчит звук саундпада.
+        /// How many ms the sound of the soundboard plays and how many it is silent.
         rhythm: (usize, usize),
-        /// На сколько мс эхо отстаёт и насколько оно тише звука, дБ. `None`: наушники.
+        /// How many ms the echo lags and how many dB quieter it is. `None`: headphones.
         echo: Option<(usize, f32)>,
         played: Vec<f32>,
     }
 
-    /// Гармоники `freq`, как у голоса.
+    /// Harmonics of `freq`, as in a voice.
     fn tone(t: usize, freq: f32) -> f32 {
         let ph = (t % RATE as usize) as f32 * freq * std::f32::consts::TAU / RATE as f32;
         ph.sin() + (ph * 3.0).sin() * 0.7 + (ph * 7.0).sin() * 0.4
@@ -403,7 +403,7 @@ mod tests {
             }
         }
 
-        /// Возвращает, какую долю времени детектор слышал речь.
+        /// Returns the share of the time the detector heard speech.
         fn run(&mut self, ms: usize, voice_db: f32, sound_db: f32) -> f32 {
             self.run_sound(ms, voice_db, |t| tone(t, 220.0) * db_to_gain(sound_db))
         }
@@ -450,12 +450,12 @@ mod tests {
         r.run(250, -24.0, SILENT);
         assert!(r.d.speaking());
         assert!((r.d.gain_db() + 12.0).abs() < 0.7, "{}", r.d.gain_db());
-        // Пауза между словами короче удержания: громкость не прыгает.
+        // A pause between words is shorter than the hold: the volume does not jump.
         r.run(200, SILENT, SILENT);
         assert!(r.d.gain_db() < -11.0);
         r.run(1500, SILENT, SILENT);
         assert!(r.d.gain_db() > -0.2, "{}", r.d.gain_db());
-        assert!(r.max_step < 0.002, "ступенька {}", r.max_step);
+        assert!(r.max_step < 0.002, "step {}", r.max_step);
     }
 
     #[test]
@@ -463,12 +463,12 @@ mod tests {
         let mut r = Rig::new(DuckParams::default());
         r.noise_db = -42.0;
         r.run(3000, SILENT, SILENT);
-        assert_eq!(r.last_gain, 1.0, "шум комнаты принят за голос");
+        assert_eq!(r.last_gain, 1.0, "the noise of the room was taken for a voice");
         for _ in 0..10 {
             r.run(10, -15.0, SILENT);
             r.run(190, SILENT, SILENT);
         }
-        assert!(r.d.gain_db() > -0.01, "щелчки приняты за голос");
+        assert!(r.d.gain_db() > -0.01, "clicks were taken for a voice");
     }
 
     #[test]
@@ -477,25 +477,25 @@ mod tests {
             for (lag, coupling) in [(0, -18.0), (30, -18.0), (100, -18.0), (100, -12.0)] {
                 let mut r = Rig::new(DuckParams::default());
                 (r.rhythm, r.echo) = (rhythm, Some((lag, coupling)));
-                let what = format!("звук {rhythm:?} мс, эхо {lag} мс, {coupling} дБ");
+                let what = format!("sound {rhythm:?} ms, echo {lag} ms, {coupling} dB");
                 r.run(1000, SILENT, SILENT);
                 r.run(7000, SILENT, -20.0);
-                assert_eq!(r.run(10_000, SILENT, -20.0), 0.0, "эхо принято за голос: {what}");
-                // Поверх эха заговорил человек, в среднем на столько-то громче.
+                assert_eq!(r.run(10_000, SILENT, -20.0), 0.0, "echo was taken for a voice: {what}");
+                // The person speaks over the echo, on average this much louder.
                 r.syllables = true;
                 for over in [20.0, 10.0, 8.0, 6.0] {
                     r.run(300, coupling - 20.0 + over, -20.0);
-                    assert!(r.d.gain_db() < -11.0, "голос на {over} дБ громче не замечен: {what}");
+                    assert!(r.d.gain_db() < -11.0, "a voice {over} dB louder was missed: {what}");
                     r.run(3000, SILENT, -20.0);
-                    assert!(r.d.gain_db() > -0.1, "приглушение залипло: {what}");
+                    assert!(r.d.gain_db() > -0.1, "ducking got stuck: {what}");
                 }
             }
         }
     }
 
-    /// Ровные тоны выше слишком удобны. Здесь речь из маленьких колонок: слоги
-    /// случайной высоты и громкости, комната с отражениями. Совсем без ошибок
-    /// тут не выйдет.
+    /// Steady tones like the ones above are too easy. Here it is speech from small speakers:
+    /// syllables of random pitch and volume, a room with reflections. No detector gets this
+    /// without any mistake.
     #[test]
     fn speech_through_speakers_in_a_real_room() {
         let (mut lies, mut heard) = (0.0, 0.0);
@@ -533,7 +533,7 @@ mod tests {
                     played[t % 8192] = speaker.run(sounds[i] as f64) as f32;
                     let echo: f32 =
                         room.iter().map(|&(lag, gain)| played[(t + 8192 - lag) % 8192] * gain).sum();
-                    // Последние 3 с говорит и человек, на 10 дБ громче эха.
+                    // For the last 3 s the person speaks too, 10 dB louder than the echo.
                     let voice = if ms < 13_000 {
                         power += echo * echo / (13_000.0 * 48.0);
                         0.0
@@ -554,14 +554,14 @@ mod tests {
                 }
             }
         }
-        assert!(lies < 0.25 && heard > 0.8, "ложной речи {lies:.2}, настоящей замечено {heard:.2}");
+        assert!(lies < 0.25 && heard > 0.8, "false speech {lies:.2}, real speech heard {heard:.2}");
     }
 
     #[test]
     fn bass_does_not_hide_the_echo_that_follows() {
         let mut r = Rig::new(DuckParams::default());
         r.echo = SPEAKERS;
-        // Полсекунды баса, которого микрофон не слышит, и полсекунды середины.
+        // Half a second of bass that the microphone does not hear and half a second of mids.
         let song =
             |t: usize| if (t / 24_000).is_multiple_of(2) { tone(t, 5.0) } else { tone(t, 220.0) } * 0.1;
         r.run(1000, SILENT, SILENT);
@@ -579,10 +579,10 @@ mod tests {
                 r.run(4000, SILENT, -20.0);
                 r.run(200, -28.0, -20.0);
                 for second in 0..60 {
-                    // Слова по 230 мс, между ними 100.
+                    // Words of 230 ms with 100 between them.
                     let heard = (0..3).map(|_| r.run(230, -28.0, -20.0).min(r.run(100, SILENT, -20.0)));
                     let least = heard.fold(1.0, f32::min);
-                    assert_eq!(least, 1.0, "эхо {echo:?}, звук {rhythm:?}, секунда {second}");
+                    assert_eq!(least, 1.0, "echo {echo:?}, sound {rhythm:?}, second {second}");
                 }
             }
         }
@@ -604,11 +604,11 @@ mod tests {
         r.run(3000, SILENT, SILENT);
         for sound_db in [SILENT, -20.0] {
             r.noise_db = SILENT;
-            // Ровные нули: белый шум на −200 дБ в f32 уже не слышен детектору.
+            // Exact zeros: the detector can no longer hear white noise at −200 dB in f32.
             r.run(10_000, SILENT, sound_db);
             r.noise_db = -35.0;
             r.run(2500, SILENT, sound_db);
-            assert_eq!(r.run(20_000, SILENT, sound_db), 0.0, "шум принят за голос");
+            assert_eq!(r.run(20_000, SILENT, sound_db), 0.0, "noise was taken for a voice");
         }
     }
 
@@ -617,11 +617,11 @@ mod tests {
         let mut r = Rig::new(DuckParams::default());
         r.noise_db = -55.0;
         r.run(5000, SILENT, SILENT);
-        // Микрофону прибавили 18 дБ.
+        // The microphone was turned up by 18 dB.
         r.noise_db = -37.0;
         r.run(6500, SILENT, SILENT);
         assert_eq!(r.run(20_000, SILENT, SILENT), 0.0);
-        // Долгая речь шумом не становится.
+        // Long speech does not turn into noise.
         for _ in 0..60 {
             r.run(230, -20.0, SILENT);
             assert_eq!(r.run(100, SILENT, SILENT), 1.0);
@@ -631,7 +631,7 @@ mod tests {
     #[test]
     fn hard_noise_gate_does_not_hide_voice() {
         let mut r = Rig::new(DuckParams::default());
-        // Между фразами ровные нули, шум комнаты не виден никогда.
+        // Exact zeros between phrases, the noise of the room is never seen.
         r.noise_db = SILENT;
         for phrase in 0..10 {
             let mut heard = 0.0;
@@ -639,7 +639,7 @@ mod tests {
                 heard = r.run(200, -26.0, SILENT);
                 r.run(80, -46.0, SILENT);
             }
-            assert!(phrase == 0 || heard > 0.9, "фраза {phrase}: {heard}");
+            assert!(phrase == 0 || heard > 0.9, "phrase {phrase}: {heard}");
             r.run(1000, SILENT, SILENT);
         }
     }
@@ -654,8 +654,8 @@ mod tests {
         r.d.new_mic();
         r.noise_db = -38.0;
         r.run(3000, SILENT, SILENT);
-        assert!(r.d.gain_db() > -0.1, "шум нового микрофона принят за голос");
-        assert!(r.max_step < 0.002, "ступенька {}", r.max_step);
+        assert!(r.d.gain_db() > -0.1, "the noise of the new microphone was taken for a voice");
+        assert!(r.max_step < 0.002, "step {}", r.max_step);
     }
 
     #[test]

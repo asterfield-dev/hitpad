@@ -1,5 +1,5 @@
-//! Импорт файла: декодирование, сведение, 48 кГц, WAV i16. Всё потоково:
-//! память не зависит от длины файла.
+//! Importing a file: decoding, downmix, 48 kHz, WAV i16. All streamed: memory does not
+//! depend on the length of the file.
 
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
@@ -33,7 +33,7 @@ const MAX_FRAMES: u64 = 3 * 3600 * RATE as u64;
 const PROGRESS_EVERY: Duration = Duration::from_millis(33);
 const CHUNK: usize = 4096;
 
-/// Почему файл не удалось добавить.
+/// Why a file could not be added.
 #[derive(Debug)]
 pub enum ImportError {
     Unsupported,
@@ -45,7 +45,7 @@ pub enum ImportError {
 }
 
 impl ImportError {
-    /// Стабильный код для перевода в интерфейсе.
+    /// A stable code for translation in the window.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Unsupported => "unsupported",
@@ -86,7 +86,7 @@ impl From<io::Error> for ImportError {
     }
 }
 
-/// Готовый, но ещё не добавленный в библиотеку звук.
+/// A sound that is ready but not yet added to the library.
 #[derive(Debug)]
 pub struct Prepared {
     pub wav: PathBuf,
@@ -94,25 +94,25 @@ pub struct Prepared {
     pub frames: u64,
     pub channels: u8,
     pub peaks: Peaks,
-    /// Без тишины по краям.
+    /// Without the silence at the edges.
     pub sound: Range<u64>,
 }
 
 impl Prepared {
-    /// Отказаться от добавления: удаляет временный файл.
+    /// Give up adding: removes the temporary file.
     pub fn discard(self) {
         let _ = fs::remove_file(self.wav);
     }
 }
 
-/// Декодирует `src` во временный WAV в `tmp_dir`. `on_progress` получает долю
-/// 0..=1; `false` из него отменяет импорт.
+/// Decodes `src` into a temporary WAV in `tmp_dir`. `on_progress` gets a share 0..=1.
+/// `false` from it cancels the import.
 pub fn prepare(
     src: &Path,
     tmp_dir: &Path,
     on_progress: &mut dyn FnMut(f32) -> bool,
 ) -> Result<Prepared, ImportError> {
-    // В symphonia есть `assert!`, до которых доводит один испорченный байт.
+    // symphonia has `assert!`s that a single damaged byte can reach.
     guarded(|| convert(src, tmp_dir, on_progress)).unwrap_or(Err(ImportError::Damaged))
 }
 
@@ -155,10 +155,10 @@ fn convert(
     };
     let mut sink = Sink::new(&temp.file)?;
     let mut decoded = decode(format.as_mut(), container, edit, &mut sink, &mut tick);
-    // Обрезанный mp4 демультиплексор с перемоткой не читает вовсе, а подряд
-    // отдаёт всё, что уцелело.
+    // The demuxer does not read a truncated mp4 at all with seeking, but in sequence it
+    // gives out all that survived.
     if container == Container::Mp4 && matches!(decoded, Err(ImportError::Damaged)) {
-        // Старый приёмник при уничтожении дописывает свой буфер: сначала он.
+        // The old sink writes out its buffer when dropped: it goes first.
         drop(sink);
         temp.file.set_len(0)?;
         temp.file.seek(SeekFrom::Start(0))?;
@@ -193,7 +193,7 @@ impl Progress<'_> {
             return Ok(());
         }
         self.last = Some(Instant::now());
-        // Демультиплексор прыгает по файлу, а полоса назад ходить не должна.
+        // The demuxer jumps around the file, and the progress bar must not go back.
         self.shown = self.shown.max(fraction.clamp(0.0, 0.99));
         if (self.callback)(self.shown) { Ok(()) } else { Err(ImportError::Cancelled) }
     }
@@ -247,7 +247,7 @@ impl MediaSource for Counting {
     }
 }
 
-/// Временный файл, который исчезает при любой ошибке.
+/// A temporary file that disappears on any error.
 struct TempWav {
     path: PathBuf,
     file: File,
@@ -282,7 +282,7 @@ impl Drop for TempWav {
     }
 }
 
-/// Контейнеры, где задержку кодера приходится учитывать по-своему.
+/// Containers where the encoder delay has to be handled in their own way.
 #[derive(Clone, Copy, PartialEq)]
 enum Container {
     Mp4,
@@ -304,7 +304,7 @@ impl Container {
     }
 }
 
-/// Задержка и хвост из тега Apple: его пишут iTunes и `afconvert` вместо `elst`.
+/// Delay and tail from the Apple tag: iTunes and `afconvert` write it instead of `elst`.
 fn itunes_gapless(format: &mut dyn FormatReader) -> Option<Edit> {
     let rate = match &format.first_track_known_codec(TrackType::Audio)?.codec_params {
         Some(CodecParameters::Audio(params)) => f64::from(params.sample_rate?),
@@ -315,7 +315,7 @@ fn itunes_gapless(format: &mut dyn FormatReader) -> Option<Edit> {
         RawValue::String(value) if tag.raw.key.ends_with("iTunSMPB") => Some(value.clone()),
         _ => None,
     })?;
-    // Поля в hex: пусто, задержка, хвост, число кадров.
+    // Fields in hex: empty, delay, tail, number of frames.
     let mut fields = value.split_whitespace().map(|f| u64::from_str_radix(f, 16).ok());
     let (skip, frames) = (fields.nth(1)??, fields.nth(1)??);
     Some(Edit { skip_seconds: skip as f64 / rate, seconds: (frames > 0).then(|| frames as f64 / rate) })
@@ -333,7 +333,7 @@ fn title_tag(format: &mut dyn FormatReader) -> Option<String> {
 fn display_name(src: &Path, title: Option<&str>) -> String {
     let tidy = |s: &str| s.replace('_', " ").split_whitespace().collect::<Vec<_>>().join(" ");
     let stem = tidy(&src.file_stem().unwrap_or_default().to_string_lossy());
-    // Имя без единой буквы (номера, даты) проигрывает тегу.
+    // A name without a single letter (numbers, dates) loses to the tag.
     if !stem.chars().any(char::is_alphabetic)
         && let Some(title) = title.map(tidy).filter(|t| !t.is_empty())
     {
@@ -342,7 +342,7 @@ fn display_name(src: &Path, title: Option<&str>) -> String {
     if stem.is_empty() { "Untitled".into() } else { stem }
 }
 
-/// Читает пакеты первой звуковой дорожки и складывает кадры в `sink`.
+/// Reads the packets of the first audio track and puts the frames into `sink`.
 fn decode(
     format: &mut dyn FormatReader,
     container: Container,
@@ -357,12 +357,12 @@ fn decode(
         let packet = match format.next_packet() {
             Ok(Some(packet)) => packet,
             Ok(None) => break,
-            // Склеенные ogg: дальше идёт новый поток со своими заголовками.
+            // Chained ogg: a new stream with its own headers comes next.
             Err(Error::ResetRequired) => {
                 stream = Stream::open(format, container, None)?;
                 continue;
             }
-            // Дальше читать нечего: сохраняем то, что успели.
+            // Nothing more to read: keep what we have got.
             Err(Error::IoError(e)) if e.kind() == io::ErrorKind::UnexpectedEof => break,
             Err(Error::IoError(e)) => return Err(e.into()),
             Err(_) => {
@@ -394,7 +394,7 @@ fn decode(
 enum Codec {
     Symphonia {
         decoder: Box<dyn AudioDecoder>,
-        /// AAC задержку сам не отрезает, остальные декодеры отрезают.
+        /// AAC does not cut its delay itself, the other decoders do.
         trim: bool,
     },
     Opus(Box<Opus>),
@@ -409,13 +409,13 @@ enum Outcome {
 struct Stream {
     track_id: u32,
     container: Container,
-    /// Длительность одной единицы `pts` в секундах.
+    /// The length of one unit of `pts` in seconds.
     tick: f64,
-    /// Длина дорожки в единицах `pts`, если известна.
+    /// The length of the track in units of `pts`, if known.
     total: Option<u64>,
     codec: Codec,
     edit: Option<Edit>,
-    /// Сколько кадров ещё выбросить в начале и сколько всего взять.
+    /// How many frames are still to be thrown away at the start and how many to take in all.
     window: Option<(u64, u64)>,
     scratch: Vec<f32>,
     mixed: Vec<f32>,
@@ -453,7 +453,7 @@ impl Stream {
         })
     }
 
-    /// Плохой пакет пропускается, а не прерывает импорт.
+    /// A bad packet is skipped and does not stop the import.
     fn packet(&mut self, packet: &Packet, sink: &mut Sink) -> Result<Outcome, ImportError> {
         let (rate, layout, skip_default, cut_start, mut cut_end) = match &mut self.codec {
             Codec::Symphonia { decoder, trim } => {
@@ -477,7 +477,7 @@ impl Stream {
                 if !opus.decode(&packet.data, &mut self.scratch) {
                     return Ok(Outcome::Damaged);
                 }
-                // Начало режем по pre-skip сами, конец берём у контейнера.
+                // We cut the start by pre-skip ourselves, the end is taken from the container.
                 (RATE, opus.layout.clone(), opus.pre_skip, 0, packet.trim_end.get() as usize)
             }
         };
@@ -485,12 +485,12 @@ impl Stream {
             return Ok(Outcome::Unsupported);
         }
 
-        // Matroska не передаёт `DiscardPadding`, но хвостовой блок объявлен
-        // короче того, что в нём закодировано.
+        // Matroska does not pass `DiscardPadding`, but the last block is declared shorter
+        // than what is encoded in it.
         if self.container == Container::Matroska {
             let decoded = self.scratch.len() / layout.len();
             let valid = (packet.dur.get() as f64 * self.tick * f64::from(rate)).round() as usize;
-            // Время в mkv обычно в миллисекундах: мелкие расхождения не в счёт.
+            // Time in mkv is usually in milliseconds: small differences do not count.
             if valid > 0 && valid + rate as usize / 600 < decoded {
                 cut_end = cut_end.max(decoded - valid);
             }
@@ -502,13 +502,13 @@ impl Stream {
                 edit.seconds.map_or(u64::MAX, |s| (s * f64::from(rate)).round() as u64),
             ),
             None => {
-                // AAC в mkv: задержка кодера видна как отрицательное время.
+                // AAC in mkv: the encoder delay shows up as a negative time.
                 let early = matches!(self.codec, Codec::Symphonia { trim: true, .. })
                     && self.container == Container::Matroska;
                 let delay = if early {
                     let seconds = (-packet.pts.get()).max(0) as f64 * self.tick;
-                    // Время округлено до миллисекунды, а задержки кодеров
-                    // кратны 64 отсчётам (1024, 2112).
+                    // The time is rounded to a millisecond, and encoder delays are multiples of
+                    // 64 samples (1024, 2112).
                     (seconds * f64::from(rate) / 64.0).round() as u64 * 64
                 } else {
                     skip_default
@@ -535,7 +535,7 @@ impl Stream {
     }
 }
 
-/// Порядок каналов WAVE для файлов, где расположение не подписано.
+/// The WAVE channel order for files where the layout is not stated.
 fn default_layout(channels: usize) -> Vec<Position> {
     u32::try_from(channels)
         .ok()
@@ -551,7 +551,7 @@ fn layout_of(channels: &Channels) -> Vec<Position> {
     }
 }
 
-/// Вклад канала в левый и правый выход по ITU-R BS.775.
+/// The share of a channel in the left and right output by ITU-R BS.775.
 fn weights(position: Position) -> (f32, f32) {
     use Position as P;
     const HALF_POWER: f32 = std::f32::consts::FRAC_1_SQRT_2;
@@ -576,7 +576,7 @@ fn weights(position: Position) -> (f32, f32) {
     }
 }
 
-/// Сводит чередующиеся кадры в `out_channels` каналов.
+/// Mixes interleaved frames down to `out_channels` channels.
 fn downmix(input: &[f32], layout: &[Position], out_channels: usize, out: &mut Vec<f32>) {
     let channels = layout.len();
     if channels == out_channels {
@@ -592,8 +592,8 @@ fn downmix(input: &[f32], layout: &[Position], out_channels: usize, out: &mut Ve
     } else {
         layout.iter().map(|&p| weights(p)).collect()
     };
-    // Делим на наибольшую сумму весов: полный сигнал во всех каналах не
-    // должен выйти за шкалу.
+    // Divide by the largest sum of weights: a full signal in all channels must not go
+    // beyond full scale.
     let sum = weights.iter().fold((0.0, 0.0), |a, w| (a.0 + w.0, a.1 + w.1));
     let norm = sum.0.max(sum.1).max(1.0f32);
     for frame in input.chunks_exact(channels) {
@@ -606,14 +606,14 @@ fn downmix(input: &[f32], layout: &[Position], out_channels: usize, out: &mut Ve
     }
 }
 
-/// Приёмник кадров: ресемплер, квантование, файл, пики.
+/// The sink of frames: resampler, quantization, file, peaks.
 struct Sink {
     writer: BufWriter<File>,
-    /// 0, пока не пришёл первый кадр.
+    /// 0 until the first frame arrives.
     channels: usize,
     rate: u32,
     resampler: Option<Resampler>,
-    /// Кадры на входе и на выходе текущей частоты.
+    /// Frames at the input and at the output of the current rate.
     taken: u64,
     given: u64,
     out: Vec<f32>,
@@ -656,7 +656,7 @@ impl Sink {
         self.frames == 0 && self.taken == 0
     }
 
-    /// Число каналов файла задаёт первый кусок.
+    /// The first piece sets the number of channels of the file.
     fn channels_for(&mut self, source: usize) -> usize {
         if self.channels == 0 {
             self.channels = source.min(2);
@@ -678,7 +678,7 @@ impl Sink {
         self.resample(samples, u64::MAX)
     }
 
-    /// `limit`: сколько выходных кадров этой частоты можно выдать всего.
+    /// `limit`: how many output frames of this rate may be given in all.
     fn resample(&mut self, mut input: &[f32], limit: u64) -> Result<(), ImportError> {
         let Some(mut resampler) = self.resampler.take() else {
             return self.write(input);
@@ -751,14 +751,14 @@ impl Sink {
     }
 }
 
-/// Окно поиска тишины: 5 мс.
+/// The window for finding silence: 5 ms.
 const WINDOW: u64 = RATE as u64 / 200;
 const LEAD: u64 = RATE as u64 / 100;
 const TRAIL: u64 = RATE as u64 * 60 / 1000;
-/// Насколько дальше можно идти за затухающим хвостом.
+/// How much further one may follow a decaying tail.
 const MAX_DECAY: u64 = RATE as u64 / 2;
 
-/// Границы звука без тишины по краям у файла, который уже в библиотеке.
+/// The bounds of the sound without silence at the edges, for a file already in the library.
 pub fn find_sound(wav: &Path) -> io::Result<Range<u64>> {
     let mut reader = WavReader::open(wav)?;
     let (mut peak, mut at, mut block) = (0, 0, Vec::new());
@@ -771,7 +771,7 @@ pub fn find_sound(wav: &Path) -> io::Result<Range<u64>> {
     sound_range(wav, reader.frames, peak)
 }
 
-/// Границы звука без тишины по краям. `peak`: самый большой отсчёт файла.
+/// The bounds of the sound without silence at the edges. `peak`: the largest sample of the file.
 fn sound_range(path: &Path, frames: u64, peak: u16) -> io::Result<Range<u64>> {
     let floor = 32768.0 * kvak_dsp::db_to_gain(-60.0);
     let threshold = floor.max(f32::from(peak) * kvak_dsp::db_to_gain(-45.0));
@@ -794,8 +794,8 @@ fn sound_range(path: &Path, frames: u64, peak: u16) -> io::Result<Range<u64>> {
     while last > first && level(&mut reader, last)? <= threshold {
         last -= 1;
     }
-    // Хвост реверберации уходит под порог постепенно: идём за ним, пока он
-    // не стихнет совсем, но не дальше полусекунды.
+    // The tail of a reverb sinks below the threshold gradually: follow it until it dies
+    // down completely, but no further than half a second.
     let limit = (last + MAX_DECAY / WINDOW).min(windows - 1);
     while last < limit && level(&mut reader, last + 1)? > tail_threshold {
         last += 1;
@@ -807,8 +807,8 @@ fn sound_range(path: &Path, frames: u64, peak: u16) -> io::Result<Range<u64>> {
     Ok(start..end)
 }
 
-/// Ближайший переход через ноль в пределах 5 мс наружу от `at`, чтобы обрезка
-/// не щёлкала. Наружу, чтобы не отъесть начало звука.
+/// The nearest zero crossing within 5 ms outward from `at`, so that the trim does not
+/// click. Outward, so as not to eat into the start of the sound.
 fn zero_crossing(reader: &mut WavReader, at: u64, forward: bool) -> io::Result<u64> {
     if at == 0 || at >= reader.frames {
         return Ok(at);

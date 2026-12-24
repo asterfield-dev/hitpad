@@ -1,4 +1,4 @@
-//! Фильтр второго порядка.
+//! A second-order filter.
 
 use std::f64::consts::PI;
 
@@ -42,7 +42,7 @@ impl Coeffs {
     }
 }
 
-/// Транспонированная прямая форма II.
+/// Transposed direct form II.
 #[derive(Clone, Copy, Debug)]
 pub struct Biquad {
     c: Coeffs,
@@ -63,7 +63,7 @@ impl Biquad {
         y
     }
 
-    /// Убирает денормализованные остатки; звать раз в блок.
+    /// Removes denormal leftovers. Call once per block.
     #[inline]
     pub fn flush(&mut self) {
         if self.z1.abs() < 1e-20 {

@@ -1,4 +1,4 @@
-//! То, что аудиопоток и остальные видят одновременно. Только атомики.
+//! What the audio thread and the rest see at the same time. Only atomics.
 
 use std::cell::UnsafeCell;
 use std::sync::Mutex;
@@ -9,18 +9,18 @@ use kvak_dsp::ducker::DuckParams;
 
 use crate::{Health, Link, MixParams, Playing, Snapshot};
 
-/// Одновременно звучат 32 голоса, ещё несколько мест нужны тем, кто затихает.
+/// 32 voices sound at once, a few more slots are needed for those fading out.
 pub const MAX_VOICES: usize = 32;
 pub const SLOTS: usize = MAX_VOICES + 8;
 
-/// Кто крутит микшер. Остальные колбэки в это время к нему не прикасаются.
+/// Who runs the mixer. The other callbacks do not touch it meanwhile.
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lead {
     None = 0,
     Virtual = 1,
     Monitor = 2,
-    /// Выводить некуда, но индикаторы в настройках должны жить.
+    /// Nothing to output to, but the meters in the settings must live.
     Mic = 3,
     /// The microphones that have our effect, see [`crate::effect`].
     Effect = 4,
@@ -49,18 +49,18 @@ pub struct Shared {
     pub duck_db: Level,
     pub monitor_db: Level,
     pub out_db: Level,
-    /// NaN: ещё не измеряли.
+    /// NaN: not measured yet.
     pub voice_lufs: Level,
     pub speaking: AtomicBool,
-    /// Сколько голосов звучит (пауза не считается).
+    /// How many voices sound (paused ones do not count).
     pub sounding: AtomicU32,
     pub lead: AtomicU8,
-    /// Обрывы в мостах с последнего открытия: микрофон, наушники.
+    /// Gaps in the bridges since the last opening: microphone, headphones.
     pub gaps: [AtomicU32; 2],
-    /// Ждать ли новым голосам, пока откроются наушники.
+    /// Whether new voices should wait for the headphones to open.
     pub monitor_ready: AtomicBool,
     pub slots: [SlotView; SLOTS],
-    /// Аудиопоток сюда не заглядывает.
+    /// The audio thread does not look here.
     pub health: Mutex<Health>,
 }
 
@@ -88,7 +88,7 @@ impl Shared {
         self.lead.load(Acquire) != Lead::None as u8
     }
 
-    /// Микшер встал: индикаторы не должны застыть на последнем значении.
+    /// The mixer stopped: the meters must not freeze at the last value.
     pub fn quiet_levels(&self) {
         for level in [&self.mic_db, &self.monitor_db, &self.out_db] {
             level.set(FLOOR_DB);
@@ -114,7 +114,7 @@ impl Shared {
         }
     }
 
-    /// На каком кадре файла голос с этим номером.
+    /// At which frame of the file the voice with this key is.
     pub fn frame_of(&self, key: u32) -> Option<u64> {
         self.slots.iter().filter_map(SlotView::read).find(|v| v.0 == key & KEY_MASK).map(|v| v.1.frame)
     }
@@ -125,7 +125,7 @@ const USED: u64 = 1 << 63;
 const PAUSED: u64 = 1 << 62;
 const ONLY_ME: u64 = 1 << 61;
 
-/// Витрина одного голоса: `id` и признаки одним словом, позиция отдельно.
+/// The display of one voice: `id` and flags in one word, the position apart.
 #[derive(Default)]
 pub struct SlotView {
     meta: AtomicU64,
@@ -146,7 +146,7 @@ impl SlotView {
     fn read(&self) -> Option<(u32, Playing)> {
         let meta = self.meta.load(Acquire);
         let frame = self.frame.load(Acquire);
-        // Между чтениями место мог занять другой голос.
+        // Another voice may have taken the slot between the reads.
         if meta & USED == 0 || self.meta.load(Relaxed) != meta {
             return None;
         }
@@ -155,9 +155,9 @@ impl SlotView {
     }
 }
 
-/// Настройки микса. Пишет интерфейс на каждое движение ползунка, микшер
-/// забирает в начале блока. Поля независимы, поэтому половина старых и
-/// половина новых на один блок безвредны.
+/// The mix settings. The window writes on every move of a slider, the mixer picks them up
+/// at the start of a block. The fields are independent, so half old and half new for
+/// one block does no harm.
 pub struct MixCell {
     version: AtomicU32,
     fields: [AtomicU32; 13],
@@ -172,7 +172,7 @@ impl MixCell {
 
     pub fn store(&self, m: &MixParams) {
         let flag = |b: bool| if b { 1.0 } else { 0.0 };
-        // NaN из чужих настроек навсегда испортил бы сглаживание.
+        // A NaN from somebody's settings would break the smoothing for good.
         let num = |v: f32, lo: f32, hi: f32| if v.is_nan() { lo.max(0.0) } else { v.clamp(lo, hi) };
         let d = &m.duck;
         let values = [
@@ -227,14 +227,14 @@ impl MixCell {
     }
 }
 
-/// Значение, которое переходит от колбэка к колбэку. Взять можно только с
-/// первой попытки: ждать аудиопотоку нельзя.
+/// A value that passes from callback to callback. It can only be taken on the first
+/// try: the audio thread must not wait.
 pub struct Handoff<T> {
     busy: AtomicBool,
     cell: UnsafeCell<T>,
 }
 
-// SAFETY: к `cell` пускает только тот, кто поднял `busy`, а он один.
+// SAFETY: only whoever has raised `busy` gets to `cell`, and that is one at a time.
 unsafe impl<T: Send> Sync for Handoff<T> {}
 
 impl<T> Handoff<T> {
@@ -254,7 +254,7 @@ impl<T> Handoff<T> {
             return None;
         }
         let _release = Release(&self.busy);
-        // SAFETY: `busy` поднят нами, других ссылок нет до конца функции.
+        // SAFETY: we raised `busy`, there are no other references until the function ends.
         Some(f(unsafe { &mut *self.cell.get() }))
     }
 }

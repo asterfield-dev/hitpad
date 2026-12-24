@@ -1,4 +1,4 @@
-//! Библиотека звуков kvak: импорт файлов и хранение на диске.
+//! The sound library of kvak: importing files and storing them on disk.
 
 mod guard;
 mod import;
