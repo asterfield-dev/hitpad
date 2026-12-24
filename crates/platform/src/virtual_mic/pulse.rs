@@ -80,7 +80,10 @@ impl Server {
         hello.extend((COOKIE as u32).to_be_bytes());
         hello.extend(cookie());
         server.ask(AUTH, &hello)?;
-        server.ask(SET_CLIENT_NAME, b"Ptapplication.name\0L\0\0\0\x05x\0\0\0\x05hitpad\0N")?;
+        // A list of one property. The length of its value goes ahead of it, twice.
+        let (name, length) = (b"hitpad\0", b"hitpad\0".len() as u32);
+        let name = [&b"Ptapplication.name\0"[..], &number(length), b"x", &length.to_be_bytes(), name, b"N"];
+        server.ask(SET_CLIENT_NAME, &name.concat())?;
         Ok(server)
     }
 
@@ -471,6 +474,15 @@ mod tests {
                 AUTH => {
                     assert_eq!(values.take(), Some([Value::Number(VERSION), Value::Other]));
                     message(REPLY, tag, &number(35))
+                }
+                SET_CLIENT_NAME => {
+                    let Some([Value::Properties(list)]) = values.take() else { panic!() };
+                    assert_eq!(
+                        Values(list).property(),
+                        Some(Some((&b"application.name"[..], &b"hitpad\0"[..])))
+                    );
+                    assert!(values.0.is_empty());
+                    message(REPLY, tag, &number(1))
                 }
                 GET_SOURCE_INFO if ours => {
                     let head = [number(57), text(SOURCE), text("x")].concat();

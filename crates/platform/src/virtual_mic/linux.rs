@@ -150,9 +150,9 @@ fn is_last(lock: &File) -> bool {
     lock.unlock().is_ok() && lock.try_lock().is_ok()
 }
 
-pub fn listeners() -> Listeners {
-    let readers = Server::connect().and_then(|mut server| server.readers());
-    Listeners::collect(readers.ok().flatten().unwrap_or_default().into_iter())
+pub fn listeners() -> Option<Listeners> {
+    let readers = Server::connect().and_then(|mut server| server.readers()).ok()?;
+    Some(Listeners::collect(readers.unwrap_or_default().into_iter()))
 }
 
 /// The sound server reports everybody who comes and leaves. While it is restarted, and until our

@@ -87,15 +87,9 @@ fn most_important(mics: &[effect::Microphone], is_possible: bool) -> Option<Note
         .or(first(&trouble))
 }
 
-/// Microphones that have our effect.
-fn with_effect() -> Vec<effect::Microphone> {
-    let mut mics = effect::microphones().unwrap_or_default();
-    mics.retain(|mic| mic.standing == Standing::Ready);
-    mics
-}
-
-pub fn listeners() -> Listeners {
-    let ready = with_effect();
+pub fn listeners() -> Option<Listeners> {
+    let mut ready = effect::microphones().ok()?;
+    ready.retain(|mic| mic.standing == Standing::Ready);
     with_com(|| {
         let mut devices = Vec::new();
         for mic in &ready {
@@ -113,7 +107,7 @@ pub fn listeners() -> Listeners {
         pids.retain(|&pid| pid != std::process::id());
         Ok(Listeners::collect(pids.into_iter().map(program)))
     })
-    .unwrap_or_default()
+    .ok()
 }
 
 pub(super) fn with_com<T>(work: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
