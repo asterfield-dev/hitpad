@@ -2482,6 +2482,7 @@ dependencies = [
  "cpal",
  "kvak-dsp",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

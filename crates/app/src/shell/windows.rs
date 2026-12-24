@@ -3,6 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
 
+use slint::winit_030::winit::dpi::{PhysicalPosition, PhysicalSize};
 use slint::winit_030::winit::platform::windows::{
     Color, CornerPreference, IconExtWindows, WindowAttributesExtWindows, WindowExtWindows,
 };
@@ -37,7 +38,29 @@ pub fn attributes(attrs: WindowAttributes, mini: bool) -> WindowAttributes {
     attrs.with_skip_taskbar(true).with_corner_preference(CornerPreference::Round)
 }
 
-pub fn dress_main(_window: &Window) {}
+/// Windows puts each new window a step lower than the last one, and on a small screen the bottom
+/// bar ends up behind the taskbar. So a window that is about to appear goes into the middle.
+pub fn dress_main(window: &Window) {
+    if window.is_visible() != Some(false) {
+        return;
+    }
+    let Ok(at) = window.outer_position() else { return };
+    let Some((_, area, _)) = monitor(POINT { x: at.x, y: at.y }) else { return };
+    let (outer, inner) = (window.outer_size(), window.inner_size());
+    let (width, height) = (outer.width.min(area.w as u32), outer.height.min(area.h as u32));
+    if (width, height) != (outer.width, outer.height) {
+        let frame = (outer.width - inner.width, outer.height - inner.height);
+        let _ = window.request_inner_size(PhysicalSize::new(
+            width.saturating_sub(frame.0),
+            height.saturating_sub(frame.1),
+        ));
+    }
+    let middle = |from: f64, room: f64, size: u32| (from + (room - f64::from(size)) / 2.0) as i32;
+    window.set_outer_position(PhysicalPosition::new(
+        middle(area.x, area.w, width),
+        middle(area.y, area.h, height),
+    ));
+}
 
 pub fn dress_mini(window: &Window) {
     window.set_skip_taskbar(true);

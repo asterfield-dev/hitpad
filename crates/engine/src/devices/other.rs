@@ -75,16 +75,18 @@ pub fn all_ids() -> Vec<String> {
 
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let found = with_host(|host| {
-        // WASAPI reports a change of the default device as a stream error if the stream
-        // was opened as "default". On Linux cpal says nothing about it.
-        if let Some(d) = default_device(host, dir)
+        // On Windows never the default device as such. When its stream loses the device, cpal spoils
+        // a thread of the system, and from then on the default device often does not open at all,
+        // until the program ends: "Cannot change thread mode after it is set".
+        if cfg!(not(windows))
+            && let Some(d) = default_device(host, dir)
             && d.id().is_ok_and(|i| i.to_string() == id)
         {
-            return Some((d, cfg!(windows)));
+            return Some(d);
         }
-        Some((host.device_by_id(&cpal::DeviceId::from_str(id).ok()?)?, false))
+        host.device_by_id(&cpal::DeviceId::from_str(id).ok()?)
     });
-    let Some((device, tells_default)) = found else {
+    let Some(device) = found else {
         forget_lost();
         return Err(Loss::NotFound.into());
     };
@@ -99,6 +101,8 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     // ALSA end it. The list of ALSA is not to be asked here: a `default` of the person's own
     // need not be in it.
     let tells_loss = !id.starts_with("pulseaudio:");
+    // On Windows `watch_system` hears of another default device, on Linux nobody does.
+    let tells_default = cfg!(windows);
     Ok(Found { device, id: id.to_string(), rate, block, tells_default, tells_loss })
 }
 
@@ -250,16 +254,20 @@ where
     }
 }
 
-/// cpal does not report changes of the device list: retries are enough.
+/// cpal does not report changes of the device list. On Linux retries are enough.
+#[cfg(windows)]
+pub use super::notify::Watch;
+#[cfg(not(windows))]
 pub struct Watch;
 
-pub fn watch_system(_: impl Fn() + Send + 'static) -> Watch {
-    if cfg!(windows) {
-        // COM works while at least one thread that has used it is alive. The threads that
-        // open devices are short-lived, and the calling one is long-lived.
-        with_host(|host| default_device(host, Dir::Out).is_some());
+pub fn watch_system(f: impl Fn() + Send + 'static) -> Watch {
+    #[cfg(windows)]
+    return Watch::new(f);
+    #[cfg(not(windows))]
+    {
+        drop(f);
+        Watch
     }
-    Watch
 }
 
 /// A refusal shows up at once on opening, there is nothing to ask separately.
