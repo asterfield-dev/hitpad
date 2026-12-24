@@ -121,7 +121,7 @@ impl<T> Consumer<T> {
     }
 
     pub fn pop(&mut self) -> Option<T> {
-        if self.tail_cache == self.head && self.len() == 0 {
+        if self.tail_cache == self.head && self.is_empty() {
             return None;
         }
         // SAFETY: ячейка head заполнена и принадлежит читателю.

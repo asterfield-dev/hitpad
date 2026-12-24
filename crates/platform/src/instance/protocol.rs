@@ -4,6 +4,8 @@
 //! из `nc` и чужих программ). Ответ: `{"ok":true,"text":"..."}`. На Windows
 //! запрос начинается с токена из файла порта (в JSON это поле `token`).
 
+use std::borrow::Cow;
+
 use super::cli::{Cli, parse_args};
 use serde_json::{Value, json};
 
@@ -16,6 +18,8 @@ pub enum Switch {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
+    /// Полные пути: рабочая папка у экземпляров разная.
+    Add(Vec<String>),
     /// Имя или id звука.
     Play(String),
     /// None: все звуки.
@@ -54,18 +58,19 @@ impl Reply {
 }
 
 impl Command {
-    fn parts(&self) -> (&'static str, Option<&str>) {
+    fn parts(&self) -> (&'static str, Option<Cow<'_, str>>) {
         let switch = |value: &Switch| match value {
             Switch::On => "on",
             Switch::Off => "off",
             Switch::Toggle => "toggle",
         };
         match self {
-            Command::Play(sound) => ("play", Some(sound)),
-            Command::Stop(sound) => ("stop", sound.as_deref()),
+            Command::Add(files) => ("add", Some(files.join("\n").into())),
+            Command::Play(sound) => ("play", Some(sound.into())),
+            Command::Stop(sound) => ("stop", sound.as_deref().map(Into::into)),
             Command::Show => ("show", None),
-            Command::Mic(value) => ("mic", Some(switch(value))),
-            Command::Duck(value) => ("duck", Some(switch(value))),
+            Command::Mic(value) => ("mic", Some(switch(value).into())),
+            Command::Duck(value) => ("duck", Some(switch(value).into())),
             Command::List => ("list", None),
             Command::Status => ("status", None),
         }
@@ -75,7 +80,7 @@ impl Command {
         let (name, arg) = self.parts();
         let mut value = json!({ "cmd": name });
         if let Some(arg) = arg {
-            value["arg"] = arg.into();
+            value["arg"] = arg.as_ref().into();
         }
         if let Some(token) = token {
             value["token"] = token.into();
@@ -118,6 +123,7 @@ mod tests {
     #[test]
     fn roundtrip() {
         let commands = [
+            Command::Add(vec!["/музыка/раз два.mp3".into(), "/b.wav".into()]),
             Command::Play("два слова \"и\"\nперенос".into()),
             Command::Stop(None),
             Command::Stop(Some("7".into())),
