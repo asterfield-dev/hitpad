@@ -1,11 +1,11 @@
-//! Значок трея для Windows, нарисованный под размер панели задач. Готовую картинку Slint
-//! отдаёт как есть, панель её ужимает, и края плиток мажутся.
+//! The Windows icon in the tray, drawn for the size of the taskbar. Slint gives a ready picture
+//! as it is, the taskbar shrinks it, and the edges of the tiles smear.
 //!
-//! Фигура та же, что в scripts/icon.py. macOS и Linux берут картинку, которую пишет он.
+//! The shape is that of scripts/icon.py. macOS and Linux take the picture it writes.
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
-/// Плитка, зазор и левый верхний угол фигуры, px.
+/// The tile, the gap and the top left corner of the shape, px.
 #[derive(Debug, PartialEq)]
 struct Grid {
     tile: u32,
@@ -18,12 +18,12 @@ impl Grid {
     fn of(size: u32) -> Self {
         let (tile, gap) = (size / 4, (size + 7) / 16);
         let (width, height) = (3 * tile + 2 * gap, 3 * tile + gap);
-        // Лишний пиксель сверху: хвост лёгкий, и по центру фигура выглядит поднятой.
+        // The spare pixel goes on top: the tail is light, and a centred shape looks raised.
         Self { tile, gap, left: (size - width) / 2, top: (size - height).div_ceil(2) }
     }
 }
 
-/// Три плитки, под ними пузырь на две плитки с хвостом вниз влево и ещё одна плитка.
+/// Three tiles, under them a two tile bubble with a tail down and left, and one more tile.
 pub fn draw(size: u32, [r, g, b]: [u8; 3]) -> SharedPixelBuffer<Rgba8Pixel> {
     let Grid { tile, gap, left, top } = Grid::of(size);
     let mut buffer = SharedPixelBuffer::new(size, size);
@@ -39,7 +39,7 @@ pub fn draw(size: u32, [r, g, b]: [u8; 3]) -> SharedPixelBuffer<Rgba8Pixel> {
         }
         row(0, step + y, step + tile, 255);
         row(2 * step, step + y, tile, 255);
-        // Край хвоста идёт под 45° и делит крайний пиксель строки пополам.
+        // The edge of the tail runs at 45° and halves the last pixel of the row.
         let whole = tile - 1 - y;
         row(0, step + tile + y, whole, 255);
         row(whole, step + tile + y, 1, 128);
@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn only_the_tail_has_half_tones() {
-        // Свой масштаб в Windows даёт и размеры между обычными.
+        // A custom scale in Windows gives sizes between the usual ones too.
         for size in 16..=64 {
             let Grid { tile, gap, left, top } = Grid::of(size);
             let tail = top + 2 * tile + gap;
@@ -74,11 +74,11 @@ mod tests {
                 match pixel.a {
                     0 => {}
                     255 => solid += 1,
-                    // x + y от угла хвоста: ровно его косой край.
+                    // x + y from the corner of the tail: exactly its slanted edge.
                     _ => assert_eq!((x + y) - (left + tail), tile - 1, "{size} px: {x}, {y}"),
                 }
             }
-            // Четыре плитки, пузырь на две плитки с зазором и хвост без косого края.
+            // Four tiles, a two tile bubble with its gap, and the tail without the slanted edge.
             assert_eq!(solid, 6 * tile * tile + gap * tile + tile * (tile - 1) / 2, "{size} px");
         }
     }

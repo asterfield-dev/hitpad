@@ -1,4 +1,4 @@
-//! Первая настройка: одна страница, где строки сами получают отметки.
+//! The first setup: one page where the rows get their check marks by themselves.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -14,14 +14,14 @@ use slint::ComponentHandle;
 use crate::app::App;
 use crate::{post, ui, with};
 
-/// Проверка наушников играет под своим номером: в библиотеке такого не бывает.
+/// The test of the headphones plays under a number of its own: the library never has it.
 const TEST: u32 = u32::MAX - 1;
-/// Громче этого в комнате говорит уже человек, а не вентилятор.
+/// Louder than this in a room is a person who speaks and not a fan.
 const VOICE_DB: f32 = -42.0;
 const EVERY: Duration = Duration::from_secs(1);
 
-/// Звуки для начала. Свои: их считает scripts/sounds.py.
-const STARTER: [(&str, &[u8]); 6] = [
+/// The starter sounds. Our own: scripts/sounds.py makes them.
+pub const STARTER: [(&str, &[u8]); 6] = [
     ("kvak", include_bytes!("../../../assets/starter/kvak.opus")),
     ("airhorn", include_bytes!("../../../assets/starter/airhorn.opus")),
     ("drums", include_bytes!("../../../assets/starter/drums.opus")),
@@ -32,7 +32,7 @@ const STARTER: [(&str, &[u8]); 6] = [
 
 #[derive(Default)]
 pub struct Setup {
-    /// Сколько кадров подряд слышен голос: один щелчок мыши отметки не стоит.
+    /// How many frames in a row a voice is heard: one click of a mouse is not worth a check mark.
     loud: u32,
     checked: Option<Instant>,
     checking: bool,
@@ -45,6 +45,7 @@ impl App {
         setup.on_test_output(|| with(|a| a.test_output()));
         setup.on_opened(|| with(|a| a.open_setup()));
         setup.on_finish(|| with(|a| a.finish_setup()));
+        setup.on_spare_picked(|| with(|a| a.open_cable_page()));
     }
 
     pub fn open_setup(&mut self) {
@@ -61,18 +62,11 @@ impl App {
     pub fn show_setup(&self) {
         let Some(ui) = &self.ui else { return };
         let setup = ui.global::<ui::Setup>();
-        setup.set_kind(if cfg!(target_os = "macos") {
-            ui::MicSetup::Driver
-        } else if cfg!(windows) {
-            ui::MicSetup::Download
-        } else {
-            ui::MicSetup::Builtin
-        });
         setup.set_voice_heard(false);
         setup.set_output_tested(false);
         setup.set_heard(false);
         setup.set_starter_available(self.lib.sounds().is_empty());
-        // Выбор устройств здесь тот же, что в настройках, и читается так же.
+        // The choice of devices is the same as in the settings and is read the same way.
         ui.global::<ui::Prefs>().set_page(ui::SettingsPage::Devices);
         setup.set_open(true);
         self.show_devices();
@@ -85,7 +79,7 @@ impl App {
         let heard = setup.get_heard();
         setup.set_open(false);
         if heard {
-            // Выбрать микрофон в Discord уже получилось, напоминать не о чем.
+            // The microphone is chosen in Discord already, there is nothing to remind of.
             self.lib.settings.seen_discord_hint = true;
             self.discord_explained();
         }
@@ -99,9 +93,10 @@ impl App {
         if starter {
             self.add_starter_sounds();
         }
+        self.start_queue();
     }
 
-    /// Вызывается с каждым кадром индикаторов.
+    /// Called with every frame of the meters.
     pub fn setup_tick(&mut self, s: &Snapshot) {
         let Some(ui) = &self.ui else { return };
         let setup = ui.global::<ui::Setup>();
@@ -123,7 +118,7 @@ impl App {
                 let found = virtual_mic::listeners();
                 post(move |a| a.listeners_found(&found));
             });
-            // VB-CABLE ставят в другом окне: замечаем его, не дожидаясь фокуса.
+            // VB-CABLE is installed in another window: notice it without waiting for the focus.
             self.recheck_driver();
         }
     }
@@ -137,11 +132,11 @@ impl App {
         setup.set_listener(found.names.join(", ").into());
     }
 
-    // ---- Проверка наушников ----
+    // ---- The test of the headphones ----
 
     fn test_output(&mut self) {
         if let Some(test) = &self.setup.test {
-            let voice = test_voice(test);
+            let voice = starter_voice(TEST, test);
             self.engine.trigger(voice, Press::Down);
             self.wake_live();
             return;
@@ -159,7 +154,7 @@ impl App {
         });
     }
 
-    // ---- Звуки для начала ----
+    // ---- The starter sounds ----
 
     fn add_starter_sounds(&mut self) {
         let tmp = self.lib.tmp_dir();
@@ -190,7 +185,7 @@ impl App {
     }
 }
 
-fn unpack((name, bytes): (&str, &[u8]), tmp: &Path) -> io::Result<Prepared> {
+pub fn unpack((name, bytes): (&str, &[u8]), tmp: &Path) -> io::Result<Prepared> {
     std::fs::create_dir_all(tmp)?;
     let file: PathBuf = tmp.join(format!("{name}.opus"));
     std::fs::write(&file, bytes)?;
@@ -199,12 +194,12 @@ fn unpack((name, bytes): (&str, &[u8]), tmp: &Path) -> io::Result<Prepared> {
     result.map_err(io::Error::other)
 }
 
-fn test_voice(test: &Prepared) -> Voice {
+pub fn starter_voice(id: u32, sound: &Prepared) -> Voice {
     Voice {
-        id: TEST,
-        path: test.wav.clone(),
+        id,
+        path: sound.wav.clone(),
         start: 0,
-        end: test.frames,
+        end: sound.frames,
         fade_in: 0,
         fade_out: RATE / 100,
         gain_db: 0.0,

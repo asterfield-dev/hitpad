@@ -1,12 +1,7 @@
 //! The field of dots: still on an empty screen, with rings running through it while files are
 //! held over the window. Drawn as a white mask, the window gives it a colour.
 
-use std::time::{Duration, Instant};
-
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
-
-use crate::app::App;
-use crate::{shell, ui, with};
+use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
 /// From the middle of one dot to the middle of the next, logical px.
 const STEP: f32 = 12.0;
@@ -25,7 +20,7 @@ const SIZES: usize = 40;
 
 /// The dots of every size for one scale of the screen.
 pub struct Dots {
-    scale: f32,
+    pub scale: f32,
     step: usize,
     stamps: Vec<Rgba8Pixel>,
 }
@@ -53,6 +48,19 @@ impl Dots {
     /// `width` and `height` in physical px, `at` is the middle of the rings in logical ones,
     /// `time` in seconds since the field opened. `None`: a field that stands still.
     pub fn draw(&self, width: u32, height: u32, at: (f32, f32), time: Option<f32>) -> Image {
+        self.paint(width, height, |x, y| radius((x - at.0).hypot(y - at.1), time))
+    }
+
+    /// Small dots everywhere, and the rings of the hits run through them.
+    #[cfg(any(target_os = "macos", test))]
+    pub fn struck(&self, width: u32, height: u32, hits: &[Hit]) -> Image {
+        self.paint(width, height, |x, y| {
+            SMALL + (LARGE - SMALL) * hits.iter().map(|hit| hit.crest(x, y)).sum::<f32>().min(1.0)
+        })
+    }
+
+    /// `radius` of the dot whose middle is there, all in logical px.
+    fn paint(&self, width: u32, height: u32, radius: impl Fn(f32, f32) -> f32) -> Image {
         let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
         let (w, h, step) = (width as usize, height as usize, self.step);
         if w == 0 || h == 0 {
@@ -64,8 +72,8 @@ impl Dots {
         let middle = |n: usize, from: usize| ((from + n * step) as f32 + step as f32 / 2.0) / self.scale;
         for row in 0..h / step {
             for column in 0..w / step {
-                let away = (middle(column, left) - at.0).hypot(middle(row, top) - at.1);
-                let size = (radius(away, time) / LARGE * SIZES as f32).round() as usize;
+                let radius = radius(middle(column, left), middle(row, top));
+                let size = (radius / LARGE * SIZES as f32).round() as usize;
                 let stamp = &self.stamps[size.min(SIZES) * step * step..];
                 for y in 0..step {
                     let to = (top + row * step + y) * w + left + column * step;
@@ -77,66 +85,31 @@ impl Dots {
     }
 }
 
-/// The rings while files are held over the window.
-pub struct Rings {
-    since: Instant,
-    dots: Option<Dots>,
-    at: Option<(f32, f32)>,
-    /// Runs as long as it lives.
-    _timer: Timer,
+/// A hit on a tile of the window that installs, which only macOS has: one ring that runs from it
+/// and fades.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Clone)]
+pub struct Hit {
+    pub at: (f32, f32),
+    /// In seconds.
+    pub age: f32,
+    /// How high the ring is, 0..=1.
+    pub force: f32,
 }
 
-impl Rings {
-    pub fn start() -> Self {
-        let timer = Timer::default();
-        timer.start(TimerMode::Repeated, Duration::from_millis(33), || with(|a| a.draw_rings()));
-        Self { since: Instant::now(), dots: None, at: None, _timer: timer }
-    }
-}
+#[cfg(any(target_os = "macos", test))]
+impl Hit {
+    /// How far the ring runs in a second and how wide it is, logical px.
+    const SPEED: f32 = 620.0;
+    const WIDTH: f32 = 52.0;
+    /// When nothing is left of it, seconds.
+    pub const LIFE: f32 = 1.1;
 
-impl App {
-    pub fn draw_rings(&mut self) {
-        let (Some(rings), Some(ui)) = (&mut self.rings, &self.ui) else { return };
-        let still = self.lib.settings.reduce_motion;
-        if still && rings.dots.is_some() {
-            return;
-        }
-        let (size, scale) = (ui.window().size(), ui.window().scale_factor());
-        // The system says nothing while the files move, so we ask it where the pointer is.
-        let at = shell::pointer(ui.window())
-            .or(rings.at)
-            .unwrap_or((size.width as f32 / scale / 2.0, size.height as f32 / scale / 2.0));
-        // The rings catch up with the files and do not jump after them.
-        let at = match rings.at {
-            Some(old) => (old.0 + (at.0 - old.0) * 0.3, old.1 + (at.1 - old.1) * 0.3),
-            None => at,
-        };
-        rings.at = Some(at);
-        if rings.dots.as_ref().is_none_or(|dots| dots.scale != scale) {
-            rings.dots = Some(Dots::new(scale));
-        }
-        let Some(dots) = &rings.dots else { return };
-        let time = (!still).then(|| rings.since.elapsed().as_secs_f32());
-        ui.global::<ui::Dots>().set_rings(dots.draw(size.width, size.height, at, time));
+    /// How high it is in this place now, 0..=1.
+    pub fn crest(&self, x: f32, y: f32) -> f32 {
+        let from = ((x - self.at.0).hypot(y - self.at.1) - self.age * Self::SPEED) / Self::WIDTH;
+        (-from * from).exp() * self.force * (1.0 - self.age / Self::LIFE).max(0.0)
     }
-
-    pub fn forget_rings(&self) {
-        if let (None, Some(ui)) = (&self.rings, &self.ui) {
-            ui.global::<ui::Dots>().set_rings(Image::default());
-        }
-    }
-}
-
-/// The still field is drawn when the window says how much room it has.
-pub fn bind(window: &ui::AppWindow) {
-    let weak = window.as_weak();
-    window.global::<ui::Dots>().on_placed(move |width, height| {
-        let Some(ui) = weak.upgrade() else { return };
-        let scale = ui.window().scale_factor();
-        let px = |length: f32| (length * scale).round().max(0.0) as u32;
-        let field = Dots::new(scale).draw(px(width), px(height), (width / 2.0, height / 2.0), None);
-        ui.global::<ui::Dots>().set_still(field);
-    });
 }
 
 fn radius(away: f32, time: Option<f32>) -> f32 {
@@ -182,6 +155,14 @@ mod tests {
         let at = |time| weigh(&dots.draw(1200, 1200, (300.0, 300.0), Some(time)), 720, 600, 24);
         assert!(at(5.0) != at(5.0 + RING / SPEED / 2.0));
         assert_eq!(at(5.0), at(5.0 + RING / SPEED));
+    }
+
+    #[test]
+    fn a_hit_runs_away_and_fades() {
+        let crest = |age, x| Hit { at: (100.0, 100.0), age, force: 1.0 }.crest(x, 100.0);
+        assert!(crest(0.0, 100.0) > 0.99 && crest(0.0, 400.0) < 0.01);
+        assert!(crest(0.5, 100.0) < 0.01 && crest(0.5, 100.0 + 0.5 * Hit::SPEED) > 0.4);
+        assert_eq!(crest(Hit::LIFE, 100.0 + Hit::LIFE * Hit::SPEED), 0.0);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Linux: рамка системная, на X11 панель ставим сами, на Wayland её ставит композитор.
+//! Linux: the frame is the system's, on X11 we place the panel, on Wayland the compositor does.
 
 use slint::winit_030::winit::dpi::PhysicalPosition;
 use slint::winit_030::winit::platform::x11::{WindowAttributesExtX11, WindowType};
@@ -14,8 +14,8 @@ pub fn attributes(attrs: WindowAttributes, mini: bool) -> WindowAttributes {
     if !mini {
         return attrs;
     }
-    // Такие окна не показывают на панели задач. Тип читают при появлении окна,
-    // потом менять поздно. На Wayland подобного нет.
+    // Such windows are not shown on the taskbar. The type is read when the window appears,
+    // changing it later is too late. Wayland has nothing like it.
     //
     // The position itself does not matter, but having one marks it as chosen by us. Without
     // the mark a window manager puts the panel where it likes, whatever we asked before.
@@ -71,31 +71,37 @@ pub fn pointer(window: &Window) -> Option<(f32, f32)> {
     Some(((i32::from(at.root_x) - zero.x) as f32 / scale, (i32::from(at.root_y) - zero.y) as f32 / scale))
 }
 
-/// Координаты из сигнала StatusNotifierItem Slint не отдаёт, а указатель ещё над значком.
+/// Slint does not give out the coordinates from the StatusNotifierItem signal, and the pointer is
+/// still over the icon.
 pub fn tray_clicked() -> Option<Spot> {
     let desktop = Desktop::ask()?;
     let (x, y) = desktop.pointer;
     Some(Spot { icon: Rect { x, y, w: 0.0, h: 0.0 }, area: desktop.area, scale: None })
 }
 
-/// Правый угол у той панели, что отъела место: сверху, как в GNOME, или снизу.
+/// The right button opens the menu of the desktop and does not come to us.
+pub fn tray_clicked_right() -> bool {
+    false
+}
+
+/// The right corner by the panel that took the room: at the top, as in GNOME, or at the bottom.
 pub fn tray_corner() -> Option<Spot> {
     let Desktop { screen, area, .. } = Desktop::ask()?;
     let y = if area.y > screen.y { area.y } else { area.y + area.h };
     Some(Spot { icon: Rect { x: area.x + area.w, y, w: 0.0, h: 0.0 }, area, scale: None })
 }
 
-/// Экран X11, над которым сейчас указатель.
+/// The X11 screen the pointer is over now.
 struct Desktop {
     pointer: (f64, f64),
     screen: Rect,
-    /// Без панелей.
+    /// Without the panels.
     area: Rect,
 }
 
 impl Desktop {
     fn ask() -> Option<Self> {
-        // К X11 под Wayland не идём: это запустило бы Xwayland.
+        // Under Wayland we do not go to X11: that would start Xwayland.
         if super::wayland() {
             return None;
         }
@@ -109,7 +115,7 @@ impl Desktop {
             .into_iter()
             .find(|m| (m.x..m.x + m.w).contains(&pointer.0) && (m.y..m.y + m.h).contains(&pointer.1))
             .unwrap_or(whole);
-        // Рабочая область в X11 одна на все экраны сразу.
+        // In X11 there is one work area for all screens at once.
         let area = work_area(&x11, root.root).and_then(|work| overlap(work, screen)).unwrap_or(screen);
         Some(Self { pointer, screen, area })
     }

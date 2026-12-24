@@ -1,5 +1,5 @@
 import { Theme, Button, Icons, Meter, Section, Row, Slot } from "../../kit/kit.slint";
-import { DriverState, LinkState, Live, Prefs } from "../../state.slint";
+import { DriverState, LinkState, Live, MicSetup, Mixer, Prefs, Setup } from "../../state.slint";
 import { Columns, Lamp, ListRow, SliderRow, SwitchRow } from "parts.slint";
 
 export global Links {
@@ -10,35 +10,98 @@ export global Links {
     }
 }
 
+// The words about how the sounds get into a call: that is a matter of the system.
+export global Way {
+    public pure function title(kind: MicSetup) -> string {
+        // i18n: Title of a step: kvak adds the sounds to the microphone the person already uses.
+        return kind == MicSetup.inline ? @tr("Sounds in your microphone") : @tr("Virtual microphone");
+    }
+    public pure function ready(kind: MicSetup, name: string) -> string {
+        // i18n: {} is the name of the microphone the person uses.
+        return kind == MicSetup.inline ? @tr("“{}” now carries the sounds too", name) : @tr("microphone" => "{} is ready", name);
+    }
+    public pure function why(kind: MicSetup) -> string {
+        if kind == MicSetup.inline { return @tr("Others hear the sounds together with your voice"); }
+        if kind == MicSetup.download { return @tr("Install VB-CABLE and kvak will notice it"); }
+        // i18n: It: the virtual microphone. Others: people in the call.
+        return @tr("Others hear you and the sounds through it");
+    }
+    public pure function press(kind: MicSetup, busy: bool) -> string {
+        if kind == MicSetup.inline {
+            return busy ? @tr("button, adds the sounds to the microphone" => "Turning on…") : @tr("button, adds the sounds to the microphone" => "Turn on");
+        }
+        if busy { return @tr("button, installs the virtual microphone" => "Installing…"); }
+        return kind == MicSetup.download ? @tr("Download VB-CABLE") : @tr("button, installs the virtual microphone" => "Install");
+    }
+    public pure function undo(kind: MicSetup) -> string {
+        return kind == MicSetup.inline ? @tr("button, takes the sounds out of the microphone" => "Turn off")
+            : @tr("button, removes the virtual microphone" => "Uninstall");
+    }
+    public pure function pick(kind: MicSetup, name: string) -> string {
+        // i18n: There: in Discord, a game or OBS.
+        if kind == MicSetup.inline { return @tr("Nothing to change there: keep your usual microphone"); }
+        // i18n: {} is the name of the virtual microphone. There: in Discord, a game or OBS.
+        return @tr("Pick the {} microphone there", name);
+    }
+}
+
 export component DevicesPage inherits VerticalLayout {
+    property <bool> inline: Setup.kind == MicSetup.inline;
+    // What failed is said where the button is.
+    property <bool> offered: Prefs.inline != DriverState.unsupported;
+    property <string> error: root.offered ? "" : Prefs.driver-error;
     spacing: Theme.group;
 
     HorizontalLayout {
         spacing: Theme.gap;
         Lamp {
             on: Prefs.driver == DriverState.ready;
-            icon: Prefs.driver == DriverState.ready ? Icons.check : Prefs.driver-error != "" ? Icons.warning : Icons.mic;
+            icon: Prefs.driver == DriverState.ready ? Icons.check : root.error != "" ? Icons.warning : Icons.mic;
         }
         Row {
             horizontal-stretch: 1;
-            title: Prefs.driver == DriverState.ready ? Prefs.driver-name : @tr("Virtual microphone");
-            hint: Prefs.driver-error != "" ? Prefs.driver-error
+            title: Prefs.driver == DriverState.ready ? Prefs.driver-name : Way.title(Setup.kind);
+            hint: root.error != "" ? root.error
+                : Prefs.driver-note != "" ? Prefs.driver-note
+                // i18n: It: the microphone the person already uses, kvak has added the sounds to it.
+                : Prefs.driver == DriverState.ready && root.inline ? @tr("It carries the sounds too. Turn noise suppression off in Discord: it removes them")
                 // i18n: It: the virtual microphone.
                 : Prefs.driver == DriverState.ready ? @tr("Pick it as the microphone in Discord and turn noise suppression off there")
                 : Prefs.driver == DriverState.restart ? @tr("Restart the computer to finish")
                 : Prefs.driver == DriverState.unsupported ? @tr("Does not work on this system")
                 // i18n: It: the virtual microphone.
                 : @tr("Without it only you hear the sounds");
-            bad: Prefs.driver-error != "";
-            if Prefs.driver == DriverState.ready: Button {
-                text: @tr("button, removes the virtual microphone" => "Uninstall");
+            bad: root.error != "";
+            // VB-CABLE has an uninstaller of its own.
+            if Prefs.driver == DriverState.ready && Setup.kind != MicSetup.download: Button {
+                text: Way.undo(Setup.kind);
                 clicked => { Prefs.driver-remove(); }
             }
             if Prefs.driver == DriverState.missing || Prefs.driver == DriverState.installing: Button {
-                text: Prefs.driver == DriverState.installing ? @tr("button, installs the virtual microphone" => "Installing…") : @tr("button, installs the virtual microphone" => "Install");
+                text: Way.press(Setup.kind, Prefs.driver == DriverState.installing);
                 main: true;
                 enabled: Prefs.driver == DriverState.missing;
                 clicked => { Prefs.driver-install(); }
+            }
+        }
+    }
+
+    if root.offered: HorizontalLayout {
+        spacing: Theme.gap;
+        Lamp {
+            on: false;
+            icon: Prefs.driver-error != "" ? Icons.warning : Icons.mic;
+        }
+        Row {
+            horizontal-stretch: 1;
+            title: Way.title(MicSetup.inline);
+            // i18n: The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+            hint: Prefs.driver-error != "" ? Prefs.driver-error : @tr("Works without VB-CABLE: in Discord you pick your usual microphone");
+            bad: Prefs.driver-error != "";
+            Button {
+                text: Way.press(MicSetup.inline, Prefs.inline == DriverState.installing);
+                enabled: Prefs.inline == DriverState.missing;
+                clicked => { Prefs.inline-install(); }
             }
         }
     }
@@ -63,7 +126,7 @@ export component DevicesPage inherits VerticalLayout {
                 }
             }
         }
-        SliderRow {
+        if Mixer.has-voice: SliderRow {
             title: @tr("microphone" => "Gain");
             hint: @tr("If others can barely hear you");
             value <=> Prefs.mic-gain-db;
@@ -89,7 +152,7 @@ export component DevicesPage inherits VerticalLayout {
         }
         SwitchRow {
             title: @tr("Hear the same as others");
-            hint: @tr("Your own voice and the ducking included");
+            hint: Mixer.has-voice ? @tr("Your own voice and the ducking included") : @tr("With the ducking and the volume for others");
             checked <=> Prefs.hear-mix;
         }
     }

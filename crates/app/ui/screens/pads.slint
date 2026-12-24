@@ -338,7 +338,7 @@ component PadCell inherits Rectangle {
     accessible-description: root.pad.hotkey;
     accessible-checkable: true;
     accessible-checked: root.pad.playing;
-    accessible-action-default => { Pads.down(root.pad.id); Pads.up(root.pad.id); }
+    accessible-action-default => { Pads.tap(root.pad.id); }
 
     body := Arrive {
         order: root.column + root.at-row - root.first-row;
@@ -458,10 +458,7 @@ export component PadsView inherits Rectangle {
     public function take-focus() { keys.focus(); }
     // Presses the current tile: Enter in the search plays the first one found.
     public function tap-current() {
-        if root.count > 0 {
-            Pads.down(Pads.items[Pads.current].id);
-            Pads.up(Pads.items[Pads.current].id);
-        }
+        if root.count > 0 { Pads.tap(Pads.items[Pads.current].id); }
     }
     function go(index: int) {
         Pads.current = index.clamp(0, max(0, root.count - 1));

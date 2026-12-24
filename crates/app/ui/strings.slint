@@ -1,13 +1,13 @@
-// Форматы чисел и строки, которые нужны Rust. Остальные подписи живут в экранах.
+// Formats of numbers and the text Rust needs. The other labels live in the screens.
 
 export global Fmt {
-    // Разделитель берём от выбранного языка, а не от системы: иначе в русском
-    // интерфейсе на английской системе появится «1.2 с».
+    // The decimal separator is that of the chosen language, not of the system: else a Russian
+    // window on an English system would say "1.2 с".
     pure function localized(text: string) -> string {
         return text.replace-all(Platform.decimal-separator, @tr("decimal mark" => "."));
     }
 
-    // Целое пишем целым, остальное с одним знаком.
+    // A whole number is written as whole, the rest with one digit.
     public pure function number(value: float) -> string {
         if abs(value - round(value)) < 0.05 { return round(abs(value)); }
         return localized(abs(value).to-fixed(1));
@@ -19,7 +19,7 @@ export global Fmt {
 
     public pure function db(value: float) -> string { return @tr("unit" => "{} dB", signed(value)); }
 
-    // LUFS и пороги: плюс перед ними не пишут.
+    // LUFS and thresholds: no plus sign before them.
     public pure function level(value: float) -> string { return (value < -0.05 ? "−" : "") + number(value); }
 
     public pure function percent(part: float) -> string { return @tr("unit" => "{}%", round(part * 100)); }
@@ -29,7 +29,7 @@ export global Fmt {
         return @tr("unit, milliseconds" => "{} ms", round(value));
     }
 
-    // Длительность звука: короткие в секундах с десятыми, от минуты «1:24».
+    // The length of a sound: short ones in seconds with tenths, from a minute on "1:24".
     public pure function duration(seconds: float) -> string {
         if seconds < 9.95 { return @tr("unit, seconds" => "{} s", localized(max(0.1, seconds).to-fixed(1))); }
         if seconds < 59.5 { return @tr("unit, seconds" => "{} s", round(seconds)); }
@@ -50,7 +50,7 @@ export global Fmt {
     }
 }
 
-// Переводы для строк, которые собирает контроллер: ui.global::<Tr>().invoke_undo().
+// Translations for the text the controller puts together: ui.global::<Tr>().invoke_undo().
 export global Tr {
     public pure function undo() -> string { return @tr("button, brings a deleted sound back" => "Undo"); }
     // i18n: A sound was deleted, {} is its name.
@@ -60,13 +60,19 @@ export global Tr {
     public pure function sounds-added(count: int) -> string { return @tr("{n} sound added" | "{n} sounds added" % count); }
     public pure function not-audio(name: string) -> string { return @tr("“{}” has no sound in it", name); }
     public pure function file-missing(name: string) -> string { return @tr("The file for “{}” is gone", name); }
+    // i18n: {} says why, in English: it comes from the system.
+    public pure function system-settings-closed(reason: string) -> string { return @tr("Could not open the system settings: {}", reason); }
+    // i18n: A page in the browser. {} says why, in English: it comes from the system.
+    public pure function page-not-opened(reason: string) -> string { return @tr("Could not open the page: {}", reason); }
+    // i18n: {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
+    public pure function theme-broken(name: string, mistake: string) -> string { return @tr("The theme “{0}” has a mistake: {1}", name, mistake); }
     public pure function save-failed(reason: string) -> string { return @tr("Could not save: {}", reason); }
-    // Почему файл не добавился.
+    // Why a file was not added.
     public pure function not-supported(name: string) -> string { return @tr("Could not read “{}”: this format is not supported", name); }
     public pure function too-long(name: string) -> string { return @tr("“{}” is longer than three hours", name); }
     public pure function not-readable(name: string, reason: string) -> string { return @tr("Could not open “{0}”: {1}", name, reason); }
     public pure function damaged(name: string) -> string { return @tr("“{}” is damaged", name); }
-    // Файлы данных не прочитались при запуске. backup: куда отложен прежний файл.
+    // The data files could not be read at the start. backup: where the old file was put.
     public pure function library-broken(count: int, backup: string) -> string {
         // i18n: {} is a path to a file.
         return @tr("The sound list was damaged, {n} sound recovered. The old file: {}"
@@ -80,10 +86,11 @@ export global Tr {
             ? @tr("Add Ctrl, Alt or ⌘, or you will not be able to type with this key")
             : @tr("Add Ctrl or Alt, or you will not be able to type with this key");
     }
-    // Почему драйвер не поставился: 0 нет файлов, 1 ошибка установщика (detail),
-    // 2 установщик отработал впустую, 3 detail как есть,
+    // Why the driver was not installed: 0 no files, 1 an error of the installer (detail),
+    // 2 the installer did nothing, 3 detail as it is,
     // 4 files of another build, 5 no pactl, 6 no sound server (detail), 7 no list of devices
-    // (detail), 8 VB-CABLE is removed by its own installer.
+    // (detail), 8 VB-CABLE is removed by its own installer, 9 the effect on the microphone did
+    // not work, 10 no microphone.
     public pure function driver-error(kind: int, detail: string) -> string {
         if kind == 0 { return @tr("The driver files were not found"); }
         if kind == 1 { return @tr("The installer failed: {}", detail); }
@@ -97,19 +104,31 @@ export global Tr {
         if kind == 7 { return @tr("The system did not give the list of devices: {}", detail); }
         // i18n: VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
         if kind == 8 { return @tr("Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"); }
+        // i18n: kvak tried to add its sounds to the microphone of the person.
+        if kind == 9 { return @tr("The microphone did not work with the sounds, so everything is back as it was"); }
+        if kind == 10 { return @tr("No microphone found. Plug one in and kvak will use it"); }
         return detail;
+    }
+    // Windows, where the sounds go into the microphone of the person. 0 somebody took them out,
+    // 1 the voice is no longer cleaned, 2 not every program hears them, 3 it does not work here.
+    public pure function driver-note(kind: int) -> string {
+        if kind == 0 { return @tr("Windows took the sounds out of your microphone. Turn them on again"); }
+        // i18n: The sounds: those kvak adds to the microphone.
+        if kind == 1 { return @tr("Windows no longer cleans your voice of noise in calls. Without the sounds it will again"); }
+        if kind == 2 { return @tr("Some programs hear only your voice"); }
+        return @tr("On this Windows the sounds reach others only through VB-CABLE");
     }
     // macOS runs a program just downloaded from a copy that is gone tomorrow.
     // i18n: Why start at login cannot be turned on. Applications: the folder of macOS.
     public pure function autostart-translocated() -> string { return @tr("Move kvak to the Applications folder first"); }
-    // Окно пароля macOS. Дальше система сама просит пароль администратора.
+    // The password window of macOS. After it the system itself asks for the password of an administrator.
     // i18n: Text of the macOS password dialog, a request for the password follows it.
     public pure function install-prompt() -> string { return @tr("kvak is installing the Kvak Microphone virtual microphone."); }
     // i18n: Text of the macOS password dialog, a request for the password follows it.
     public pure function uninstall-prompt() -> string { return @tr("kvak is removing the Kvak Microphone virtual microphone."); }
     // i18n: {} is a key combination, such as Ctrl+Shift+K.
     public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
-    // Имена звуков для начала, ключи как у STARTER в setup.rs.
+    // Names of the starter sounds, the keys are those of STARTER in setup.rs.
     public pure function starter-name(key: string) -> string {
         // i18n: Names given to the six sounds kvak can add at the start.
         if key == "airhorn" { return @tr("starter sound" => "Air horn"); }

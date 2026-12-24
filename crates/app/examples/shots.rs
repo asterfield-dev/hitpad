@@ -1,8 +1,8 @@
-//! Снимки всех экранов без окна: `cargo run --example shots -- <папка> [часть имени]`.
+//! Pictures of all screens with no window: `cargo run --example shots -- <folder> [part of a name]`.
 //! After them: `--scale=1.25`, `--theme=light`, `--language=de`, `--shape=0,4,24,1.3,96,44`,
 //! `--hide=search,meter`. A scene that begins with `film`
 //! leaves several pictures of one motion, the number is the milliseconds since it began.
-//! Время и ввод управляются отсюда, поэтому снимки повторяются точь-в-точь.
+//! Time and input are driven from here, so the pictures repeat exactly.
 
 mod common;
 #[path = "common/stage.rs"]
@@ -35,6 +35,14 @@ fn full(size: (u32, u32)) -> Stage {
     stage
 }
 
+/// Windows with the effect in the microphone of the person.
+fn inline(ui: &AppWindow) {
+    ui.global::<Setup>().set_kind(MicSetup::Inline);
+    ui.global::<Mixer>().set_has_voice(false);
+    ui.global::<Prefs>().set_driver(DriverState::Ready);
+    ui.global::<Prefs>().set_driver_name("Rode NT-USB Mini".into());
+}
+
 fn long_names() -> Vec<Pad> {
     let mut list = common::pads();
     let names = [
@@ -55,7 +63,7 @@ fn long_names() -> Vec<Pad> {
     list
 }
 
-/// Сорок звуков: своего списка хватает на двадцать четыре.
+/// Forty sounds: its own list is enough for twenty four.
 fn many() -> Vec<Pad> {
     let mut list = common::pads();
     let more: Vec<Pad> = list.iter().take(16).cloned().map(|pad| Pad { id: pad.id + 100, ..pad }).collect();
@@ -63,7 +71,7 @@ fn many() -> Vec<Pad> {
     list
 }
 
-/// Место под светофор, как его отдаёт macOS со строкой 52 px.
+/// Room for the lights, as macOS gives it with a 52 px row.
 const LEAD: f32 = 92.0;
 
 fn mac(size: (u32, u32)) -> Stage {
@@ -73,7 +81,7 @@ fn mac(size: (u32, u32)) -> Stage {
     stage
 }
 
-/// Первая настройка перед одним нажатием «Установить».
+/// The first setup before one press of "Install".
 fn setup(stage: &Stage, change: impl FnOnce(&Setup, &Prefs)) {
     let (setup, prefs) = (stage.ui.global::<Setup>(), stage.ui.global::<Prefs>());
     setup.set_kind(MicSetup::Driver);
@@ -203,7 +211,7 @@ const SCENES: &[Scene] = &[
                 all.iter().filter(|p| p.name.to_lowercase().contains(&query)).cloned().collect();
             pads.set_items(ModelRc::new(VecModel::from(found)));
         });
-        // Печать в пустом окне должна сама попасть в поиск.
+        // Typing into an empty window must land in the search by itself.
         for letter in ["з", "в", "о"] {
             stage.key(letter);
         }
@@ -686,6 +694,36 @@ const SCENES: &[Scene] = &[
         });
         stage.save(&png(name));
     }),
+    ("inline-main", |name| {
+        let stage = full(NORMAL);
+        inline(&stage.ui);
+        stage.ui.global::<Banner>().set_kind(BannerKind::PickInDiscord);
+        stage.ui.global::<Banner>().set_detail("Rode NT-USB Mini".into());
+        stage.wait(600);
+        stage.save(&png(name));
+    }),
+    ("inline-mini", |name| {
+        let stage = Stage::mini(vec![]);
+        stage.ui.global::<Mixer>().set_has_voice(false);
+        stage.save(&png(name));
+    }),
+    ("cable-settings", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Setup>().set_kind(MicSetup::Download);
+        stage.settings(SettingsPage::Devices);
+        let prefs = stage.ui.global::<Prefs>();
+        prefs.set_driver(DriverState::Ready);
+        prefs.set_driver_name("CABLE Output".into());
+        prefs.set_inline(DriverState::Missing);
+        stage.wait(150);
+        stage.save(&png(name));
+    }),
+    ("inline-settings", |name| {
+        let stage = full(NORMAL);
+        inline(&stage.ui);
+        stage.settings(SettingsPage::Devices);
+        stage.save(&png(name));
+    }),
     ("film-setup-check", |name| {
         let stage = full(NORMAL);
         setup(&stage, |_, _| {});
@@ -708,6 +746,30 @@ const SCENES: &[Scene] = &[
         stage.key(Key::Tab);
         stage.key(Key::Tab);
         stage.key(Key::Tab);
+        stage.save(&png(name));
+    }),
+    ("install", |name| Stage::install(None, |_| {}).save(&png(name))),
+    ("install-plays", |name| {
+        let stage = Stage::install(Some((1, 0.28)), |install| {
+            let mut pad = install.get_pads().row_data(1).unwrap();
+            (pad.playing, pad.part) = (true, 0.4);
+            install.get_pads().set_row_data(1, pad);
+        });
+        stage.save(&png(name));
+    }),
+    ("install-copies", |name| {
+        let stage = Stage::install(None, |install| {
+            install.set_stage(InstallStage::Copying);
+            install.set_part(0.6);
+        });
+        stage.save(&png(name));
+    }),
+    ("install-done", |name| Stage::install(None, |i| i.set_stage(InstallStage::Done)).save(&png(name))),
+    ("install-failed", |name| {
+        let stage = Stage::install(None, |install| {
+            install.set_fault(InstallFault::Taken);
+            install.set_stage(InstallStage::Failed);
+        });
         stage.save(&png(name));
     }),
     ("mini-empty", |name| Stage::mini(vec![]).save(&png(name))),
@@ -765,7 +827,7 @@ const SCENES: &[Scene] = &[
     }),
 ];
 
-/// Самая длинная плашка: список звуков восстановлен, прежний файл отложен.
+/// The longest notice: the list of sounds is restored, the previous file is set aside.
 fn banner_error(name: &str, size: (u32, u32)) {
     let stage = full(size);
     let backup = "/Users/me/Library/Application Support/kvak/library.json.broken-2026-12-24-151302";
@@ -893,7 +955,7 @@ fn main() {
     let (flags, words): (Vec<_>, Vec<_>) = std::env::args().skip(1).partition(|arg| arg.starts_with("--"));
     stage::VIEW.set(view(&flags));
     let mut args = words.into_iter();
-    let out = PathBuf::from(args.next().expect("первый аргумент: папка для PNG"));
+    let out = PathBuf::from(args.next().expect("first argument: a folder for the PNG files"));
     let filter = args.next().unwrap_or_default();
     std::fs::create_dir_all(&out).unwrap();
     OUT.set(out);

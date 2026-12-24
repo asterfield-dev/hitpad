@@ -1,19 +1,20 @@
-//! Откуда берутся файлы: выбор, перетаскивание, очередь на разбор.
+//! Where files come from: the file dialog, drag and drop, the queue to read.
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 use kvak_library::ImportError;
+use slint::ComponentHandle;
 
 use crate::app::App;
-use crate::with;
+use crate::{ui, with};
 
 const EXTENSIONS: &[&str] = &[
     "mp3", "wav", "ogg", "oga", "opus", "flac", "m4a", "aac", "aiff", "aif", "mp4", "m4v", "mov", "mkv",
     "webm", "mka", "caf",
 ];
 
-/// Очередь добавления: «2 из 7».
+/// The queue of files: "2 of 7".
 #[derive(Default)]
 pub struct Queue {
     files: VecDeque<PathBuf>,
@@ -36,13 +37,17 @@ impl Queue {
         file
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
     pub fn clear(&mut self) {
         *self = Self::default();
     }
 }
 
-/// Системный выбор файлов. Асинхронно: окно выбора крутит свой цикл событий,
-/// и держать в это время состояние приложения нельзя.
+/// The file dialog of the system. Async: it runs an event loop of its own, and the state of
+/// the program must not be held meanwhile.
 pub fn pick_files() {
     let _ = slint::spawn_local(async {
         let dialog = rfd::AsyncFileDialog::new().add_filter("Audio, video", EXTENSIONS);
@@ -54,17 +59,28 @@ pub fn pick_files() {
 }
 
 impl App {
-    /// Добавляет файлы в очередь; папка раскрывается на один уровень.
+    /// Puts files into the queue; a folder is opened one level deep.
     pub fn import(&mut self, paths: Vec<PathBuf>) {
         let files: Vec<PathBuf> = paths.iter().flat_map(|p| expand(p)).collect();
         if files.is_empty() {
             return;
         }
         self.editing.queue.push(files);
-        if self.editing.is_idle() {
-            self.next_file();
-        } else {
+        // The sheet of a sound opens under the settings: nobody would see it there.
+        if self.ui.as_ref().is_some_and(|ui| ui.global::<ui::Prefs>().get_open()) {
+            self.leave_prefs();
+        }
+        self.start_queue();
+    }
+
+    /// Takes the first of the waiting files, if there is a place for it. The first setup covers the
+    /// sheet too, so until its end they wait.
+    pub fn start_queue(&mut self) {
+        let setup = self.ui.as_ref().is_some_and(|ui| ui.global::<ui::Setup>().get_open());
+        if !self.editing.is_idle() {
             self.show_queue();
+        } else if !self.editing.queue.is_empty() && self.lib.settings.setup_done && !setup {
+            self.next_file();
         }
     }
 
@@ -106,7 +122,7 @@ mod tests {
         q.push(vec!["a".into(), "b".into()]);
         assert_eq!(q.next(), Some("a".into()));
         assert_eq!((q.index, q.total), (1, 2));
-        // Файлы, брошенные по ходу дела, встают в ту же очередь.
+        // Files dropped in the meantime join the same queue.
         q.push(vec!["c".into()]);
         assert_eq!((q.next(), q.next()), (Some("b".into()), Some("c".into())));
         assert_eq!((q.index, q.total), (3, 3));

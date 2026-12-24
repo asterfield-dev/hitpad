@@ -1,5 +1,5 @@
 import { Theme, Button, Cell, Digits, Hint, Icon, Icons, Level, Meter, Probe } from "../kit/kit.slint";
-import { Live, LinkState, Mixer, Parts, Prefs } from "../state.slint";
+import { Live, LinkState, Mixer, Parts } from "../state.slint";
 
 // The microphone and its level. The same cells stand at the bottom of the mini panel.
 export component MicCell inherits Cell {
@@ -59,7 +59,7 @@ export component DuckCell inherits Cell {
             color: Mixer.duck-on ? Theme.ink : Theme.muted;
         }
         if root.number: Digits {
-            value: -Prefs.duck-depth-db;
+            value: -Mixer.duck-depth-db;
             ink: Mixer.duck-on ? Theme.ink : Theme.faint;
         }
         if root.words: Hint {
@@ -127,13 +127,14 @@ export component BottomBar inherits Rectangle {
     // The width of the window, see TopBar.room.
     in property <length> room;
 
-    property <bool> metered: Parts.microphone && Parts.meter;
+    property <bool> voice: Parts.microphone && Mixer.has-voice;
+    property <bool> metered: root.voice && Parts.meter;
     property <int> volumes: (Parts.my-volume ? 1 : 0) + (Parts.others-volume ? 1 : 0);
-    property <int> cells: root.volumes + (Parts.microphone ? 1 : 0) + (Parts.ducking ? 1 : 0) + (Parts.stop ? 1 : 0);
+    property <int> cells: root.volumes + (root.voice ? 1 : 0) + (Parts.ducking ? 1 : 0) + (Parts.stop ? 1 : 0);
     property <length> inner: root.room - 2 * Theme.edge - (root.cells - 1) * Theme.gap;
     // Both volumes are equally wide, so the longer name sets the least width.
     property <length> spare: root.inner
-        - (Parts.microphone ? needs.icon : 0px) - (root.metered ? Theme.near : 0px)
+        - (root.voice ? needs.icon : 0px) - (root.metered ? Theme.near : 0px)
         - (Parts.ducking ? needs.icon + needs.depth : 0px)
         - (Parts.stop ? needs.stop : 0px)
         - root.volumes * max(needs.me, needs.others);
@@ -142,14 +143,14 @@ export component BottomBar inherits Rectangle {
     property <length> meter: root.spare >= Theme.meter ? Theme.meter : root.spare >= Theme.meter-small ? Theme.meter-small : Theme.meter-least;
 
     // The widths are counted here and not by a layout: only so all the gaps come out equal.
-    property <length> mic-least: !Parts.microphone ? 0px : needs.icon + (root.metered ? Theme.near + root.meter : 0px);
+    property <length> mic-least: !root.voice ? 0px : needs.icon + (root.metered ? Theme.near + root.meter : 0px);
     property <length> duck-least: !Parts.ducking ? 0px : needs.icon + needs.depth + (root.words ? needs.depth-words : 0px);
     property <length> stop-least: !Parts.stop ? 0px : needs.stop;
     property <length> rest: root.inner - root.mic-least - root.duck-least - root.stop-least;
     // The volumes take what is left. Without them all the others share it.
     property <length> volume: root.volumes == 0 ? 0px : root.rest / root.volumes;
     property <length> extra: root.volumes > 0 ? 0px : root.rest / max(1, root.cells);
-    property <Place> mic: { shown: Parts.microphone, before: 0, from: 0px, size: root.mic-least + root.extra };
+    property <Place> mic: { shown: root.voice, before: 0, from: 0px, size: root.mic-least + root.extra };
     property <Place> duck: root.after(root.mic, Parts.ducking, root.duck-least + root.extra);
     property <Place> me: root.after(root.duck, Parts.my-volume, root.volume);
     property <Place> others: root.after(root.me, Parts.others-volume, root.volume);
@@ -173,7 +174,7 @@ export component BottomBar inherits Rectangle {
     vertical-stretch: 0;
     needs := Needs { }
 
-    if Parts.microphone: MicCell {
+    if root.voice: MicCell {
         x: root.left(root.mic);
         y: Theme.group;
         width: root.wide(root.mic);

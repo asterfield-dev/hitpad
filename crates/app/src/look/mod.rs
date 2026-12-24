@@ -198,6 +198,11 @@ impl Look {
     pub fn chosen(&self, at: i32) -> String {
         usize::try_from(at).ok().and_then(|at| self.names.get(at)).cloned().unwrap_or_default()
     }
+
+    /// No window shows the theme any more. `show_theme` begins to follow the file again.
+    pub fn stop_following(&mut self) {
+        self.watch = None;
+    }
 }
 
 impl App {
@@ -238,9 +243,8 @@ impl App {
             Base::Light => theme.get_light_colors(),
             Base::Color => theme.get_mark_colors(),
         };
-        let main = self.ui.as_ref().map(|w| sets(w.global()));
-        let colors = main.or_else(|| self.mini.as_ref().map(|m| sets(m.window.global())));
-        from_ui(&colors.unwrap_or_default())
+        // The icon in the tray has the same globals and is there when no window is.
+        from_ui(&sets(self.tray.global()))
     }
 
     /// Puts the chosen theme into the windows. Reads the file again only when it has changed.
@@ -326,7 +330,16 @@ impl App {
         if self.load_theme(&name) {
             self.show_theme();
             self.show_theme_choice();
+            self.tell_theme_mistake();
         }
+    }
+
+    /// Without this a person who edits the file sees only that nothing happens.
+    pub fn tell_theme_mistake(&mut self) {
+        let Some(mistake) = &self.look.mistake else { return };
+        let line = mistake.lines().next().unwrap_or_default().to_owned();
+        let name = self.lib.settings.custom_theme.clone();
+        self.toast_error(|tr| tr.invoke_theme_broken(name.into(), line.into()));
     }
 }
 

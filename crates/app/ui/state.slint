@@ -1,112 +1,119 @@
-// Граница между интерфейсом и Rust. Всё, что приходит и уходит, объявлено здесь.
+// The border between the window and Rust. All that comes in and goes out is declared here.
 //
-// Договор:
-// - `in`: пишет только Rust. `in-out`: интерфейс меняет значение сам и сразу зовёт
-//   callback, Rust читает новое значение (и может его поправить).
-// - У ползунков пара событий: `…-changed` на каждое движение (применить к звуку) и
-//   `…-released` в конце (записать на диск).
-// - Числа приходят числами, а не строками: формат, запятая и язык на стороне интерфейса.
-// - Строки, которые собирает Rust, берутся из `Tr` в strings.slint.
+// The rules:
+// - `in`: only Rust writes it. `in-out`: the window changes the value itself and calls the
+//   callback at once, Rust reads the new value (and may correct it).
+// - Sliders have two events: `…-changed` for every move (apply it to the sound) and
+//   `…-released` at the end (write it to the disk).
+// - Numbers come as numbers, not as text: format, comma and language are up to the window.
+// - Text that Rust puts together is taken from `Tr` in strings.slint.
 import { Colors, Theme, ThemeMode } from "theme.slint";
 
-// Порядок как у PlayMode в kvak-library.
+// The order is that of PlayMode in kvak-library.
 export enum PlayMode { restart, overlap, toggle, pause, hold }
 
-// Состояние устройства, как Link в kvak-engine.
+// The state of a device, as Link in kvak-engine.
 export enum LinkState { off, starting, ok, lost, denied }
 
 export struct Pad {
     id: int,
     name: string,
-    // Комбинация для показа: "⌘⇧K" или "Ctrl+Shift+K". Пусто: клавиши нет.
+    // The shortcut to show: "⌘⇧K" or "Ctrl+Shift+K". Empty: there is none.
     hotkey: string,
     seconds: float,
-    // Ручная поправка громкости, дБ: видна в списке, если не ноль.
+    // Volume set by hand, dB: shown in the list when it is not zero.
     gain-db: float,
     mode: PlayMode,
     looped: bool,
     favorite: bool,
     playing: bool,
     paused: bool,
-    // Играет только себе (прослушивание): вместо обычного значка наушники.
+    // Plays only for yourself (a preview): headphones instead of the usual icon.
     preview: bool,
 }
 
 export struct Group {
-    // Id группы из библиотеки, всегда >= 0.
+    // The id of the group in the library, always >= 0.
     id: int,
     name: string,
     // How many sounds are in it.
     count: int,
 }
 
-// Плитки, поиск, группы.
+// Tiles, search, groups.
 export global Pads {
-    // Звуки текущей выборки в порядке показа. Меняйте строку на месте
-    // (set_row_data): перерисуется одна плитка.
+    // The sounds to show, in their order. Change a row in place (set_row_data): then only
+    // one tile is drawn again.
     in property <[Pad]> items;
-    // Доля проигранного у items[i], 0..1; длина как у items. Отдельная модель, чтобы
-    // тридцать раз в секунду перерисовывалась заливка, а не вся плитка с текстом.
+    // How much of items[i] has played, 0..1; as long as items. A model of its own, so that
+    // thirty times a second only the fill is drawn again and not the tile with its text.
     in property <[float]> progress;
-    // Сколько звуков в библиотеке всего: отличает пустую библиотеку от пустой выборки.
+    // How many sounds the library has: tells an empty library from an empty selection.
     in property <int> total;
     in property <int> favorites;
     in property <[Group]> groups;
-    // Выбранная группа: -1 «Все», -2 «Избранное», иначе Group.id.
+    // The chosen group: -1 "All", -2 "Favorites", else Group.id.
     in-out property <int> group: -1;
     in-out property <string> query;
     in-out property <bool> as-list;
     in property <bool> compact;
-    // Над окном тащат файлы (WindowEvent::HoveredFile / HoveredFileCancelled).
+    // Files are dragged over the window (WindowEvent::HoveredFile / HoveredFileCancelled).
     in property <bool> files-over;
-    // Плитка под клавиатурой, индекс в items. Интерфейс ведёт её сам.
+    // The tile under the keyboard, an index into items. The window moves it itself.
     in-out property <int> current;
 
-    // Текст поиска изменился, новое значение уже в query. Пересобрать items.
+    // The text of the search has changed and is in query already. Build items anew.
     callback search();
-    // Выбрана группа, она уже в group. Пересобрать items.
+    // A group was chosen, it is in group already. Build items anew.
     callback group-picked();
-    // «+» в ряду групп: создать группу с этим именем.
+    // "+" in the row of groups: make a group with this name.
     callback group-created(name: string);
     callback group-renamed(id: int, name: string);
     callback group-removed(id: int);
-    // Переключён вид, новое значение в as-list.
+    // The view was switched, the new value is in as-list.
     callback view-changed();
 
-    // Плитку нажали и отпустили: Engine::trigger(voice, Press::Down / Press::Up).
-    // up приходит всегда, даже если указатель увели с плитки.
+    // A tile is pressed and released: Engine::trigger(voice, Press::Down / Press::Up).
+    // up always comes, also when the pointer has left the tile.
     callback down(id: int);
     callback up(id: int);
-    // Контекстное меню плитки.
+    // Played from where nothing can be held: Enter in the search, a screen reader.
+    callback tap(id: int);
+    // The context menu of a tile.
     callback preview(id: int);
     callback edit(id: int);
     callback favorite-toggled(id: int);
-    // group: Group.id или -1 «без группы».
+    // group: Group.id or -1 for "No group".
     callback moved(id: int, group: int);
     callback reveal(id: int);
-    // Удалить сразу и показать тост с «Отменить».
+    // Delete at once and show a toast with "Undo".
     callback remove(id: int);
-    // Кнопка «Добавить»: открыть системный выбор файлов.
+    // The "Add" button: open the file dialog of the system.
     callback add();
-    // Кнопка «Мини-панель» в верхней строке.
+    // The "Mini panel" button in the top row.
     callback mini();
 }
 
-// Нижняя панель.
+// The bottom panel.
 export global Mixer {
+    // The voice goes to the others through kvak. False with MicSetup.inline: the voice goes by
+    // itself, and there is nothing to switch off or to make louder.
+    in property <bool> has-voice: true;
     in-out property <bool> mic-on: true;
     in property <LinkState> mic-link: LinkState.ok;
-    // Положения ползунков, 0..1.
+    // Positions of the sliders, 0..1.
     in-out property <float> monitor-volume: 0.7;
     in-out property <float> out-volume: 1;
-    // Хоть что-то звучит: показывает «Стоп».
+    // Something is sounding: shows "Stop".
     in property <bool> playing;
-    // Приглушать звуки под голос: то же, что Prefs.duck.
+    // Make the sounds quieter under the voice: the same as Prefs.duck.
     in-out property <bool> duck-on: true;
+    // By how much: the same as Prefs.duck-depth-db.
+    in property <float> duck-depth-db: 12;
 
-    // Микрофон включили или выключили, новое значение в mic-on.
+    // The microphone was turned on or off, the new value is in mic-on.
     callback mic-toggled();
-    // То же для даккинга, новое значение в duck-on.
+    // The same for the ducking, the new value is in duck-on.
     callback duck-toggled();
     callback monitor-changed();
     callback monitor-released();
@@ -115,156 +122,158 @@ export global Mixer {
     callback stop-all();
 }
 
-// Всё, что обновляется по таймеру. Обновляйте, только пока окно видно.
+// All that is updated by a timer. Update it only while the window is visible.
 export global Live {
-    // Уровень микрофона 0..1 (шкалу дБ в 0..1 переводит Rust, одинаково для всех полей).
+    // The level of the microphone, 0..1 (Rust maps dB to 0..1, the same way for all fields).
     in property <float> mic;
-    // Порог даккинга на той же шкале.
+    // The threshold of the ducking on the same scale.
     in property <float> threshold;
     in property <bool> speaking;
-    // Приглушение сейчас, дБ, 0 или меньше.
+    // How much the sounds are turned down now, dB, 0 or less.
     in property <float> duck-db;
 }
 
-// Верх окна, когда системной полосы нет (macOS): содержимое идёт до самого края.
+// The top of the window when there is no title bar (macOS): the content goes to the very edge.
 export global Chrome {
-    // Место под светофор слева в верхней строке. 0: системная рамка или полный экран.
+    // Room for the window buttons on the left of the top row. 0: a frame of the system or full screen.
     in property <length> lead: 0px;
     // The first row of a window: where a button of it starts and how high all of it is. The lights
     // stand 26 px from the top and cannot be moved, so the row goes up to them.
     out property <length> row-y: lead > 0px ? Theme.snap(26px - Theme.row / 2) : Theme.snap((Theme.header - Theme.row) / 2);
     out property <length> header: row-y + Theme.row + Theme.snap((Theme.header - Theme.row) / 2);
-    // Пустое место строки потянули: двигать окно. Приходит на первом движении, а не на
-    // нажатии, иначе система забрала бы себе и двойной щелчок.
+    // The empty part of the row was dragged: move the window. Comes with the first move and not with
+    // the press, else the system would take the double click too.
     callback drag();
     callback double-clicked();
 }
 
-// Мини-панель: только у MiniWindow. Плитки и низ берут из своих Pads, Mixer и Live.
+// The mini panel: only in MiniWindow. The tiles and the bottom come from its own Pads, Mixer and Live.
 export global Mini {
-    // Закреплена: остаётся поверх окон, её таскают за шапку, Esc её не закрывает.
+    // Pinned: it stays above other windows, is dragged by its header, and Esc does not close it.
     in-out property <bool> pinned;
-    // Новое значение уже в pinned.
+    // The new value is in pinned already.
     callback pin-toggled();
     callback open-main();
     callback open-settings();
     callback quit();
-    // Esc в незакреплённой панели.
+    // Esc in a panel that is not pinned.
     callback close();
-    // Закреплённую потянули за шапку, правило то же, что у Chrome.drag.
+    // A pinned one was dragged by its header, by the same rule as Chrome.drag.
     callback drag();
 }
 
-// Как в этой системе появляется микрофон kvak.
-// builtin: сам, без установки (Linux). driver: ставит kvak (macOS).
-// download: ставит человек, скачав VB-CABLE (Windows).
+// How the microphone of kvak gets into this system.
+// builtin: by itself, nothing to install (Linux). driver: kvak installs it (macOS).
+// download: a person installs VB-CABLE (Windows).
 // inline: kvak puts the sounds into the real microphone (Windows): one press, and nothing to
 // change in Discord. driver-name is then the name of that microphone.
 export enum MicSetup { builtin, driver, download, inline }
 
-// Первая настройка. Списки устройств, драйвер и ошибки берёт из Prefs, уровень из Live.mic.
+// The first setup. Lists of devices, the driver and its errors come from Prefs, the level from Live.mic.
 export global Setup {
     in-out property <bool> open;
     in property <MicSetup> kind;
     // The usual way did not work and there is another one: VB-CABLE beside `inline`.
     in property <bool> spare;
     callback spare-picked();
-    // Микрофон услышал голос.
+    // The microphone has heard a voice.
     in property <bool> voice-heard;
-    // Проверочный звук играет; человек его запустил и он доиграл.
+    // The test sound is playing; a person started it and it has played to the end.
     in property <bool> testing;
     in property <bool> output-tested;
-    // Микрофон kvak кто-то слушает. listener: имя программы, пусто, если система не говорит.
+    // Somebody listens to the microphone of kvak. listener: the program, empty if the system does not tell.
     in property <bool> heard;
     in property <string> listener;
-    // Звуки для начала есть чем добавить (false, когда библиотека уже не пуста).
+    // There is a reason to offer the starter sounds (false when the library is not empty any more).
     in property <bool> starter-available: true;
     in-out property <bool> starter-sounds: true;
-    // Кнопка «Открыть» в настройках: заполнить состояние и поставить open.
+    // The "Open" button in the settings: fill in the state and set open.
     callback opened();
-    // «Проверить» в строке наушников.
+    // "Test" in the row of the headphones.
     callback test-output();
-    // «Готово», Enter. Закрывает Rust: open = false.
+    // "Done", Enter. Rust closes it: open = false.
     callback finish();
 }
 
 export enum BannerKind { none, install-mic, pick-in-discord, restart, mic-denied, mic-lost, output-lost, error }
 
-// Одна плашка над плитками. Какая важнее, решает Rust.
+// One banner above the tiles. Rust decides which one matters most.
 export global Banner {
     in property <BannerKind> kind: BannerKind.none;
-    // install-mic: текст ошибки, если прошлая попытка не удалась.
-    // pick-in-discord: имя микрофона. mic-lost, output-lost: имя устройства. error: весь текст.
+    // install-mic: the text of the error if the last attempt failed.
+    // pick-in-discord: the microphone. mic-lost, output-lost: the device. error: the whole text.
     in property <string> detail;
-    // Идёт установка: кнопка занята.
+    // It is being installed: the button is busy.
     in property <bool> busy;
-    // Кнопка плашки: «Установить», «Понятно», «Открыть настройки» и так далее по kind.
+    // pick-in-discord: the sounds have moved to this microphone from another one.
+    in property <bool> moved;
+    // The button of the banner: "Install", "Got it", "Open settings" and so on, by kind.
     callback act();
-    // Крестик.
+    // The cross.
     callback dismiss();
 }
 
 export struct Toast {
     id: int,
     text: string,
-    // Подпись кнопки, пусто: без кнопки.
+    // The label of the button, empty: no button.
     action: string,
     error: bool,
     // Goes out of sight now and is removed right after.
     leaving: bool,
 }
 
-// Короткие сообщения внизу. Время жизни отсчитывает Rust и убирает строку сам.
+// Short messages at the bottom. Rust counts their time and removes the row itself.
 export global Toasts {
     in property <[Toast]> items;
     callback act(id: int);
     callback dismiss(id: int);
 }
 
-// Захват клавиш. Поле просит начать, физические коды ловит Rust.
-// target: "editor", "stop-all", "mic", "show", "mini", "duck" или "sound:<id>".
+// Recording a shortcut. A field asks to start, Rust catches the physical keys.
+// target: "editor", "stop-all", "mic", "show", "mini", "duck" or "sound:<id>".
 export global Hotkeys {
-    // Какое поле сейчас ждёт клавиши, пусто: никакое. Ставит Rust в ответ на capture,
-    // очищает, когда комбинация поймана или захват отменён.
+    // The field that waits for keys now, empty: none. Rust sets it in answer to capture and
+    // clears it when a shortcut is caught or the recording is given up.
     in property <string> capturing;
-    // Уже зажатые модификаторы: "Ctrl+Shift+". Пусто: показываем «Нажмите клавиши…».
+    // Modifiers held so far: "Ctrl+Shift+". Empty: "Press the keys…" is shown.
     in property <string> pending;
-    // Начать захват: на это время общие клавиши надо приостановить (suspend).
+    // Start recording: the global hotkeys have to pause meanwhile (suspend).
     callback capture(target: string);
-    // Поле потеряло фокус или нажали Esc.
+    // The field has lost the focus or Esc was pressed.
     callback cancel();
     callback clear(target: string);
 }
 
 export struct Hotkey {
-    // Комбинация для показа, пусто: не назначена.
+    // The shortcut to show, empty: none is set.
     text: string,
-    // С чем пересекается: имя звука или действия. Пусто: всё в порядке.
+    // What it clashes with: the name of a sound or of an action. Empty: all is well.
     conflict: string,
 }
 
 export enum EditorStage { preparing, ready, failed }
 
-// Что с тишиной по краям.
+// What to do with the silence at the edges.
 export enum Silence { none, removed, kept }
 
-// Лист звука: и при добавлении, и при изменении.
+// The sheet of a sound: both for adding and for changing.
 export global Editor {
     in property <bool> open;
-    // Новый звук («Добавить») или правка готового («Сохранить»).
+    // A new sound ("Add") or a change of an old one ("Save").
     in property <bool> is-new: true;
-    // Очередь файлов: «2 из 7». queue-total <= 1: очереди нет.
+    // The queue of files: "2 of 7". queue-total <= 1: no queue.
     in property <int> queue-index;
     in property <int> queue-total;
 
     in property <EditorStage> stage: EditorStage.ready;
-    // Готовность файла 0..1, пока stage == preparing.
+    // How much of the file is ready, 0..1, while stage == preparing.
     in property <float> prepared;
-    // Почему не вышло, когда stage == failed.
+    // Why it failed, when stage == failed.
     in property <string> error;
 
     in-out property <string> name;
-    // Названия групп для списка; нулевая строка: «Без группы» (Tr.no-group).
+    // Names of the groups for the list; row zero is "No group" (Tr.no-group).
     in property <[string]> groups;
     in-out property <int> group;
     in property <Hotkey> hotkey;
@@ -272,16 +281,16 @@ export global Editor {
     // The wave: how tall every bar is, 0 to 1. As many as bars-wanted asked for.
     in property <[float]> bars;
     in property <float> total-seconds;
-    // Обрезка, доли всего файла 0..1.
+    // The trim, parts of the whole file, 0..1.
     in-out property <float> start: 0;
     in-out property <float> end: 1;
     in-out property <int> fade-in-ms;
     in-out property <int> fade-out-ms;
-    // Курсор воспроизведения, доля всего файла; меньше нуля: не показывать.
+    // The playhead, a part of the whole file; below zero: not shown.
     in property <float> position: -1;
     in property <bool> playing;
     in property <Silence> silence: Silence.none;
-    // Сколько тишины срезано или можно срезать, секунды.
+    // How much silence is cut or could be, seconds.
     in property <float> silence-seconds;
 
     in-out property <PlayMode> mode;
@@ -289,38 +298,38 @@ export global Editor {
     in-out property <bool> solo;
     in-out property <float> gain-db;
     in-out property <bool> normalize: true;
-    // Выравнивание выключено в настройках целиком: переключатель серый.
+    // Even volume is off in the settings altogether: the switch is gray.
     in property <bool> normalize-available: true;
-    // Измерено (false, пока считается), громкость файла и итоговая, LUFS.
+    // Measured (false while it is being counted), the loudness of the file and the final one, LUFS.
     in property <bool> measured;
     in property <float> lufs-was;
     in property <float> lufs-will;
 
     // The wave has room for so many bars: fill them in.
     callback bars-wanted(count: int);
-    // Тянут ручку обрезки (start/end) и отпустили: пересчитать lufs-*.
+    // A handle of the trim (start/end) is dragged and let go: count lufs-* anew.
     callback trim-changed();
     callback trim-released();
-    // Поменялись fade-in-ms / fade-out-ms (ручкой или числом).
+    // fade-in-ms / fade-out-ms have changed (by a handle or by a number).
     callback fades-changed();
-    // Имя, группа, режим, переключатели: значение уже в свойстве.
+    // Name, group, mode, switches: the value is in the property already.
     callback edited();
     callback gain-changed();
     callback gain-released();
-    // «Играть» / «Пауза» и пробел; слышно только себе.
+    // "Play" / "Pause" and the space bar; heard only by yourself.
     callback play-toggled();
-    // Щелчок по волне: играть с этого места, доля файла.
+    // A click on the wave: play from this place, a part of the file.
     callback seek(at: float);
-    // «Убрать тишину» и «Вернуть тишину».
+    // "Trim silence" and "Restore silence".
     callback silence-toggled();
-    // «Сбросить»: обрезка на весь файл, фейды по умолчанию.
+    // "Reset": the whole file, the default fades.
     callback reset();
 
     callback cancel();
-    // «Добавить» / «Сохранить», Enter.
+    // "Add" / "Save", Enter.
     callback accept();
     callback skip();
-    // «Добавить все с этими настройками».
+    // "Add all with these settings".
     callback accept-all();
 }
 
@@ -328,7 +337,7 @@ export enum SettingsPage { devices, loudness, ducking, playback, hotkeys, look, 
 
 export enum DriverState { missing, installing, ready, restart, unsupported }
 
-// Клавиша звука в разделе «Клавиши».
+// The key of a sound in the "Keys" section.
 export struct SoundHotkey {
     id: int,
     name: string,
@@ -350,25 +359,32 @@ export struct FoundTheme {
     colors: Colors,
 }
 
-// Настройки. Правило одно: интерфейс меняет свойство и зовёт edited(), Rust читает
-// все поля и применяет. committed(): то же место, но пора писать на диск
-// (для ползунков приходит при отпускании, для остального сразу после edited).
+// The settings. One rule: the window changes a property and calls edited(), Rust reads all
+// the fields and applies them. committed(): the same place, but it is time to write to the disk
+// (for sliders it comes when they are let go, for the rest right after edited).
 export global Prefs {
     in-out property <bool> open;
     in-out property <SettingsPage> page: SettingsPage.devices;
     callback edited();
     callback committed();
-    // Раздел открыт или закрыт: повод включить и выключить Engine::probe.
+    // The section was opened or closed: time to turn Engine::probe on and off.
     callback page-shown();
 
-    // Устройства
+    // Devices
     in property <DriverState> driver: DriverState.missing;
-    // Имя микрофона для Discord: "Kvak Microphone" или "CABLE Output".
+    // The name of the microphone for Discord: "Kvak Microphone", "CABLE Output" or, with
+    // MicSetup.inline, the own microphone of the person. Empty: the one of the system.
     in property <string> driver-name: "Kvak Microphone";
     in property <string> driver-error;
+    // What there is to know though nothing has failed, whole sentences. See Tr.driver-note.
+    in property <string> driver-note;
     callback driver-install();
     callback driver-remove();
-    // Списки устройств; нулевая строка: Tr.system-device(имя), последняя: Tr.device-off().
+    // VB-CABLE works, and here kvak could do without it: MicSetup.inline is `missing` while it can be
+    // turned on. `unsupported`: there is nothing to offer.
+    in property <DriverState> inline: DriverState.unsupported;
+    callback inline-install();
+    // Lists of devices; row zero is Tr.system-device(name), the last one Tr.device-off().
     in property <[string]> mics;
     in-out property <int> mic;
     in property <LinkState> mic-link: LinkState.ok;
@@ -378,24 +394,24 @@ export global Prefs {
     in property <LinkState> output-link: LinkState.ok;
     in-out property <bool> hear-mix;
 
-    // Громкость
+    // Loudness
     in-out property <bool> normalize: true;
-    // 0 Тише −23, 1 Обычно −18, 2 Громче −14, 3 свой (виден ползунок target-lufs).
+    // 0 quieter −23, 1 normal −18, 2 louder −14, 3 own (the target-lufs slider is shown).
     in-out property <int> level-preset: 1;
     in-out property <float> target-lufs: -18;
     // LUFS of the first three.
     in property <[float]> level-presets: [-23, -18, -14];
     callback level-preset-picked();
-    // Измерение голоса: идёт, доля 0..1, есть ли результат и какой.
+    // Measuring the voice: it runs, the part done 0..1, whether there is a result and which.
     in property <bool> calibrating;
     in property <float> calibrated-part;
     in property <bool> calibrated;
     in property <float> voice-lufs;
     callback calibrate(on: bool);
 
-    // Даккинг
+    // Ducking
     in-out property <bool> duck: true;
-    // 0 Мягко, 1 Обычно, 2 Сильно, -1 настроено вручную.
+    // 0 gentle, 1 normal, 2 strong, -1 set by hand.
     in-out property <int> duck-preset: 1;
     in property <[DuckShape]> duck-presets: [
         { depth-db: 6, attack-ms: 150, hold-ms: 500, release-ms: 800 },
@@ -410,24 +426,24 @@ export global Prefs {
     in-out property <float> duck-release-ms: 500;
     in-out property <bool> duck-monitor;
 
-    // Воспроизведение
+    // Playback
     in-out property <float> stop-fade-ms: 80;
     in-out property <PlayMode> new-mode;
     in-out property <bool> new-trim-silence: true;
     in-out property <int> new-fade-in-ms: 5;
     in-out property <int> new-fade-out-ms: 30;
 
-    // Клавиши
+    // Keys
     in-out property <bool> hotkeys-on: true;
     in property <Hotkey> key-stop-all;
     in property <Hotkey> key-mic;
     in property <Hotkey> key-show;
     in property <Hotkey> key-mini;
     in property <Hotkey> key-duck;
-    // Только звуки, у которых клавиша есть.
+    // Only the sounds that have a key.
     in property <[SoundHotkey]> sound-keys;
 
-    // Вид
+    // Look
     in-out property <ThemeMode> theme;
     // Themes from the folder of the person, see docs/themes.md. custom-theme is the place in
     // `themes` of the one chosen, -1: one of ours, then `theme` says which.
@@ -436,7 +452,7 @@ export global Prefs {
     // What is wrong with a file, with its name and the line. Empty: nothing.
     in property <string> theme-error;
     callback open-themes-dir();
-    // Языки: нулевая строка Tr.system-language(), дальше названия на самих языках.
+    // Languages: row zero is Tr.system-language(), then the names in the languages themselves.
     in property <[string]> languages;
     in-out property <int> language;
     // The one the window speaks now, in that language itself.
@@ -444,7 +460,7 @@ export global Prefs {
     in-out property <bool> compact;
     in-out property <bool> reduce-motion;
 
-    // Приложение
+    // The program
     in-out property <bool> close-to-tray: true;
     in-out property <bool> autostart;
     in property <string> data-dir;

@@ -1,5 +1,8 @@
-//! Клавиши: общие для системы и захват новой комбинации в поле.
+//! Keys: the global ones and recording a new shortcut in a field.
 
+mod layout;
+
+use std::collections::HashMap;
 use std::str::FromStr;
 
 use kvak_library::model::SoundId;
@@ -14,12 +17,14 @@ use crate::{post, ui, with};
 #[derive(Default)]
 pub struct Keys {
     manager: Option<Manager>,
-    /// Какое поле ждёт комбинацию.
+    /// Which field waits for a shortcut.
     capturing: Option<Target>,
     pub mods: ModifiersState,
+    /// Keys of our own window that are down, with what they have begun.
+    held: HashMap<KeyCode, Action>,
 }
 
-/// Чья это клавиша. Строковый вид тот же, что в `Hotkeys.capture(target)`.
+/// Whose key it is. As text it is the same as in `Hotkeys.capture(target)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Target {
     Editor,
@@ -54,11 +59,35 @@ impl Keys {
             }
         }
     }
+
+    /// The shortcut of this key and of the modifiers held now.
+    fn combo(&self, code: KeyCode) -> Result<Combo, ComboError> {
+        let m = self.mods;
+        // The empty name is no key either.
+        let name = layout::name(code).unwrap_or_default();
+        Combo::from_winit(&name, m.control_key(), m.alt_key(), m.shift_key(), m.super_key())
+    }
 }
 
-/// Комбинация для показа. Пустая строка, если клавиши нет.
+/// The shortcut to show. Empty if there is none.
 pub fn shown(combo: Option<&str>) -> SharedString {
-    combo.and_then(|c| Combo::from_str(c).ok()).map(|c| c.display()).unwrap_or_default().into()
+    combo.and_then(|c| Combo::from_str(c).ok()).map(label).unwrap_or_default().into()
+}
+
+/// The label of a shortcut with the letter that stands on this keyboard.
+fn label(combo: Combo) -> String {
+    let text = combo.display();
+    let key = Combo { ctrl: false, alt: false, shift: false, super_key: false, ..combo }.display();
+    match (layout::letter(&combo.code.to_string()), text.strip_suffix(&key)) {
+        (Some(letter), Some(modifiers)) => format!("{modifiers}{letter}"),
+        _ => text,
+    }
+}
+
+/// The shortcut of a sound that has just got it, if the system did not give it.
+pub fn refused(new: Option<&str>, old: Option<&str>, refused: &[Combo]) -> Option<Combo> {
+    let combo = new.filter(|new| Some(*new) != old).and_then(|new| Combo::from_str(new).ok())?;
+    refused.contains(&combo).then_some(combo)
 }
 
 impl App {
@@ -76,9 +105,9 @@ impl App {
         });
     }
 
-    // ---- Общие клавиши ----
+    // ---- Global keys ----
 
-    /// Все назначенные комбинации вместе с именами для сообщений.
+    /// All shortcuts that are set, with names for the messages.
     pub fn bindings(&self) -> Vec<(Action, Combo)> {
         let s = &self.lib.settings;
         let actions = [
@@ -96,31 +125,35 @@ impl App {
             .collect()
     }
 
-    /// `loud`: человек только что что-то назначил, отказ системы надо показать.
+    /// `loud`: the person has just set something, so a refusal of the system has to be shown.
     /// Returns the keys the system has refused.
     pub fn apply_hotkeys(&mut self, loud: bool) -> Vec<Combo> {
         let list = if self.lib.settings.hotkeys_on { self.bindings() } else { Vec::new() };
         let Some(manager) = &mut self.keys.manager else { return Vec::new() };
         let mut refused = Vec::new();
         for (_, combo, error) in manager.set(list) {
-            // Повторы внутри kvak видны в полях как пересечения.
+            // Repeats inside kvak are seen in the fields as clashes.
             if !matches!(error, hotkeys::Error::Busy | hotkeys::Error::Os(_)) {
                 continue;
             }
             refused.push(combo);
             if loud {
-                self.toast_error(|tr| tr.invoke_hotkey_taken(combo.display().into()));
+                self.tell_taken(combo);
             }
         }
         refused
     }
 
-    // ---- Захват ----
+    pub fn tell_taken(&mut self, combo: Combo) {
+        self.toast_error(|tr| tr.invoke_hotkey_taken(label(combo).into()));
+    }
+
+    // ---- Recording ----
 
     fn start_capture(&mut self, target: &str) {
         let Some(parsed) = Target::parse(target) else { return };
         self.keys.capturing = Some(parsed);
-        // Иначе уже назначенная комбинация сыграла бы звук и не дошла до поля.
+        // Else a shortcut that is set already would play its sound and not get to the field.
         if let Some(manager) = &mut self.keys.manager {
             manager.suspend();
         }
@@ -152,11 +185,24 @@ impl App {
         }
     }
 
-    /// Клавиша в окне. Возвращает true, если дальше её передавать не надо.
+    /// A key in the window. Returns true if it must not be passed on.
     pub fn key_event(&mut self, event: &KeyEvent) -> bool {
         let PhysicalKey::Code(code) = event.physical_key else { return self.keys.capturing.is_some() };
-        let Some(target) = self.keys.capturing else { return self.local_hotkey(code, event) };
-        if event.state != ElementState::Pressed || event.repeat {
+        self.key(code, event.state == ElementState::Pressed, event.repeat)
+    }
+
+    fn key(&mut self, code: KeyCode, down: bool, repeat: bool) -> bool {
+        // The modifiers may be up before the key is: it alone tells whose release this is.
+        if !down && let Some(action) = self.keys.held.remove(&code) {
+            self.act(action, false);
+            return true;
+        }
+        if repeat && self.keys.held.contains_key(&code) {
+            return true;
+        }
+        let pressed = down && !repeat;
+        let Some(target) = self.keys.capturing else { return pressed && self.local_hotkey(code) };
+        if !pressed {
             return true;
         }
         let m = self.keys.mods;
@@ -165,7 +211,7 @@ impl App {
                 self.end_capture();
                 return true;
             }
-            // Tab уводит фокус, поле отменит захват само.
+            // Tab moves the focus away, and the field gives up the recording itself.
             KeyCode::Tab if m.is_empty() || m == ModifiersState::SHIFT => return false,
             KeyCode::Backspace | KeyCode::Delete if m.is_empty() => {
                 self.end_capture();
@@ -175,35 +221,35 @@ impl App {
             _ if is_modifier(code) => return true,
             _ => {}
         }
-        let name = format!("{code:?}");
-        let combo = Combo::from_winit(&name, m.control_key(), m.alt_key(), m.shift_key(), m.super_key())
-            .and_then(|c| c.check().map(|()| c));
-        match combo {
+        match self.keys.combo(code).and_then(|c| c.check().map(|()| c)) {
             Ok(combo) => {
                 self.end_capture();
                 self.assign(target, Some(combo.to_string()));
             }
-            // Поле остаётся ждать: человек просто добавит модификатор.
+            // The field goes on waiting: the person will just add a modifier.
             Err(ComboError::NeedsModifier) => self.toast_error(|tr| tr.invoke_hotkey_needs_modifier()),
             Err(_) => {}
         }
         true
     }
 
-    /// На Wayland общих клавиш нет: хотя бы в своём окне они работают.
-    fn local_hotkey(&mut self, code: KeyCode, event: &KeyEvent) -> bool {
-        if self.keys.manager.is_some() || !self.lib.settings.hotkeys_on || event.repeat {
+    /// Wayland has no global keys: at least they work in our own window.
+    fn local_hotkey(&mut self, code: KeyCode) -> bool {
+        if self.keys.manager.is_some() || !self.lib.settings.hotkeys_on {
             return false;
         }
-        let m = self.keys.mods;
-        let name = format!("{code:?}");
-        let Ok(combo) = Combo::from_winit(&name, m.control_key(), m.alt_key(), m.shift_key(), m.super_key())
-        else {
-            return false;
-        };
+        let Ok(combo) = self.keys.combo(code) else { return false };
         let Some((action, _)) = self.bindings().into_iter().find(|(_, c)| *c == combo) else { return false };
-        self.act(action, event.state == ElementState::Pressed);
+        self.keys.held.insert(code, action);
+        self.act(action, true);
         true
+    }
+
+    /// The releases will go to somebody else: the window has lost the keyboard or closes.
+    pub fn release_keys(&mut self) {
+        for (_, action) in std::mem::take(&mut self.keys.held) {
+            self.act(action, false);
+        }
     }
 
     fn assign(&mut self, target: Target, combo: Option<String>) {
@@ -232,9 +278,9 @@ impl App {
         self.show_hotkeys();
     }
 
-    // ---- Показ ----
+    // ---- Showing ----
 
-    /// С кем ещё пересекается комбинация. Пусто, если ни с кем.
+    /// What else the shortcut clashes with. Empty if with nothing.
     pub fn conflict(&self, combo: Option<&str>, own: Action) -> SharedString {
         let (Some(combo), Some(ui)) = (combo.and_then(|c| Combo::from_str(c).ok()), &self.ui) else {
             return SharedString::default();
@@ -298,7 +344,7 @@ fn is_modifier(code: KeyCode) -> bool {
     )
 }
 
-/// Зажатые модификаторы, пока ждём саму клавишу.
+/// The modifiers held while we wait for the key itself.
 fn pending(m: ModifiersState) -> SharedString {
     let names: [(bool, &str); 4] = if cfg!(target_os = "macos") {
         [(m.control_key(), "⌃"), (m.alt_key(), "⌥"), (m.shift_key(), "⇧"), (m.super_key(), "⌘")]
@@ -311,4 +357,50 @@ fn pending(m: ModifiersState) -> SharedString {
         ]
     };
     names.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect::<String>().into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::editor::tests::{Home, app, tone};
+    use kvak_library::model::{PlayMode, Sound};
+
+    #[test]
+    fn a_sound_ends_with_its_key_and_not_with_the_modifiers() {
+        let home = Home::new();
+        let mut a = app(&home);
+        let sound = Sound { hotkey: Some("Ctrl+KeyH".into()), mode: PlayMode::Hold, ..Sound::default() };
+        let id = a.lib.add(tone(&home, "horn"), sound).unwrap();
+        let down = |a: &App| a.keys.held.get(&KeyCode::KeyH).copied();
+
+        a.modifiers_changed(ModifiersState::CONTROL);
+        assert!(a.key(KeyCode::KeyH, true, false));
+        assert_eq!(down(&a), Some(Action::PlaySound(id)));
+        assert!(a.key(KeyCode::KeyH, true, true), "a repeat is not for the window either");
+        // Ctrl goes up first.
+        a.modifiers_changed(ModifiersState::empty());
+        assert!(a.key(KeyCode::KeyH, false, false), "the release has found its press");
+        assert_eq!(down(&a), None);
+        assert!(!a.key(KeyCode::KeyH, false, false));
+
+        // The window loses the keyboard, and the release goes to somebody else.
+        a.modifiers_changed(ModifiersState::CONTROL);
+        a.key(KeyCode::KeyH, true, false);
+        a.release_keys();
+        assert_eq!(down(&a), None);
+        // Without its modifiers the key belongs to the window.
+        a.modifiers_changed(ModifiersState::empty());
+        assert!(!a.key(KeyCode::KeyH, true, false));
+    }
+
+    #[test]
+    fn only_the_new_key_of_a_sound_is_told_about() {
+        let combo = |text: &str| Combo::from_str(text).unwrap();
+        let taken = [combo("Ctrl+KeyH"), combo("Ctrl+KeyJ")];
+        assert_eq!(refused(Some("Ctrl+KeyH"), None, &taken), Some(taken[0]));
+        assert_eq!(refused(Some("Ctrl+KeyJ"), Some("Ctrl+KeyH"), &taken), Some(taken[1]));
+        assert_eq!(refused(Some("Ctrl+KeyH"), Some("Ctrl+KeyH"), &taken), None, "that was known before");
+        assert_eq!(refused(Some("Ctrl+KeyK"), None, &taken), None);
+        assert_eq!(refused(None, Some("Ctrl+KeyH"), &taken), None);
+    }
 }

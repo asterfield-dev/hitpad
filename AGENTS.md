@@ -12,14 +12,15 @@ What it does is in [`README.md`](README.md), how it is built in
   - `crates/library`: the model of a sound and of the settings, import, storage.
   - `crates/platform`: virtual microphone, hotkeys, start at login, commands, folders.
   - `crates/driver`: the virtual microphone for macOS, loaded by the audio server.
+  - `crates/apo`: the effect in the microphone on Windows, loaded by the audio engine.
   - `crates/app`: the program. `src` is the controller, `ui` the window in Slint, `lang` the
     translations.
 - `library`, `engine` and `platform` do not depend on each other. What joins them goes into
   `app`.
-- `vendor/softbuffer` is a changed copy of another project. Keep changes there small, mark
-  them with `kvak` and describe them in its `KVAK.md`.
-- `assets/icon.*`, `assets/starter` and `crates/app/ui/fonts` are made by scripts in
-  `scripts/`. Change the script, not the file.
+- `vendor/softbuffer` and `vendor/opus-decoder` are changed copies of other projects. Keep
+  changes there small, mark them with `kvak` and describe them in the `KVAK.md` of each.
+- `assets/icon.*`, `assets/macos/kvak.icon`, `assets/macos/dmg`, `assets/starter` and
+  `crates/app/ui/fonts` are made by scripts in `scripts/`. Change the script, not the file.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
   the look and the motion of the window, `docs/themes.md` about the file of a theme,
   `docs/agents.md` about the commands.
@@ -89,8 +90,7 @@ A mistake here is a click in somebody's call.
 - `unsafe` has a `// SAFETY:` line that says why it is sound.
 - A comment says what the code cannot: why, or what breaks without it.
 - Everything new is written in English, as in the whole family: docs, comments, commit
-  messages. Plain words, short sentences, no em dashes. Many comments are in Russian from
-  before.
+  messages. Plain words, short sentences, no em dashes.
 - Avoid broad refactors while changing behavior.
 
 ## Versioning

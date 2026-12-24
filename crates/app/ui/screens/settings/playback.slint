@@ -56,7 +56,10 @@ export component PlaybackPage inherits VerticalLayout {
             title: @tr("When pressed again");
             hint: Modes.hint(Prefs.new-mode);
             options: Modes.names;
-            current: Modes.index(Prefs.new-mode);
+            // A press assigns `current`, and no binding is left there after that.
+            property <int> chosen: Modes.index(Prefs.new-mode);
+            current: self.chosen;
+            changed chosen => { self.current = self.chosen; }
             picked => { Prefs.new-mode = Modes.at(self.current); }
         }
         SwitchRow {

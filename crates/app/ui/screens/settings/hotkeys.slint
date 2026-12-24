@@ -1,5 +1,5 @@
 import { Theme, HotkeyField, Section, Row } from "../../kit/kit.slint";
-import { Hotkey, Prefs } from "../../state.slint";
+import { Hotkey, Mixer, Prefs } from "../../state.slint";
 import { Columns, SwitchRow } from "parts.slint";
 
 component KeyRow inherits Row {
@@ -29,7 +29,7 @@ export component HotkeysPage inherits VerticalLayout {
     Section {
         title: @tr("section, hotkeys of actions" => "Actions");
         KeyRow { title: @tr("Stop all sounds"); target: "stop-all"; hotkey: Prefs.key-stop-all; }
-        KeyRow { title: @tr("Microphone on and off"); target: "mic"; hotkey: Prefs.key-mic; }
+        if Mixer.has-voice: KeyRow { title: @tr("Microphone on and off"); target: "mic"; hotkey: Prefs.key-mic; }
         KeyRow { title: @tr("Show the window"); target: "show"; hotkey: Prefs.key-show; }
         KeyRow { title: @tr("Show the mini panel"); target: "mini"; hotkey: Prefs.key-mini; }
         KeyRow { title: @tr("Ducking on and off"); target: "duck"; hotkey: Prefs.key-duck; }

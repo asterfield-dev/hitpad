@@ -1,13 +1,17 @@
-//! Данные-пустышки для preview и shots. Здесь же видно, как контроллеру
-//! заполнять глобалы.
-#![allow(dead_code)] // модуль общий, каждому примеру нужна своя часть
+//! Mock data for preview and shots. It also shows how the controller
+//! fills the globals.
+#![allow(dead_code)] // a shared module, each example needs its own part
 
+#[path = "../../src/dots.rs"]
+#[allow(dead_code, reason = "an example does not need all of it")]
+pub mod points;
 pub mod wave;
 
 use crate::*;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
+#[derive(Default)]
 pub struct Data {
     pub pads: Rc<VecModel<Pad>>,
     pub progress: Rc<VecModel<f32>>,
@@ -18,7 +22,7 @@ impl Data {
         Self { progress: Rc::new(VecModel::from(vec![0.0; list.len()])), pads: Rc::new(VecModel::from(list)) }
     }
 
-    /// Глобалы у каждого окна свои, поэтому модели отдаём каждому.
+    /// Each window has its own globals, so each one gets the models.
     fn show(&self, pads: &Pads, live: &Live) {
         pads.set_items(self.pads.clone().into());
         pads.set_progress(self.progress.clone().into());
@@ -103,7 +107,7 @@ fn hotkey(text: &str, conflict: &str) -> Hotkey {
     Hotkey { text: text.into(), conflict: conflict.into() }
 }
 
-/// Мини-панель: избранные первыми.
+/// The mini panel: favourites first.
 pub fn fill_mini(ui: &MiniWindow, mut list: Vec<Pad>) -> Data {
     list.sort_by_key(|pad| !pad.favorite);
     let data = Data::new(list);
@@ -111,7 +115,7 @@ pub fn fill_mini(ui: &MiniWindow, mut list: Vec<Pad>) -> Data {
     data
 }
 
-/// Заполняет все глобалы и возвращает модели, которые дальше меняются на ходу.
+/// Fills all the globals and returns the models that change later on the go.
 pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     let data = Data::new(list);
     data.show(&ui.global(), &ui.global());
@@ -192,32 +196,10 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     data
 }
 
-/// Stands in for src/dots.rs, which needs the whole program: the same step, dots smaller to the edges.
+/// The dots of the empty screen, or the rings after they have run for a while.
 pub fn dots(width: u32, height: u32, scale: f32, rings: bool) -> slint::Image {
-    let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(width, height);
-    let step = (12.0 * scale).round();
-    // What does not fill a whole step is left empty on both sides.
-    let start = |size: u32| (size as f32 % step / 2.0).floor();
-    let start = (start(width), start(height));
-    let middle = (width as f32 / 2.0, height as f32 / 2.0);
-    for (at, pixel) in buffer.make_mut_slice().iter_mut().enumerate() {
-        let (x, y) = ((at as u32 % width.max(1)) as f32 + 0.5, (at as u32 / width.max(1)) as f32 + 0.5);
-        let dot = (
-            start.0 + (((x - start.0) / step).floor() + 0.5) * step,
-            start.1 + (((y - start.1) / step).floor() + 0.5) * step,
-        );
-        let away = (dot.0 - middle.0).hypot(dot.1 - middle.1) / scale;
-        let near = (1.0 - away / 620.0).max(0.0);
-        let wave = if rings {
-            ((away / 150.0 * std::f32::consts::TAU).cos() * 0.5 + 0.5).powi(2)
-        } else {
-            0.55 * near
-        };
-        let radius = (1.0 + 3.6 * wave * near) * scale;
-        let a = ((radius - (x - dot.0).hypot(y - dot.1) + 0.5).clamp(0.0, 1.0) * 255.0) as u8;
-        *pixel = slint::Rgba8Pixel::new(a, a, a, a);
-    }
-    slint::Image::from_rgba8_premultiplied(buffer)
+    let middle = (width as f32 / scale / 2.0, height as f32 / scale / 2.0);
+    points::Dots::new(scale).draw(width, height, middle, rings.then_some(5.0))
 }
 
 pub fn show_bars(ui: &AppWindow, bars: Vec<f32>) {

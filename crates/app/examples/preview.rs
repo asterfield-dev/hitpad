@@ -1,5 +1,5 @@
-//! Настоящее окно с данными-пустышками: `cargo run --example preview`.
-//! Звука нет, файлы не трогаются; остальное ведёт себя как в приложении.
+//! A real window with mock data: `cargo run --example preview`.
+//! No sound, no files are touched; the rest behaves as in the app.
 
 mod common;
 
@@ -13,7 +13,7 @@ const TICK: Duration = Duration::from_millis(33);
 
 fn main() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
-    slint::select_bundled_translation("ru").expect("русский встроен в сборку");
+    slint::select_bundled_translation("ru").expect("Russian is built in");
     let data = common::fill(&ui, common::pads());
     connect_pads(&ui, &data);
     connect_editor(&ui);
@@ -25,7 +25,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
 fn connect_pads(ui: &AppWindow, data: &common::Data) {
     let pads = ui.global::<Pads>();
-    // Нажатие включает и выключает: режимы повторного нажатия живут в движке.
+    // A press turns on and off: the modes of a repeated press live in the engine.
     let (weak, list, progress) = (ui.as_weak(), data.pads.clone(), data.progress.clone());
     pads.on_down(move |id| {
         let Some(row) = list.iter().position(|p| p.id == id) else { return };
@@ -124,7 +124,7 @@ fn connect_hotkeys(ui: &AppWindow) {
     keys.on_cancel(move || weak.unwrap().global::<Hotkeys>().set_capturing("".into()));
 }
 
-/// Ход звуков, уровень микрофона и курсор на волне.
+/// The progress of sounds, the microphone level and the cursor on the wave.
 fn tick(ui: &AppWindow, data: &common::Data) -> impl FnMut() + 'static {
     let weak = ui.as_weak();
     let (list, progress) = (Rc::clone(&data.pads), Rc::clone(&data.progress));

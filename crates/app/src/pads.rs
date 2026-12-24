@@ -1,4 +1,4 @@
-//! Плитки на главном экране: выборка, группы, состояние «играет».
+//! The tiles of the main screen: the selection, the groups, what is playing.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -6,6 +6,7 @@ use std::rc::Rc;
 use kvak_engine::{Playing, Press};
 use kvak_library::model::{Group, GroupId, Sound, SoundId, View};
 use kvak_library::{Library, Trash};
+use kvak_platform::hotkeys::Combo;
 use kvak_platform::system;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -14,7 +15,7 @@ use crate::keys::shown;
 use crate::toasts::Undo;
 use crate::{ui, with};
 
-/// Значения Pads.group для «Все» и «Избранное».
+/// The values of Pads.group for "All" and "Favorites".
 const ALL: i32 = -1;
 const FAVORITES: i32 = -2;
 
@@ -22,9 +23,9 @@ const FAVORITES: i32 = -2;
 pub struct PadList {
     items: Rc<VecModel<ui::Pad>>,
     progress: Rc<VecModel<f32>>,
-    /// Где в `items` лежит звук.
+    /// Where in `items` a sound is.
     rows: HashMap<SoundId, usize>,
-    /// Кто играл на прошлом кадре: обновляем только их и новых.
+    /// Who played in the last frame: only they and the new ones are updated.
     active: Vec<SoundId>,
 }
 
@@ -81,7 +82,7 @@ impl App {
         self.save_settings();
     }
 
-    /// Собирает выборку заново: сменился запрос, группа или сама библиотека.
+    /// Builds the selection anew: the query, the group or the library itself has changed.
     pub fn refresh_pads(&mut self) {
         self.tell_saved();
         self.refresh_mini();
@@ -99,7 +100,7 @@ impl App {
             })
             .filter_map(|s| crate::search::rank(&s.name, &query).map(|rank| (rank, s)))
             .collect();
-        // Сортировка устойчивая: равные остаются в порядке библиотеки.
+        // The sort is stable: equal ones stay in the order of the library.
         found.sort_by_key(|(rank, _)| *rank);
         self.pads.fill(found.into_iter().map(|(_, sound)| sound));
 
@@ -120,7 +121,7 @@ impl App {
         self.pads.play(&self.lib, &self.engine.snapshot().voices);
     }
 
-    // ---- Группы ----
+    // ---- Groups ----
 
     fn members(&self, id: GroupId) -> i32 {
         self.lib.sounds().iter().filter(|s| s.group == Some(id)).count() as i32
@@ -138,6 +139,8 @@ impl App {
         let mut names: Vec<SharedString> = vec![window.global::<ui::Tr>().invoke_no_group()];
         names.extend(self.lib.groups().iter().map(|g| SharedString::from(g.name.as_str())));
         window.global::<ui::Editor>().set_groups(ModelRc::new(VecModel::from(names)));
+        // The sheet of a sound knows its group by the place in this list.
+        self.show_editor_group();
     }
 
     pub fn groups_changed(&mut self) {
@@ -187,7 +190,7 @@ impl App {
         self.groups_changed();
     }
 
-    // ---- Удаление ----
+    // ---- Deleting ----
 
     fn remove_sound(&mut self, id: SoundId) {
         self.engine.stop(id);
@@ -208,10 +211,11 @@ impl App {
         self.library_changed();
     }
 
-    /// Звуки появились, исчезли или поменяли клавиши.
-    pub fn library_changed(&mut self) {
+    /// Sounds have come, gone or changed their keys.
+    /// Returns the keys the system has refused.
+    pub fn library_changed(&mut self) -> Vec<Combo> {
         self.refresh_pads();
-        self.apply_hotkeys(false);
+        self.apply_hotkeys(false)
     }
 }
 
@@ -229,10 +233,10 @@ impl PadList {
         self.items.set_vec(list);
     }
 
-    /// Обновляет «играет» и прогресс. Зовётся до 30 раз в секунду, поэтому
-    /// трогает только строки, у которых что-то изменилось.
+    /// Updates what is playing and how far. Called up to 30 times a second, so it touches only
+    /// the rows where something has changed.
     pub fn play(&mut self, lib: &Library, voices: &[Playing]) {
-        // Звук в несколько слоёв показываем по последнему.
+        // A sound in several layers is shown by the last one.
         let last: HashMap<SoundId, &Playing> = voices.iter().map(|v| (v.id, v)).collect();
         for id in self.active.iter().filter(|id| !last.contains_key(id)) {
             if let Some(&row) = self.rows.get(id) {
@@ -245,7 +249,7 @@ impl PadList {
             self.mark(row, Some(voice));
             let length = sound.end.saturating_sub(sound.start).max(1) as f32;
             let part = (voice.frame.saturating_sub(sound.start) as f32 / length).clamp(0.0, 1.0);
-            // Мельче пикселя плитки не перерисовываем.
+            // Less than a pixel of a tile is not worth drawing.
             if self.progress.row_data(row).is_some_and(|old| (old - part).abs() > 0.002) {
                 self.progress.set_row_data(row, part);
             }
@@ -263,10 +267,11 @@ impl PadList {
     }
 }
 
-/// Нажатие плитки одинаково в обоих окнах.
+/// A press on a tile is the same in both windows.
 pub fn bind_presses(pads: &ui::Pads) {
     pads.on_down(|id| with(move |a| a.press(id as SoundId, Press::Down)));
     pads.on_up(|id| with(move |a| a.press(id as SoundId, Press::Up)));
+    pads.on_tap(|id| with(move |a| a.tap(id as SoundId)));
 }
 
 fn pad(s: &Sound) -> ui::Pad {

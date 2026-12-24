@@ -1,10 +1,14 @@
-//! Окно без окна: программный рендер в память, время и ввод под управлением сцены.
-#![allow(dead_code)] // модуль общий для shots и checks, каждому нужна своя часть
+//! A window with no window: a software render into memory, time and input driven by the stage.
+#![allow(dead_code)] // a module shared by shots and checks, each needs its own part
 
 use crate::*;
+use common::points::Hit;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel, SharedString};
+use slint::{
+    ComponentHandle, LogicalPosition, Model, ModelRc, PhysicalSize, PlatformError, Rgb8Pixel, SharedString,
+    VecModel,
+};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
@@ -150,6 +154,39 @@ impl Stage {
     }
 }
 
+impl Stage<InstallWindow> {
+    /// The window that installs, `age` seconds after a hit on the tile with this number.
+    pub fn install(hit: Option<(i32, f32)>, change: impl FnOnce(&Install)) -> Self {
+        let ui = InstallWindow::new().unwrap();
+        let theme = ui.global::<Theme>();
+        theme.set_mode(ThemeMode::Color);
+        theme.set_language(VIEW.get().language.into());
+        let _ = slint::select_bundled_translation(if VIEW.get().language == "en" {
+            ""
+        } else {
+            VIEW.get().language
+        });
+        let install = ui.global::<Install>();
+        let name = |key: &str| ui.global::<Tr>().invoke_starter_name(key.into());
+        let pad = |key| InstallPad { name: name(key), ..Default::default() };
+        install
+            .set_pads(ModelRc::new(VecModel::from_iter(["kvak", "airhorn", "drums", "trombone"].map(pad))));
+        install.set_version(env!("CARGO_PKG_VERSION").into());
+        let at = |row| ui.invoke_middle(row);
+        let hits = Vec::from_iter(hit.map(|(row, age)| Hit { at: (at(row).x, at(row).y), age, force: 1.0 }));
+        for (row, mut pad) in install.get_pads().iter().enumerate() {
+            pad.rise =
+                9.0 * hits.iter().map(|hit| hit.crest(at(row as i32).x, at(row as i32).y)).sum::<f32>();
+            install.get_pads().set_row_data(row, pad);
+        }
+        let scale = VIEW.get().scale;
+        let side = (560.0 * scale) as u32;
+        install.set_dots(common::points::Dots::new(scale).struck(side, side, &hits));
+        change(&install);
+        Self::open(ui, common::Data::default(), (560, 560))
+    }
+}
+
 impl Stage<MiniWindow> {
     pub fn mini(pads: Vec<Pad>) -> Self {
         let ui = MiniWindow::new().unwrap();
@@ -176,7 +213,7 @@ impl Stage<MiniWindow> {
 }
 
 impl<T: ComponentHandle + 'static> Stage<T> {
-    /// `ui` только что создано: его окно последнее из созданных.
+    /// `ui` has only just been created: its window is the last one created.
     fn open(ui: T, data: common::Data, size: (u32, u32)) -> Self {
         let window = WINDOW.take().unwrap();
         let scale = VIEW.get().scale;
@@ -191,7 +228,7 @@ impl<T: ComponentHandle + 'static> Stage<T> {
         stage
     }
 
-    /// Прокручивает время кадрами по 16 мс и рисует каждый.
+    /// Runs time forward in frames of 16 ms and draws each one.
     pub fn wait(&self, ms: u64) {
         for _ in 0..ms.div_ceil(16) {
             NOW.set(NOW.get() + Duration::from_millis(16));
@@ -207,7 +244,7 @@ impl<T: ComponentHandle + 'static> Stage<T> {
         self.draw()
     }
 
-    /// Рисует, если есть что; возвращает, сколько пикселей перерисовано.
+    /// Draws if there is something to draw; returns how many pixels were redrawn.
     pub fn draw(&self) -> u32 {
         let mut painted = 0;
         self.window.draw_if_needed(|renderer| {
@@ -249,7 +286,8 @@ impl<T: ComponentHandle + 'static> Stage<T> {
         self.wait(200);
     }
 
-    /// То же с кругами на месте светофора: рисует его система, а снимку без них не видно тесноты.
+    /// The same with circles where the lights are: the system draws them, and without them a picture
+    /// does not show a tight fit.
     pub fn save_with_lights(&self, path: &Path) {
         self.draw();
         let (radius, width) = (7.0 * self.scale, self.size.0 as usize);
@@ -276,7 +314,7 @@ impl<T: ComponentHandle + 'static> Stage<T> {
     }
 }
 
-/// Ставит платформу и создаёт первое окно: переводы подключаются вместе с ним.
+/// Sets the platform and creates the first window: the translations are connected with it.
 pub fn start() -> AppWindow {
     slint::platform::set_platform(Box::new(Headless)).unwrap();
     AppWindow::new().unwrap()

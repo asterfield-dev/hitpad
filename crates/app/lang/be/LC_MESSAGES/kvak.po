@@ -7,6 +7,57 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+#: install.slint
+msgctxt "the program is installed"
+msgid "Done"
+msgstr "Гатова"
+
+#: install.slint
+msgctxt "button, after an error"
+msgid "Try again"
+msgstr "Яшчэ раз"
+
+#: install.slint
+msgctxt "button, installs the program"
+msgid "Installing…"
+msgstr "Усталяванне…"
+
+#: install.slint
+msgctxt "button, installs the program"
+msgid "Update"
+msgstr "Абнавіць"
+
+#: install.slint
+msgctxt "button, installs the program"
+msgid "Install"
+msgstr "Усталяваць"
+
+#: install.slint
+msgid "The Applications folder has another program named kvak. Move it away and try again."
+msgstr "У папцы Applications ужо ёсць іншая праграма з назвай kvak. Прыбярыце яе і паспрабуйце яшчэ раз."
+
+#: install.slint
+msgid "kvak is running and does not quit. Quit it and try again."
+msgstr "kvak запушчаны і не закрываецца. Выйдзіце з яго і паспрабуйце яшчэ раз."
+
+#. {} is what the system says about the error.
+#: install.slint
+msgid "{}. You can drag kvak onto the Applications folder instead."
+msgstr "{}. Можна і проста перацягнуць kvak у папку Applications."
+
+#: install.slint
+msgid "kvak will open by itself"
+msgstr "kvak адкрыецца сам"
+
+#: install.slint
+msgid "Hit a tile to hear it. Hit the big one to update."
+msgstr "Стукніце па плітцы, і яна загучыць. Вялікая абнаўляе."
+
+#. The big tile of the window says "Install".
+#: install.slint
+msgid "Hit a tile to hear it. Hit the big one to install."
+msgstr "Стукніце па плітцы, і яна загучыць. Вялікая ўсталёўвае."
+
 #: kit/digits.slint
 #: screens/wave.slint
 #: strings.slint
@@ -317,12 +368,21 @@ msgid "Save"
 msgstr "Захаваць"
 
 #: screens/main.slint
+msgid "Others can't hear the sounds yet"
+msgstr "Суразмоўцы пакуль не чуюць гукаў"
+
+#: screens/main.slint
 msgid "Others can't hear you through kvak yet"
 msgstr "Суразмоўцы пакуль не чуюць вас праз kvak"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
 msgstr "Не ўдалося ўсталяваць віртуальны мікрафон: {}"
+
+#. {} is the name of the microphone the person already uses.
+#: screens/main.slint
+msgid "“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them"
+msgstr "«{}» цяпер перадае і гукі. Выключыце шумапрыглушэнне ў Discord: яно іх выразае"
 
 #: screens/main.slint
 msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
@@ -337,26 +397,21 @@ msgid "The system does not let kvak use the microphone: others hear the sounds b
 msgstr "Сістэма не дае kvak доступу да мікрафона: суразмоўцы чуюць гукі, але не вас"
 
 #: screens/main.slint
+#: strings.slint
+msgid "No microphone found. Plug one in and kvak will use it"
+msgstr "Мікрафон не знойдзены. Падключыце яго, і kvak пачне ім карыстацца"
+
+#: screens/main.slint
+msgid "No headphones or speakers found. Plug them in and kvak will use them"
+msgstr "Навушнікі і калонкі не знойдзены. Падключыце іх, і kvak пачне імі карыстацца"
+
+#: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
 msgstr "Мікрафон адключаны: {}. Уключыцца сам, калі падключыце"
 
 #: screens/main.slint
 msgid "Headphones disconnected: {}. They will come back once you plug them in"
 msgstr "Навушнікі адключаны: {}. Уключацца самі, калі падключыце"
-
-#: screens/main.slint
-#: screens/settings/devices.slint
-#: screens/setup.slint
-msgctxt "button, installs the virtual microphone"
-msgid "Installing…"
-msgstr "Усталяванне…"
-
-#: screens/main.slint
-#: screens/settings/devices.slint
-#: screens/setup.slint
-msgctxt "button, installs the virtual microphone"
-msgid "Install"
-msgstr "Усталяваць"
 
 #: screens/main.slint
 msgctxt "button, closes a message"
@@ -367,6 +422,11 @@ msgstr "Зразумела"
 msgctxt "button, opens the settings of the system"
 msgid "Open settings"
 msgstr "Адкрыць налады"
+
+#: screens/main.slint
+msgctxt "button, opens the list of devices"
+msgid "Choose another"
+msgstr "Іншая прылада"
 
 #: screens/main.slint
 msgid "Drop a sound or a video here"
@@ -538,9 +598,87 @@ msgstr "Сістэма не дазваляе: уключыце мікрафон 
 
 #. Title of a step: kvak adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
-#: screens/setup.slint
+msgid "Sounds in your microphone"
+msgstr "Гукі ў вашым мікрафоне"
+
+#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#: screens/settings/devices.slint
 msgid "Virtual microphone"
 msgstr "Віртуальны мікрафон"
+
+#. {} is the name of the microphone the person uses.
+#: screens/settings/devices.slint
+msgid "“{}” now carries the sounds too"
+msgstr "«{}» цяпер перадае і гукі"
+
+#. {} is the name of the microphone the person uses.
+#: screens/settings/devices.slint
+msgctxt "microphone"
+msgid "{} is ready"
+msgstr "Гатова: {}"
+
+#: screens/settings/devices.slint
+msgid "Others hear the sounds together with your voice"
+msgstr "Суразмоўцы чуюць іх разам з вашым голасам"
+
+#: screens/settings/devices.slint
+msgid "Install VB-CABLE and kvak will notice it"
+msgstr "Усталюйце VB-CABLE, і kvak сам яго заўважыць"
+
+#. It: the virtual microphone. Others: people in the call.
+#: screens/settings/devices.slint
+msgid "Others hear you and the sounds through it"
+msgstr "Праз яго суразмоўцы чуюць вас і гукі"
+
+#: screens/settings/devices.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turning on…"
+msgstr "Уключэнне…"
+
+#: screens/settings/devices.slint
+msgctxt "button, adds the sounds to the microphone"
+msgid "Turn on"
+msgstr "Уключыць"
+
+#: screens/settings/devices.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Installing…"
+msgstr "Усталяванне…"
+
+#: screens/settings/devices.slint
+#: screens/setup.slint
+msgid "Download VB-CABLE"
+msgstr "Спампаваць VB-CABLE"
+
+#: screens/settings/devices.slint
+msgctxt "button, installs the virtual microphone"
+msgid "Install"
+msgstr "Усталяваць"
+
+#: screens/settings/devices.slint
+msgctxt "button, takes the sounds out of the microphone"
+msgid "Turn off"
+msgstr "Выключыць"
+
+#: screens/settings/devices.slint
+msgctxt "button, removes the virtual microphone"
+msgid "Uninstall"
+msgstr "Выдаліць"
+
+#. There: in Discord, a game or OBS.
+#: screens/settings/devices.slint
+msgid "Nothing to change there: keep your usual microphone"
+msgstr "Там нічога мяняць не трэба: пакіньце свой мікрафон"
+
+#. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
+#: screens/settings/devices.slint
+msgid "Pick the {} microphone there"
+msgstr "Выберыце там мікрафон {}"
+
+#. It: the microphone the person already uses, kvak has added the sounds to it.
+#: screens/settings/devices.slint
+msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
+msgstr "Ён перадае і гукі. Выключыце шумапрыглушэнне ў Discord: яно іх выразае"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
@@ -562,10 +700,10 @@ msgstr "У гэтай сістэме не працуе"
 msgid "Without it only you hear the sounds"
 msgstr "Без яго гукі чуеце толькі вы"
 
+#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
-msgctxt "button, removes the virtual microphone"
-msgid "Uninstall"
-msgstr "Выдаліць"
+msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
+msgstr "Працуе без VB-CABLE: у Discord вы выбіраеце свой звычайны мікрафон"
 
 #: screens/settings/devices.slint
 #: screens/settings/graph.slint
@@ -606,6 +744,10 @@ msgstr "Чуць тое ж, што і суразмоўцы"
 #: screens/settings/devices.slint
 msgid "Your own voice and the ducking included"
 msgstr "Разам з вашым голасам і прыглушэннем"
+
+#: screens/settings/devices.slint
+msgid "With the ducking and the volume for others"
+msgstr "З прыглушэннем і гучнасцю для суразмоўцаў"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
@@ -950,59 +1092,6 @@ msgctxt "settings page"
 msgid "App"
 msgstr "Праграма"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
-#: screens/setup.slint
-msgid "Sounds in your microphone"
-msgstr "Гукі ў вашым мікрафоне"
-
-#. {} is the name of the microphone the person uses.
-#: screens/setup.slint
-msgid "“{}” now carries the sounds too"
-msgstr "«{}» цяпер перадае і гукі"
-
-#. {} is the name of the microphone the person uses.
-#: screens/setup.slint
-msgctxt "microphone"
-msgid "{} is ready"
-msgstr "Гатова: {}"
-
-#: screens/setup.slint
-msgid "Others hear the sounds together with your voice"
-msgstr "Суразмоўцы чуюць іх разам з вашым голасам"
-
-#: screens/setup.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "Усталюйце VB-CABLE, і kvak сам яго заўважыць"
-
-#. It: the virtual microphone. Others: people in the call.
-#: screens/setup.slint
-msgid "Others hear you and the sounds through it"
-msgstr "Праз яго суразмоўцы чуюць вас і гукі"
-
-#: screens/setup.slint
-msgctxt "button, adds the sounds to the microphone"
-msgid "Turning on…"
-msgstr "Уключэнне…"
-
-#: screens/setup.slint
-msgctxt "button, adds the sounds to the microphone"
-msgid "Turn on"
-msgstr "Уключыць"
-
-#: screens/setup.slint
-msgid "Download VB-CABLE"
-msgstr "Спампаваць VB-CABLE"
-
-#. There: in Discord, a game or OBS.
-#: screens/setup.slint
-msgid "Nothing to change there: keep your usual microphone"
-msgstr "Там нічога мяняць не трэба: пакіньце свой мікрафон"
-
-#. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
-#: screens/setup.slint
-msgid "Pick the {} microphone there"
-msgstr "Выберыце там мікрафон {}"
-
 #: screens/setup.slint
 msgid "A program is already listening"
 msgstr "Мікрафон ужо слухаюць"
@@ -1163,6 +1252,21 @@ msgstr "У «{}» няма гуку"
 msgid "The file for “{}” is gone"
 msgstr "Файл гуку «{}» знік"
 
+#. {} says why, in English: it comes from the system.
+#: strings.slint
+msgid "Could not open the system settings: {}"
+msgstr "Не ўдалося адкрыць налады сістэмы: {}"
+
+#. A page in the browser. {} says why, in English: it comes from the system.
+#: strings.slint
+msgid "Could not open the page: {}"
+msgstr "Не ўдалося адкрыць старонку: {}"
+
+#. {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
+#: strings.slint
+msgid "The theme “{0}” has a mistake: {1}"
+msgstr "У тэме «{0}» памылка: {1}"
+
 #: strings.slint
 msgid "Could not save: {}"
 msgstr "Не ўдалося захаваць: {}"
@@ -1246,6 +1350,28 @@ msgstr "Сістэма не дала спіс прылад: {}"
 #: strings.slint
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
 msgstr "Выдаліце VB-CABLE яго праграмай усталявання: VBCABLE_Setup, кнопка «Remove Driver»"
+
+#. kvak tried to add its sounds to the microphone of the person.
+#: strings.slint
+msgid "The microphone did not work with the sounds, so everything is back as it was"
+msgstr "З гукамі мікрафон не запрацаваў, таму ўсё засталося як было"
+
+#: strings.slint
+msgid "Windows took the sounds out of your microphone. Turn them on again"
+msgstr "Windows прыбрала гукі з вашага мікрафона. Уключыце іх зноў"
+
+#. The sounds: those kvak adds to the microphone.
+#: strings.slint
+msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
+msgstr "Windows больш не ачышчае ваш голас ад шуму ў званках. Без гукаў яна зноў будзе гэта рабіць"
+
+#: strings.slint
+msgid "Some programs hear only your voice"
+msgstr "Некаторыя праграмы чуюць толькі ваш голас"
+
+#: strings.slint
+msgid "On this Windows the sounds reach others only through VB-CABLE"
+msgstr "У гэтай Windows гукі даходзяць да суразмоўцаў толькі праз VB-CABLE"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint

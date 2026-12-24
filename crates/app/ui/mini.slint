@@ -2,11 +2,14 @@
 // globals are its own too.
 import { Palette } from "std-widgets.slint";
 import { Theme, Button, Display, DragZone, IconButton, Icons } from "kit/kit.slint";
-import { Mini, Pads, Parts } from "state.slint";
+import { Mini, Mixer, Pads, Parts } from "state.slint";
 import { PadsView } from "screens/pads.slint";
 import { DuckCell, MicCell, MyVolume, Needs, OthersVolume, StopCell } from "screens/bottombar.slint";
 
 component Header inherits Rectangle {
+    // The menu is 200 px wide, its right edge goes under the button.
+    public function open-menu() { menu.show({ x: menu.width - 200px, y: menu.height + Theme.gap }); }
+
     height: Theme.header;
 
     DragZone {
@@ -46,6 +49,10 @@ component Header inherits Rectangle {
             height: Theme.row;
             Menu {
                 MenuItem {
+                    title: @tr("Open kvak");
+                    activated => { Mini.open-main(); }
+                }
+                MenuItem {
                     title: @tr("title and menu" => "Settings");
                     activated => { Mini.open-settings(); }
                 }
@@ -59,8 +66,7 @@ component Header inherits Rectangle {
                 height: Theme.row;
                 icon: Icons.more;
                 tip: @tr("button, opens a menu" => "Menu");
-                // The menu is 200 px wide, its right edge goes under the button.
-                clicked => { menu.show({ x: self.width - 200px, y: self.height + Theme.gap }); }
+                clicked => { root.open-menu(); }
             }
         }
     }
@@ -69,6 +75,7 @@ component Header inherits Rectangle {
 component Controls inherits Rectangle {
     // Comes from the window: its own width is made of what is inside.
     in property <length> room;
+    property <bool> voice: Parts.microphone && Mixer.has-voice;
     // Two columns, as the tiles above. A long name takes room from the short one beside it, and
     // the right column never more than what the left one can give.
     property <length> column: Theme.snap((root.room - Theme.gap) / 2);
@@ -76,9 +83,12 @@ component Controls inherits Rectangle {
         ? Theme.snap(min(max(root.column, needs.others), root.room - Theme.gap - min(needs.me, root.column)))
         : root.room;
     // What the row with the microphone has beside the icons and the word of "Stop".
-    property <length> spare: root.room - needs.icon
+    property <length> icons: root.room - (root.voice ? needs.icon : 0px)
         - (Parts.ducking ? needs.icon + Theme.gap : 0px)
         - (Parts.stop ? needs.stop + Theme.gap : 0px);
+    // The number of the ducking says what the icon is for. Only a long "Stop" is worth more.
+    property <bool> depth: Parts.ducking && root.icons >= needs.depth;
+    property <length> spare: root.icons - (root.depth ? needs.depth : 0px);
     property <length> meter: !Parts.meter || root.spare < Theme.near + Theme.meter-least / 2 ? 0px
         : min(Theme.meter-least, root.spare - Theme.near);
     property <length> stop: Theme.snap(min(max(root.column, needs.stop),
@@ -99,24 +109,30 @@ component Controls inherits Rectangle {
             }
             if Parts.others-volume: OthersVolume { width: root.others; }
         }
-        if Parts.microphone || Parts.ducking || Parts.stop: HorizontalLayout {
+        if root.voice || Parts.ducking || Parts.stop: HorizontalLayout {
             height: Theme.bar;
             spacing: Theme.gap;
-            if Parts.microphone: MicCell {
+            if root.voice: MicCell {
                 horizontal-stretch: 1;
                 min-width: 0px;
                 meter: root.meter;
             }
-            if Parts.ducking: DuckCell { horizontal-stretch: Parts.microphone || Parts.stop ? 0 : 1; }
+            if Parts.ducking: DuckCell {
+                horizontal-stretch: root.voice || Parts.stop ? 0 : 1;
+                number: root.depth;
+            }
             if Parts.stop: StopCell {
-                horizontal-stretch: Parts.microphone ? 0 : 1;
-                min-width: Parts.microphone ? root.stop : 0px;
+                horizontal-stretch: root.voice ? 0 : 1;
+                min-width: root.voice ? root.stop : 0px;
             }
         }
     }
 }
 
 export component MiniWindow inherits Window {
+    // For a right click on the icon in the tray.
+    public function open-menu() { header.open-menu(); }
+
     // The system cuts the corners, and not every system does: the shell sets the number.
     in property <length> corner: 12px;
     // What stands around the tiles, and the largest whole number of their rows in 460 px.

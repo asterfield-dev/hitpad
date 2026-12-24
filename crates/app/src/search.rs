@@ -1,6 +1,6 @@
-//! Поиск по имени: без учёта регистра и забытой раскладки.
+//! Search by name: case and a forgotten keyboard layout do not matter.
 
-/// Чем меньше, тем выше в списке. `None`: не подходит.
+/// The lower, the higher in the list. `None`: does not match.
 pub fn rank(name: &str, query: &str) -> Option<u8> {
     let query = query.trim().to_lowercase();
     if query.is_empty() {
@@ -17,14 +17,14 @@ fn find(name: &str, query: &str) -> Option<u8> {
     if name.split(|c: char| !c.is_alphanumeric()).any(|word| word.starts_with(query)) {
         return Some(1);
     }
-    // Слова в любом порядке: «труба смех» находит «Смех под трубу».
+    // Words in any order: "horn sad" finds "Sad horn".
     query.split_whitespace().all(|part| name.contains(part)).then_some(2)
 }
 
 const LATIN: &str = "`qwertyuiop[]asdfghjkl;'zxcvbnm,.";
 const CYRILLIC: &str = "ёйцукенгшщзхъфывапролджэячсмитьбю";
 
-/// «ghbdtn» и «привет»: одни и те же клавиши в разных раскладках.
+/// The same keys in different layouts, as "ghbdtn" for the Russian word for "hello".
 fn swap_layout(text: &str) -> String {
     let swap =
         |c: char, from: &str, to: &str| from.chars().position(|x| x == c).and_then(|i| to.chars().nth(i));

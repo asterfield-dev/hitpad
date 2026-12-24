@@ -6,13 +6,22 @@ use std::path::PathBuf;
 
 use objc2::rc::Retained;
 use objc2::runtime::NSObject;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, class, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSApplicationWillFinishLaunchingNotification,
 };
 use objc2_foundation::{NSAppleEventDescriptor, NSAppleEventManager, NSNotification, NSNotificationCenter};
 
-/// Окно закрыто в трей: приложение исчезает и из Dock, и из Cmd+Tab.
+/// "Reduce motion" in the settings of the system.
+pub fn reduce_motion() -> bool {
+    // SAFETY: a plain question to an object that is always there; both exist since 10.12.
+    unsafe {
+        let workspace: Retained<NSObject> = msg_send![class!(NSWorkspace), sharedWorkspace];
+        msg_send![&workspace, accessibilityDisplayShouldReduceMotion]
+    }
+}
+
+/// The window is closed to the tray: the app leaves both the Dock and Cmd+Tab.
 pub fn set_dock_icon(visible: bool) {
     let Some(main) = MainThreadMarker::new() else { return };
     NSApplication::sharedApplication(main).setActivationPolicy(if visible {
@@ -24,7 +33,7 @@ pub fn set_dock_icon(visible: bool) {
 
 pub fn activate() {
     let Some(main) = MainThreadMarker::new() else { return };
-    #[allow(deprecated)] // Замена есть только с macOS 14, а мы работаем с 11.
+    #[allow(deprecated)] // A replacement exists only since macOS 14, and we run on 11.
     NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
 }
 

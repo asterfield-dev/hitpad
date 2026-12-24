@@ -52,7 +52,7 @@ features = [
     "objc2-quartz-core",
 ]
 
-# Та же версия, что у cpal, Slint и kvak-platform: второй экземпляр в сборке не нужен.
+# The same version as in cpal, Slint and kvak-platform: a second copy in the build is not needed.
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.62"
 features = [
@@ -60,11 +60,14 @@ features = [
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_System_Registry",
+    "Win32_System_Threading",
     "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]
 
-# Оба крейта в сборке и так есть: zbus у значка в трее, x11rb у winit.
+# Both crates are in the build anyway: zbus for the icon in the tray, x11rb in winit.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 x11rb = { version = "0.13", default-features = false, features = ["randr"] }
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
@@ -84,10 +87,10 @@ features = [
 
 [build-dependencies]
 slint-build = "1.19"
-# Работает только для цели Windows, но собирается всегда: условие cfg у зависимостей
-# сборки смотрит на свою систему, и кросс-сборка осталась бы без иконки.
+# It works only for the Windows target but is always built: a cfg condition on build
+# dependencies looks at its own system, and a cross build would be left without the icon.
 winresource = { version = "0.1.34", default-features = false }
 
-# examples/shell.rs шлёт своему окну нажатия мыши.
+# examples/shell.rs sends mouse presses to its own window.
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSProcessInfo"] }

@@ -149,8 +149,9 @@ export component TextField inherits Rectangle {
     if input.has-focus: FocusRing { }
 }
 
-// A whole number with a unit. Arrows up and down change it by a step, Enter and leaving the
-// field apply it.
+// A whole number with a unit. Arrows up and down change it by a step. What is typed applies at
+// once, within the limits: a button takes no focus, so the field may never hear that the person is
+// done. The text stays as typed until Enter or until the field is left.
 export component NumberField inherits Rectangle {
     in-out property <int> value;
     in property <int> minimum: 0;
@@ -162,6 +163,12 @@ export component NumberField inherits Rectangle {
     out property <bool> focused: input.has-focus;
     callback edited;
     callback accepted;
+
+    pure function reading() -> int { return input.text.to-float().clamp(root.minimum, root.maximum); }
+
+    // The value or its limits came from outside. The same number in other letters is left alone:
+    // somebody may be in the middle of it.
+    function refresh() { if root.reading() != root.value { input.text = root.value; } }
 
     function assign(value: int) {
         let fixed = value.clamp(root.minimum, root.maximum);
@@ -202,7 +209,8 @@ export component NumberField inherits Rectangle {
     accessible-action-set-value(text) => { root.jump(text.to-float()); }
 
     init => { input.text = root.value; }
-    changed value => { input.text = root.value; }
+    changed value => { root.refresh(); }
+    changed maximum => { root.refresh(); }
 
     hover := TouchArea {
         enabled: root.enabled;
@@ -232,8 +240,14 @@ export component NumberField inherits Rectangle {
             horizontal-alignment: right;
             vertical-alignment: center;
             accessible-role: none;
+            edited => {
+                if root.reading() != root.value {
+                    root.value = root.reading();
+                    root.edited();
+                }
+            }
             accepted => {
-                root.assign(self.text.to-float());
+                self.text = root.value;
                 root.accepted();
             }
             key-pressed(event) => {
@@ -242,7 +256,7 @@ export component NumberField inherits Rectangle {
                 return reject;
             }
             changed has-focus => {
-                if self.has-focus { self.select-all(); } else { root.assign(self.text.to-float()); }
+                if self.has-focus { self.select-all(); } else { self.text = root.value; }
             }
         }
         Label {

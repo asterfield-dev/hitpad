@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Press } from "press.slint";
-import { Tip } from "tip.slint";
+import { Tip, Tips } from "tip.slint";
 
 // A square that is pressed: the base of the buttons, and of anything a screen makes of its own.
 // What is inside takes `ink` and `second` from here.
@@ -63,5 +63,5 @@ export component Cell inherits Rectangle {
     }
 
     // After the press and not among the children: what lies under the press does not see the pointer.
-    if root.tip != "": Tooltip { Tip { text: root.tip; } }
+    if root.tip != "" && Tips.on: Tooltip { Tip { text: root.tip; } }
 }

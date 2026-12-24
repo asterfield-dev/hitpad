@@ -1,7 +1,10 @@
-//! Проверки поведения без окна: `cargo run -p kvak --example checks [часть имени]`.
-//! Каждая проверка жмёт мышь и клавиши так, как это делает человек, и смотрит, что дошло до Rust.
+//! How the window behaves, without a window: `cargo run -p kvak --example checks [part of a name]`.
+//! Each check presses the mouse and the keys as a person does, and looks at what reaches Rust.
 
 mod common;
+#[cfg(target_os = "macos")]
+#[path = "../src/keys/layout.rs"]
+mod layout;
 #[path = "common/stage.rs"]
 mod stage;
 
@@ -15,7 +18,7 @@ slint::include_modules!();
 
 const SIZE: (u32, u32) = (900, 600);
 
-/// Записывает вызовы callback в порядке прихода.
+/// Writes down the callbacks in the order they come.
 #[derive(Clone, Default)]
 struct Log(Rc<RefCell<Vec<String>>>);
 
@@ -28,7 +31,7 @@ impl Log {
     }
 }
 
-/// Сцена, где каждый callback пишет в журнал своё имя.
+/// A stage where each callback writes its name into the log.
 fn stage() -> (Stage, Log) {
     with(common::pads())
 }
@@ -81,6 +84,7 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
     );
     record!(stage log Prefs:
         on_driver_install "install" ();
+        on_inline_install "inline" ();
         on_committed "committed" ();
     );
     record!(stage log Pads:
@@ -91,6 +95,7 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
         on_view_changed "view" ();
         on_down "down" (id);
         on_up "up" (id);
+        on_tap "tap" (id);
         on_edit "edit" (id);
         on_remove "remove" (id);
         on_add "add" ();
@@ -141,7 +146,7 @@ fn point(x: f32, y: f32) -> LogicalPosition {
     LogicalPosition::new(x, y)
 }
 
-/// Потянуть и бросить так, как делает система: дальше окно ведёт она, отпускания не будет.
+/// Pulls and lets go as the system does: from there on it moves the window, and no release comes.
 fn pull<T: ComponentHandle + 'static>(stage: &Stage<T>, x: f32, y: f32) {
     stage.press(x, y, PointerEventButton::Left);
     for step in 1..=5 {
@@ -164,63 +169,95 @@ fn chord(stage: &Stage, modifier: Key, text: &str) {
     stage.wait(50);
 }
 
+/// What stands on these keys in a layout of the system. Nothing is switched on or off.
+#[cfg(target_os = "macos")]
+fn letters(layout: &std::ffi::CStr, keys: &[&str]) -> Vec<String> {
+    use std::ffi::{c_char, c_void};
+    type Ref = *const c_void;
+    const UTF8: u32 = 0x0800_0100;
+    #[link(name = "Carbon", kind = "framework")]
+    unsafe extern "C" {
+        static kTISPropertyInputSourceID: Ref;
+        fn TISCreateInputSourceList(properties: Ref, all: u8) -> Ref;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        static kCFTypeDictionaryKeyCallBacks: [usize; 6];
+        static kCFTypeDictionaryValueCallBacks: [usize; 5];
+        fn CFStringCreateWithCString(allocator: Ref, text: *const c_char, encoding: u32) -> Ref;
+        fn CFDictionaryCreate(
+            allocator: Ref,
+            keys: *const Ref,
+            values: *const Ref,
+            count: isize,
+            of_keys: *const [usize; 6],
+            of_values: *const [usize; 5],
+        ) -> Ref;
+        fn CFArrayGetCount(array: Ref) -> isize;
+        fn CFArrayGetValueAtIndex(array: Ref, index: isize) -> Ref;
+    }
+    // SAFETY: the checks run in the main thread. The objects are never released, so they live.
+    unsafe {
+        let none = std::ptr::null();
+        let id = CFStringCreateWithCString(none, layout.as_ptr(), UTF8);
+        let (of_keys, of_values) =
+            (&raw const kCFTypeDictionaryKeyCallBacks, &raw const kCFTypeDictionaryValueCallBacks);
+        let wanted = CFDictionaryCreate(none, &kTISPropertyInputSourceID, &id, 1, of_keys, of_values);
+        let found = TISCreateInputSourceList(wanted, 1);
+        assert!(!found.is_null() && CFArrayGetCount(found) == 1, "no layout {layout:?}");
+        let layout = CFArrayGetValueAtIndex(found, 0);
+        keys.iter().map(|key| layout::system::letter_in(layout, key).unwrap_or_default()).collect()
+    }
+}
+
 type Check = (&'static str, fn());
 
 const CHECKS: &[Check] = &[
-    (
-        "плитка: нажали и увели указатель, up всё равно пришёл",
-        || {
+    ("tile: pressed, the pointer led away, up still comes", || {
+        let (stage, log) = stage();
+        stage.press(100.0, 90.0, PointerEventButton::Left);
+        assert_eq!(log.take(), ["down 1"]);
+        stage.hover(500.0, 560.0);
+        assert_eq!(log.take(), [""; 0]);
+        stage.release(500.0, 560.0, PointerEventButton::Left);
+        assert_eq!(log.take(), ["up 1"]);
+    }),
+    ("tile by the keyboard: Enter holds, the repeat of the key does nothing", || {
+        let (stage, log) = stage();
+        stage.key(Key::DownArrow);
+        stage.key(Key::RightArrow);
+        stage.send(WindowEvent::KeyPressed { text: Key::Return.into() });
+        stage.send(WindowEvent::KeyPressRepeated { text: Key::Return.into() });
+        stage.wait(50);
+        assert_eq!(log.take(), ["down 2"]);
+        stage.send(WindowEvent::KeyReleased { text: Key::Return.into() });
+        stage.wait(50);
+        assert_eq!(log.take(), ["up 2"]);
+        stage.key(Key::F2);
+        stage.key(Key::Delete);
+        assert_eq!(log.take(), ["edit 2", "remove 2"]);
+    }),
+    ("search: Ctrl+F in both layouts, Enter plays the first one, Esc clears", || {
+        for letter in ["f", "а"] {
             let (stage, log) = stage();
-            stage.press(100.0, 90.0, PointerEventButton::Left);
-            assert_eq!(log.take(), ["down 1"]);
-            stage.hover(500.0, 560.0);
-            assert_eq!(log.take(), [""; 0]);
-            stage.release(500.0, 560.0, PointerEventButton::Left);
-            assert_eq!(log.take(), ["up 1"]);
-        },
-    ),
-    (
-        "плитка с клавиатуры: Enter держит, автоповтор не срабатывает",
-        || {
-            let (stage, log) = stage();
-            stage.key(Key::DownArrow);
-            stage.key(Key::RightArrow);
-            stage.send(WindowEvent::KeyPressed { text: Key::Return.into() });
-            stage.send(WindowEvent::KeyPressRepeated { text: Key::Return.into() });
-            stage.wait(50);
-            assert_eq!(log.take(), ["down 2"]);
-            stage.send(WindowEvent::KeyReleased { text: Key::Return.into() });
-            stage.wait(50);
-            assert_eq!(log.take(), ["up 2"]);
-            stage.key(Key::F2);
-            stage.key(Key::Delete);
-            assert_eq!(log.take(), ["edit 2", "remove 2"]);
-        },
-    ),
-    (
-        "поиск: Ctrl+F на обеих раскладках, Enter играет первый, Esc чистит",
-        || {
-            for letter in ["f", "а"] {
-                let (stage, log) = stage();
-                let pads = stage.ui.global::<Pads>();
-                chord(&stage, Key::Control, letter);
-                assert_eq!(pads.get_query(), "", "сама комбинация в поле не попадает");
-                stage.key("ы");
-                assert_eq!(pads.get_query(), "ы");
-                assert_eq!(log.take(), ["search"]);
-                stage.key(Key::Return);
-                assert_eq!(log.take(), ["down 1", "up 1"]);
-                stage.key(Key::Escape);
-                assert_eq!(pads.get_query(), "");
-                assert_eq!(log.take(), ["search"]);
-                // Пустое поле отпускает клавиатуру к плиткам.
-                stage.key(Key::Escape);
-                stage.key(Key::Return);
-                assert_eq!(log.take(), ["down 1", "up 1"]);
-            }
-        },
-    ),
-    ("поиск: печать без фокуса, Esc в плитках чистит запрос", || {
+            let pads = stage.ui.global::<Pads>();
+            chord(&stage, Key::Control, letter);
+            assert_eq!(pads.get_query(), "", "the combination itself does not get into the field");
+            stage.key("ы");
+            assert_eq!(pads.get_query(), "ы");
+            assert_eq!(log.take(), ["search"]);
+            stage.key(Key::Return);
+            assert_eq!(log.take(), ["tap 1"]);
+            stage.key(Key::Escape);
+            assert_eq!(pads.get_query(), "");
+            assert_eq!(log.take(), ["search"]);
+            // An empty field gives the keyboard back to the tiles.
+            stage.key(Key::Escape);
+            stage.key(Key::Return);
+            assert_eq!(log.take(), ["down 1", "up 1"]);
+        }
+    }),
+    ("search: typing without the focus, Esc on the tiles clears the query", || {
         let (stage, log) = stage();
         let pads = stage.ui.global::<Pads>();
         for text in ["з", "7"] {
@@ -233,7 +270,7 @@ const CHECKS: &[Check] = &[
         assert_eq!(pads.get_query(), "");
         assert_eq!(log.take(), ["search"]);
     }),
-    ("выборка сократилась: Enter не жмёт исчезнувший звук", || {
+    ("fewer sounds found: Enter does not press the one that is gone", || {
         let (stage, log) = stage();
         stage.key(Key::DownArrow);
         stage.key(Key::End);
@@ -244,62 +281,53 @@ const CHECKS: &[Check] = &[
         stage.key(Key::Return);
         assert_eq!(log.take(), ["down 3", "up 3"]);
     }),
-    (
-        "новая группа: Enter создаёт, клавиатура возвращается окну",
-        || {
-            let (stage, log) = stage();
-            stage.click(464.0, 30.0);
-            stage.key("Я");
-            stage.key(Key::Return);
-            assert_eq!(log.take(), ["group-created Я"]);
-            stage.key("ж");
-            assert_eq!(stage.ui.global::<Pads>().get_query(), "ж");
-            // Esc: ничего не создано, клавиатура снова у окна.
-            let (stage, log) = with(common::pads());
-            stage.click(464.0, 30.0);
-            stage.key("Я");
-            stage.key(Key::Escape);
-            stage.key("ж");
-            assert_eq!(log.take(), ["search"]);
-        },
-    ),
-    (
-        "ползунок: changed на движение, released один раз, двойной щелчок возвращает",
-        || {
-            let (stage, log) = stage();
-            let mixer = stage.ui.global::<Mixer>();
-            stage.press(480.0, 564.0, PointerEventButton::Left);
-            for x in [470.0, 450.0, 430.0] {
-                stage.hover(x, 564.0);
-            }
-            stage.release(430.0, 564.0, PointerEventButton::Left);
-            let calls = log.take();
-            assert!(calls.iter().filter(|c| *c == "monitor-changed").count() >= 3, "{calls:?}");
-            assert_eq!(calls.iter().filter(|c| *c == "monitor-released").count(), 1, "{calls:?}");
-            assert_eq!(calls.last().unwrap(), "monitor-released");
-            assert!(mixer.get_monitor_volume() < 0.6);
-            double_click(&stage, 430.0, 564.0);
-            assert_eq!(mixer.get_monitor_volume(), 1.0);
-        },
-    ),
-    (
-        "редактор: пробел играет, Enter подтверждает, Esc закрывает",
-        || {
-            let (stage, log) = stage();
-            stage.editor();
-            stage.key(" ");
-            stage.key(Key::Return);
-            stage.key(Key::Escape);
-            assert_eq!(log.take(), ["play", "accept", "cancel"]);
-            // В поле имени пробел: просто пробел.
-            stage.click(260.0, 291.0);
-            stage.key(" ");
-            assert_eq!(log.take(), ["edited"]);
-            assert!(stage.ui.global::<Editor>().get_name().contains(' '));
-            stage.key(Key::Return);
-            assert_eq!(log.take(), ["accept"]);
-        },
-    ),
+    ("new group: Enter makes it, the keyboard goes back to the window", || {
+        let (stage, log) = stage();
+        stage.click(464.0, 30.0);
+        stage.key("Я");
+        stage.key(Key::Return);
+        assert_eq!(log.take(), ["group-created Я"]);
+        stage.key("ж");
+        assert_eq!(stage.ui.global::<Pads>().get_query(), "ж");
+        // Esc: nothing is made, the window has the keyboard again.
+        let (stage, log) = with(common::pads());
+        stage.click(464.0, 30.0);
+        stage.key("Я");
+        stage.key(Key::Escape);
+        stage.key("ж");
+        assert_eq!(log.take(), ["search"]);
+    }),
+    ("slider: changed as it moves, released once, a double click puts it back", || {
+        let (stage, log) = stage();
+        let mixer = stage.ui.global::<Mixer>();
+        stage.press(480.0, 564.0, PointerEventButton::Left);
+        for x in [470.0, 450.0, 430.0] {
+            stage.hover(x, 564.0);
+        }
+        stage.release(430.0, 564.0, PointerEventButton::Left);
+        let calls = log.take();
+        assert!(calls.iter().filter(|c| *c == "monitor-changed").count() >= 3, "{calls:?}");
+        assert_eq!(calls.iter().filter(|c| *c == "monitor-released").count(), 1, "{calls:?}");
+        assert_eq!(calls.last().unwrap(), "monitor-released");
+        assert!(mixer.get_monitor_volume() < 0.6);
+        double_click(&stage, 430.0, 564.0);
+        assert_eq!(mixer.get_monitor_volume(), 1.0);
+    }),
+    ("editor: space plays, Enter accepts, Esc closes", || {
+        let (stage, log) = stage();
+        stage.editor();
+        stage.key(" ");
+        stage.key(Key::Return);
+        stage.key(Key::Escape);
+        assert_eq!(log.take(), ["play", "accept", "cancel"]);
+        // In the field of the name a space is just a space.
+        stage.click(260.0, 291.0);
+        stage.key(" ");
+        assert_eq!(log.take(), ["edited"]);
+        assert!(stage.ui.global::<Editor>().get_name().contains(' '));
+        stage.key(Key::Return);
+        assert_eq!(log.take(), ["accept"]);
+    }),
     ("editor: the handles of the trim and of the fades", || {
         let (stage, log) = stage();
         let editor = stage.editor();
@@ -454,6 +482,111 @@ const CHECKS: &[Check] = &[
             assert_eq!(log.take(), [call]);
         }
     }),
+    ("editor: the next file shows its own mode, though the last one was pressed by hand", || {
+        let (stage, log) = stage();
+        let editor = stage.editor();
+        let hold = (827.0, 452.0);
+        stage.click(hold.0, hold.1);
+        assert!(editor.get_mode() == PlayMode::Hold);
+        // The sheet stays, Rust fills it for the next file.
+        editor.set_mode(PlayMode::Restart);
+        stage.wait(300);
+        log.take();
+        stage.click(hold.0, hold.1);
+        assert!(editor.get_mode() == PlayMode::Hold, "the cell only looked chosen");
+        assert_eq!(log.take(), ["edited"]);
+    }),
+    ("settings: a choice pressed by hand still follows a command", || {
+        let (stage, _log) = stage();
+        let prefs = stage.ui.global::<Prefs>();
+        stage.settings(SettingsPage::Look);
+        for _ in 0..2 {
+            stage.click(787.0, 280.0);
+            assert!(prefs.get_compact());
+            stage.click(440.0, 126.0);
+            assert!(prefs.get_theme() == ThemeMode::Dark);
+            prefs.set_compact(false);
+            prefs.set_theme(ThemeMode::Light);
+            stage.wait(300);
+        }
+        stage.settings(SettingsPage::Playback);
+        for _ in 0..2 {
+            prefs.set_new_mode(PlayMode::Restart);
+            stage.wait(50);
+            stage.click(700.0, 216.0);
+            stage.key(Key::DownArrow);
+            stage.key(Key::Return);
+            assert!(prefs.get_new_mode() == PlayMode::Overlap, "the list began at another row");
+        }
+    }),
+    ("a typed number applies at once and stays with its file", || {
+        let (stage, log) = stage();
+        let editor = stage.editor();
+        let fade_in = (640.0, 391.0);
+        stage.click(fade_in.0, fade_in.1);
+        // Nothing jumps under the fingers: every next digit goes after the last one.
+        for (digit, value) in [("2", 2), ("5", 25), ("0", 250)] {
+            stage.key(digit);
+            assert_eq!(editor.get_fade_in_ms(), value);
+        }
+        assert_eq!(log.take(), ["fades-changed"; 3]);
+        // The button does not take the focus from the field.
+        stage.click(832.0, 557.0);
+        assert_eq!(log.take(), ["accept"]);
+        assert_eq!(editor.get_fade_in_ms(), 250);
+        // The next file comes to the same sheet, and the field is left only now.
+        editor.set_fade_in_ms(5);
+        stage.wait(50);
+        stage.key(Key::Tab);
+        assert_eq!(editor.get_fade_in_ms(), 5);
+        assert_eq!(log.take(), [""; 0]);
+
+        // More than there is room for: the most there is, and what is typed after that still counts.
+        stage.click(fade_in.0, fade_in.1);
+        let most =
+            ((editor.get_end() - editor.get_start()) * 4300.0).round() as i32 - editor.get_fade_out_ms();
+        for digit in "99999".chars() {
+            stage.key(digit.to_string());
+        }
+        assert_eq!(editor.get_fade_in_ms(), most);
+        stage.key(Key::UpArrow);
+        assert_eq!(editor.get_fade_in_ms(), most);
+        stage.key(Key::DownArrow);
+        assert_eq!(editor.get_fade_in_ms(), most - 10);
+        for _ in 0..5 {
+            stage.key(Key::Backspace);
+        }
+        assert_eq!(editor.get_fade_in_ms(), 0);
+        editor.set_open(false);
+        log.take();
+
+        // The settings close with the field still in use.
+        let prefs = stage.ui.global::<Prefs>();
+        stage.settings(SettingsPage::Playback);
+        stage.click(770.0, 366.0);
+        stage.key("7");
+        stage.key("0");
+        stage.key(Key::Escape);
+        assert!(!prefs.get_open());
+        assert_eq!(prefs.get_new_fade_out_ms(), 70);
+        assert_eq!(log.take().last().unwrap(), "committed");
+    }),
+    ("editor: the keyboard comes back when the sheet over it closes", || {
+        let (stage, log) = stage();
+        stage.editor();
+        stage.settings(SettingsPage::Devices);
+        stage.key(Key::Escape);
+        assert!(!stage.ui.global::<Prefs>().get_open());
+        stage.key(" ");
+        assert_eq!(log.take(), ["play"]);
+        let setup = stage.ui.global::<Setup>();
+        setup.set_open(true);
+        stage.wait(300);
+        setup.set_open(false);
+        stage.wait(50);
+        stage.key(Key::Escape);
+        assert_eq!(log.take(), ["cancel"]);
+    }),
     ("editor: 640 x 420, everything can be reached", || {
         let stage = Stage::new((640, 420), common::pads());
         let editor = stage.editor();
@@ -473,26 +606,26 @@ const CHECKS: &[Check] = &[
             stage.key(Key::Tab);
         }
     }),
-    ("лист не выпускает Tab к экрану под ним", || {
+    ("sheet: Tab does not get out to the screen under it", || {
         let (stage, log) = stage();
         stage.editor();
         for _ in 0..60 {
             stage.key(Key::Tab);
             stage.key(" ");
-            // Закрыть список, если пробел его открыл; сам лист от этого только зовёт cancel.
+            // Close the list if the space opened it. The sheet itself only calls cancel.
             stage.key(Key::Escape);
         }
         let calls = log.take();
         for outside in ["add", "view", "mic", "stop-all", "search", "group-picked", "monitor-changed"] {
             assert!(!calls.contains(&outside.to_string()), "{outside}: {calls:?}");
         }
-        assert!(calls.iter().filter(|c| *c == "accept").count() >= 2, "круг не замкнулся: {calls:?}");
+        assert!(calls.iter().filter(|c| *c == "accept").count() >= 2, "Tab has not come round: {calls:?}");
         assert!(!stage.ui.global::<Prefs>().get_open());
     }),
-    ("настройки: Esc закрывает и после смены раздела", || {
+    ("settings: Esc closes them, also after another page", || {
         let (stage, _log) = stage();
         stage.settings(SettingsPage::Devices);
-        // Фокус внутри раздела, который сейчас исчезнет.
+        // The focus is inside a page that goes away now.
         for _ in 0..12 {
             stage.key(Key::Tab);
         }
@@ -501,7 +634,7 @@ const CHECKS: &[Check] = &[
         assert!(prefs.get_page() == SettingsPage::Loudness);
         stage.key(Key::Escape);
         assert!(!prefs.get_open());
-        // Клавиатура снова у главного экрана.
+        // The main screen has the keyboard again.
         stage.key("ж");
         assert_eq!(stage.ui.global::<Pads>().get_query(), "ж");
     }),
@@ -566,7 +699,7 @@ const CHECKS: &[Check] = &[
         stage.click(730.0, 564.0);
         assert_eq!(log.take(), ["finish"]);
     }),
-    ("поле клавиши: фокус начинает захват, уход отменяет", || {
+    ("field of a hotkey: the focus starts listening, leaving it cancels", || {
         let (stage, log) = stage();
         let weak = stage.ui.as_weak();
         let l = log.clone();
@@ -580,67 +713,75 @@ const CHECKS: &[Check] = &[
         stage.click(500.0, 48.0);
         assert_eq!(log.take(), ["capture-cancel"]);
     }),
-    (
-        "строки контроллера: число, имена и причины на своих местах",
-        || {
-            let (stage, _log) = stage();
-            let tr = stage.ui.global::<Tr>();
-            assert_eq!(tr.invoke_sounds_added(21), "Добавлен 21 звук");
-            for (count, text) in
-                [(1, "восстановлен 1 звук"), (3, "восстановлено 3 звука"), (25, "восстановлено 25 звуков")]
-            {
-                let line = tr.invoke_library_broken(count, "/a/b.json".into());
-                assert_eq!(line, format!("Список звуков был повреждён, {text}. Прежний файл: /a/b.json"));
-            }
-            assert_eq!(
-                tr.invoke_not_readable("а.mp3".into(), "нет доступа".into()),
-                "Не удалось открыть «а.mp3»: нет доступа"
-            );
-        },
-    ),
-    (
-        "500 звуков: колесо доводит до конца, строк в дереве мало",
-        || {
-            let pads: Vec<Pad> = (0..500).map(|i| common::pad(i, &format!("Звук {i}"), 1.0, "")).collect();
-            let (stage, log) = with(pads);
-            let started = std::time::Instant::now();
-            let mut frames = 0;
-            for _ in 0..400 {
-                stage.send(WindowEvent::PointerScrolled {
-                    position: point(400.0, 300.0),
-                    delta_x: 0.0,
-                    delta_y: -40.0,
-                });
-                stage.wait(16);
-                frames += 1;
-            }
-            println!(
-                "    кадр прокрутки: {:.1} мс",
-                started.elapsed().as_secs_f64() * 1000.0 / frames as f64
-            );
-            stage.wait(500);
-            // Последний ряд: 500 = 100 рядов по 5, внизу поле 12 px над панелью.
-            stage.click(820.0, 500.0);
-            assert_eq!(log.take(), ["down 499", "up 499"]);
-            stage.key(Key::DownArrow);
-            stage.key(Key::Home);
-            stage.wait(300);
-            stage.click(100.0, 90.0);
-            assert_eq!(log.take(), ["down 0", "up 0"]);
-        },
-    ),
-    ("шапка: пустое место таскает окно, кнопки и поля нет", || {
+    #[cfg(target_os = "macos")]
+    ("keys: the label has the letter of the keyboard, the shortcut its place", || {
+        use slint::winit_030::winit::keyboard::KeyCode;
+        let keys = ["KeyY", "KeyZ", "Semicolon", "Minus"];
+        assert_eq!(letters(c"com.apple.keylayout.German", &keys), ["Z", "Y", "Ö", "ß"]);
+        assert_eq!(letters(c"com.apple.keylayout.US", &keys), ["Y", "Z", ";", "-"]);
+        let keys = ["KeyQ", "KeyA", "Semicolon", "BracketLeft"];
+        assert_eq!(letters(c"com.apple.keylayout.French", &keys), ["A", "Q", "M", "^"]);
+        // Carbon takes the place of a key, so that is what is kept.
+        assert_eq!(layout::name(KeyCode::KeyY).as_deref(), Some("KeyY"));
+        // With any layout switched on there is one with Latin letters.
+        assert!(layout::letter("KeyY").is_some_and(|letter| letter.is_ascii()));
+        assert_eq!(["F5", "Digit1", "Space", "Numpad1"].map(layout::letter), [const { None }; 4]);
+    }),
+    ("strings of the controller: numbers, names and reasons in their places", || {
+        let (stage, _log) = stage();
+        let tr = stage.ui.global::<Tr>();
+        assert_eq!(tr.invoke_sounds_added(21), "Добавлен 21 звук");
+        for (count, text) in
+            [(1, "восстановлен 1 звук"), (3, "восстановлено 3 звука"), (25, "восстановлено 25 звуков")]
+        {
+            let line = tr.invoke_library_broken(count, "/a/b.json".into());
+            assert_eq!(line, format!("Список звуков был повреждён, {text}. Прежний файл: /a/b.json"));
+        }
+        assert_eq!(
+            tr.invoke_not_readable("а.mp3".into(), "нет доступа".into()),
+            "Не удалось открыть «а.mp3»: нет доступа"
+        );
+    }),
+    ("500 sounds: the wheel gets to the end, few rows are in the tree", || {
+        let pads: Vec<Pad> = (0..500).map(|i| common::pad(i, &format!("Звук {i}"), 1.0, "")).collect();
+        let (stage, log) = with(pads);
+        let started = std::time::Instant::now();
+        let mut frames = 0;
+        for _ in 0..400 {
+            stage.send(WindowEvent::PointerScrolled {
+                position: point(400.0, 300.0),
+                delta_x: 0.0,
+                delta_y: -40.0,
+            });
+            stage.wait(16);
+            frames += 1;
+        }
+        println!(
+            "    a frame of scrolling: {:.1} ms",
+            started.elapsed().as_secs_f64() * 1000.0 / frames as f64
+        );
+        stage.wait(500);
+        // The last row: 500 is 100 rows of 5, with 12 px of the field above the bar.
+        stage.click(820.0, 500.0);
+        assert_eq!(log.take(), ["down 499", "up 499"]);
+        stage.key(Key::DownArrow);
+        stage.key(Key::Home);
+        stage.wait(300);
+        stage.click(100.0, 90.0);
+        assert_eq!(log.take(), ["down 0", "up 0"]);
+    }),
+    ("header: an empty place drags the window, buttons and fields do not", || {
         let (stage, log) = stage();
         let blank = (630.0, 6.0);
         stage.click(blank.0, blank.1);
-        assert_eq!(log.take(), [""; 0], "просто щелчок ничего не двигает");
+        assert_eq!(log.take(), [""; 0], "a mere click moves nothing");
         double_click(&stage, blank.0, blank.1);
         assert_eq!(log.take(), ["double-clicked"]);
         for _ in 0..2 {
             pull(&stage, blank.0, blank.1);
             assert_eq!(log.take(), ["drag"]);
         }
-        // Отпускания не было, а плитка всё равно нажимается с первого раза.
+        // There was no release, and still a tile takes the first press.
         stage.click(100.0, 90.0);
         assert_eq!(log.take(), ["down 1", "up 1"]);
         pull(&stage, 100.0, 30.0);
@@ -663,22 +804,22 @@ const CHECKS: &[Check] = &[
         let (stage, log) = with(common::pads());
         stage.editor();
         pull(&stage, 600.0, 8.0);
-        assert_eq!(log.take(), ["drag"], "и над листом звука");
+        assert_eq!(log.take(), ["drag"], "above the sheet of a sound too");
     }),
-    ("нижняя и верхняя строки: даккинг и мини-панель", || {
+    ("bottom and top rows: the ducking and the mini panel", || {
         let (stage, log) = stage();
         stage.click(250.0, 564.0);
         assert!(!stage.ui.global::<Mixer>().get_duck_on());
         stage.click(711.0, 30.0);
         assert_eq!(log.take(), ["duck", "mini"]);
     }),
-    ("первая настройка: кнопки, Enter, Esc, язык", || {
+    ("first setup: buttons, Enter, Esc, language", || {
         let (stage, log) = stage();
         let setup = stage.ui.global::<Setup>();
         setup.set_kind(MicSetup::Driver);
         setup.set_open(true);
         stage.wait(300);
-        // Лист не выпускает Tab, пробел нажимает всё, до чего дошёл.
+        // Tab does not get out of the sheet, the space presses all it comes to.
         for _ in 0..24 {
             stage.key(Key::Tab);
             stage.key(" ");
@@ -694,7 +835,7 @@ const CHECKS: &[Check] = &[
         );
         assert_eq!(stage.ui.global::<Pads>().get_query(), "");
 
-        // Первый запуск: Esc ничего не пропускает. Повторный: закрывает.
+        // At the first start Esc skips nothing. Later it closes.
         let (stage, log) = with(common::pads());
         let setup = stage.ui.global::<Setup>();
         setup.set_open(true);
@@ -709,34 +850,31 @@ const CHECKS: &[Check] = &[
         setup.set_open(false);
         stage.wait(50);
         stage.key("ж");
-        assert_eq!(stage.ui.global::<Pads>().get_query(), "ж", "клавиатура снова у окна");
+        assert_eq!(stage.ui.global::<Pads>().get_query(), "ж", "the window has the keyboard again");
     }),
-    (
-        "первая настройка из настроек: клавиатура переходит к ней",
-        || {
-            let (stage, log) = stage();
-            let weak = stage.ui.as_weak();
-            let l = log.clone();
-            stage.ui.global::<Setup>().on_opened(move || {
-                l.add("opened");
-                weak.unwrap().global::<Setup>().set_open(true);
-            });
-            stage.settings(SettingsPage::App);
-            stage.click(805.0, 184.0);
-            assert_eq!(log.take(), ["opened"]);
-            assert!(!stage.ui.global::<Prefs>().get_open());
-            stage.wait(300);
-            stage.key(Key::Return);
-            assert_eq!(log.take(), ["finish"]);
-        },
-    ),
-    ("мини-панель: свои глобалы, нажатия, пин, Esc", || {
+    ("first setup from the settings: it takes the keyboard", || {
+        let (stage, log) = stage();
+        let weak = stage.ui.as_weak();
+        let l = log.clone();
+        stage.ui.global::<Setup>().on_opened(move || {
+            l.add("opened");
+            weak.unwrap().global::<Setup>().set_open(true);
+        });
+        stage.settings(SettingsPage::App);
+        stage.click(805.0, 184.0);
+        assert_eq!(log.take(), ["opened"]);
+        assert!(!stage.ui.global::<Prefs>().get_open());
+        stage.wait(300);
+        stage.key(Key::Return);
+        assert_eq!(log.take(), ["finish"]);
+    }),
+    ("mini panel: globals of its own, presses, pin, Esc", || {
         let (app, app_log) = stage();
         let (stage, log) = mini(common::pads());
-        // Имена типов общие, экземпляры разные: одно окно другого не видит.
-        app.ui.global::<Pads>().set_query("в окне".into());
-        stage.ui.global::<Pads>().set_query("в панели".into());
-        assert_eq!(app.ui.global::<Pads>().get_query(), "в окне");
+        // The types are the same, the instances are not: one window does not see the other.
+        app.ui.global::<Pads>().set_query("in the window".into());
+        stage.ui.global::<Pads>().set_query("in the panel".into());
+        assert_eq!(app.ui.global::<Pads>().get_query(), "in the window");
         assert_eq!(app.ui.global::<Pads>().get_items().row_data(0).unwrap().id, 1);
         assert_eq!(stage.ui.global::<Pads>().get_items().row_data(0).unwrap().id, 3);
 
@@ -744,7 +882,7 @@ const CHECKS: &[Check] = &[
         assert_eq!(log.take(), ["down 3"]);
         stage.release(80.0, 440.0, PointerEventButton::Left);
         assert_eq!(log.take(), ["up 3"]);
-        // Правая кнопка: меню звука в панели нет.
+        // The right button: there is no menu of a sound in the panel.
         stage.press(80.0, 90.0, PointerEventButton::Right);
         stage.release(80.0, 90.0, PointerEventButton::Right);
         stage.click(110.0, 80.0);
@@ -761,7 +899,7 @@ const CHECKS: &[Check] = &[
         assert_eq!(log.take(), ["close"]);
 
         pull(&stage, 60.0, 30.0);
-        assert_eq!(log.take(), [""; 0], "незакреплённую не таскают");
+        assert_eq!(log.take(), [""; 0], "one that is not pinned is not dragged");
         stage.release(80.0, 30.0, PointerEventButton::Left);
         stage.click(214.0, 30.0);
         assert!(stage.ui.global::<Mini>().get_pinned());
@@ -770,9 +908,13 @@ const CHECKS: &[Check] = &[
         stage.click(252.0, 30.0);
         assert_eq!(log.take(), ["pin", "drag", "open-main"]);
 
-        // Меню: настройки и выход.
-        for (y, call) in [(68.0, "open-settings"), (102.0, "quit")] {
-            stage.click(290.0, 30.0);
+        // The menu: the window, the settings, quit. After a right click in the tray Rust opens it.
+        for (y, call) in [(68.0, "open-main"), (102.0, "open-settings"), (136.0, "quit")] {
+            if call == "open-main" {
+                stage.ui.invoke_open_menu();
+            } else {
+                stage.click(290.0, 30.0);
+            }
             stage.wait(400);
             stage.click(220.0, y);
             assert_eq!(log.take(), [call]);
@@ -781,90 +923,90 @@ const CHECKS: &[Check] = &[
         stage.click(30.0, 400.0);
         stage.click(133.0, 400.0);
         stage.click(240.0, 400.0);
-        assert_eq!(log.take(), ["mic", "duck"], "«Стоп» в тишине не нажимается");
+        assert_eq!(log.take(), ["mic", "duck"], "Stop cannot be pressed in silence");
         stage.ui.global::<Mixer>().set_playing(true);
         stage.click(240.0, 400.0);
         stage.click(200.0, 350.0);
         assert_eq!(log.take(), ["stop-all", "out-released"]);
-        assert_eq!(app_log.take(), [""; 0], "в большое окно ничего не попало");
+        assert_eq!(app_log.take(), [""; 0], "nothing got into the large window");
     }),
-    ("мини-панель: высота идёт за списком", || {
+    ("mini panel: its height follows the list", || {
         let (stage, _log) = mini(common::pads().drain(..2).collect());
         let one_row = stage.ui.get_tall();
         for id in 100..103 {
-            stage.data.pads.push(common::pad(id, "Ещё", 1.0, ""));
+            stage.data.pads.push(common::pad(id, "More", 1.0, ""));
             stage.data.progress.push(0.0);
         }
         stage.wait(50);
         assert_eq!(stage.ui.get_tall(), one_row + 2.0 * 64.0);
         for id in 200..260 {
-            stage.data.pads.push(common::pad(id, "Ещё", 1.0, ""));
+            stage.data.pads.push(common::pad(id, "More", 1.0, ""));
         }
         stage.wait(50);
         assert_eq!(stage.ui.get_tall(), 436.0);
     }),
-    (
-        "перерисовка мини-панели: таймер трогает только своё",
-        || {
-            let (stage, _log) = mini(common::pads());
-            let total = 320 * 436 * 4;
-            stage.play(2, 0.5, |_| {});
-            stage.wait(300);
-            assert_eq!(stage.draw(), 0, "в покое кадров нет");
-            stage.data.progress.set_row_data(2, 0.52);
-            let tile = stage.step(16) as f32 / total as f32;
-            stage.ui.global::<Live>().set_mic(0.6);
-            let meter = stage.step(16) as f32 / total as f32;
-            println!("    ход звука: {:.2}% панели, уровень: {:.2}%", tile * 100.0, meter * 100.0);
-            assert!(tile > 0.0 && tile < 0.06 && meter > 0.0 && meter < 0.01, "{tile} {meter}");
-        },
-    ),
-    ("перерисовка: таймер трогает только своё", || {
+    ("redrawing of the mini panel: the timer touches only its own", || {
+        let (stage, _log) = mini(common::pads());
+        let total = 320 * 436 * 4;
+        stage.play(2, 0.5, |_| {});
+        stage.wait(300);
+        assert_eq!(stage.draw(), 0, "no frames at rest");
+        stage.data.progress.set_row_data(2, 0.52);
+        let tile = stage.step(16) as f32 / total as f32;
+        stage.ui.global::<Live>().set_mic(0.6);
+        let meter = stage.step(16) as f32 / total as f32;
+        println!("    progress of a sound: {:.2}% of the panel, level: {:.2}%", tile * 100.0, meter * 100.0);
+        assert!(tile > 0.0 && tile < 0.06 && meter > 0.0 && meter < 0.01, "{tile} {meter}");
+    }),
+    ("redrawing: the timer touches only its own", || {
         let (stage, _log) = stage();
         let total = SIZE.0 * SIZE.1 * 4;
         let share = |pixels: u32| pixels as f32 / total as f32;
         stage.play(2, 0.5, |_| {});
         stage.wait(300);
-        assert_eq!(stage.draw(), 0, "в покое кадров нет");
+        assert_eq!(stage.draw(), 0, "no frames at rest");
 
         stage.data.progress.set_row_data(2, 0.52);
         let painted = share(stage.step(16));
-        println!("    ход звука: {:.2}% окна", painted * 100.0);
+        println!("    progress of a sound: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.03, "{painted}");
 
         stage.ui.global::<Live>().set_mic(0.5);
         let painted = share(stage.step(16));
-        println!("    уровень микрофона: {:.2}% окна", painted * 100.0);
+        println!("    level of the microphone: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.005, "{painted}");
 
         let editor = stage.editor();
         editor.set_position(0.3);
         stage.wait(300);
-        assert_eq!(stage.draw(), 0, "в покое кадров нет");
+        assert_eq!(stage.draw(), 0, "no frames at rest");
         editor.set_position(0.31);
         let painted = share(stage.step(16));
-        println!("    курсор на волне: {:.2}% окна", painted * 100.0);
+        println!("    cursor on the wave: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.02, "{painted}");
         // The least step of the cursor that is not seen draws nothing but the clock.
         editor.set_position(0.3105);
-        println!("    курсор на волне, меньше столбика: {:.2}% окна", share(stage.step(16)) * 100.0);
+        println!(
+            "    cursor on the wave, less than a bar: {:.2}% of the window",
+            share(stage.step(16)) * 100.0
+        );
         editor.set_position(-1.0);
         stage.wait(300);
         stage.press(wave_x(0.14) - 8.0, 150.0, PointerEventButton::Left);
         for (what, by) in [("1 px", 1.0), ("12 px", 13.0)] {
             stage.send(WindowEvent::PointerMoved { position: point(wave_x(0.14) - 8.0 + by, 150.0) });
-            println!("    ручка обрезки, {what}: {:.2}% окна", share(stage.step(16)) * 100.0);
+            println!("    handle of the trim, {what}: {:.2}% of the window", share(stage.step(16)) * 100.0);
         }
         stage.release(wave_x(0.14) + 5.0, 150.0, PointerEventButton::Left);
         editor.set_gain_db(3.0);
         let painted = share(stage.step(16));
-        println!("    ползунок в редакторе: {:.2}% окна", painted * 100.0);
+        println!("    slider in the editor: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.1, "{painted}");
         editor.set_stage(EditorStage::Preparing);
         editor.set_prepared(0.4);
         stage.wait(600);
         let painted = share(stage.step(16));
-        println!("    файл готовится: {:.2}% окна", painted * 100.0);
+        println!("    file being prepared: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.05, "{painted}");
         editor.set_stage(EditorStage::Ready);
         editor.set_open(false);
@@ -872,16 +1014,20 @@ const CHECKS: &[Check] = &[
         stage.settings(SettingsPage::Devices);
         stage.ui.global::<Live>().set_mic(0.7);
         let painted = share(stage.step(16));
-        println!("    уровень в настройках: {:.2}% окна", painted * 100.0);
+        println!("    level in the settings: {:.2}% of the window", painted * 100.0);
         assert!(painted > 0.0 && painted < 0.01, "{painted}");
         stage.ui.global::<Prefs>().set_mic_gain_db(3.0);
-        println!("    ползунок в настройках: {:.2}% окна", share(stage.step(16)) * 100.0);
+        println!("    slider in the settings: {:.2}% of the window", share(stage.step(16)) * 100.0);
 
         stage.settings(SettingsPage::Ducking);
         let ticks = stage.speak(8000);
         let worst = share(*ticks.iter().max().unwrap());
         let mean = share(ticks.iter().sum::<u32>() / ticks.len() as u32);
-        println!("    график даккинга: {:.2}% окна, хуже всего {:.2}%", mean * 100.0, worst * 100.0);
+        println!(
+            "    chart of the ducking: {:.2}% of the window, {:.2}% at worst",
+            mean * 100.0,
+            worst * 100.0
+        );
         assert!(mean > 0.0 && mean < 0.01 && worst < 0.05, "{mean} {worst}");
         // The voice is over: the graph stands, though the noise of the room still moves the level.
         stage.ui.global::<Live>().set_duck_db(0.0);
@@ -891,7 +1037,7 @@ const CHECKS: &[Check] = &[
             stage.ui.global::<Live>().set_mic(0.04 + 0.001 * (i % 7) as f32);
             stage.step(33)
         });
-        assert_eq!(noise.sum::<u32>(), 0, "в тишине кадров нет");
+        assert_eq!(noise.sum::<u32>(), 0, "no frames in silence");
     }),
 ];
 
