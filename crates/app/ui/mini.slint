@@ -41,7 +41,7 @@ component Header inherits Rectangle {
         }
         IconButton {
             icon: Icons.expand;
-            tip: @tr("Open kvak");
+            tip: @tr("Open hitpad");
             clicked => { Mini.open-main(); }
         }
         menu := ContextMenuArea {
@@ -49,7 +49,7 @@ component Header inherits Rectangle {
             height: Theme.row;
             Menu {
                 MenuItem {
-                    title: @tr("Open kvak");
+                    title: @tr("Open hitpad");
                     activated => { Mini.open-main(); }
                 }
                 MenuItem {
@@ -57,7 +57,7 @@ component Header inherits Rectangle {
                     activated => { Mini.open-settings(); }
                 }
                 MenuItem {
-                    title: @tr("menu, quits kvak" => "Quit");
+                    title: @tr("menu, quits hitpad" => "Quit");
                     activated => { Mini.quit(); }
                 }
             }
@@ -141,7 +141,7 @@ export component MiniWindow inherits Window {
     property <length> most: max(1, floor((460px - root.around + Theme.gap) / root.pitch)) * root.pitch - Theme.gap;
     property <length> body: Pads.items.length == 0 ? 112px : min(root.most, pads.whole);
 
-    title: "kvak mini";
+    title: "hitpad mini";
     no-frame: true;
     always-on-top: true;
     background: transparent;
@@ -192,7 +192,7 @@ export component MiniWindow inherits Window {
                     HorizontalLayout {
                         alignment: center;
                         Button {
-                            text: @tr("Open kvak");
+                            text: @tr("Open hitpad");
                             clicked => { Mini.open-main(); }
                         }
                     }

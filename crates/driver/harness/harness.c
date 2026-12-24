@@ -1,4 +1,4 @@
-// Checks Kvak.driver without installing it: loads the bundle through CFPlugIn, as the
+// Checks Hitpad.driver without installing it: loads the bundle through CFPlugIn, as the
 // audio server does, and behaves like a host. Written in C with the SDK headers on purpose:
 // this way a mistake in src/ffi.rs cannot hide in shared definitions.
 // Run: scripts/build-driver.sh --check
@@ -91,7 +91,7 @@ static bool has(AudioObjectID o, UInt32 sel, UInt32 scope) { AudioObjectProperty
 static void check_property(AudioObjectID o, const struct Prop *p, UInt32 scope) {
     AudioObjectPropertyAddress a = { p->sel, scope, 0 };
     UInt8 buf[256]; UInt32 size = 77, used = 77; Boolean settable = 9;
-    CFStringRef uid = CFSTR("KvakFeed_UID");
+    CFStringRef uid = CFSTR("HitpadFeed_UID");
     UInt32 qs = p->sel == kAudioPlugInPropertyTranslateUIDToDevice ? 8 : 0; const void *q = qs ? &uid : NULL;
     if (!D->HasProperty(drv, o, 0, &a)) {
         OSStatus who = kAudioHardwareUnknownPropertyError;
@@ -139,13 +139,13 @@ static AudioObjectID by_uid(CFStringRef uid) {
 
 static void check_values(void) {
     const UInt32 g = kAudioObjectPropertyScopeGlobal, in = kAudioObjectPropertyScopeInput, out = kAudioObjectPropertyScopeOutput; UInt32 used, id;
-    mic = by_uid(CFSTR("KvakMicrophone_UID")); feed = by_uid(CFSTR("KvakFeed_UID"));
+    mic = by_uid(CFSTR("HitpadMicrophone_UID")); feed = by_uid(CFSTR("HitpadFeed_UID"));
     CHECK(mic && feed && mic != feed && !by_uid(CFSTR("no such one")), "lookup by UID");
     AudioObjectPropertyAddress a = { kAudioPlugInPropertyTranslateUIDToDevice, g, 0 }; CFStringRef none = NULL;
     CHECK(D->GetPropertyData(drv, 1, 0, &a, 0, NULL, 4, &used, &id) == kAudioHardwareBadPropertySizeError, "UID without a qualifier");
     CHECK(!D->GetPropertyData(drv, 1, 0, &a, 8, &none, 4, &used, &id) && id == 0, "UID NULL");
-    CHECK(text_is(mic, kAudioObjectPropertyName, "Kvak Microphone") && text_is(feed, kAudioObjectPropertyName, "Kvak Feed"), "names");
-    CHECK(text_is(mic, kAudioDevicePropertyDeviceUID, "KvakMicrophone_UID") && text_is(feed, kAudioDevicePropertyDeviceUID, "KvakFeed_UID"), "UID");
+    CHECK(text_is(mic, kAudioObjectPropertyName, "Hitpad Microphone") && text_is(feed, kAudioObjectPropertyName, "Hitpad Feed"), "names");
+    CHECK(text_is(mic, kAudioDevicePropertyDeviceUID, "HitpadMicrophone_UID") && text_is(feed, kAudioDevicePropertyDeviceUID, "HitpadFeed_UID"), "UID");
     CHECK(!u32(mic, kAudioDevicePropertyIsHidden, g) && u32(feed, kAudioDevicePropertyIsHidden, g) == 1, "only Feed is hidden");
     CHECK(u32(mic, kAudioDevicePropertyDeviceCanBeDefaultDevice, in) == 1 && !u32(mic, kAudioDevicePropertyDeviceCanBeDefaultDevice, out), "microphone as default");
     CHECK(!u32(feed, kAudioDevicePropertyDeviceCanBeDefaultDevice, in) && !u32(feed, kAudioDevicePropertyDeviceCanBeDefaultDevice, out), "Feed is never a default");
@@ -177,7 +177,7 @@ static void check_values(void) {
     CHECK(!D->SetPropertyData(drv, mic_stream, 0, &a, 0, NULL, 4, &off) && !u32(mic_stream, kAudioStreamPropertyIsActive, g) && u32(feed_stream, kAudioStreamPropertyIsActive, g), "stream turned off");
     CHECK(!D->SetPropertyData(drv, mic_stream, 0, &a, 0, NULL, 4, &on) && !D->SetPropertyData(drv, mic_stream, 0, &a, 0, NULL, 4, &on) && notified == 2, "%d notifications, expected 2", notified);
 
-    Boolean b; AudioServerPlugInDriverInterface *stray = NULL; AudioServerPlugInDriverRef wrong = &stray; AudioServerPlugInClientInfo client = { 7, getpid(), true, CFSTR("dev.kvak.harness") };
+    Boolean b; AudioServerPlugInDriverInterface *stray = NULL; AudioServerPlugInDriverRef wrong = &stray; AudioServerPlugInClientInfo client = { 7, getpid(), true, CFSTR("dev.hitpad.harness") };
     CHECK(!D->HasProperty(drv, 99, 0, &a) && !D->HasProperty(drv, mic, 0, NULL) && !D->HasProperty(wrong, mic, 0, &a), "HasProperty and junk");
     CHECK(D->GetPropertyDataSize(drv, 99, 0, &a, 0, NULL, &used) == kAudioHardwareBadObjectError && D->IsPropertySettable(drv, mic_stream, 0, &a, NULL) == kAudioHardwareIllegalOperationError
           && D->GetPropertyData(drv, mic_stream, 0, &a, 0, NULL, 4, NULL, &b) == kAudioHardwareIllegalOperationError && D->GetPropertyData(drv, mic_stream, 0, &a, 0, NULL, 4, &used, NULL) == kAudioHardwareIllegalOperationError, "null pointers");
@@ -301,7 +301,7 @@ static int run(const char *path) {
     CFErrorRef error = NULL; CHECK(CFBundleLoadExecutableAndReturnError(CFPlugInGetBundle(plugin), &error), "the code did not load"); if (error) { CFShow(error); return 1; }
     CFArrayRef factories = CFPlugInFindFactoriesForPlugInTypeInPlugIn(kAudioServerPlugInTypeUUID, plugin);
     CHECK(factories && CFArrayGetCount(factories) == 1, "one factory"); if (!factories || !CFArrayGetCount(factories)) return 1;
-    CFUUIDRef factory = CFArrayGetValueAtIndex(factories, 0); void *(*create)(CFAllocatorRef, CFUUIDRef) = CFBundleGetFunctionPointerForName(CFPlugInGetBundle(plugin), CFSTR("Kvak_Create"));
+    CFUUIDRef factory = CFArrayGetValueAtIndex(factories, 0); void *(*create)(CFAllocatorRef, CFUUIDRef) = CFBundleGetFunctionPointerForName(CFPlugInGetBundle(plugin), CFSTR("Hitpad_Create"));
     CHECK(create && !create(NULL, IUnknownUUID) && !create(NULL, NULL), "another plug-in type");
     IUnknownVTbl **unknown = CFPlugInInstanceCreate(NULL, factory, kAudioServerPlugInTypeUUID); CHECK(unknown != NULL, "object created"); if (!unknown) return 1;
     void *same = NULL, *junk = &junk;
@@ -320,7 +320,7 @@ static int run(const char *path) {
 
 #ifdef INSIDE_HOST
 // Built as a library: the check runs inside another process that has loaded it.
-__attribute__((constructor)) static void enter(void) { exit(run(getenv("KVAK_BUNDLE"))); }
+__attribute__((constructor)) static void enter(void) { exit(run(getenv("HITPAD_BUNDLE"))); }
 #else
-int main(int argc, char **argv) { if (argc != 2) { fprintf(stderr, "a path to Kvak.driver is needed\n"); return 2; } return run(argv[1]); }
+int main(int argc, char **argv) { if (argc != 2) { fprintf(stderr, "a path to Hitpad.driver is needed\n"); return 2; } return run(argv[1]); }
 #endif

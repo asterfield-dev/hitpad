@@ -1,4 +1,4 @@
-//! The window that installs, shown when kvak is started from the disk image or by its installer on
+//! The window that installs, shown when hitpad is started from the disk image or by its installer on
 //! Windows. The program itself does not run yet: no library, no tray, only the four tiles and the bubble.
 
 use std::cell::{Cell, RefCell};
@@ -8,10 +8,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
-use kvak_engine::{DeviceChoice, Engine, EngineConfig, MixParams, PlayMode, Press, VirtualOut};
-use kvak_library::Prepared;
-use kvak_platform::install::{Error, Source};
-use kvak_platform::system;
+use hitpad_engine::{DeviceChoice, Engine, EngineConfig, MixParams, PlayMode, Press, VirtualOut};
+use hitpad_library::Prepared;
+use hitpad_platform::install::{Error, Source};
+use hitpad_platform::system;
 use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
@@ -22,13 +22,13 @@ use crate::setup::{STARTER, starter_voice, unpack};
 use crate::{lang, shell, ui};
 
 /// Sounds of the four tiles, then what is heard when it is done and when it failed.
-const SOUNDS: [&str; 6] = ["kvak", "airhorn", "drums", "trombone", "right", "wrong"];
+const SOUNDS: [&str; 6] = ["croak", "airhorn", "drums", "trombone", "right", "wrong"];
 const TILES: usize = 4;
 const DONE: usize = 4;
 const FAILED: usize = 5;
 /// The copy itself takes a moment that nobody would see.
 const COPYING: Duration = Duration::from_millis(900);
-/// How long "Done" stays before kvak takes over.
+/// How long "Done" stays before hitpad takes over.
 const FAREWELL: Duration = Duration::from_millis(1400);
 /// How high a ring throws a tile, logical px.
 const THROW: f32 = 9.0;
@@ -97,7 +97,7 @@ pub fn run(source: Source) -> Result<(), Box<dyn std::error::Error>> {
         virtual_out: VirtualOut::None,
         mix: MixParams::default(),
     });
-    let tmp = std::env::temp_dir().join(format!("kvak-install-{}", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("hitpad-install-{}", std::process::id()));
     unpack_all(tmp.clone());
     let shown = ui.clone_strong();
     SCENE.set(Some(Scene {
@@ -180,7 +180,7 @@ impl Scene {
     fn play(&self, index: usize) {
         if let Some(Some(sound)) = self.sounds.get(index) {
             let voice = starter_voice(index as u32, sound);
-            self.engine.trigger(kvak_engine::Voice { mode: PlayMode::Restart, ..voice }, Press::Down);
+            self.engine.trigger(hitpad_engine::Voice { mode: PlayMode::Restart, ..voice }, Press::Down);
         }
     }
 
@@ -244,7 +244,7 @@ impl Scene {
         if let Some((since, installed)) = &self.done {
             if since.elapsed() > FAREWELL {
                 if let Err(error) = self.source.hand_over(installed) {
-                    eprintln!("kvak: cannot start the installed program: {error}");
+                    eprintln!("hitpad: cannot start the installed program: {error}");
                 }
                 self.timer.stop();
                 leave();
@@ -269,7 +269,7 @@ impl Scene {
                 self.done = Some((Instant::now(), installed));
             }
             Some(Err(error)) => {
-                eprintln!("kvak: {error}");
+                eprintln!("hitpad: {error}");
                 install.set_fault(match &error {
                     Error::Taken(_) => ui::InstallFault::Taken,
                     Error::Running => ui::InstallFault::Running,

@@ -89,7 +89,7 @@ pub enum Error {
     #[error("driver files not found: {0}")]
     PayloadMissing(String),
     /// The files of the driver are not those the program was built with: damaged or replaced.
-    #[error("the driver files do not match this build of kvak")]
+    #[error("the driver files do not match this build of hitpad")]
     PayloadChanged,
     #[error("the installer failed: {0}")]
     Failed(String),
@@ -102,7 +102,7 @@ pub enum Error {
     Unsupported(#[from] Reason),
 }
 
-/// A quick check that changes nothing in the system. `mic`: the microphone chosen in kvak, by its
+/// A quick check that changes nothing in the system. `mic`: the microphone chosen in hitpad, by its
 /// `cpal` id, or `None` for the one of the system. Here and below only Windows looks at it: there
 /// the sounds go into that very microphone.
 pub fn detect(mic: Option<&str>) -> State {
@@ -125,7 +125,7 @@ pub enum Note {
     /// All effects of the microphone are off: in the settings of Windows, or Windows did it after
     /// a failure of one of them. [`install`] switches ours on.
     Off,
-    /// The effect is from another kvak and does not understand this one. [`install`] puts the
+    /// The effect is from another hitpad and does not understand this one. [`install`] puts the
     /// right one in its place.
     Outdated,
     /// This Windows does not take our effect. What is left is VB-CABLE, see [`open_cable_page`].
@@ -152,8 +152,8 @@ pub fn note(mic: Option<&str>) -> Option<Note> {
 }
 
 /// Call this first in `main`, with the arguments of the program. On Windows installing takes a
-/// second copy of kvak with the rights of an administrator: that one does its work here and ends.
-/// The uninstaller of kvak runs `kvak.exe --microphone-effect remove`.
+/// second copy of hitpad with the rights of an administrator: that one does its work here and ends.
+/// The uninstaller of hitpad runs `hitpad.exe --microphone-effect remove`.
 pub fn run_elevated(args: &[std::ffi::OsString]) {
     #[cfg(windows)]
     effect::run_elevated(args);
@@ -212,7 +212,7 @@ pub fn listeners() -> Listeners {
     os::listeners()
 }
 
-/// Says nothing, and that counts as "somebody listens": with VB-CABLE the voice goes through kvak
+/// Says nothing, and that counts as "somebody listens": with VB-CABLE the voice goes through hitpad
 /// all the time. IAudioSessionNotification and IAudioSessionEvents could tell, but nobody has
 /// tried yet whether they are to be relied on.
 #[cfg(windows)]

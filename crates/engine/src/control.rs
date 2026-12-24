@@ -1,4 +1,4 @@
-//! The `kvak-control` thread: which devices are open, who leads, what to do when a
+//! The `hitpad-control` thread: which devices are open, who leads, what to do when a
 //! device is gone.
 //!
 //! The rules of "what is open when" are all in [`plan`], the rest brings reality in
@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicU32, Ordering::*};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
-use kvak_dsp::RATE;
-use kvak_dsp::bridge::bridge;
-use kvak_dsp::ring::Producer;
+use hitpad_dsp::RATE;
+use hitpad_dsp::bridge::bridge;
+use hitpad_dsp::ring::Producer;
 
 use crate::deck;
 use crate::devices::{self, Dir, Found, MicAccess, OpenError, OutFn, Stream, Trouble, Which};
@@ -64,7 +64,7 @@ pub enum Role {
 /// The order of opening: first what there is no sound without.
 const ROLES: [Role; 3] = [Role::Virtual, Role::Monitor, Role::Mic];
 
-/// Signs of life of a stream. The callback writes, `kvak-control` looks once a second.
+/// Signs of life of a stream. The callback writes, `hitpad-control` looks once a second.
 #[derive(Default)]
 struct Vitals {
     beats: AtomicU32,
@@ -445,7 +445,7 @@ impl Control {
         self.shared.lead.store(lead as u8, Release);
         if lead == Lead::None {
             self.shared.quiet_levels();
-            // Commands are now run by `kvak-io`.
+            // Commands are now run by `hitpad-io`.
             let _ = self.deck.send(deck::Msg::Nudge);
         }
     }
@@ -467,7 +467,7 @@ impl Control {
             shared: self.shared.clone(),
             tx: self.me.clone(),
         };
-        let spawned = std::thread::Builder::new().name("kvak-open".into()).spawn(move || opener.run());
+        let spawned = std::thread::Builder::new().name("hitpad-open".into()).spawn(move || opener.run());
         if spawned.is_err() {
             self.failed(role, Link::Lost(Loss::Other("cannot start a thread".into())));
         }
@@ -789,7 +789,7 @@ fn reserve(block_ms: f32) -> f32 {
 mod tests {
     use std::sync::mpsc::channel;
 
-    use kvak_dsp::ring::ring;
+    use hitpad_dsp::ring::ring;
 
     use super::*;
     use crate::MixParams;
@@ -1006,8 +1006,8 @@ mod tests {
                 (line.link(), matches!(line.state, State::Waiting(_)))
             };
         let chosen = || Which::Id("pulseaudio:mic".into());
-        let there = || vec!["pulseaudio:kvak_microphone".into(), "pulseaudio:mic".into()];
-        let gone = || vec!["pulseaudio:kvak_microphone".into()];
+        let there = || vec!["pulseaudio:hitpad_microphone".into(), "pulseaudio:mic".into()];
+        let gone = || vec!["pulseaudio:hitpad_microphone".into()];
         let lost = (Link::Lost(Loss::Unplugged), true);
         assert_eq!(at(chosen(), there, |_, _| None), (Link::Ok, false));
         assert_eq!(at(chosen(), gone, |_, _| None), lost);

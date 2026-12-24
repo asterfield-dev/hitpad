@@ -158,29 +158,29 @@ pub fn all() -> Devices {
 }
 
 /// On Windows a name looks like "CABLE Input (VB-Audio Virtual Cable)", on Linux
-/// `kvak_feed` is a part of the id and the name for people is different.
+/// `hitpad_feed` is a part of the id and the name for people is different.
 fn matches_name(wanted: &str, d: &DeviceInfo) -> bool {
     d.name == wanted
         || d.id.split_once(':').is_some_and(|(_, tail)| tail == wanted)
         || d.name.strip_prefix(wanted).is_some_and(|rest| rest.starts_with(" ("))
 }
 
-/// The ends of the virtual microphone of kvak. The names are described in docs/driver.md.
+/// The ends of the virtual microphone of hitpad. The names are described in docs/driver.md.
 fn is_own(dir: Dir, id: &str, name: &str) -> bool {
     match dir {
         Dir::In => {
-            name.starts_with("Kvak Microphone")
+            name.starts_with("Hitpad Microphone")
                 || name.starts_with("CABLE Output")
                 || [
-                    "coreaudio:KvakMicrophone_UID",
-                    "pulseaudio:kvak_microphone",
-                    "pulseaudio:kvak_feed.monitor",
+                    "coreaudio:HitpadMicrophone_UID",
+                    "pulseaudio:hitpad_microphone",
+                    "pulseaudio:hitpad_feed.monitor",
                 ]
                 .contains(&id)
         }
         Dir::Out => {
             name.starts_with("CABLE Input")
-                || ["coreaudio:KvakFeed_UID", "pulseaudio:kvak_feed"].contains(&id)
+                || ["coreaudio:HitpadFeed_UID", "pulseaudio:hitpad_feed"].contains(&id)
         }
     }
 }
@@ -205,8 +205,8 @@ mod tests {
     #[test]
     fn own_devices_are_recognised() {
         assert!(is_own(Dir::In, "wasapi:{0.0.1}", "CABLE Output (VB-Audio Virtual Cable)"));
-        assert!(is_own(Dir::In, "coreaudio:KvakMicrophone_UID", "Kvak Microphone"));
-        assert!(is_own(Dir::Out, "pulseaudio:kvak_feed", "Null Output"));
+        assert!(is_own(Dir::In, "coreaudio:HitpadMicrophone_UID", "Hitpad Microphone"));
+        assert!(is_own(Dir::Out, "pulseaudio:hitpad_feed", "Null Output"));
         assert!(!is_own(Dir::In, "coreaudio:BuiltInMicrophoneDevice", "MacBook Pro Microphone"));
     }
 
@@ -218,8 +218,8 @@ mod tests {
     fn only_a_list_of_the_same_system_tells_of_a_loss() {
         let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
         let mic = "pulseaudio:mic";
-        assert!(!is_gone(mic, &ids(&["pulseaudio:mic", "pulseaudio:kvak_microphone"])));
-        assert!(is_gone(mic, &ids(&["pulseaudio:kvak_microphone"])));
+        assert!(!is_gone(mic, &ids(&["pulseaudio:mic", "pulseaudio:hitpad_microphone"])));
+        assert!(is_gone(mic, &ids(&["pulseaudio:hitpad_microphone"])));
         // The server does not answer, and the fallback has devices of its own.
         assert!(!is_gone(mic, &[]) && !is_gone(mic, &ids(&["alsa:default"])));
     }
@@ -229,13 +229,13 @@ mod tests {
         let cable = device("wasapi:x", "CABLE Input (VB-Audio Virtual Cable)", false);
         assert!(matches_name("CABLE Input", &cable));
         assert!(!matches_name("CABLE", &cable));
-        assert!(matches_name("kvak_feed", &device("pulseaudio:kvak_feed", "Kvak", false)));
+        assert!(matches_name("hitpad_feed", &device("pulseaudio:hitpad_feed", "Hitpad", false)));
     }
 
     #[test]
     fn default_never_loops_into_own_microphone() {
         let list = [
-            device("coreaudio:KvakMicrophone_UID", "Kvak Microphone", true),
+            device("coreaudio:HitpadMicrophone_UID", "Hitpad Microphone", true),
             device("coreaudio:mic", "Microphone", false),
         ];
         assert_eq!(pick_default(&list, Dir::In, None).as_deref(), Some("coreaudio:mic"));

@@ -4,15 +4,15 @@
 use std::io;
 use std::time::Instant;
 
-use kvak_dsp::RATE;
-use kvak_engine as engine;
-use kvak_engine::{
+use hitpad_dsp::RATE;
+use hitpad_engine as engine;
+use hitpad_engine::{
     DeviceChoice, DuckParams, Engine, EngineConfig, MixParams, Press, Route, VirtualOut, Voice,
 };
-use kvak_library::model::{Device, PlayMode, Sound, SoundId};
-use kvak_library::{Library, Trash};
-use kvak_platform::hotkeys::Action;
-use kvak_platform::{paths, system, virtual_mic};
+use hitpad_library::model::{Device, PlayMode, Sound, SoundId};
+use hitpad_library::{Library, Trash};
+use hitpad_platform::hotkeys::Action;
+use hitpad_platform::{paths, system, virtual_mic};
 use slint::{ComponentHandle, PlatformError};
 
 use crate::cli::watch::Hub;
@@ -49,9 +49,9 @@ pub struct App {
     pub hear_mix: bool,
     /// Files are held over the window.
     pub rings: Option<Rings>,
-    /// Removed with a command. `kvak restore` brings them back until kvak closes.
+    /// Removed with a command. `hitpad restore` brings them back until hitpad closes.
     pub removed: Vec<Trash>,
-    /// Who listens to `kvak watch`.
+    /// Who listens to `hitpad watch`.
     pub watch: Hub,
     pub look: Look,
 }
@@ -101,7 +101,7 @@ impl App {
     /// The loop of events runs.
     pub fn launched(&mut self, hidden: bool) {
         if let Err(e) = self.start_tray() {
-            eprintln!("kvak: no tray icon: {e}");
+            eprintln!("hitpad: no tray icon: {e}");
         }
         self.keys.start();
         self.apply_hotkeys(false);

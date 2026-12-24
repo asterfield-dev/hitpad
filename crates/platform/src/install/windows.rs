@@ -1,4 +1,4 @@
-//! The installer brings kvak along, starts it with [`SWITCH`] and waits. kvak shows the window and
+//! The installer brings hitpad along, starts it with [`SWITCH`] and waits. hitpad shows the window and
 //! calls the same installer again, this time without its pages: the files, the shortcuts and the
 //! registry are its work.
 
@@ -16,7 +16,7 @@ use super::Error;
 
 /// Stands in assets/windows/setup.nsi too, and after it the path of the installer.
 const SWITCH: &str = "--setup";
-/// What the installer ends with when kvak runs and does not quit.
+/// What the installer ends with when hitpad runs and does not quit.
 const RUNNING: i32 = 1;
 /// In this time the installer is two thirds done, more or less.
 const USUAL: Duration = Duration::from_millis(1500);
@@ -27,7 +27,7 @@ pub struct Source {
 }
 
 impl Source {
-    /// `None`: kvak was started for something else.
+    /// `None`: hitpad was started for something else.
     pub fn find(args: &[OsString]) -> Option<Self> {
         match args {
             [switch, setup] if switch == OsStr::new(SWITCH) => Some(Self { setup: setup.into() }),
@@ -35,12 +35,12 @@ impl Source {
         }
     }
 
-    /// Whether there is a kvak to replace.
+    /// Whether there is a hitpad to replace.
     pub fn is_update(&self) -> bool {
         installed().is_ok()
     }
 
-    /// Runs the installer, `step` hears how much is done, 0..=1. A kvak that runs is asked to
+    /// Runs the installer, `step` hears how much is done, 0..=1. A hitpad that runs is asked to
     /// quit first. Returns where the program is now.
     pub fn install(&self, step: &mut dyn FnMut(f32)) -> Result<PathBuf, Error> {
         let begun = Instant::now();
@@ -75,7 +75,7 @@ fn installed() -> io::Result<PathBuf> {
     unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
-            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\kvak"),
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\hitpad"),
             w!("InstallLocation"),
             RRF_RT_REG_SZ,
             None,
@@ -85,7 +85,7 @@ fn installed() -> io::Result<PathBuf> {
     }
     .ok()?;
     let folder = OsString::from_wide(&buffer[..(size as usize / 2).saturating_sub(1)]);
-    let program = PathBuf::from(folder).join("kvak.exe");
+    let program = PathBuf::from(folder).join("hitpad.exe");
     if program.is_file() { Ok(program) } else { Err(io::ErrorKind::NotFound.into()) }
 }
 

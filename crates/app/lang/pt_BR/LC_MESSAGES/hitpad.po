@@ -33,21 +33,21 @@ msgid "Install"
 msgstr "Instalar"
 
 #: install.slint
-msgid "The Applications folder has another program named kvak. Move it away and try again."
-msgstr "A pasta Aplicativos já tem outro programa chamado kvak. Tire-o de lá e tente de novo."
+msgid "The Applications folder has another program named hitpad. Move it away and try again."
+msgstr "A pasta Aplicativos já tem outro programa chamado hitpad. Tire-o de lá e tente de novo."
 
 #: install.slint
-msgid "kvak is running and does not quit. Quit it and try again."
-msgstr "O kvak está aberto e não fecha. Feche-o e tente de novo."
+msgid "hitpad is running and does not quit. Quit it and try again."
+msgstr "O hitpad está aberto e não fecha. Feche-o e tente de novo."
 
 #. {} is what the system says about the error.
 #: install.slint
-msgid "{}. You can drag kvak onto the Applications folder instead."
-msgstr "{}. Você também pode arrastar o kvak para a pasta Aplicativos."
+msgid "{}. You can drag hitpad onto the Applications folder instead."
+msgstr "{}. Você também pode arrastar o hitpad para a pasta Aplicativos."
 
 #: install.slint
-msgid "kvak will open by itself"
-msgstr "O kvak vai abrir sozinho"
+msgid "hitpad will open by itself"
+msgstr "O hitpad vai abrir sozinho"
 
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to update."
@@ -116,8 +116,8 @@ msgstr "Sempre no topo"
 
 #: mini.slint
 #: tray.slint
-msgid "Open kvak"
-msgstr "Abrir o kvak"
+msgid "Open hitpad"
+msgstr "Abrir o hitpad"
 
 #: mini.slint
 #: screens/settings/sheet.slint
@@ -129,7 +129,7 @@ msgstr "Ajustes"
 
 #: mini.slint
 #: tray.slint
-msgctxt "menu, quits kvak"
+msgctxt "menu, quits hitpad"
 msgid "Quit"
 msgstr "Sair"
 
@@ -372,8 +372,8 @@ msgid "Others can't hear the sounds yet"
 msgstr "Os outros ainda não ouvem os sons"
 
 #: screens/main.slint
-msgid "Others can't hear you through kvak yet"
-msgstr "Os outros ainda não ouvem você pelo kvak"
+msgid "Others can't hear you through hitpad yet"
+msgstr "Os outros ainda não ouvem você pelo hitpad"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
@@ -393,17 +393,17 @@ msgid "Restart the computer and the virtual microphone will appear"
 msgstr "Reinicie o computador e o microfone virtual vai aparecer"
 
 #: screens/main.slint
-msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
-msgstr "O sistema não deixa o kvak usar o microfone: os outros ouvem os sons, mas não você"
+msgid "The system does not let hitpad use the microphone: others hear the sounds but not you"
+msgstr "O sistema não deixa o hitpad usar o microfone: os outros ouvem os sons, mas não você"
 
 #: screens/main.slint
 #: strings.slint
-msgid "No microphone found. Plug one in and kvak will use it"
-msgstr "Nenhum microfone encontrado. Conecte um e o kvak vai usá-lo"
+msgid "No microphone found. Plug one in and hitpad will use it"
+msgstr "Nenhum microfone encontrado. Conecte um e o hitpad vai usá-lo"
 
 #: screens/main.slint
-msgid "No headphones or speakers found. Plug them in and kvak will use them"
-msgstr "Nenhum fone ou alto-falante encontrado. Conecte e o kvak vai usar"
+msgid "No headphones or speakers found. Plug them in and hitpad will use them"
+msgstr "Nenhum fone ou alto-falante encontrado. Conecte e o hitpad vai usar"
 
 #: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
@@ -543,7 +543,7 @@ msgstr "Minimizar para a bandeja"
 msgid "The close button hides the window, hotkeys keep working"
 msgstr "O X esconde a janela e os atalhos continuam funcionando"
 
-#. Start kvak when the computer starts.
+#. Start hitpad when the computer starts.
 #: screens/settings/app.slint
 msgid "Start at login"
 msgstr "Abrir ao iniciar sessão"
@@ -571,7 +571,7 @@ msgid "Memory in use"
 msgstr "Memória em uso"
 
 #: screens/settings/app.slint
-msgctxt "version of kvak"
+msgctxt "version of hitpad"
 msgid "Version"
 msgstr "Versão"
 
@@ -580,8 +580,8 @@ msgid "Licenses"
 msgstr "Licenças"
 
 #: screens/settings/app.slint
-msgid "kvak is free software under the Apache License 2.0"
-msgstr "O kvak é software livre sob a licença Apache 2.0"
+msgid "hitpad is free software under the Apache License 2.0"
+msgstr "O hitpad é software livre sob a licença Apache 2.0"
 
 #: screens/settings/app.slint
 msgctxt "button, shows the licenses"
@@ -596,12 +596,12 @@ msgstr "Desconectado. Ele volta quando você conectar"
 msgid "The system does not allow it: turn the microphone on in the privacy settings"
 msgstr "O sistema não permite: ative o microfone nos ajustes de privacidade"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Sounds in your microphone"
 msgstr "Sons no seu microfone"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Virtual microphone"
 msgstr "Microfone virtual"
@@ -622,8 +622,8 @@ msgid "Others hear the sounds together with your voice"
 msgstr "Os outros ouvem os sons junto com a sua voz"
 
 #: screens/settings/devices.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "Instale o VB-CABLE e o kvak vai detectá-lo"
+msgid "Install VB-CABLE and hitpad will notice it"
+msgstr "Instale o VB-CABLE e o hitpad vai detectá-lo"
 
 #. It: the virtual microphone. Others: people in the call.
 #: screens/settings/devices.slint
@@ -675,7 +675,7 @@ msgstr "Não precisa mudar nada lá: deixe o seu microfone de sempre"
 msgid "Pick the {} microphone there"
 msgstr "Escolha lá o microfone {}"
 
-#. It: the microphone the person already uses, kvak has added the sounds to it.
+#. It: the microphone the person already uses, hitpad has added the sounds to it.
 #: screens/settings/devices.slint
 msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
 msgstr "Ele também leva os sons. Desative a supressão de ruído no Discord: ela os corta"
@@ -695,7 +695,7 @@ msgstr "Reinicie o computador para concluir"
 msgid "Does not work on this system"
 msgstr "Não funciona neste sistema"
 
-#. It: adding the sounds of kvak to the microphone of the person.
+#. It: adding the sounds of hitpad to the microphone of the person.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
 msgstr "Sem ele, só você ouve os sons. Ao ativar, o som de todos os programas para por um instante"
@@ -705,7 +705,7 @@ msgstr "Sem ele, só você ouve os sons. Ao ativar, o som de todos os programas 
 msgid "Without it only you hear the sounds"
 msgstr "Sem ele, só você ouve os sons"
 
-#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+#. The way of hitpad itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
 msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
 msgstr "Funciona sem o VB-CABLE: no Discord, você escolhe seu microfone de sempre"
@@ -1118,8 +1118,8 @@ msgid "Everything is already chosen, and any row can be skipped"
 msgstr "Tudo já vem escolhido, e você pode pular qualquer etapa"
 
 #: screens/setup.slint
-msgid "kvak hears you"
-msgstr "O kvak está ouvindo você"
+msgid "hitpad hears you"
+msgstr "O hitpad está ouvindo você"
 
 #: screens/setup.slint
 msgid "No sound? Try another device"
@@ -1331,8 +1331,8 @@ msgid "The installer finished, but the device did not appear"
 msgstr "O instalador terminou, mas o dispositivo não apareceu"
 
 #: strings.slint
-msgid "The driver files do not match this version. Install kvak again"
-msgstr "Os arquivos do driver não são desta versão. Instale o kvak de novo"
+msgid "The driver files do not match this version. Install hitpad again"
+msgstr "Os arquivos do driver não são desta versão. Instale o hitpad de novo"
 
 #. pactl is a program, pulseaudio-utils the package it comes in.
 #: strings.slint
@@ -1354,7 +1354,7 @@ msgstr "O sistema não informou a lista de dispositivos: {}"
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
 msgstr "Remova o VB-CABLE com o instalador dele: VBCABLE_Setup, botão “Remove Driver”"
 
-#. kvak tried to add its sounds to the microphone of the person.
+#. hitpad tried to add its sounds to the microphone of the person.
 #: strings.slint
 msgid "The microphone did not work with the sounds, so everything is back as it was"
 msgstr "O microfone não funcionou com os sons, então tudo voltou a ser como antes"
@@ -1363,7 +1363,7 @@ msgstr "O microfone não funcionou com os sons, então tudo voltou a ser como an
 msgid "Windows took the sounds out of your microphone. Turn them on again"
 msgstr "O Windows tirou os sons do seu microfone. Ative-os de novo"
 
-#. The sounds: those kvak adds to the microphone.
+#. The sounds: those hitpad adds to the microphone.
 #: strings.slint
 msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
 msgstr "O Windows não limpa mais o ruído da sua voz nas chamadas. Sem os sons, ele volta a limpar"
@@ -1378,25 +1378,25 @@ msgstr "Neste Windows, os sons só chegam aos outros pelo VB-CABLE"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint
-msgid "Move kvak to the Applications folder first"
-msgstr "Primeiro mova o kvak para a pasta Aplicativos"
+msgid "Move hitpad to the Applications folder first"
+msgstr "Primeiro mova o hitpad para a pasta Aplicativos"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "O kvak está instalando o microfone virtual Kvak Microphone. O som de todos os programas vai parar por um instante."
+msgid "hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "O hitpad está instalando o microfone virtual Hitpad Microphone. O som de todos os programas vai parar por um instante."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "O kvak está removendo o microfone virtual Kvak Microphone. O som de todos os programas vai parar por um instante."
+msgid "hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "O hitpad está removendo o microfone virtual Hitpad Microphone. O som de todos os programas vai parar por um instante."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint
 msgid "{} is taken by another app"
 msgstr "Outro aplicativo já usa {}"
 
-#. Names given to the six sounds kvak can add at the start.
+#. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
 msgctxt "starter sound"
 msgid "Air horn"
@@ -1447,26 +1447,26 @@ msgid "System language"
 msgstr "Do sistema"
 
 #. What kind of program it is
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Soundboard"
 msgstr "Painel de sons"
 
 #. One line about the program
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Play sounds into your microphone"
 msgstr "Toque sons no seu microfone"
 
 #: assets/macos/Info.plist
 msgctxt "macOS asks for the microphone"
-msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
-msgstr "O kvak mistura sua voz com sons e abaixa os sons enquanto você fala. Nada é gravado."
+msgid "hitpad mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "O hitpad mistura sua voz com sons e abaixa os sons enquanto você fala. Nada é gravado."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Install kvak ${VERSION}"
-msgstr "Instalar o kvak ${VERSION}"
+msgid "Install hitpad ${VERSION}"
+msgstr "Instalar o hitpad ${VERSION}"
 
 #. Below the title, one short line
 #: assets/windows/setup.nsi
@@ -1474,7 +1474,7 @@ msgctxt "installer, Windows"
 msgid "For the current user, no administrator rights needed"
 msgstr "Para o usuário atual, sem precisar de permissão de administrador"
 
-#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Folder: $INSTDIR"
@@ -1482,8 +1482,8 @@ msgstr "Pasta: $INSTDIR"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is already installed and will be updated. If it is running, setup closes it."
-msgstr "O kvak já está instalado e será atualizado. Se estiver aberto, o instalador vai fechá-lo."
+msgid "hitpad is already installed and will be updated. If it is running, setup closes it."
+msgstr "O hitpad já está instalado e será atualizado. Se estiver aberto, o instalador vai fechá-lo."
 
 #. Checkbox
 #: assets/windows/setup.nsi
@@ -1505,8 +1505,8 @@ msgstr "Adicionar ao “Abrir com” para arquivos de áudio"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is installed"
-msgstr "O kvak foi instalado"
+msgid "hitpad is installed"
+msgstr "O hitpad foi instalado"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
@@ -1516,8 +1516,8 @@ msgstr "Você encontra o programa no menu Iniciar"
 #. Checkbox: start the program after setup closes
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Run kvak"
-msgstr "Abrir o kvak"
+msgid "Run hitpad"
+msgstr "Abrir o hitpad"
 
 #. Button, closes setup
 #: assets/windows/setup.nsi
@@ -1527,19 +1527,19 @@ msgstr "Concluir"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak needs 64-bit Windows 10 or later."
-msgstr "O kvak requer Windows 10 de 64 bits ou posterior."
+msgid "hitpad needs 64-bit Windows 10 or later."
+msgstr "O hitpad requer Windows 10 de 64 bits ou posterior."
 
-#. The buttons below are Retry and Cancel. “It” is the kvak program
+#. The buttons below are Retry and Cancel. “It” is the hitpad program
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is still running and its files cannot be replaced. Close it and try again."
-msgstr "O kvak ainda está aberto e os arquivos não podem ser substituídos. Feche-o e tente de novo."
+msgid "hitpad is still running and its files cannot be replaced. Close it and try again."
+msgstr "O hitpad ainda está aberto e os arquivos não podem ser substituídos. Feche-o e tente de novo."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Uninstall kvak"
-msgstr "Desinstalar o kvak"
+msgid "Uninstall hitpad"
+msgstr "Desinstalar o hitpad"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"

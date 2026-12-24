@@ -1,62 +1,62 @@
 msgid ""
 msgstr ""
-"Language: id\n"
-"X-Language-Name: Bahasa Indonesia\n"
+"Language: fr\n"
+"X-Language-Name: Français\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: install.slint
 msgctxt "the program is installed"
 msgid "Done"
-msgstr "Selesai"
+msgstr "Terminé"
 
 #: install.slint
 msgctxt "button, after an error"
 msgid "Try again"
-msgstr "Coba lagi"
+msgstr "Réessayer"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Installing…"
-msgstr "Memasang…"
+msgstr "Installation…"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Update"
-msgstr "Perbarui"
+msgstr "Mettre à jour"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Install"
-msgstr "Pasang"
+msgstr "Installer"
 
 #: install.slint
-msgid "The Applications folder has another program named kvak. Move it away and try again."
-msgstr "Folder Aplikasi sudah berisi program lain bernama kvak. Pindahkan dulu, lalu coba lagi."
+msgid "The Applications folder has another program named hitpad. Move it away and try again."
+msgstr "Le dossier Applications contient déjà un autre programme nommé hitpad. Déplacez-le et réessayez."
 
 #: install.slint
-msgid "kvak is running and does not quit. Quit it and try again."
-msgstr "kvak sedang berjalan dan tidak mau keluar. Keluarkan sendiri, lalu coba lagi."
+msgid "hitpad is running and does not quit. Quit it and try again."
+msgstr "hitpad est ouvert et ne se ferme pas. Quittez-le et réessayez."
 
 #. {} is what the system says about the error.
 #: install.slint
-msgid "{}. You can drag kvak onto the Applications folder instead."
-msgstr "{}. Kamu juga bisa menyeret kvak ke folder Aplikasi."
+msgid "{}. You can drag hitpad onto the Applications folder instead."
+msgstr "{}. Vous pouvez aussi glisser hitpad dans le dossier Applications."
 
 #: install.slint
-msgid "kvak will open by itself"
-msgstr "kvak akan terbuka sendiri"
+msgid "hitpad will open by itself"
+msgstr "hitpad s’ouvrira tout seul"
 
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to update."
-msgstr "Ketuk kotak untuk mendengar suaranya. Kotak besar untuk memperbarui."
+msgstr "Tapez sur une touche pour l’entendre. La grande met à jour."
 
 #. The big tile of the window says "Install".
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to install."
-msgstr "Ketuk kotak untuk mendengar suaranya. Kotak besar untuk memasang."
+msgstr "Tapez sur une touche pour l’entendre. La grande installe."
 
 #: kit/digits.slint
 #: screens/wave.slint
@@ -69,55 +69,55 @@ msgstr ","
 #: kit/hotkey.slint
 msgctxt "button, empties a field"
 msgid "Clear"
-msgstr "Hapus"
+msgstr "Effacer"
 
 #: kit/hotkey.slint
 msgid "Press the keys…"
-msgstr "Tekan tombolnya…"
+msgstr "Appuyez sur les touches…"
 
 #: kit/hotkey.slint
 msgctxt "hotkey"
 msgid "Not set"
-msgstr "Belum diatur"
+msgstr "Aucun"
 
 #: kit/hotkey.slint
 #: screens/editor.slint
 #: screens/settings/loudness.slint
 msgctxt "button"
 msgid "Cancel"
-msgstr "Batal"
+msgstr "Annuler"
 
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
 msgid "Also used by “{}”"
-msgstr "Dipakai juga oleh “{}”"
+msgstr "Déjà utilisé par « {} »"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
 msgid "Hide"
-msgstr "Tutup"
+msgstr "Masquer"
 
 #: mini.slint
 #: screens/topbar.slint
 msgctxt "filter, all sounds"
 msgid "All"
-msgstr "Semua"
+msgstr "Tous"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Unpin"
-msgstr "Lepas sematan"
+msgstr "Désépingler"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Keep above other windows"
-msgstr "Selalu di atas"
+msgstr "Garder au premier plan"
 
 #: mini.slint
 #: tray.slint
-msgid "Open kvak"
-msgstr "Buka kvak"
+msgid "Open hitpad"
+msgstr "Ouvrir hitpad"
 
 #: mini.slint
 #: screens/settings/sheet.slint
@@ -125,13 +125,13 @@ msgstr "Buka kvak"
 #: tray.slint
 msgctxt "title and menu"
 msgid "Settings"
-msgstr "Pengaturan"
+msgstr "Paramètres"
 
 #: mini.slint
 #: tray.slint
-msgctxt "menu, quits kvak"
+msgctxt "menu, quits hitpad"
 msgid "Quit"
-msgstr "Keluar"
+msgstr "Quitter"
 
 #: mini.slint
 msgctxt "button, opens a menu"
@@ -140,50 +140,50 @@ msgstr "Menu"
 
 #: mini.slint
 msgid "No sounds yet"
-msgstr "Belum ada suara"
+msgstr "Aucun son pour l’instant"
 
 #: screens/bottombar.slint
 #: screens/settings/devices.slint
 #: screens/setup.slint
 #: tray.slint
 msgid "Microphone"
-msgstr "Mikrofon"
+msgstr "Microphone"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone off"
-msgstr "Matikan mikrofon"
+msgstr "Couper le micro"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone on"
-msgstr "Nyalakan mikrofon"
+msgstr "Activer le micro"
 
 #. Short name of ducking, a switch in the menu of the tray icon.
 #: screens/bottombar.slint
 #: tray.slint
 msgid "Lower sounds while I speak"
-msgstr "Redam suara saat saya bicara"
+msgstr "Atténuer quand je parle"
 
 #: screens/bottombar.slint
 msgid "Don't lower sounds while I speak"
-msgstr "Jangan redam saat saya bicara"
+msgstr "Ne pas atténuer quand je parle"
 
 #. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
 #: screens/bottombar.slint
 msgctxt "depth of ducking"
 msgid "dB while I speak"
-msgstr "dB saat saya bicara"
+msgstr "dB quand je parle"
 
 #. Volume slider: how loud sounds are for you.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Me"
-msgstr "Saya"
+msgstr "Moi"
 
 #. Volume slider: how loud sounds are for people in the call.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Others"
-msgstr "Lawan bicara"
+msgstr "Les autres"
 
 #: screens/bottombar.slint
 #: screens/settings/playback.slint
@@ -194,61 +194,61 @@ msgstr "Stop"
 #. {} is a duration, such as 1.2 s.
 #: screens/editor.slint
 msgid "{} of silence removed"
-msgstr "{} keheningan dibuang"
+msgstr "{} de silence coupé"
 
 #: screens/editor.slint
 #: screens/wave.slint
 msgid "Preparing the file…"
-msgstr "Menyiapkan file…"
+msgstr "Préparation du fichier…"
 
 #: screens/editor.slint
 msgctxt "button, plays the edited sound"
 msgid "Play"
-msgstr "Putar"
+msgstr "Lire"
 
 #: screens/editor.slint
 msgctxt "button, pauses the edited sound"
 msgid "Pause"
-msgstr "Jeda"
+msgstr "Pause"
 
 #: screens/editor.slint
 msgid "Only you hear it"
-msgstr "Hanya kamu yang mendengarnya"
+msgstr "Vous seul l’entendez"
 
 #: screens/editor.slint
 msgctxt "button, returns the removed silence"
 msgid "Put back"
-msgstr "Kembalikan"
+msgstr "Rétablir"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Remove silence"
-msgstr "Buang hening"
+msgstr "Couper le silence"
 
 #: screens/editor.slint
 msgctxt "button, resets trimming and fades"
 msgid "Reset"
-msgstr "Atur ulang"
+msgstr "Réinitialiser"
 
 #: screens/editor.slint
 msgctxt "field, name of a sound"
 msgid "Name"
-msgstr "Nama"
+msgstr "Nom"
 
 #: screens/editor.slint
 msgctxt "field, group of a sound"
 msgid "Group"
-msgstr "Grup"
+msgstr "Groupe"
 
 #: screens/editor.slint
 msgctxt "field, hotkey of a sound"
 msgid "Hotkey"
-msgstr "Pintasan"
+msgstr "Raccourci"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 msgid "When pressed again"
-msgstr "Saat ditekan lagi"
+msgstr "En réappuyant"
 
 #: screens/editor.slint
 msgctxt "loudness of one sound"
@@ -266,33 +266,33 @@ msgstr "dB"
 #. A switch in the sound editor.
 #: screens/editor.slint
 msgid "Even out the volume"
-msgstr "Ratakan volume"
+msgstr "Égaliser le volume"
 
 #: screens/editor.slint
 msgid "Turned off in the settings"
-msgstr "Dimatikan di pengaturan"
+msgstr "Désactivé dans les paramètres"
 
 #: screens/editor.slint
 msgctxt "loudness of the file"
 msgid "Measuring…"
-msgstr "Mengukur…"
+msgstr "Mesure en cours…"
 
 #: screens/editor.slint
 msgctxt "unit"
 msgid "{} LUFS"
-msgstr "{} LUFS"
+msgstr "{} LUFS"
 
 #. Loudness of the file and loudness after leveling.
 #: screens/editor.slint
 msgid "Was {0} LUFS, will be {1}"
-msgstr "Tadinya {0} LUFS, jadi {1}"
+msgstr "Avant : {0} LUFS, après : {1}"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the start of a sound"
 msgid "Fade in"
-msgstr "Fade in"
+msgstr "Fondu d’entrée"
 
 #: screens/editor.slint
 #: screens/settings/ducking.slint
@@ -307,422 +307,422 @@ msgstr "ms"
 #: screens/wave.slint
 msgctxt "fade at the end of a sound"
 msgid "Fade out"
-msgstr "Fade out"
+msgstr "Fondu de sortie"
 
 #: screens/editor.slint
 msgid "Repeat in a loop"
-msgstr "Ulangi terus-menerus"
+msgstr "Lire en boucle"
 
 #: screens/editor.slint
 msgid "Stop other sounds"
-msgstr "Hentikan suara lain"
+msgstr "Arrêter les autres sons"
 
 #. Shown when a file could not be added. The names of the formats stay as they are.
 #: screens/editor.slint
 msgid "Any file with sound will do: {}"
-msgstr "File apa pun yang ada suaranya bisa dipakai: {}"
+msgstr "N’importe quel fichier avec du son convient : {}"
 
 #: screens/editor.slint
 msgctxt "button, skips this file"
 msgid "Skip"
-msgstr "Lewati"
+msgstr "Ignorer"
 
 #: screens/editor.slint
 msgid "Add all with these settings"
-msgstr "Tambahkan semua dengan pengaturan ini"
+msgstr "Tout ajouter avec ces réglages"
 
 #: screens/editor.slint
 msgid "New sound"
-msgstr "Suara baru"
+msgstr "Nouveau son"
 
 #: screens/editor.slint
 msgid "Edit sound"
-msgstr "Edit suara"
+msgstr "Modifier le son"
 
 #: screens/editor.slint
 msgctxt "file number in the queue"
 msgid "{0} of {1}"
-msgstr "{0} dari {1}"
+msgstr "{0} sur {1}"
 
 #: screens/editor.slint
 #: screens/settings/sheet.slint
 msgctxt "button"
 msgid "Close"
-msgstr "Tutup"
+msgstr "Fermer"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Choose another file"
-msgstr "Pilih file lain"
+msgstr "Choisir un autre fichier"
 
 #: screens/editor.slint
 #: screens/main.slint
 #: screens/topbar.slint
 msgctxt "button, adds sounds"
 msgid "Add"
-msgstr "Tambah"
+msgstr "Ajouter"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Save"
-msgstr "Simpan"
+msgstr "Enregistrer"
 
 #: screens/main.slint
 msgid "Others can't hear the sounds yet"
-msgstr "Lawan bicara belum mendengar suara dari kvak"
+msgstr "Les autres n’entendent pas encore les sons"
 
 #: screens/main.slint
-msgid "Others can't hear you through kvak yet"
-msgstr "Lawan bicara belum bisa mendengarmu lewat kvak"
+msgid "Others can't hear you through hitpad yet"
+msgstr "Les autres ne vous entendent pas encore via hitpad"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
-msgstr "Mikrofon virtual gagal dipasang: {}"
+msgstr "Le micro virtuel n’a pas été installé : {}"
 
 #. {} is the name of the microphone the person already uses.
 #: screens/main.slint
 msgid "“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "“{}” kini juga meneruskan efek suara. Matikan peredam bising di Discord: suara jadi terpotong"
+msgstr "« {} » transmet maintenant aussi les sons. Désactivez la suppression du bruit dans Discord : elle les coupe"
 
 #: screens/main.slint
 msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
-msgstr "Pilih {} sebagai mikrofon di Discord dan matikan peredam bising di sana: suara jadi terpotong"
+msgstr "Dans Discord, choisissez le micro {} et désactivez-y la suppression du bruit : elle coupe les sons"
 
 #: screens/main.slint
 msgid "Restart the computer and the virtual microphone will appear"
-msgstr "Mulai ulang komputer, nanti mikrofon virtualnya muncul"
+msgstr "Redémarrez l’ordinateur et le micro virtuel apparaîtra"
 
 #: screens/main.slint
-msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
-msgstr "Sistem memblokir mikrofon untuk kvak: lawan bicara mendengar efek suara, tapi tidak suaramu"
+msgid "The system does not let hitpad use the microphone: others hear the sounds but not you"
+msgstr "Le système refuse le micro à hitpad : les autres entendent les sons, mais pas vous"
 
 #: screens/main.slint
 #: strings.slint
-msgid "No microphone found. Plug one in and kvak will use it"
-msgstr "Mikrofon tidak ditemukan. Colokkan satu dan kvak akan memakainya"
+msgid "No microphone found. Plug one in and hitpad will use it"
+msgstr "Aucun micro trouvé. Branchez-en un et hitpad l’utilisera"
 
 #: screens/main.slint
-msgid "No headphones or speakers found. Plug them in and kvak will use them"
-msgstr "Headphone atau speaker tidak ditemukan. Colokkan dan kvak akan memakainya"
+msgid "No headphones or speakers found. Plug them in and hitpad will use them"
+msgstr "Aucun casque ni haut-parleur trouvé. Branchez-en un et hitpad l’utilisera"
 
 #: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
-msgstr "Mikrofon terputus: {}. Akan kembali begitu dicolokkan"
+msgstr "Micro débranché : {}. Il reviendra dès que vous le rebrancherez"
 
 #: screens/main.slint
 msgid "Headphones disconnected: {}. They will come back once you plug them in"
-msgstr "Headphone terputus: {}. Akan kembali begitu dicolokkan"
+msgstr "Casque débranché : {}. Il reviendra dès que vous le rebrancherez"
 
 #: screens/main.slint
 msgctxt "button, closes a message"
 msgid "Got it"
-msgstr "Mengerti"
+msgstr "Compris"
 
 #: screens/main.slint
 msgctxt "button, opens the settings of the system"
 msgid "Open settings"
-msgstr "Buka pengaturan"
+msgstr "Paramètres"
 
 #: screens/main.slint
 msgctxt "button, opens the list of devices"
 msgid "Choose another"
-msgstr "Pilih yang lain"
+msgstr "Autre appareil"
 
 #: screens/main.slint
 msgid "Drop a sound or a video here"
-msgstr "Seret suara atau video ke sini"
+msgstr "Déposez un son ou une vidéo ici"
 
 #: screens/main.slint
 msgid "Nothing found"
-msgstr "Tidak ditemukan"
+msgstr "Aucun résultat"
 
 #: screens/main.slint
 msgid "No favorites yet: right-click a sound to add one"
-msgstr "Belum ada favorit: klik kanan suara untuk menambah"
+msgstr "Aucun favori : faites un clic droit sur un son pour l’ajouter"
 
 #: screens/main.slint
 msgid "Nothing in this group yet"
-msgstr "Grup ini masih kosong"
+msgstr "Ce groupe est encore vide"
 
 #. Shown while files are dragged over the window.
 #: screens/main.slint
 msgid "Drop to add"
-msgstr "Lepas untuk menambahkan"
+msgstr "Déposez pour ajouter"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Restart"
-msgstr "Ulang"
+msgstr "Relancer"
 
 #. One more copy of the same sound plays on top.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Overlap"
-msgstr "Tumpuk"
+msgstr "Superposer"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Start/stop"
-msgstr "Mulai/stop"
+msgstr "Lancer/stop"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Pause"
-msgstr "Jeda"
+msgstr "Pause"
 
 #. As a play mode: plays while the key is held down.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Hold"
-msgstr "Tahan"
+msgstr "Maintenir"
 
 #: screens/modes.slint
 msgid "The sound starts over"
-msgstr "Suara mulai dari awal"
+msgstr "Le son reprend au début"
 
 #: screens/modes.slint
 msgid "One more copy plays on top"
-msgstr "Satu salinan lagi diputar menumpuk"
+msgstr "Une autre copie se superpose"
 
 #: screens/modes.slint
 msgid "The first press starts it, the second one stops it"
-msgstr "Tekan sekali untuk mulai, sekali lagi untuk berhenti"
+msgstr "Un premier appui lance le son, le second l’arrête"
 
 #: screens/modes.slint
 msgid "The sound pauses, then goes on from the same place"
-msgstr "Suara dijeda, lalu lanjut dari posisi yang sama"
+msgstr "Le son se met en pause, puis reprend au même endroit"
 
 #: screens/modes.slint
 msgid "Plays while the key is held down"
-msgstr "Berbunyi selama tombol ditahan"
+msgstr "Joue tant que la touche est enfoncée"
 
 #: screens/pads.slint
 msgctxt "menu, plays a sound only to yourself"
 msgid "Play only to me"
-msgstr "Dengarkan sendiri"
+msgstr "Écouter seul"
 
 #: screens/pads.slint
 msgctxt "menu, edits a sound"
 msgid "Edit"
-msgstr "Edit"
+msgstr "Modifier"
 
 #: screens/pads.slint
 msgid "Remove from favorites"
-msgstr "Hapus dari favorit"
+msgstr "Retirer des favoris"
 
 #: screens/pads.slint
 msgid "Add to favorites"
-msgstr "Tambahkan ke favorit"
+msgstr "Ajouter aux favoris"
 
 #: screens/pads.slint
 msgid "Move to group"
-msgstr "Pindahkan ke grup"
+msgstr "Déplacer vers un groupe"
 
 #: screens/pads.slint
 #: strings.slint
 msgctxt "sound is in no group"
 msgid "No group"
-msgstr "Tanpa grup"
+msgstr "Sans groupe"
 
 #: screens/pads.slint
 msgid "Show file"
-msgstr "Tampilkan file"
+msgstr "Afficher le fichier"
 
 #: screens/pads.slint
 msgctxt "menu, deletes a sound"
 msgid "Delete"
-msgstr "Hapus"
+msgstr "Supprimer"
 
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
-msgstr "Tutup ke baki sistem"
+msgstr "Fermer sans quitter"
 
 #. The cross: the button that closes a window.
 #: screens/settings/app.slint
 msgid "The close button hides the window, hotkeys keep working"
-msgstr "Tombol silang menyembunyikan jendela, pintasan tetap jalan"
+msgstr "La croix masque la fenêtre, les raccourcis restent actifs"
 
-#. Start kvak when the computer starts.
+#. Start hitpad when the computer starts.
 #: screens/settings/app.slint
 msgid "Start at login"
-msgstr "Mulai saat masuk"
+msgstr "Lancer à l’ouverture de session"
 
 #: screens/settings/app.slint
 #: screens/setup.slint
 msgid "First setup"
-msgstr "Penyiapan awal"
+msgstr "Configuration initiale"
 
 #: screens/settings/app.slint
 msgid "Microphone, headphones and Discord on one page"
-msgstr "Mikrofon, headphone, dan Discord dalam satu halaman"
+msgstr "Micro, casque et Discord sur une seule page"
 
 #: screens/settings/app.slint
 msgctxt "button, opens a folder or a page"
 msgid "Open"
-msgstr "Buka"
+msgstr "Ouvrir"
 
 #: screens/settings/app.slint
 msgid "Data folder"
-msgstr "Folder data"
+msgstr "Dossier des données"
 
 #: screens/settings/app.slint
 msgid "Memory in use"
-msgstr "Memori terpakai"
+msgstr "Mémoire utilisée"
 
 #: screens/settings/app.slint
-msgctxt "version of kvak"
+msgctxt "version of hitpad"
 msgid "Version"
-msgstr "Versi"
+msgstr "Version"
 
 #: screens/settings/app.slint
 msgid "Licenses"
-msgstr "Lisensi"
+msgstr "Licences"
 
 #: screens/settings/app.slint
-msgid "kvak is free software under the Apache License 2.0"
-msgstr "kvak adalah perangkat lunak bebas dengan Lisensi Apache 2.0"
+msgid "hitpad is free software under the Apache License 2.0"
+msgstr "hitpad est un logiciel libre sous licence Apache 2.0"
 
 #: screens/settings/app.slint
 msgctxt "button, shows the licenses"
 msgid "Show"
-msgstr "Lihat"
+msgstr "Afficher"
 
 #: screens/settings/devices.slint
 msgid "Disconnected. It will come back once you plug it in"
-msgstr "Terputus. Akan kembali begitu dicolokkan"
+msgstr "Débranché. De retour dès que vous le rebranchez"
 
 #: screens/settings/devices.slint
 msgid "The system does not allow it: turn the microphone on in the privacy settings"
-msgstr "Tidak diizinkan sistem: aktifkan mikrofon di pengaturan privasi"
+msgstr "Refusé par le système : autorisez le micro dans les réglages de confidentialité"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Sounds in your microphone"
-msgstr "Suara di mikrofonmu"
+msgstr "Les sons dans votre micro"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Virtual microphone"
-msgstr "Mikrofon virtual"
+msgstr "Micro virtuel"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgid "“{}” now carries the sounds too"
-msgstr "“{}” kini juga meneruskan efek suara"
+msgstr "« {} » transmet maintenant aussi les sons"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "{} is ready"
-msgstr "{} siap"
+msgstr "{} : c’est prêt"
 
 #: screens/settings/devices.slint
 msgid "Others hear the sounds together with your voice"
-msgstr "Lawan bicara mendengarnya bersama suaramu"
+msgstr "Les autres les entendent avec votre voix"
 
 #: screens/settings/devices.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "Pasang VB-CABLE, kvak akan mendeteksinya sendiri"
+msgid "Install VB-CABLE and hitpad will notice it"
+msgstr "Installez VB-CABLE et hitpad le détectera"
 
 #. It: the virtual microphone. Others: people in the call.
 #: screens/settings/devices.slint
 msgid "Others hear you and the sounds through it"
-msgstr "Lewat mikrofon ini lawan bicara mendengar suaramu dan efek suara"
+msgstr "Grâce à lui, les autres vous entendent et entendent les sons"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turning on…"
-msgstr "Mengaktifkan…"
+msgstr "Activation…"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turn on"
-msgstr "Aktifkan"
+msgstr "Activer"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Installing…"
-msgstr "Memasang…"
+msgstr "Installation…"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Download VB-CABLE"
-msgstr "Unduh VB-CABLE"
+msgstr "Obtenir VB-CABLE"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Install"
-msgstr "Pasang"
+msgstr "Installer"
 
 #: screens/settings/devices.slint
 msgctxt "button, takes the sounds out of the microphone"
 msgid "Turn off"
-msgstr "Matikan"
+msgstr "Désactiver"
 
 #: screens/settings/devices.slint
 msgctxt "button, removes the virtual microphone"
 msgid "Uninstall"
-msgstr "Copot"
+msgstr "Désinstaller"
 
 #. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Nothing to change there: keep your usual microphone"
-msgstr "Tidak ada yang perlu diubah di sana: tetap pakai mikrofonmu"
+msgstr "Rien à changer là-bas : gardez votre micro habituel"
 
 #. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Pick the {} microphone there"
-msgstr "Pilih mikrofon {} di sana"
+msgstr "Choisissez-y le micro {}"
 
-#. It: the microphone the person already uses, kvak has added the sounds to it.
+#. It: the microphone the person already uses, hitpad has added the sounds to it.
 #: screens/settings/devices.slint
 msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "Mikrofon ini juga meneruskan efek suara. Matikan peredam bising di Discord: suara jadi terpotong"
+msgstr "Il transmet aussi les sons. Désactivez la suppression du bruit dans Discord : elle les coupe"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Pick it as the microphone in Discord and turn noise suppression off there"
-msgstr "Pilih sebagai mikrofon di Discord, lalu matikan peredam bising di sana"
+msgstr "Dans Discord, choisissez-le et coupez la suppression du bruit"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Restart the computer to finish"
-msgstr "Mulai ulang komputer untuk menyelesaikan"
+msgstr "Redémarrez l’ordinateur pour terminer"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Does not work on this system"
-msgstr "Tidak berfungsi di sistem ini"
+msgstr "Ne fonctionne pas sur ce système"
 
-#. It: adding the sounds of kvak to the microphone of the person.
+#. It: adding the sounds of hitpad to the microphone of the person.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
-msgstr "Tanpanya, hanya kamu yang mendengar suaranya. Saat diaktifkan, suara semua program berhenti sebentar"
+msgstr "Sans lui, vous seul entendez les sons. L’activation coupe un instant le son de tous les programmes"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
-msgstr "Tanpanya, hanya kamu yang mendengar suaranya"
+msgstr "Sans lui, vous seul entendez les sons"
 
-#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+#. The way of hitpad itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
 msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
-msgstr "Berfungsi tanpa VB-CABLE: di Discord, pilih mikrofon Anda yang biasa"
+msgstr "Fonctionne sans VB-CABLE : dans Discord, vous choisissez votre micro habituel"
 
 #: screens/settings/devices.slint
 #: screens/settings/graph.slint
 msgid "Your voice"
-msgstr "Suaramu"
+msgstr "Votre voix"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Level"
-msgstr "Level"
+msgstr "Niveau"
 
 #: screens/settings/devices.slint
 msgid "Say something: the bar should move"
-msgstr "Coba bicara: batangnya harus bergerak"
+msgstr "Dites quelque chose : la barre doit bouger"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
@@ -731,254 +731,254 @@ msgstr "Gain"
 
 #: screens/settings/devices.slint
 msgid "If others can barely hear you"
-msgstr "Kalau suaramu kurang terdengar"
+msgstr "Si les autres vous entendent à peine"
 
 #: screens/settings/devices.slint
 msgid "What you hear"
-msgstr "Yang kamu dengar"
+msgstr "Ce que vous entendez"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Headphones"
-msgstr "Headphone"
+msgstr "Casque"
 
 #: screens/settings/devices.slint
 msgid "Hear the same as others"
-msgstr "Dengar seperti lawan bicara"
+msgstr "Entendre comme les autres"
 
 #: screens/settings/devices.slint
 msgid "Your own voice and the ducking included"
-msgstr "Termasuk suaramu sendiri dan peredaman"
+msgstr "Votre propre voix et l’atténuation comprises"
 
 #: screens/settings/devices.slint
 msgid "With the ducking and the volume for others"
-msgstr "Dengan peredaman dan volume untuk lawan bicara"
+msgstr "Avec l’atténuation et le volume pour les autres"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Soft"
-msgstr "Lembut"
+msgstr "Légère"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Normal"
-msgstr "Normal"
+msgstr "Normale"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strong"
-msgstr "Kuat"
+msgstr "Forte"
 
 #: screens/settings/ducking.slint
 msgid "Lower the sounds while I speak"
-msgstr "Redam suara saat saya bicara"
+msgstr "Atténuer les sons quand je parle"
 
 #: screens/settings/ducking.slint
 msgid "Others hear your words, not a sound on top of them"
-msgstr "Lawan bicara mendengar ucapanmu, bukan suara yang menimpanya"
+msgstr "Les autres entendent vos paroles, pas le son par-dessus"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strength"
-msgstr "Kekuatan"
+msgstr "Intensité"
 
 #. Them: the sounds.
 #: screens/settings/ducking.slint
 msgid "Lower them in my headphones too"
-msgstr "Redam juga di headphone saya"
+msgstr "Atténuer aussi dans mon casque"
 
 #: screens/settings/ducking.slint
 msgid "Fine tuning"
-msgstr "Penyetelan halus"
+msgstr "Réglage fin"
 
 #. Depth in dB, then attack / hold / release.
 #: screens/settings/ducking.slint
 msgid "{0}, {1} / {2} / {3} ms"
-msgstr "{0}, {1} / {2} / {3} ms"
+msgstr "{0}, {1} / {2} / {3} ms"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Depth"
-msgstr "Kedalaman"
+msgstr "Réduction"
 
 #: screens/settings/ducking.slint
 msgid "How much quieter the sounds get"
-msgstr "Seberapa pelan suaranya jadi"
+msgstr "De combien les sons baissent"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Sensitivity"
-msgstr "Sensitivitas"
+msgstr "Sensibilité"
 
 #. Hint under the Sensitivity slider.
 #: screens/settings/ducking.slint
 msgid "The higher, the quieter a voice can be"
-msgstr "Makin tinggi, suara pelan pun terdeteksi"
+msgstr "Plus elle est élevée, plus une voix faible suffit"
 
 #. How fast sounds go quiet when the voice starts.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Attack"
-msgstr "Turun"
+msgstr "Attaque"
 
 #: screens/settings/ducking.slint
 msgid "How fast the sounds go down"
-msgstr "Seberapa cepat suaranya mengecil"
+msgstr "Vitesse à laquelle les sons baissent"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Hold"
-msgstr "Tahan"
+msgstr "Maintien"
 
 #. They: the sounds. A pause between words.
 #: screens/settings/ducking.slint
 msgid "How long they stay quiet in a pause"
-msgstr "Berapa lama tetap pelan saat kamu jeda bicara"
+msgstr "Durée pendant laquelle ils restent bas lors d’une pause"
 
 #. How fast sounds come back after the voice.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Release"
-msgstr "Pulih"
+msgstr "Relâchement"
 
 #. They: the sounds. How fast their volume returns.
 #: screens/settings/ducking.slint
 msgid "How fast they come back"
-msgstr "Seberapa cepat volumenya kembali"
+msgstr "Vitesse à laquelle ils remontent"
 
 #: screens/settings/graph.slint
 msgid "Volume of sounds"
-msgstr "Volume suara"
+msgstr "Volume des sons"
 
 #: screens/settings/graph.slint
 #: screens/setup.slint
 msgid "Say something"
-msgstr "Coba bicara"
+msgstr "Dites quelque chose"
 
 #: screens/settings/graph.slint
 msgctxt "ducking, level of voice"
 msgid "Threshold"
-msgstr "Ambang"
+msgstr "Seuil"
 
 #: screens/settings/hotkeys.slint
 msgid "Hotkeys work in every window"
-msgstr "Pintasan berfungsi di semua jendela"
+msgstr "Les raccourcis fonctionnent dans toutes les fenêtres"
 
 #: screens/settings/hotkeys.slint
 msgid "Turn off if they get in the way of a game"
-msgstr "Matikan kalau mengganggu saat main game"
+msgstr "Désactivez-les s’ils gênent un jeu"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of actions"
 msgid "Actions"
-msgstr "Tindakan"
+msgstr "Actions"
 
 #: screens/settings/hotkeys.slint
 #: screens/settings/playback.slint
 #: strings.slint
 #: tray.slint
 msgid "Stop all sounds"
-msgstr "Hentikan semua suara"
+msgstr "Arrêter tous les sons"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Microphone on and off"
-msgstr "Nyalakan/matikan mikrofon"
+msgstr "Activer/couper le micro"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the window"
-msgstr "Tampilkan jendela"
+msgstr "Afficher la fenêtre"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the mini panel"
-msgstr "Tampilkan panel mini"
+msgstr "Afficher le mini-panneau"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Ducking on and off"
-msgstr "Nyalakan/matikan peredaman"
+msgstr "Activer/couper l’atténuation"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of sounds"
 msgid "Sounds"
-msgstr "Suara"
+msgstr "Sons"
 
 #: screens/settings/hotkeys.slint
 msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
-msgstr "Belum ada suara yang punya pintasan. Atur lewat klik kanan, “Edit”"
+msgstr "Aucun son n’a de raccourci. Définissez-en un par un clic droit, « Modifier »"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "As in system"
-msgstr "Sistem"
+msgstr "Système"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Dark"
-msgstr "Gelap"
+msgstr "Sombre"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Light"
-msgstr "Terang"
+msgstr "Clair"
 
 #. The theme with a coloured window.
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Color"
-msgstr "Berwarna"
+msgstr "Coloré"
 
 #: screens/settings/look.slint
 msgid "Theme"
-msgstr "Tema"
+msgstr "Thème"
 
 #: screens/settings/look.slint
 msgid "Your own themes"
-msgstr "Tema buatanmu"
+msgstr "Vos propres thèmes"
 
 #: screens/settings/look.slint
 msgid "A small file changes colors, sizes and the font"
-msgstr "File kecil mengubah warna, ukuran, dan font"
+msgstr "Un petit fichier change les couleurs, les tailles et la police"
 
 #. The folder with the themes of the person.
 #: screens/settings/look.slint
 msgid "Open the folder"
-msgstr "Buka folder"
+msgstr "Ouvrir le dossier"
 
 #: screens/settings/look.slint
 #: screens/setup.slint
 msgid "Language"
-msgstr "Bahasa"
+msgstr "Langue"
 
 #. Tiles: the buttons that play sounds.
 #: screens/settings/look.slint
 msgid "Tile size"
-msgstr "Ukuran petak"
+msgstr "Taille des vignettes"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Normal"
-msgstr "Normal"
+msgstr "Normale"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Compact"
-msgstr "Ringkas"
+msgstr "Compacte"
 
 #: screens/settings/look.slint
 msgid "Less motion"
-msgstr "Kurangi gerakan"
+msgstr "Moins d’animations"
 
 #: screens/settings/look.slint
 msgid "Panels and buttons change at once"
-msgstr "Panel dan tombol berubah seketika"
+msgstr "Les panneaux et boutons changent d’un coup"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Quieter"
-msgstr "Pelan"
+msgstr "Plus bas"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
@@ -988,417 +988,419 @@ msgstr "Normal"
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Louder"
-msgstr "Keras"
+msgstr "Plus fort"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Custom"
-msgstr "Kustom"
+msgstr "Perso"
 
 #: screens/settings/loudness.slint
 msgid "Even out the volume of sounds"
-msgstr "Ratakan volume suara"
+msgstr "Égaliser le volume des sons"
 
 #: screens/settings/loudness.slint
 msgid "Quiet and loud files play equally loud"
-msgstr "File pelan dan keras terdengar sama nyaring"
+msgstr "Les fichiers faibles comme forts jouent au même volume"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness, before a number in LUFS"
 msgid "Level, LUFS"
-msgstr "Level, LUFS"
+msgstr "Niveau, LUFS"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Level"
-msgstr "Level"
+msgstr "Niveau"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Custom level"
-msgstr "Level kustom"
+msgstr "Niveau personnalisé"
 
 #. Measures the voice and sets the loudness of sounds to the same level.
 #: screens/settings/loudness.slint
 msgid "Match my voice"
-msgstr "Ikuti suaraku"
+msgstr "Caler sur ma voix"
 
 #: screens/settings/loudness.slint
 msgid "Speak as you usually do…"
-msgstr "Bicaralah seperti biasa…"
+msgstr "Parlez comme d’habitude…"
 
 #: screens/settings/loudness.slint
 msgid "Your voice is {} LUFS, the level is set to match"
-msgstr "Suaramu {} LUFS, level sudah disamakan"
+msgstr "Votre voix est à {} LUFS, le niveau est réglé dessus"
 
 #: screens/settings/loudness.slint
 msgid "Speak for 5 seconds and the level is set for you"
-msgstr "Bicara 5 detik, level diatur otomatis"
+msgstr "Parlez 5 secondes et le niveau se règle tout seul"
 
 #: screens/settings/loudness.slint
 msgctxt "button, measures the voice once more"
 msgid "Again"
-msgstr "Ulangi"
+msgstr "Recommencer"
 
 #: screens/settings/loudness.slint
 msgctxt "button, starts measuring the voice"
 msgid "Start"
-msgstr "Mulai"
+msgstr "Démarrer"
 
 #: screens/settings/playback.slint
 msgid "Fade out when stopped"
-msgstr "Fade out saat dihentikan"
+msgstr "Fondu à l’arrêt"
 
 #. Zero milliseconds of fade cut a sound at once, and a click is heard.
 #: screens/settings/playback.slint
 msgid "At zero a sound is cut at once, with a click"
-msgstr "Nol: langsung terputus, dengan bunyi klik"
+msgstr "À zéro, le son coupe net, avec un clic"
 
 #: screens/settings/playback.slint
 msgid "For new sounds"
-msgstr "Untuk suara baru"
+msgstr "Pour les nouveaux sons"
 
 #: screens/settings/playback.slint
 msgid "Remove silence at the edges"
-msgstr "Buang hening di awal dan akhir"
+msgstr "Couper le silence au début et à la fin"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Devices"
-msgstr "Perangkat"
+msgstr "Appareils"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Loudness"
-msgstr "Kenyaringan"
+msgstr "Volume"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Ducking"
-msgstr "Peredaman"
+msgstr "Atténuation"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Playback"
-msgstr "Pemutaran"
+msgstr "Lecture"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Hotkeys"
-msgstr "Pintasan"
+msgstr "Raccourcis"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Look"
-msgstr "Tampilan"
+msgstr "Apparence"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "App"
-msgstr "Aplikasi"
+msgstr "Application"
 
 #: screens/setup.slint
 msgid "A program is already listening"
-msgstr "Mikrofon sedang dipakai"
+msgstr "Le micro est déjà utilisé"
 
 #. {} is the name of a program, such as Discord.
 #: screens/setup.slint
 msgctxt "one program uses the microphone"
 msgid "{} is listening"
-msgstr "{} sedang mendengarkan"
+msgstr "{} écoute"
 
 #. {} is a list of programs, such as Discord, OBS.
 #: screens/setup.slint
 msgctxt "several programs use the microphone"
 msgid "{} are listening"
-msgstr "{} sedang mendengarkan"
+msgstr "{} écoutent"
 
 #: screens/setup.slint
 msgid "Everything is already chosen, and any row can be skipped"
-msgstr "Semua sudah dipilihkan, baris mana pun boleh dilewati"
+msgstr "Tout est déjà choisi, chaque ligne est facultative"
 
 #: screens/setup.slint
-msgid "kvak hears you"
-msgstr "kvak mendengarmu"
+msgid "hitpad hears you"
+msgstr "hitpad vous entend"
 
 #: screens/setup.slint
 msgid "No sound? Try another device"
-msgstr "Tidak ada suara? Coba perangkat lain"
+msgstr "Pas de son ? Essayez un autre appareil"
 
 #: screens/setup.slint
 msgid "Play a short sound"
-msgstr "Putar suara pendek"
+msgstr "Jouer un son court"
 
 #: screens/setup.slint
 msgctxt "button, plays a sound in the headphones"
 msgid "Test"
-msgstr "Tes"
+msgstr "Tester"
 
 #: screens/setup.slint
 msgid "Discord, a game or OBS"
-msgstr "Discord, game, atau OBS"
+msgstr "Discord, un jeu ou OBS"
 
 #: screens/setup.slint
 msgid "Add six sounds to start with"
-msgstr "Tambahkan enam suara untuk awal"
+msgstr "Ajouter six sons pour commencer"
 
 #: screens/setup.slint
 msgctxt "button, ends the first setup"
 msgid "Done"
-msgstr "Selesai"
+msgstr "Terminé"
 
 #: screens/topbar.slint
 msgid "Group name"
-msgstr "Nama grup"
+msgstr "Nom du groupe"
 
 #: screens/topbar.slint
 msgctxt "menu, renames a group"
 msgid "Rename"
-msgstr "Ganti nama"
+msgstr "Renommer"
 
 #: screens/topbar.slint
 msgid "Delete group"
-msgstr "Hapus grup"
+msgstr "Supprimer le groupe"
 
 #: screens/topbar.slint
 msgctxt "filter, favorite sounds"
 msgid "Favorites"
-msgstr "Favorit"
+msgstr "Favoris"
 
 #: screens/topbar.slint
 msgid "New group"
-msgstr "Grup baru"
+msgstr "Nouveau groupe"
 
 #: screens/topbar.slint
 msgctxt "placeholder of the search field"
 msgid "Search"
-msgstr "Cari"
+msgstr "Rechercher"
 
 #: screens/topbar.slint
 msgid "Show as tiles"
-msgstr "Tampilkan sebagai petak"
+msgstr "Afficher en vignettes"
 
 #: screens/topbar.slint
 msgid "Show as a list"
-msgstr "Tampilkan sebagai daftar"
+msgstr "Afficher en liste"
 
 #: screens/topbar.slint
 #: tray.slint
 msgid "Mini panel"
-msgstr "Panel mini"
+msgstr "Mini-panneau"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "Start"
-msgstr "Awal"
+msgstr "Début"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "End"
-msgstr "Akhir"
+msgstr "Fin"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} dB"
-msgstr "{} dB"
+msgstr "{} dB"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{}%"
-msgstr "{}%"
+msgstr "{} %"
 
 #: strings.slint
 msgctxt "unit, seconds"
 msgid "{} s"
-msgstr "{} dtk"
+msgstr "{} s"
 
 #: strings.slint
 msgctxt "unit, milliseconds"
 msgid "{} ms"
-msgstr "{} ms"
+msgstr "{} ms"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} GB"
-msgstr "{} GB"
+msgstr "{} Go"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} MB"
-msgstr "{} MB"
+msgstr "{} Mo"
 
 #: strings.slint
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
-msgstr "Urungkan"
+msgstr "Annuler"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint
 msgid "“{}” deleted"
-msgstr "“{}” dihapus"
+msgstr "Son « {} » supprimé"
 
 #. {} is the name of the group.
 #: strings.slint
 msgid "Group “{}” deleted, its sounds are still here"
-msgstr "Grup “{}” dihapus, suaranya masih ada"
+msgstr "Groupe « {} » supprimé, ses sons sont toujours là"
 
 #: strings.slint
 msgid "{n} sound added"
 msgid_plural "{n} sounds added"
-msgstr[0] "{n} suara ditambahkan"
+msgstr[0] "{n} son ajouté"
+msgstr[1] "{n} sons ajoutés"
 
 #: strings.slint
 msgid "“{}” has no sound in it"
-msgstr "“{}” tidak berisi suara"
+msgstr "Aucun son dans « {} »"
 
 #: strings.slint
 msgid "The file for “{}” is gone"
-msgstr "File untuk “{}” sudah tidak ada"
+msgstr "Le fichier de « {} » a disparu"
 
 #. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the system settings: {}"
-msgstr "Gagal membuka pengaturan sistem: {}"
+msgstr "Impossible d’ouvrir les réglages du système : {}"
 
 #. A page in the browser. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the page: {}"
-msgstr "Gagal membuka halaman: {}"
+msgstr "Impossible d’ouvrir la page : {}"
 
 #. {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
 #: strings.slint
 msgid "The theme “{0}” has a mistake: {1}"
-msgstr "Ada kesalahan di tema “{0}”: {1}"
+msgstr "Le thème « {0} » contient une erreur : {1}"
 
 #: strings.slint
 msgid "Could not save: {}"
-msgstr "Gagal menyimpan: {}"
+msgstr "Échec de l’enregistrement : {}"
 
 #: strings.slint
 msgid "Could not read “{}”: this format is not supported"
-msgstr "Gagal membaca “{}”: format ini tidak didukung"
+msgstr "Impossible de lire « {} » : ce format n’est pas pris en charge"
 
 #: strings.slint
 msgid "“{}” is longer than three hours"
-msgstr "“{}” lebih panjang dari tiga jam"
+msgstr "« {} » dure plus de trois heures"
 
 #: strings.slint
 msgid "Could not open “{0}”: {1}"
-msgstr "Gagal membuka “{0}”: {1}"
+msgstr "Impossible d’ouvrir « {0} » : {1}"
 
 #: strings.slint
 msgid "“{}” is damaged"
-msgstr "“{}” rusak"
+msgstr "« {} » : fichier endommagé"
 
 #. {} is a path to a file.
 #: strings.slint
 msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
 msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
-msgstr[0] "Daftar suara rusak, {n} suara dipulihkan. File lama: {}"
+msgstr[0] "La liste des sons était endommagée, {n} son récupéré. Ancien fichier : {}"
+msgstr[1] "La liste des sons était endommagée, {n} sons récupérés. Ancien fichier : {}"
 
 #: strings.slint
 msgid "The settings were damaged and have been reset. The old file: {}"
-msgstr "Pengaturan rusak dan sudah diatur ulang. File lama: {}"
+msgstr "Les paramètres étaient endommagés et ont été réinitialisés. Ancien fichier : {}"
 
 #: strings.slint
 msgid "Part of the sound list could not be read. The old file: {}"
-msgstr "Sebagian daftar suara tidak terbaca. File lama: {}"
+msgstr "Une partie de la liste des sons est illisible. Ancien fichier : {}"
 
 #: strings.slint
 msgid "No voice heard. Check the microphone and try again"
-msgstr "Tidak ada suara terdengar. Periksa mikrofon lalu coba lagi"
+msgstr "Aucune voix détectée. Vérifiez le micro et réessayez"
 
 #: strings.slint
 msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
-msgstr "Tambahkan Ctrl, Alt, atau ⌘, kalau tidak tombol ini tak bisa dipakai mengetik"
+msgstr "Ajoutez Ctrl, Alt ou ⌘, sinon vous ne pourrez plus taper avec cette touche"
 
 #: strings.slint
 msgid "Add Ctrl or Alt, or you will not be able to type with this key"
-msgstr "Tambahkan Ctrl atau Alt, kalau tidak tombol ini tak bisa dipakai mengetik"
+msgstr "Ajoutez Ctrl ou Alt, sinon vous ne pourrez plus taper avec cette touche"
 
 #: strings.slint
 msgid "The driver files were not found"
-msgstr "File driver tidak ditemukan"
+msgstr "Fichiers du pilote introuvables"
 
 #: strings.slint
 msgid "The installer failed: {}"
-msgstr "Penginstal gagal: {}"
+msgstr "Le programme d’installation a échoué : {}"
 
 #: strings.slint
 msgid "The installer finished, but the device did not appear"
-msgstr "Penginstal selesai, tetapi perangkatnya tidak muncul"
+msgstr "L’installation est finie, mais l’appareil n’est pas apparu"
 
 #: strings.slint
-msgid "The driver files do not match this version. Install kvak again"
-msgstr "File driver bukan dari versi ini. Pasang ulang kvak"
+msgid "The driver files do not match this version. Install hitpad again"
+msgstr "Les fichiers du pilote ne correspondent pas à cette version. Réinstallez hitpad"
 
 #. pactl is a program, pulseaudio-utils the package it comes in.
 #: strings.slint
 msgid "pactl is missing: install the pulseaudio-utils package"
-msgstr "pactl tidak ada: pasang paket pulseaudio-utils"
+msgstr "pactl est absent : installez le paquet pulseaudio-utils"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The sound server does not respond: {}"
-msgstr "Server suara tidak merespons: {}"
+msgstr "Le serveur de son ne répond pas : {}"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The system did not give the list of devices: {}"
-msgstr "Sistem tidak memberikan daftar perangkat: {}"
+msgstr "Le système n’a pas donné la liste des appareils : {}"
 
 #. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
 #: strings.slint
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
-msgstr "Hapus VB-CABLE dengan penginstalnya sendiri: VBCABLE_Setup, tombol “Remove Driver”"
+msgstr "Supprimez VB-CABLE avec son propre programme d’installation : VBCABLE_Setup, bouton « Remove Driver »"
 
-#. kvak tried to add its sounds to the microphone of the person.
+#. hitpad tried to add its sounds to the microphone of the person.
 #: strings.slint
 msgid "The microphone did not work with the sounds, so everything is back as it was"
-msgstr "Mikrofon tidak berfungsi dengan suara, jadi semuanya dikembalikan seperti semula"
+msgstr "Le micro n’a pas fonctionné avec les sons, tout est donc redevenu comme avant"
 
 #: strings.slint
 msgid "Windows took the sounds out of your microphone. Turn them on again"
-msgstr "Windows mengeluarkan suara dari mikrofonmu. Aktifkan lagi"
+msgstr "Windows a retiré les sons de votre micro. Activez-les de nouveau"
 
-#. The sounds: those kvak adds to the microphone.
+#. The sounds: those hitpad adds to the microphone.
 #: strings.slint
 msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
-msgstr "Windows tidak lagi membersihkan bising dari suaramu saat panggilan. Tanpa efek suara, itu akan kembali"
+msgstr "Windows ne retire plus le bruit de votre voix pendant les appels. Sans les sons, il le fera de nouveau"
 
 #: strings.slint
 msgid "Some programs hear only your voice"
-msgstr "Beberapa program hanya mendengar suaramu sendiri"
+msgstr "Certains programmes n’entendent que votre voix"
 
 #: strings.slint
 msgid "On this Windows the sounds reach others only through VB-CABLE"
-msgstr "Di Windows ini suara sampai ke lawan bicara hanya lewat VB-CABLE"
+msgstr "Sur ce Windows, les sons n’arrivent aux autres que par VB-CABLE"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint
-msgid "Move kvak to the Applications folder first"
-msgstr "Pindahkan dulu kvak ke folder Aplikasi"
+msgid "Move hitpad to the Applications folder first"
+msgstr "Placez d’abord hitpad dans le dossier Applications"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak sedang memasang mikrofon virtual Kvak Microphone. Suara semua program akan berhenti sebentar."
+msgid "hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad installe le micro virtuel Hitpad Microphone. Le son de tous les programmes va se couper un instant."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak sedang mencopot mikrofon virtual Kvak Microphone. Suara semua program akan berhenti sebentar."
+msgid "hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad supprime le micro virtuel Hitpad Microphone. Le son de tous les programmes va se couper un instant."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint
 msgid "{} is taken by another app"
-msgstr "{} sudah dipakai aplikasi lain"
+msgstr "{} : déjà pris par une autre application"
 
-#. Names given to the six sounds kvak can add at the start.
+#. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
 msgctxt "starter sound"
 msgid "Air horn"
-msgstr "Klakson angin"
+msgstr "Klaxon"
 
 #: strings.slint
 msgctxt "starter sound"
@@ -1408,150 +1410,150 @@ msgstr "Ba-dum-tss"
 #: strings.slint
 msgctxt "starter sound"
 msgid "Wrong"
-msgstr "Salah"
+msgstr "Raté"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Right"
-msgstr "Benar"
+msgstr "Gagné"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Sad trombone"
-msgstr "Trombon wah-wah"
+msgstr "Trombone triste"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Croak"
-msgstr "Kung kong"
+msgstr "Croâ"
 
 #. {} is the name of the device chosen in the system.
 #: strings.slint
 msgid "System default ({})"
-msgstr "Bawaan sistem ({})"
+msgstr "Par défaut ({})"
 
 #: strings.slint
 msgctxt "device"
 msgid "Off"
-msgstr "Mati"
+msgstr "Désactivé"
 
 #: strings.slint
 msgctxt "device"
 msgid "{} (disconnected)"
-msgstr "{} (terputus)"
+msgstr "{} (débranché)"
 
 #: strings.slint
 msgid "System language"
-msgstr "Bahasa sistem"
+msgstr "Langue du système"
 
 #. What kind of program it is
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Soundboard"
-msgstr "Papan suara"
+msgstr "Table de sons"
 
 #. One line about the program
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Play sounds into your microphone"
-msgstr "Putar suara ke mikrofonmu"
+msgstr "Jouez des sons dans votre micro"
 
 #: assets/macos/Info.plist
 msgctxt "macOS asks for the microphone"
-msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
-msgstr "kvak mencampur suaramu dengan efek suara dan meredam efeknya saat kamu bicara. Tidak ada yang direkam."
+msgid "hitpad mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "hitpad mélange votre voix à des sons et baisse ces sons quand vous parlez. Rien n’est enregistré."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Install kvak ${VERSION}"
-msgstr "Pemasangan kvak ${VERSION}"
+msgid "Install hitpad ${VERSION}"
+msgstr "Installer hitpad ${VERSION}"
 
 #. Below the title, one short line
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "For the current user, no administrator rights needed"
-msgstr "Untuk pengguna saat ini, tidak perlu hak administrator"
+msgstr "Pour l’utilisateur actuel, sans droits d’administrateur"
 
-#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Folder: $INSTDIR"
-msgstr "Folder: $INSTDIR"
+msgstr "Dossier : $INSTDIR"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is already installed and will be updated. If it is running, setup closes it."
-msgstr "kvak sudah terpasang dan akan diperbarui. Jika sedang berjalan, penginstal akan menutupnya."
+msgid "hitpad is already installed and will be updated. If it is running, setup closes it."
+msgstr "hitpad est déjà installé et sera mis à jour. S’il est lancé, l’installation le ferme."
 
 #. Checkbox
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Desktop shortcut"
-msgstr "Pintasan di desktop"
+msgstr "Raccourci sur le bureau"
 
 #. Checkbox. The tray is the row of small icons near the clock
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Start with Windows, in the tray"
-msgstr "Mulai bersama Windows, di baki sistem"
+msgstr "Démarrer avec Windows, dans la zone de notification"
 
 #. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Add to “Open with” for audio files"
-msgstr "Tambahkan ke “Buka dengan” untuk file audio"
+msgstr "Ajouter à « Ouvrir avec » pour les fichiers audio"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is installed"
-msgstr "kvak sudah terpasang"
+msgid "hitpad is installed"
+msgstr "hitpad est installé"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "You can find it in the Start menu"
-msgstr "Bisa ditemukan di menu Mulai"
+msgstr "Il se trouve dans le menu Démarrer"
 
 #. Checkbox: start the program after setup closes
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Run kvak"
-msgstr "Jalankan kvak"
+msgid "Run hitpad"
+msgstr "Lancer hitpad"
 
 #. Button, closes setup
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Finish"
-msgstr "Selesai"
+msgstr "Terminer"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak needs 64-bit Windows 10 or later."
-msgstr "kvak memerlukan Windows 10 64-bit atau lebih baru."
+msgid "hitpad needs 64-bit Windows 10 or later."
+msgstr "hitpad nécessite Windows 10 64 bits ou version ultérieure."
 
-#. The buttons below are Retry and Cancel. “It” is the kvak program
+#. The buttons below are Retry and Cancel. “It” is the hitpad program
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is still running and its files cannot be replaced. Close it and try again."
-msgstr "kvak masih berjalan sehingga filenya tidak bisa diganti. Tutup, lalu coba lagi."
+msgid "hitpad is still running and its files cannot be replaced. Close it and try again."
+msgstr "hitpad est encore lancé et ses fichiers ne peuvent pas être remplacés. Fermez-le et réessayez."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Uninstall kvak"
-msgstr "Copot kvak"
+msgid "Uninstall hitpad"
+msgstr "Désinstaller hitpad"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "The program and its shortcuts will be removed"
-msgstr "Program dan pintasannya akan dihapus"
+msgstr "Le programme et ses raccourcis seront supprimés"
 
 #. Checkbox, off by default
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Also delete my sounds and settings"
-msgstr "Hapus juga suara dan pengaturan saya"
+msgstr "Supprimer aussi mes sons et mes paramètres"
 
 #. Below the checkbox about sounds and settings. ${DATA} is a path
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "They are kept in ${DATA}"
-msgstr "Disimpan di ${DATA}"
+msgstr "Ils sont dans ${DATA}"

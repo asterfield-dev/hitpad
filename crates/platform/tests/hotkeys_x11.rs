@@ -4,7 +4,7 @@
 //! layout of the person at this computer are left alone. Without Xvfb the tests are skipped.
 #![cfg(target_os = "linux")]
 
-use kvak_platform::hotkeys::{Action, Error, Manager};
+use hitpad_platform::hotkeys::{Action, Error, Manager};
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
@@ -20,7 +20,7 @@ use x11rb::protocol::{ErrorKind, Event};
 use x11rb::rust_connection::RustConnection;
 use x11rb::{CURRENT_TIME, NONE};
 
-const SERVER: &str = "KVAK_TEST_X_SERVER";
+const SERVER: &str = "HITPAD_TEST_X_SERVER";
 const PATIENCE: Duration = Duration::from_secs(5);
 /// Longer than the pause of the server before the first repeat.
 const A_WHILE: Duration = Duration::from_millis(600);
@@ -189,7 +189,7 @@ fn with(shortcuts: &[&str]) -> (Manager, Seen) {
     (manager, seen)
 }
 
-fn sounds(shortcuts: &[&str]) -> Vec<(Action, kvak_platform::hotkeys::Combo)> {
+fn sounds(shortcuts: &[&str]) -> Vec<(Action, hitpad_platform::hotkeys::Combo)> {
     let sound = |(id, text): (usize, &&str)| (Action::PlaySound(id as u32), text.parse().unwrap());
     shortcuts.iter().enumerate().map(sound).collect()
 }
@@ -226,7 +226,7 @@ fn threads() -> Vec<(String, String, u64)> {
 }
 
 fn listeners() -> usize {
-    threads().iter().filter(|(_, name, _)| name == "kvak-keys").count()
+    threads().iter().filter(|(_, name, _)| name == "hitpad-keys").count()
 }
 
 #[test]
@@ -255,13 +255,13 @@ fn an_idle_thread_does_not_wake() {
     on_a_server("an_idle_thread_does_not_wake", |_keyboard| {
         let (_manager, _seen) = with(&["F13", "Ctrl+Alt+KeyK"]);
         std::thread::sleep(Duration::from_millis(200));
-        let seconds = std::env::var("KVAK_TEST_IDLE").map_or(1, |text| text.parse().unwrap());
+        let seconds = std::env::var("HITPAD_TEST_IDLE").map_or(1, |text| text.parse().unwrap());
         let before = threads();
         std::thread::sleep(Duration::from_secs(seconds));
         for (id, name, switches) in threads() {
             let (.., earlier) = before.iter().find(|(old, ..)| *old == id).unwrap();
             println!("{name}: woke {} times in {seconds} s", switches - earlier);
-            assert!(name != "kvak-keys" || switches == *earlier);
+            assert!(name != "hitpad-keys" || switches == *earlier);
         }
         assert_eq!(listeners(), 1);
     });

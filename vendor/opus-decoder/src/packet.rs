@@ -1,7 +1,7 @@
 use crate::Error;
 
 pub(crate) const MAX_FRAMES: usize = 48;
-// kvak: was 1500, and 120 ms at 128 kbit/s did not fit. A frame has at most 1275 bytes, and two
+// hitpad: was 1500, and 120 ms at 128 kbit/s did not fit. A frame has at most 1275 bytes, and two
 // more hold its length.
 pub(crate) const MAX_PACKET_SIZE: usize = 2 + MAX_FRAMES * (1275 + 2);
 pub(crate) const MAX_DURATION_SAMPLES_48K: usize = 5760; // 120 ms @ 48 kHz

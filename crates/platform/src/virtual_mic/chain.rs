@@ -20,7 +20,7 @@
 //! - after a few failures of effects Windows itself sets [`OFF`], and does it again at each of the
 //!   next two hundred streams, see `FAILURES`.
 
-use kvak_dsp::link::{ENDPOINT_EFFECT, RAW_EFFECT, STREAM_EFFECT};
+use hitpad_dsp::link::{ENDPOINT_EFFECT, RAW_EFFECT, STREAM_EFFECT};
 
 const EFFECTS: &str = "{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}";
 const MODES: &str = "{d3993a3f-99c2-4402-b5ec-a92a0367664b}";

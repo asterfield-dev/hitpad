@@ -1,9 +1,9 @@
-//! The sound of kvak: devices, mixer, voices, reading from disk.
+//! The sound of hitpad: devices, mixer, voices, reading from disk.
 //!
 //! Threads:
-//! - `kvak-io` ([`deck`]) decides what a press does, reads files and frees what has
+//! - `hitpad-io` ([`deck`]) decides what a press does, reads files and frees what has
 //!   finished playing;
-//! - `kvak-control` ([`control`]) opens and closes devices;
+//! - `hitpad-control` ([`control`]) opens and closes devices;
 //! - the callback of the leading device ([`pump`]) runs the [`mixer`].
 //!
 //! The first two sleep while there is nothing to do. The third must not allocate,
@@ -25,7 +25,7 @@ mod wav;
 use std::path::PathBuf;
 
 pub use engine::Engine;
-pub use kvak_dsp::ducker::DuckParams;
+pub use hitpad_dsp::ducker::DuckParams;
 
 /// Internals for the benchmark. Not part of the contract.
 #[doc(hidden)]
@@ -60,7 +60,7 @@ pub enum VirtualOut {
     Device(String),
     /// The files of our effect, one for each microphone of the person that has it (Windows). The
     /// voice goes to the others by itself and only the sounds are added, so the switch and the
-    /// gain of the microphone do not touch it, and nothing is open while kvak is silent.
+    /// gain of the microphone do not touch it, and nothing is open while hitpad is silent.
     Microphones(Vec<PathBuf>),
 }
 
@@ -192,7 +192,7 @@ pub enum Loss {
     Busy,
     /// Open, but no sound flows.
     NotResponding,
-    /// A device of kvak itself is chosen: it would make a loop.
+    /// A device of hitpad itself is chosen: it would make a loop.
     OwnDevice,
     Other(String),
 }
@@ -204,7 +204,7 @@ impl std::fmt::Display for Loss {
             Self::Unplugged => "device disconnected",
             Self::Busy => "device is in exclusive use by another app",
             Self::NotResponding => "device is not responding",
-            Self::OwnDevice => "this is a virtual device of kvak itself",
+            Self::OwnDevice => "this is a virtual device of hitpad itself",
             Self::Other(why) => why,
         })
     }

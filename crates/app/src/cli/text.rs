@@ -5,7 +5,7 @@
 
 use std::io::{IsTerminal, Write};
 
-use kvak_platform::instance::{COMMANDS, COMMON, Flag, Spec};
+use hitpad_platform::instance::{COMMANDS, COMMON, Flag, Spec};
 use serde_json::Value;
 
 use super::fields::{Around, Field, SETTINGS, SOUND};
@@ -16,7 +16,7 @@ const WIDE: usize = 100;
 const GROUPS: &[(&str, &[&str])] = &[
     ("Sounds", &["play", "stop", "list", "sound", "add", "open", "set", "remove", "restore", "group"]),
     ("What others hear", &["status", "doctor", "devices", "mic", "duck"]),
-    ("kvak itself", &["settings", "theme", "show", "mini", "shot", "quit"]),
+    ("hitpad itself", &["settings", "theme", "show", "mini", "shot", "quit"]),
     ("For programs", &["watch", "skill", "help", "version"]),
 ];
 
@@ -31,19 +31,19 @@ pub fn table_of(spec: &Spec) -> Option<&'static [Field]> {
 
 pub fn help() -> String {
     let mut out =
-        String::from("kvak plays sounds to others through your microphone.\n\n  kvak  open the window\n");
+        String::from("hitpad plays sounds to others through your microphone.\n\n  hitpad  open the window\n");
     for (title, names) in GROUPS {
         out += &format!("\n{title}\n");
         let specs = names.iter().filter_map(|name| COMMANDS.iter().find(|spec| spec.name == *name));
         out += &indented(&specs.map(|spec| vec![spec.name.into(), spec.about.into()]).collect::<Vec<_>>());
     }
-    out + "\nkvak help COMMAND tells more. SOUND is an id, a name or a part of one.\n\
+    out + "\nhitpad help COMMAND tells more. SOUND is an id, a name or a part of one.\n\
            Every command takes --json and --text."
 }
 
 pub fn help_of(spec: &Spec) -> String {
     let usage = [spec.name, spec.args].join(" ");
-    let mut out = format!("kvak {}\n\n{}.\n", usage.trim_end(), capital(spec.about));
+    let mut out = format!("hitpad {}\n\n{}.\n", usage.trim_end(), capital(spec.about));
     let flags: Vec<&Flag> = spec.flags.iter().chain(COMMON).collect();
     let row =
         |flag: &&Flag| vec![format!("{} {}", flag.name, flag.value).trim_end().into(), flag.about.into()];
@@ -184,7 +184,7 @@ fn limits(field: &Value) -> String {
 
 /// A failure, with what helps to fix it.
 pub fn failure(error: &Value) -> String {
-    let mut out = format!("kvak: {}", plain(&error["message"]));
+    let mut out = format!("hitpad: {}", plain(&error["message"]));
     for key in ["matches", "failed", "checks"] {
         let rows: Vec<Vec<String>> = match key {
             "matches" => {
@@ -278,7 +278,7 @@ fn status(data: &Value) -> String {
     let or_nobody = |text: String, nobody: &str| if text.is_empty() { nobody.into() } else { text };
     let mic = if data["mic"]["on"] == true { "" } else { "off for others, " };
     columns(&[
-        vec!["kvak".into(), format!("{}, {} MB", plain(&data["version"]), plain(&data["memory_mb"]))],
+        vec!["hitpad".into(), format!("{}, {} MB", plain(&data["version"]), plain(&data["memory_mb"]))],
         vec!["microphone".into(), mic.to_owned() + &link(&data["mic"])],
         vec!["headphones".into(), link(&data["headphones"])],
         vec!["virtual mic".into(), virtual_mic(&data["virtual_mic"])],
@@ -301,7 +301,7 @@ fn devices(data: &Value) -> String {
     out + &format!("Virtual microphone: {}", virtual_mic(&data["virtual_mic"]))
 }
 
-/// A sound as `kvak sound` shows it.
+/// A sound as `hitpad sound` shows it.
 fn sound(data: &Value) -> String {
     let lufs = match data["lufs"].as_f64() {
         Some(lufs) => format!("{lufs} LUFS, plays at {}", plain(&data["plays_at_lufs"])),
@@ -367,7 +367,7 @@ fn theme(data: &Value) -> String {
                     format!("mistakes: {}", mistakes.lines().next().unwrap_or_default())
                 }
                 (Value::String(title), _) => title.clone(),
-                (_, true) => "own theme of kvak".into(),
+                (_, true) => "own theme of hitpad".into(),
                 _ => String::new(),
             };
             vec![format!("{mark} {}", text(&t["name"])), about]
@@ -424,7 +424,7 @@ pub fn answer(name: &str, data: &Value) -> (String, Vec<String>) {
         "list" => match (sounds(&data["sounds"]), number(&data["total"])) {
             (found, _) if !found.is_empty() => found,
             (_, total) if total > 0.0 => format!("None of the {total} sounds"),
-            _ => "No sounds yet: kvak add FILE".into(),
+            _ => "No sounds yet: hitpad add FILE".into(),
         },
         "sound" => sound(data),
         "play" => played(data),
@@ -516,10 +516,10 @@ mod tests {
         let error = json!({
             "code": "ambiguous", "message": "\"horn\" fits 2 sounds, use the id of one",
             "matches": [{ "id": 1, "name": "Airhorn" }, { "id": 12, "name": "Big horn" }],
-            "hint": "kvak list horn",
+            "hint": "hitpad list horn",
         });
         let text = failure(&error);
-        assert!(text.ends_with("  1   Airhorn\n  12  Big horn\nTry: kvak list horn"), "{text}");
+        assert!(text.ends_with("  1   Airhorn\n  12  Big horn\nTry: hitpad list horn"), "{text}");
     }
 
     #[test]

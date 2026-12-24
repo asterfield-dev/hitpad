@@ -78,8 +78,8 @@ impl Default for Sound {
             solo: false,
             gain_db: 0.0,
             normalize: true,
-            lufs: kvak_dsp::FLOOR_DB,
-            peak_db: kvak_dsp::FLOOR_DB,
+            lufs: hitpad_dsp::FLOOR_DB,
+            peak_db: hitpad_dsp::FLOOR_DB,
             added: 0,
             missing: false,
         }
@@ -89,15 +89,15 @@ impl Default for Sound {
 impl Sound {
     /// The length of the trimmed piece in seconds.
     pub fn seconds(&self) -> f32 {
-        self.end.saturating_sub(self.start) as f32 / kvak_dsp::RATE as f32
+        self.end.saturating_sub(self.start) as f32 / hitpad_dsp::RATE as f32
     }
 
     /// The final volume of a sound, dB. `target`: LUFS from the settings, or None if
     /// normalization is off altogether.
     pub fn playback_gain_db(&self, target: Option<f32>) -> f32 {
-        let measured = kvak_dsp::loudness::Loudness { lufs: self.lufs, peak_db: self.peak_db };
+        let measured = hitpad_dsp::loudness::Loudness { lufs: self.lufs, peak_db: self.peak_db };
         let auto = match target {
-            Some(t) if self.normalize => kvak_dsp::loudness::normalize_gain_db(measured, t),
+            Some(t) if self.normalize => hitpad_dsp::loudness::normalize_gain_db(measured, t),
             _ => 0.0,
         };
         auto + self.gain_db

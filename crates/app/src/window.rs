@@ -22,13 +22,13 @@ pub fn once_ready<T: ComponentHandle + 'static>(ui: &T, then: fn(&mut App)) {
     let ui = ui.clone_strong();
     let task = async move {
         if let Err(e) = ui.window().winit_window().await {
-            eprintln!("kvak: no window from the system: {e}");
+            eprintln!("hitpad: no window from the system: {e}");
         }
         drop(ui);
         with(then);
     };
     if let Err(e) = slint::spawn_local(task) {
-        eprintln!("kvak: cannot show a window: {e}");
+        eprintln!("hitpad: cannot show a window: {e}");
     }
 }
 
@@ -39,7 +39,7 @@ impl App {
         if self.ui.is_none()
             && let Err(e) = self.open_window()
         {
-            eprintln!("kvak: cannot open the window: {e}");
+            eprintln!("hitpad: cannot open the window: {e}");
             return;
         }
         let Some(ui) = &self.ui else { return };
@@ -114,7 +114,7 @@ impl App {
             return self.quit();
         }
         // Nowhere to hide: there is no icon to bring the window back. Asked now and not at the
-        // start, a panel with a tray may come up later than kvak.
+        // start, a panel with a tray may come up later than hitpad.
         if !shell::has_tray() {
             if let Some(ui) = &self.ui {
                 ui.window().set_minimized(true);

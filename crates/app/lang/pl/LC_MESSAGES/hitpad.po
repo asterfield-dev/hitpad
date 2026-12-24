@@ -1,123 +1,123 @@
 msgid ""
 msgstr ""
-"Language: ko\n"
-"X-Language-Name: 한국어\n"
+"Language: pl\n"
+"X-Language-Name: Polski\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: install.slint
 msgctxt "the program is installed"
 msgid "Done"
-msgstr "완료"
+msgstr "Gotowe"
 
 #: install.slint
 msgctxt "button, after an error"
 msgid "Try again"
-msgstr "다시 시도"
+msgstr "Ponów"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Installing…"
-msgstr "설치 중…"
+msgstr "Instalowanie…"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Update"
-msgstr "업데이트"
+msgstr "Aktualizuj"
 
 #: install.slint
 msgctxt "button, installs the program"
 msgid "Install"
-msgstr "설치"
+msgstr "Zainstaluj"
 
 #: install.slint
-msgid "The Applications folder has another program named kvak. Move it away and try again."
-msgstr "응용 프로그램 폴더에 kvak이라는 다른 프로그램이 있어요. 옮긴 뒤 다시 시도해 주세요."
+msgid "The Applications folder has another program named hitpad. Move it away and try again."
+msgstr "W folderze Aplikacje jest już inny program o nazwie hitpad. Przenieś go i spróbuj ponownie."
 
 #: install.slint
-msgid "kvak is running and does not quit. Quit it and try again."
-msgstr "실행 중인 kvak이 종료되지 않아요. 직접 종료한 뒤 다시 시도해 주세요."
+msgid "hitpad is running and does not quit. Quit it and try again."
+msgstr "hitpad jest uruchomiony i nie chce się zamknąć. Zamknij go i spróbuj ponownie."
 
 #. {} is what the system says about the error.
 #: install.slint
-msgid "{}. You can drag kvak onto the Applications folder instead."
-msgstr "{}. kvak을 응용 프로그램 폴더로 끌어다 놓아도 돼요."
+msgid "{}. You can drag hitpad onto the Applications folder instead."
+msgstr "{}. Możesz też przeciągnąć hitpad do folderu Aplikacje."
 
 #: install.slint
-msgid "kvak will open by itself"
-msgstr "kvak이 저절로 열려요"
+msgid "hitpad will open by itself"
+msgstr "hitpad otworzy się sam"
 
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to update."
-msgstr "타일을 치면 소리가 나요. 큰 타일은 업데이트예요."
+msgstr "Uderz w kafelek, a zagra. Duży aktualizuje."
 
 #. The big tile of the window says "Install".
 #: install.slint
 msgid "Hit a tile to hear it. Hit the big one to install."
-msgstr "타일을 치면 소리가 나요. 큰 타일은 설치예요."
+msgstr "Uderz w kafelek, a zagra. Duży instaluje."
 
 #: kit/digits.slint
 #: screens/wave.slint
 #: strings.slint
 msgctxt "decimal mark"
 msgid "."
-msgstr "."
+msgstr ","
 
 #: kit/field.slint
 #: kit/hotkey.slint
 msgctxt "button, empties a field"
 msgid "Clear"
-msgstr "지우기"
+msgstr "Wyczyść"
 
 #: kit/hotkey.slint
 msgid "Press the keys…"
-msgstr "키를 누르세요…"
+msgstr "Naciśnij klawisze…"
 
 #: kit/hotkey.slint
 msgctxt "hotkey"
 msgid "Not set"
-msgstr "설정 안 됨"
+msgstr "Brak"
 
 #: kit/hotkey.slint
 #: screens/editor.slint
 #: screens/settings/loudness.slint
 msgctxt "button"
 msgid "Cancel"
-msgstr "취소"
+msgstr "Anuluj"
 
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
 msgid "Also used by “{}”"
-msgstr "“{}”에서도 쓰고 있어요"
+msgstr "Ten sam skrót ma „{}”"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
 msgid "Hide"
-msgstr "숨기기"
+msgstr "Ukryj"
 
 #: mini.slint
 #: screens/topbar.slint
 msgctxt "filter, all sounds"
 msgid "All"
-msgstr "전체"
+msgstr "Wszystkie"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Unpin"
-msgstr "고정 해제"
+msgstr "Odepnij"
 
 #: mini.slint
 msgctxt "button, mini panel"
 msgid "Keep above other windows"
-msgstr "항상 위에 표시"
+msgstr "Trzymaj nad innymi oknami"
 
 #: mini.slint
 #: tray.slint
-msgid "Open kvak"
-msgstr "kvak 열기"
+msgid "Open hitpad"
+msgstr "Otwórz hitpad"
 
 #: mini.slint
 #: screens/settings/sheet.slint
@@ -125,135 +125,135 @@ msgstr "kvak 열기"
 #: tray.slint
 msgctxt "title and menu"
 msgid "Settings"
-msgstr "설정"
+msgstr "Ustawienia"
 
 #: mini.slint
 #: tray.slint
-msgctxt "menu, quits kvak"
+msgctxt "menu, quits hitpad"
 msgid "Quit"
-msgstr "종료"
+msgstr "Zakończ"
 
 #: mini.slint
 msgctxt "button, opens a menu"
 msgid "Menu"
-msgstr "메뉴"
+msgstr "Menu"
 
 #: mini.slint
 msgid "No sounds yet"
-msgstr "아직 사운드가 없어요"
+msgstr "Nie ma jeszcze dźwięków"
 
 #: screens/bottombar.slint
 #: screens/settings/devices.slint
 #: screens/setup.slint
 #: tray.slint
 msgid "Microphone"
-msgstr "마이크"
+msgstr "Mikrofon"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone off"
-msgstr "마이크 끄기"
+msgstr "Wyłącz mikrofon"
 
 #: screens/bottombar.slint
 msgid "Turn the microphone on"
-msgstr "마이크 켜기"
+msgstr "Włącz mikrofon"
 
 #. Short name of ducking, a switch in the menu of the tray icon.
 #: screens/bottombar.slint
 #: tray.slint
 msgid "Lower sounds while I speak"
-msgstr "말할 때 사운드 줄이기"
+msgstr "Przyciszaj dźwięki, gdy mówię"
 
 #: screens/bottombar.slint
 msgid "Don't lower sounds while I speak"
-msgstr "말할 때 사운드 줄이지 않기"
+msgstr "Nie przyciszaj dźwięków, gdy mówię"
 
 #. Stands after the number, "−12 dB while I speak": how much quieter the sounds get.
 #: screens/bottombar.slint
 msgctxt "depth of ducking"
 msgid "dB while I speak"
-msgstr "dB, 말하는 동안"
+msgstr "dB, gdy mówię"
 
 #. Volume slider: how loud sounds are for you.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Me"
-msgstr "나에게"
+msgstr "Dla mnie"
 
 #. Volume slider: how loud sounds are for people in the call.
 #: screens/bottombar.slint
 msgctxt "volume"
 msgid "Others"
-msgstr "상대방에게"
+msgstr "Dla innych"
 
 #: screens/bottombar.slint
 #: screens/settings/playback.slint
 msgctxt "button, stops all sounds"
 msgid "Stop"
-msgstr "정지"
+msgstr "Stop"
 
 #. {} is a duration, such as 1.2 s.
 #: screens/editor.slint
 msgid "{} of silence removed"
-msgstr "무음 {} 제거됨"
+msgstr "Usunięta cisza: {}"
 
 #: screens/editor.slint
 #: screens/wave.slint
 msgid "Preparing the file…"
-msgstr "파일 준비 중…"
+msgstr "Przygotowywanie pliku…"
 
 #: screens/editor.slint
 msgctxt "button, plays the edited sound"
 msgid "Play"
-msgstr "재생"
+msgstr "Odtwórz"
 
 #: screens/editor.slint
 msgctxt "button, pauses the edited sound"
 msgid "Pause"
-msgstr "일시정지"
+msgstr "Pauza"
 
 #: screens/editor.slint
 msgid "Only you hear it"
-msgstr "나에게만 들려요"
+msgstr "Słyszysz to tylko ty"
 
 #: screens/editor.slint
 msgctxt "button, returns the removed silence"
 msgid "Put back"
-msgstr "무음 되돌리기"
+msgstr "Przywróć"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Remove silence"
-msgstr "무음 제거"
+msgstr "Usuń ciszę"
 
 #: screens/editor.slint
 msgctxt "button, resets trimming and fades"
 msgid "Reset"
-msgstr "초기화"
+msgstr "Resetuj"
 
 #: screens/editor.slint
 msgctxt "field, name of a sound"
 msgid "Name"
-msgstr "이름"
+msgstr "Nazwa"
 
 #: screens/editor.slint
 msgctxt "field, group of a sound"
 msgid "Group"
-msgstr "그룹"
+msgstr "Grupa"
 
 #: screens/editor.slint
 msgctxt "field, hotkey of a sound"
 msgid "Hotkey"
-msgstr "단축키"
+msgstr "Skrót"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 msgid "When pressed again"
-msgstr "다시 눌렀을 때"
+msgstr "Po ponownym naciśnięciu"
 
 #: screens/editor.slint
 msgctxt "loudness of one sound"
 msgid "Volume"
-msgstr "음량"
+msgstr "Głośność"
 
 #: screens/editor.slint
 #: screens/settings/devices.slint
@@ -266,16 +266,16 @@ msgstr "dB"
 #. A switch in the sound editor.
 #: screens/editor.slint
 msgid "Even out the volume"
-msgstr "음량 고르게 맞추기"
+msgstr "Wyrównuj głośność"
 
 #: screens/editor.slint
 msgid "Turned off in the settings"
-msgstr "설정에서 꺼져 있어요"
+msgstr "Wyłączone w ustawieniach"
 
 #: screens/editor.slint
 msgctxt "loudness of the file"
 msgid "Measuring…"
-msgstr "측정 중…"
+msgstr "Mierzenie…"
 
 #: screens/editor.slint
 msgctxt "unit"
@@ -285,14 +285,14 @@ msgstr "{} LUFS"
 #. Loudness of the file and loudness after leveling.
 #: screens/editor.slint
 msgid "Was {0} LUFS, will be {1}"
-msgstr "원래 {0} LUFS, 조정 후 {1}"
+msgstr "Było {0} LUFS, będzie {1}"
 
 #: screens/editor.slint
 #: screens/settings/playback.slint
 #: screens/wave.slint
 msgctxt "fade at the start of a sound"
 msgid "Fade in"
-msgstr "페이드 인"
+msgstr "Narastanie"
 
 #: screens/editor.slint
 #: screens/settings/ducking.slint
@@ -307,900 +307,900 @@ msgstr "ms"
 #: screens/wave.slint
 msgctxt "fade at the end of a sound"
 msgid "Fade out"
-msgstr "페이드 아웃"
+msgstr "Zanikanie"
 
 #: screens/editor.slint
 msgid "Repeat in a loop"
-msgstr "반복 재생"
+msgstr "Powtarzaj w pętli"
 
 #: screens/editor.slint
 msgid "Stop other sounds"
-msgstr "다른 사운드 정지"
+msgstr "Zatrzymuj inne dźwięki"
 
 #. Shown when a file could not be added. The names of the formats stay as they are.
 #: screens/editor.slint
 msgid "Any file with sound will do: {}"
-msgstr "소리가 있는 파일이면 다 돼요: {}"
+msgstr "Może być dowolny plik z dźwiękiem: {}"
 
 #: screens/editor.slint
 msgctxt "button, skips this file"
 msgid "Skip"
-msgstr "건너뛰기"
+msgstr "Pomiń"
 
 #: screens/editor.slint
 msgid "Add all with these settings"
-msgstr "모두 이 설정으로 추가"
+msgstr "Dodaj wszystkie z tymi ustawieniami"
 
 #: screens/editor.slint
 msgid "New sound"
-msgstr "새 사운드"
+msgstr "Nowy dźwięk"
 
 #: screens/editor.slint
 msgid "Edit sound"
-msgstr "사운드 편집"
+msgstr "Edytuj dźwięk"
 
 #: screens/editor.slint
 msgctxt "file number in the queue"
 msgid "{0} of {1}"
-msgstr "{0}/{1}"
+msgstr "{0} z {1}"
 
 #: screens/editor.slint
 #: screens/settings/sheet.slint
 msgctxt "button"
 msgid "Close"
-msgstr "닫기"
+msgstr "Zamknij"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Choose another file"
-msgstr "다른 파일 선택"
+msgstr "Wybierz inny plik"
 
 #: screens/editor.slint
 #: screens/main.slint
 #: screens/topbar.slint
 msgctxt "button, adds sounds"
 msgid "Add"
-msgstr "추가"
+msgstr "Dodaj"
 
 #: screens/editor.slint
 msgctxt "button"
 msgid "Save"
-msgstr "저장"
+msgstr "Zapisz"
 
 #: screens/main.slint
 msgid "Others can't hear the sounds yet"
-msgstr "아직 상대방에게 사운드가 들리지 않아요"
+msgstr "Inni jeszcze nie słyszą dźwięków"
 
 #: screens/main.slint
-msgid "Others can't hear you through kvak yet"
-msgstr "아직 상대방에게 kvak을 통한 내 목소리가 들리지 않아요"
+msgid "Others can't hear you through hitpad yet"
+msgstr "Inni jeszcze nie słyszą cię przez hitpad"
 
 #: screens/main.slint
 msgid "The virtual microphone was not installed: {}"
-msgstr "가상 마이크를 설치하지 못했어요: {}"
+msgstr "Nie zainstalowano wirtualnego mikrofonu: {}"
 
 #. {} is the name of the microphone the person already uses.
 #: screens/main.slint
 msgid "“{}” now carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "이제 “{}”에서 사운드도 함께 나가요. Discord의 잡음 제거를 끄세요. 켜 두면 사운드가 걸러져요"
+msgstr "„{}” przekazuje teraz także dźwięki. Wyłącz redukcję szumów w Discordzie: wycina je"
 
 #: screens/main.slint
 msgid "Pick {} as the microphone in Discord and turn noise suppression off there: it removes the sounds"
-msgstr "Discord에서 {} 마이크를 선택하고 잡음 제거를 끄세요. 켜 두면 사운드까지 잡음으로 걸러져요"
+msgstr "W Discordzie wybierz mikrofon {} i wyłącz tam redukcję szumów: wycina dźwięki"
 
 #: screens/main.slint
 msgid "Restart the computer and the virtual microphone will appear"
-msgstr "컴퓨터를 다시 시작하면 가상 마이크가 나타나요"
+msgstr "Uruchom ponownie komputer, a pojawi się wirtualny mikrofon"
 
 #: screens/main.slint
-msgid "The system does not let kvak use the microphone: others hear the sounds but not you"
-msgstr "시스템이 kvak의 마이크 사용을 막고 있어요. 상대방에게 사운드만 들리고 내 목소리는 안 들려요"
+msgid "The system does not let hitpad use the microphone: others hear the sounds but not you"
+msgstr "System nie daje hitpad dostępu do mikrofonu: inni słyszą dźwięki, ale nie ciebie"
 
 #: screens/main.slint
 #: strings.slint
-msgid "No microphone found. Plug one in and kvak will use it"
-msgstr "마이크를 찾지 못했어요. 연결하면 kvak이 바로 사용해요"
+msgid "No microphone found. Plug one in and hitpad will use it"
+msgstr "Nie znaleziono mikrofonu. Podłącz go, a hitpad zacznie go używać"
 
 #: screens/main.slint
-msgid "No headphones or speakers found. Plug them in and kvak will use them"
-msgstr "헤드폰이나 스피커를 찾지 못했어요. 연결하면 kvak이 바로 사용해요"
+msgid "No headphones or speakers found. Plug them in and hitpad will use them"
+msgstr "Nie znaleziono słuchawek ani głośników. Podłącz je, a hitpad zacznie ich używać"
 
 #: screens/main.slint
 msgid "Microphone disconnected: {}. It will come back once you plug it in"
-msgstr "마이크 연결이 끊겼어요: {}. 다시 연결하면 자동으로 돌아와요"
+msgstr "Odłączono mikrofon: {}. Wróci po ponownym podłączeniu"
 
 #: screens/main.slint
 msgid "Headphones disconnected: {}. They will come back once you plug them in"
-msgstr "헤드폰 연결이 끊겼어요: {}. 다시 연결하면 자동으로 돌아와요"
+msgstr "Odłączono słuchawki: {}. Wrócą po ponownym podłączeniu"
 
 #: screens/main.slint
 msgctxt "button, closes a message"
 msgid "Got it"
-msgstr "확인"
+msgstr "Rozumiem"
 
 #: screens/main.slint
 msgctxt "button, opens the settings of the system"
 msgid "Open settings"
-msgstr "설정 열기"
+msgstr "Ustawienia"
 
 #: screens/main.slint
 msgctxt "button, opens the list of devices"
 msgid "Choose another"
-msgstr "다른 기기 선택"
+msgstr "Inne urządzenie"
 
 #: screens/main.slint
 msgid "Drop a sound or a video here"
-msgstr "오디오나 동영상을 여기에 끌어다 놓으세요"
+msgstr "Upuść tu dźwięk lub film"
 
 #: screens/main.slint
 msgid "Nothing found"
-msgstr "검색 결과가 없어요"
+msgstr "Nic nie znaleziono"
 
 #: screens/main.slint
 msgid "No favorites yet: right-click a sound to add one"
-msgstr "아직 즐겨찾기가 없어요. 사운드를 우클릭해서 추가하세요"
+msgstr "Brak ulubionych: kliknij dźwięk prawym przyciskiem, aby dodać"
 
 #: screens/main.slint
 msgid "Nothing in this group yet"
-msgstr "이 그룹은 아직 비어 있어요"
+msgstr "W tej grupie jeszcze nic nie ma"
 
 #. Shown while files are dragged over the window.
 #: screens/main.slint
 msgid "Drop to add"
-msgstr "놓으면 추가돼요"
+msgstr "Upuść, aby dodać"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Restart"
-msgstr "처음부터"
+msgstr "Od nowa"
 
 #. One more copy of the same sound plays on top.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Overlap"
-msgstr "겹치기"
+msgstr "Nakładanie"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Start/stop"
-msgstr "재생/정지"
+msgstr "Start/stop"
 
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Pause"
-msgstr "일시정지"
+msgstr "Pauza"
 
 #. As a play mode: plays while the key is held down.
 #: screens/modes.slint
 msgctxt "play mode"
 msgid "Hold"
-msgstr "누르는 동안"
+msgstr "Przytrzymanie"
 
 #: screens/modes.slint
 msgid "The sound starts over"
-msgstr "사운드를 처음부터 다시 재생해요"
+msgstr "Dźwięk zaczyna się od początku"
 
 #: screens/modes.slint
 msgid "One more copy plays on top"
-msgstr "같은 사운드를 하나 더 겹쳐서 재생해요"
+msgstr "Na wierzchu gra kolejna kopia"
 
 #: screens/modes.slint
 msgid "The first press starts it, the second one stops it"
-msgstr "한 번 누르면 재생, 다시 누르면 정지해요"
+msgstr "Pierwsze naciśnięcie włącza, drugie zatrzymuje"
 
 #: screens/modes.slint
 msgid "The sound pauses, then goes on from the same place"
-msgstr "일시정지했다가 멈춘 곳부터 이어서 재생해요"
+msgstr "Dźwięk się wstrzymuje, potem gra dalej od tego miejsca"
 
 #: screens/modes.slint
 msgid "Plays while the key is held down"
-msgstr "키를 누르고 있는 동안만 재생해요"
+msgstr "Gra, dopóki trzymasz klawisz"
 
 #: screens/pads.slint
 msgctxt "menu, plays a sound only to yourself"
 msgid "Play only to me"
-msgstr "나만 듣기"
+msgstr "Odsłuchaj u siebie"
 
 #: screens/pads.slint
 msgctxt "menu, edits a sound"
 msgid "Edit"
-msgstr "편집"
+msgstr "Edytuj"
 
 #: screens/pads.slint
 msgid "Remove from favorites"
-msgstr "즐겨찾기에서 제거"
+msgstr "Usuń z ulubionych"
 
 #: screens/pads.slint
 msgid "Add to favorites"
-msgstr "즐겨찾기에 추가"
+msgstr "Dodaj do ulubionych"
 
 #: screens/pads.slint
 msgid "Move to group"
-msgstr "그룹으로 이동"
+msgstr "Przenieś do grupy"
 
 #: screens/pads.slint
 #: strings.slint
 msgctxt "sound is in no group"
 msgid "No group"
-msgstr "그룹 없음"
+msgstr "Bez grupy"
 
 #: screens/pads.slint
 msgid "Show file"
-msgstr "파일 위치 열기"
+msgstr "Pokaż plik"
 
 #: screens/pads.slint
 msgctxt "menu, deletes a sound"
 msgid "Delete"
-msgstr "삭제"
+msgstr "Usuń"
 
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
-msgstr "닫으면 트레이로 최소화"
+msgstr "Zamykaj do zasobnika"
 
 #. The cross: the button that closes a window.
 #: screens/settings/app.slint
 msgid "The close button hides the window, hotkeys keep working"
-msgstr "X를 눌러도 창만 숨겨지고 단축키는 계속 작동해요"
+msgstr "Krzyżyk ukrywa okno, skróty nadal działają"
 
-#. Start kvak when the computer starts.
+#. Start hitpad when the computer starts.
 #: screens/settings/app.slint
 msgid "Start at login"
-msgstr "로그인 시 자동 실행"
+msgstr "Uruchamiaj po zalogowaniu"
 
 #: screens/settings/app.slint
 #: screens/setup.slint
 msgid "First setup"
-msgstr "초기 설정"
+msgstr "Pierwsza konfiguracja"
 
 #: screens/settings/app.slint
 msgid "Microphone, headphones and Discord on one page"
-msgstr "마이크, 헤드폰, Discord를 한 페이지에서 설정"
+msgstr "Mikrofon, słuchawki i Discord na jednej stronie"
 
 #: screens/settings/app.slint
 msgctxt "button, opens a folder or a page"
 msgid "Open"
-msgstr "열기"
+msgstr "Otwórz"
 
 #: screens/settings/app.slint
 msgid "Data folder"
-msgstr "데이터 폴더"
+msgstr "Folder z danymi"
 
 #: screens/settings/app.slint
 msgid "Memory in use"
-msgstr "메모리 사용량"
+msgstr "Zajęta pamięć"
 
 #: screens/settings/app.slint
-msgctxt "version of kvak"
+msgctxt "version of hitpad"
 msgid "Version"
-msgstr "버전"
+msgstr "Wersja"
 
 #: screens/settings/app.slint
 msgid "Licenses"
-msgstr "라이선스"
+msgstr "Licencje"
 
 #: screens/settings/app.slint
-msgid "kvak is free software under the Apache License 2.0"
-msgstr "kvak은 Apache License 2.0을 따르는 자유 소프트웨어예요"
+msgid "hitpad is free software under the Apache License 2.0"
+msgstr "hitpad to wolne oprogramowanie na licencji Apache 2.0"
 
 #: screens/settings/app.slint
 msgctxt "button, shows the licenses"
 msgid "Show"
-msgstr "보기"
+msgstr "Pokaż"
 
 #: screens/settings/devices.slint
 msgid "Disconnected. It will come back once you plug it in"
-msgstr "연결이 끊겼어요. 다시 연결하면 자동으로 돌아와요"
+msgstr "Odłączono. Wróci po ponownym podłączeniu"
 
 #: screens/settings/devices.slint
 msgid "The system does not allow it: turn the microphone on in the privacy settings"
-msgstr "시스템이 막고 있어요. 개인정보 보호 설정에서 마이크를 켜세요"
+msgstr "System na to nie pozwala: włącz mikrofon w ustawieniach prywatności"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Sounds in your microphone"
-msgstr "내 마이크에 사운드 넣기"
+msgstr "Dźwięki w twoim mikrofonie"
 
-#. Title of a step: kvak adds the sounds to the microphone the person already uses.
+#. Title of a step: hitpad adds the sounds to the microphone the person already uses.
 #: screens/settings/devices.slint
 msgid "Virtual microphone"
-msgstr "가상 마이크"
+msgstr "Wirtualny mikrofon"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgid "“{}” now carries the sounds too"
-msgstr "이제 “{}”에서 사운드도 함께 나가요"
+msgstr "„{}” przekazuje teraz także dźwięki"
 
 #. {} is the name of the microphone the person uses.
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "{} is ready"
-msgstr "{} 준비 완료"
+msgstr "Gotowe: {}"
 
 #: screens/settings/devices.slint
 msgid "Others hear the sounds together with your voice"
-msgstr "상대방은 내 목소리와 함께 사운드를 들어요"
+msgstr "Inni słyszą je razem z twoim głosem"
 
 #: screens/settings/devices.slint
-msgid "Install VB-CABLE and kvak will notice it"
-msgstr "VB-CABLE을 설치하면 kvak이 알아서 찾아요"
+msgid "Install VB-CABLE and hitpad will notice it"
+msgstr "Zainstaluj VB-CABLE, a hitpad sam go wykryje"
 
 #. It: the virtual microphone. Others: people in the call.
 #: screens/settings/devices.slint
 msgid "Others hear you and the sounds through it"
-msgstr "상대방은 이 마이크로 내 목소리와 사운드를 들어요"
+msgstr "Przez niego inni słyszą ciebie i dźwięki"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turning on…"
-msgstr "켜는 중…"
+msgstr "Włączanie…"
 
 #: screens/settings/devices.slint
 msgctxt "button, adds the sounds to the microphone"
 msgid "Turn on"
-msgstr "켜기"
+msgstr "Włącz"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Installing…"
-msgstr "설치 중…"
+msgstr "Instalowanie…"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Download VB-CABLE"
-msgstr "VB-CABLE 받기"
+msgstr "Pobierz VB-CABLE"
 
 #: screens/settings/devices.slint
 msgctxt "button, installs the virtual microphone"
 msgid "Install"
-msgstr "설치"
+msgstr "Zainstaluj"
 
 #: screens/settings/devices.slint
 msgctxt "button, takes the sounds out of the microphone"
 msgid "Turn off"
-msgstr "끄기"
+msgstr "Wyłącz"
 
 #: screens/settings/devices.slint
 msgctxt "button, removes the virtual microphone"
 msgid "Uninstall"
-msgstr "제거"
+msgstr "Odinstaluj"
 
 #. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Nothing to change there: keep your usual microphone"
-msgstr "바꿀 것이 없어요. 쓰던 마이크를 그대로 두세요"
+msgstr "Tam nic nie zmieniaj: zostaw swój zwykły mikrofon"
 
 #. {} is the name of the virtual microphone. There: in Discord, a game or OBS.
 #: screens/settings/devices.slint
 msgid "Pick the {} microphone there"
-msgstr "{} 마이크를 선택하세요"
+msgstr "Wybierz tam mikrofon {}"
 
-#. It: the microphone the person already uses, kvak has added the sounds to it.
+#. It: the microphone the person already uses, hitpad has added the sounds to it.
 #: screens/settings/devices.slint
 msgid "It carries the sounds too. Turn noise suppression off in Discord: it removes them"
-msgstr "이 마이크로 사운드도 함께 나가요. Discord의 잡음 제거를 끄세요. 켜 두면 사운드가 걸러져요"
+msgstr "Przekazuje także dźwięki. Wyłącz redukcję szumów w Discordzie: wycina je"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Pick it as the microphone in Discord and turn noise suppression off there"
-msgstr "Discord에서 마이크로 선택하고 잡음 제거를 끄세요"
+msgstr "Wybierz go jako mikrofon w Discordzie i wyłącz tam redukcję szumów"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Restart the computer to finish"
-msgstr "컴퓨터를 다시 시작하면 완료돼요"
+msgstr "Uruchom ponownie komputer, aby dokończyć"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Does not work on this system"
-msgstr "이 시스템에서는 쓸 수 없어요"
+msgstr "Nie działa w tym systemie"
 
-#. It: adding the sounds of kvak to the microphone of the person.
+#. It: adding the sounds of hitpad to the microphone of the person.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
-msgstr "이 마이크가 없으면 사운드가 나에게만 들려요. 켜면 모든 프로그램의 소리가 잠시 멈춰요"
+msgstr "Bez niego dźwięki słyszysz tylko ty. Przy włączaniu dźwięk wszystkich programów na chwilę ucichnie"
 
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
-msgstr "이 마이크가 없으면 사운드가 나에게만 들려요"
+msgstr "Bez niego dźwięki słyszysz tylko ty"
 
-#. The way of kvak itself to get the sounds into a call, next to VB-CABLE.
+#. The way of hitpad itself to get the sounds into a call, next to VB-CABLE.
 #: screens/settings/devices.slint
 msgid "Works without VB-CABLE: in Discord you pick your usual microphone"
-msgstr "VB-CABLE 없이 작동합니다. Discord에서는 평소 쓰던 마이크를 선택하세요"
+msgstr "Działa bez VB-CABLE: w Discordzie wybierasz swój zwykły mikrofon"
 
 #: screens/settings/devices.slint
 #: screens/settings/graph.slint
 msgid "Your voice"
-msgstr "내 목소리"
+msgstr "Twój głos"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Level"
-msgstr "입력 레벨"
+msgstr "Poziom"
 
 #: screens/settings/devices.slint
 msgid "Say something: the bar should move"
-msgstr "아무 말이나 해 보세요. 막대가 움직이면 정상이에요"
+msgstr "Powiedz coś: pasek powinien się ruszać"
 
 #: screens/settings/devices.slint
 msgctxt "microphone"
 msgid "Gain"
-msgstr "게인"
+msgstr "Wzmocnienie"
 
 #: screens/settings/devices.slint
 msgid "If others can barely hear you"
-msgstr "상대방이 내 목소리를 잘 못 들을 때 높이세요"
+msgstr "Jeśli inni ledwo cię słyszą"
 
 #: screens/settings/devices.slint
 msgid "What you hear"
-msgstr "내가 듣는 소리"
+msgstr "Co słyszysz"
 
 #: screens/settings/devices.slint
 #: screens/setup.slint
 msgid "Headphones"
-msgstr "헤드폰"
+msgstr "Słuchawki"
 
 #: screens/settings/devices.slint
 msgid "Hear the same as others"
-msgstr "상대방과 똑같이 듣기"
+msgstr "Ten sam dźwięk co u innych"
 
 #: screens/settings/devices.slint
 msgid "Your own voice and the ducking included"
-msgstr "내 목소리도 들리고, 말할 때 줄이기도 적용돼요"
+msgstr "Razem z twoim głosem i przyciszaniem"
 
 #: screens/settings/devices.slint
 msgid "With the ducking and the volume for others"
-msgstr "말할 때 줄이기와 상대방 볼륨도 적용돼요"
+msgstr "Z przyciszaniem i głośnością dla innych"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Soft"
-msgstr "약하게"
+msgstr "Lekko"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Normal"
-msgstr "보통"
+msgstr "Zwykle"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strong"
-msgstr "강하게"
+msgstr "Mocno"
 
 #: screens/settings/ducking.slint
 msgid "Lower the sounds while I speak"
-msgstr "말하는 동안 사운드 줄이기"
+msgstr "Przyciszaj dźwięki, gdy mówię"
 
 #: screens/settings/ducking.slint
 msgid "Others hear your words, not a sound on top of them"
-msgstr "내 말이 사운드에 묻히지 않고 상대방에게 잘 들려요"
+msgstr "Inni słyszą twoje słowa, a nie zagłuszający je dźwięk"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Strength"
-msgstr "강도"
+msgstr "Siła"
 
 #. Them: the sounds.
 #: screens/settings/ducking.slint
 msgid "Lower them in my headphones too"
-msgstr "내 헤드폰에서도 줄이기"
+msgstr "Przyciszaj też w moich słuchawkach"
 
 #: screens/settings/ducking.slint
 msgid "Fine tuning"
-msgstr "세부 조정"
+msgstr "Dokładne ustawienia"
 
 #. Depth in dB, then attack / hold / release.
 #: screens/settings/ducking.slint
 msgid "{0}, {1} / {2} / {3} ms"
-msgstr "{0}, {1} / {2} / {3}ms"
+msgstr "{0}, {1} / {2} / {3} ms"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Depth"
-msgstr "감소량"
+msgstr "Głębokość"
 
 #: screens/settings/ducking.slint
 msgid "How much quieter the sounds get"
-msgstr "사운드를 얼마나 줄일지"
+msgstr "O ile cichną dźwięki"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Sensitivity"
-msgstr "감도"
+msgstr "Czułość"
 
 #. Hint under the Sensitivity slider.
 #: screens/settings/ducking.slint
 msgid "The higher, the quieter a voice can be"
-msgstr "높을수록 작은 목소리에도 반응해요"
+msgstr "Im wyżej, tym cichszy głos wystarczy"
 
 #. How fast sounds go quiet when the voice starts.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Attack"
-msgstr "어택"
+msgstr "Opadanie"
 
 #: screens/settings/ducking.slint
 msgid "How fast the sounds go down"
-msgstr "사운드가 줄어드는 속도"
+msgstr "Jak szybko dźwięki cichną"
 
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Hold"
-msgstr "홀드"
+msgstr "Przytrzymanie"
 
 #. They: the sounds. A pause between words.
 #: screens/settings/ducking.slint
 msgid "How long they stay quiet in a pause"
-msgstr "말이 잠깐 끊겨도 줄인 채로 두는 시간"
+msgstr "Jak długo są ciche w przerwie między słowami"
 
 #. How fast sounds come back after the voice.
 #: screens/settings/ducking.slint
 msgctxt "ducking"
 msgid "Release"
-msgstr "릴리스"
+msgstr "Powrót"
 
 #. They: the sounds. How fast their volume returns.
 #: screens/settings/ducking.slint
 msgid "How fast they come back"
-msgstr "원래 음량으로 돌아오는 속도"
+msgstr "Jak szybko wracają"
 
 #: screens/settings/graph.slint
 msgid "Volume of sounds"
-msgstr "사운드 음량"
+msgstr "Głośność dźwięków"
 
 #: screens/settings/graph.slint
 #: screens/setup.slint
 msgid "Say something"
-msgstr "아무 말이나 해 보세요"
+msgstr "Powiedz coś"
 
 #: screens/settings/graph.slint
 msgctxt "ducking, level of voice"
 msgid "Threshold"
-msgstr "임계값"
+msgstr "Próg"
 
 #: screens/settings/hotkeys.slint
 msgid "Hotkeys work in every window"
-msgstr "모든 창에서 단축키 사용"
+msgstr "Skróty działają w każdym oknie"
 
 #: screens/settings/hotkeys.slint
 msgid "Turn off if they get in the way of a game"
-msgstr "게임에 방해되면 끄세요"
+msgstr "Wyłącz, jeśli przeszkadzają w grze"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of actions"
 msgid "Actions"
-msgstr "기능"
+msgstr "Działania"
 
 #: screens/settings/hotkeys.slint
 #: screens/settings/playback.slint
 #: strings.slint
 #: tray.slint
 msgid "Stop all sounds"
-msgstr "모든 사운드 정지"
+msgstr "Zatrzymaj wszystkie dźwięki"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Microphone on and off"
-msgstr "마이크 켜기/끄기"
+msgstr "Włącz/wyłącz mikrofon"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the window"
-msgstr "창 표시"
+msgstr "Pokaż okno"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Show the mini panel"
-msgstr "미니 패널 표시"
+msgstr "Pokaż minipanel"
 
 #: screens/settings/hotkeys.slint
 #: strings.slint
 msgid "Ducking on and off"
-msgstr "말할 때 줄이기 켜기/끄기"
+msgstr "Włącz/wyłącz przyciszanie"
 
 #: screens/settings/hotkeys.slint
 msgctxt "section, hotkeys of sounds"
 msgid "Sounds"
-msgstr "사운드"
+msgstr "Dźwięki"
 
 #: screens/settings/hotkeys.slint
 msgid "No sound has a hotkey yet. Set one with a right click, “Edit”"
-msgstr "아직 단축키가 없어요. 사운드를 우클릭하고 “편집”에서 설정하세요"
+msgstr "Żaden dźwięk nie ma skrótu. Ustaw: prawy przycisk, „Edytuj”"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "As in system"
-msgstr "시스템과 동일"
+msgstr "Systemowy"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Dark"
-msgstr "다크"
+msgstr "Ciemny"
 
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Light"
-msgstr "라이트"
+msgstr "Jasny"
 
 #. The theme with a coloured window.
 #: screens/settings/look.slint
 msgctxt "theme"
 msgid "Color"
-msgstr "컬러"
+msgstr "Kolorowy"
 
 #: screens/settings/look.slint
 msgid "Theme"
-msgstr "테마"
+msgstr "Motyw"
 
 #: screens/settings/look.slint
 msgid "Your own themes"
-msgstr "내가 만든 테마"
+msgstr "Własne motywy"
 
 #: screens/settings/look.slint
 msgid "A small file changes colors, sizes and the font"
-msgstr "작은 파일 하나로 색, 크기, 글꼴을 바꿔요"
+msgstr "Mały plik zmienia kolory, rozmiary i czcionkę"
 
 #. The folder with the themes of the person.
 #: screens/settings/look.slint
 msgid "Open the folder"
-msgstr "폴더 열기"
+msgstr "Otwórz folder"
 
 #: screens/settings/look.slint
 #: screens/setup.slint
 msgid "Language"
-msgstr "언어"
+msgstr "Język"
 
 #. Tiles: the buttons that play sounds.
 #: screens/settings/look.slint
 msgid "Tile size"
-msgstr "타일 크기"
+msgstr "Rozmiar kafelków"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Normal"
-msgstr "보통"
+msgstr "Zwykłe"
 
 #: screens/settings/look.slint
 msgctxt "tiles"
 msgid "Compact"
-msgstr "작게"
+msgstr "Zwarte"
 
 #: screens/settings/look.slint
 msgid "Less motion"
-msgstr "동작 줄이기"
+msgstr "Mniej ruchu"
 
 #: screens/settings/look.slint
 msgid "Panels and buttons change at once"
-msgstr "패널과 버튼이 애니메이션 없이 바로 바뀌어요"
+msgstr "Panele i przyciski zmieniają się od razu"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Quieter"
-msgstr "작게"
+msgstr "Ciszej"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Normal"
-msgstr "보통"
+msgstr "Zwykle"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Louder"
-msgstr "크게"
+msgstr "Głośniej"
 
 #: screens/settings/loudness.slint
 msgctxt "level"
 msgid "Custom"
-msgstr "직접 설정"
+msgstr "Własny"
 
 #: screens/settings/loudness.slint
 msgid "Even out the volume of sounds"
-msgstr "사운드 음량 고르게 맞추기"
+msgstr "Wyrównuj głośność dźwięków"
 
 #: screens/settings/loudness.slint
 msgid "Quiet and loud files play equally loud"
-msgstr "원래 소리가 작은 파일도 큰 파일도 똑같은 음량으로 들려요"
+msgstr "Ciche i głośne pliki grają równie głośno"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness, before a number in LUFS"
 msgid "Level, LUFS"
-msgstr "기준 음량(LUFS)"
+msgstr "Poziom, LUFS"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Level"
-msgstr "기준 음량"
+msgstr "Poziom"
 
 #: screens/settings/loudness.slint
 msgctxt "loudness"
 msgid "Custom level"
-msgstr "직접 설정한 음량"
+msgstr "Własny poziom"
 
 #. Measures the voice and sets the loudness of sounds to the same level.
 #: screens/settings/loudness.slint
 msgid "Match my voice"
-msgstr "내 목소리에 맞추기"
+msgstr "Dopasuj do mojego głosu"
 
 #: screens/settings/loudness.slint
 msgid "Speak as you usually do…"
-msgstr "평소처럼 말해 보세요…"
+msgstr "Mów tak jak zwykle…"
 
 #: screens/settings/loudness.slint
 msgid "Your voice is {} LUFS, the level is set to match"
-msgstr "내 목소리는 {} LUFS예요. 기준 음량도 똑같이 맞췄어요"
+msgstr "Twój głos ma {} LUFS, poziom dopasowany"
 
 #: screens/settings/loudness.slint
 msgid "Speak for 5 seconds and the level is set for you"
-msgstr "5초 동안 말하면 기준 음량이 자동으로 정해져요"
+msgstr "Mów przez 5 sekund, a poziom ustawi się sam"
 
 #: screens/settings/loudness.slint
 msgctxt "button, measures the voice once more"
 msgid "Again"
-msgstr "다시"
+msgstr "Jeszcze raz"
 
 #: screens/settings/loudness.slint
 msgctxt "button, starts measuring the voice"
 msgid "Start"
-msgstr "시작"
+msgstr "Zacznij"
 
 #: screens/settings/playback.slint
 msgid "Fade out when stopped"
-msgstr "정지할 때 페이드 아웃"
+msgstr "Zanikanie przy zatrzymaniu"
 
 #. Zero milliseconds of fade cut a sound at once, and a click is heard.
 #: screens/settings/playback.slint
 msgid "At zero a sound is cut at once, with a click"
-msgstr "0이면 바로 끊기면서 “툭” 소리가 나요"
+msgstr "Zero ucina od razu, z trzaskiem"
 
 #: screens/settings/playback.slint
 msgid "For new sounds"
-msgstr "새 사운드에 적용"
+msgstr "Dla nowych dźwięków"
 
 #: screens/settings/playback.slint
 msgid "Remove silence at the edges"
-msgstr "앞뒤 무음 제거"
+msgstr "Usuwaj ciszę na brzegach"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Devices"
-msgstr "장치"
+msgstr "Urządzenia"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Loudness"
-msgstr "음량"
+msgstr "Głośność"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Ducking"
-msgstr "말할 때 줄이기"
+msgstr "Przyciszanie"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Playback"
-msgstr "재생"
+msgstr "Odtwarzanie"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Hotkeys"
-msgstr "단축키"
+msgstr "Skróty"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "Look"
-msgstr "화면"
+msgstr "Wygląd"
 
 #: screens/settings/sheet.slint
 msgctxt "settings page"
 msgid "App"
-msgstr "앱"
+msgstr "Aplikacja"
 
 #: screens/setup.slint
 msgid "A program is already listening"
-msgstr "앱에서 이미 이 마이크를 듣고 있어요"
+msgstr "Mikrofon jest już używany"
 
 #. {} is the name of a program, such as Discord.
 #: screens/setup.slint
 msgctxt "one program uses the microphone"
 msgid "{} is listening"
-msgstr "{}에서 듣고 있어요"
+msgstr "{} słucha"
 
 #. {} is a list of programs, such as Discord, OBS.
 #: screens/setup.slint
 msgctxt "several programs use the microphone"
 msgid "{} are listening"
-msgstr "{}에서 듣고 있어요"
+msgstr "{} słuchają"
 
 #: screens/setup.slint
 msgid "Everything is already chosen, and any row can be skipped"
-msgstr "이미 다 골라 두었어요. 어느 항목이든 건너뛸 수 있어요"
+msgstr "Wszystko jest już wybrane, każdy wiersz można pominąć"
 
 #: screens/setup.slint
-msgid "kvak hears you"
-msgstr "kvak에 목소리가 잘 들려요"
+msgid "hitpad hears you"
+msgstr "hitpad cię słyszy"
 
 #: screens/setup.slint
 msgid "No sound? Try another device"
-msgstr "소리가 안 나나요? 다른 장치를 골라 보세요"
+msgstr "Nic nie słychać? Wybierz inne urządzenie"
 
 #: screens/setup.slint
 msgid "Play a short sound"
-msgstr "짧은 소리를 재생해서 확인해요"
+msgstr "Odtwórz krótki dźwięk"
 
 #: screens/setup.slint
 msgctxt "button, plays a sound in the headphones"
 msgid "Test"
-msgstr "테스트"
+msgstr "Sprawdź"
 
 #: screens/setup.slint
 msgid "Discord, a game or OBS"
-msgstr "Discord, 게임 또는 OBS"
+msgstr "Discord, gra lub OBS"
 
 #: screens/setup.slint
 msgid "Add six sounds to start with"
-msgstr "기본 사운드 6개 추가"
+msgstr "Dodaj sześć dźwięków na początek"
 
 #: screens/setup.slint
 msgctxt "button, ends the first setup"
 msgid "Done"
-msgstr "완료"
+msgstr "Gotowe"
 
 #: screens/topbar.slint
 msgid "Group name"
-msgstr "그룹 이름"
+msgstr "Nazwa grupy"
 
 #: screens/topbar.slint
 msgctxt "menu, renames a group"
 msgid "Rename"
-msgstr "이름 바꾸기"
+msgstr "Zmień nazwę"
 
 #: screens/topbar.slint
 msgid "Delete group"
-msgstr "그룹 삭제"
+msgstr "Usuń grupę"
 
 #: screens/topbar.slint
 msgctxt "filter, favorite sounds"
 msgid "Favorites"
-msgstr "즐겨찾기"
+msgstr "Ulubione"
 
 #: screens/topbar.slint
 msgid "New group"
-msgstr "새 그룹"
+msgstr "Nowa grupa"
 
 #: screens/topbar.slint
 msgctxt "placeholder of the search field"
 msgid "Search"
-msgstr "검색"
+msgstr "Szukaj"
 
 #: screens/topbar.slint
 msgid "Show as tiles"
-msgstr "타일로 보기"
+msgstr "Pokaż jako kafelki"
 
 #: screens/topbar.slint
 msgid "Show as a list"
-msgstr "목록으로 보기"
+msgstr "Pokaż jako listę"
 
 #: screens/topbar.slint
 #: tray.slint
 msgid "Mini panel"
-msgstr "미니 패널"
+msgstr "Minipanel"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "Start"
-msgstr "시작점"
+msgstr "Początek"
 
 #: screens/wave.slint
 msgctxt "trim handle"
 msgid "End"
-msgstr "끝점"
+msgstr "Koniec"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} dB"
-msgstr "{}dB"
+msgstr "{} dB"
 
 #: strings.slint
 msgctxt "unit"
@@ -1210,348 +1210,352 @@ msgstr "{}%"
 #: strings.slint
 msgctxt "unit, seconds"
 msgid "{} s"
-msgstr "{}초"
+msgstr "{} s"
 
 #: strings.slint
 msgctxt "unit, milliseconds"
 msgid "{} ms"
-msgstr "{}ms"
+msgstr "{} ms"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} GB"
-msgstr "{}GB"
+msgstr "{} GB"
 
 #: strings.slint
 msgctxt "unit"
 msgid "{} MB"
-msgstr "{}MB"
+msgstr "{} MB"
 
 #: strings.slint
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
-msgstr "실행 취소"
+msgstr "Cofnij"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint
 msgid "“{}” deleted"
-msgstr "“{}” 사운드를 삭제했어요"
+msgstr "Usunięto „{}”"
 
 #. {} is the name of the group.
 #: strings.slint
 msgid "Group “{}” deleted, its sounds are still here"
-msgstr "“{}” 그룹을 삭제했어요. 사운드는 그대로 있어요"
+msgstr "Usunięto grupę „{}”, dźwięki zostały"
 
 #: strings.slint
 msgid "{n} sound added"
 msgid_plural "{n} sounds added"
-msgstr[0] "사운드 {n}개를 추가했어요"
+msgstr[0] "Dodano {n} dźwięk"
+msgstr[1] "Dodano {n} dźwięki"
+msgstr[2] "Dodano {n} dźwięków"
 
 #: strings.slint
 msgid "“{}” has no sound in it"
-msgstr "“{}” 파일에는 소리가 없어요"
+msgstr "W „{}” nie ma dźwięku"
 
 #: strings.slint
 msgid "The file for “{}” is gone"
-msgstr "“{}” 사운드의 파일을 찾을 수 없어요"
+msgstr "Plik dźwięku „{}” zniknął"
 
 #. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the system settings: {}"
-msgstr "시스템 설정을 열지 못했어요: {}"
+msgstr "Nie udało się otworzyć ustawień systemu: {}"
 
 #. A page in the browser. {} says why, in English: it comes from the system.
 #: strings.slint
 msgid "Could not open the page: {}"
-msgstr "페이지를 열지 못했어요: {}"
+msgstr "Nie udało się otworzyć strony: {}"
 
 #. {0} is the name of a theme in a file of the person, {1} is the mistake, in English.
 #: strings.slint
 msgid "The theme “{0}” has a mistake: {1}"
-msgstr "“{0}” 테마에 오류가 있어요: {1}"
+msgstr "W motywie „{0}” jest błąd: {1}"
 
 #: strings.slint
 msgid "Could not save: {}"
-msgstr "저장하지 못했어요: {}"
+msgstr "Nie udało się zapisać: {}"
 
 #: strings.slint
 msgid "Could not read “{}”: this format is not supported"
-msgstr "“{}” 파일을 읽지 못했어요. 지원하지 않는 형식이에요"
+msgstr "Nie udało się odczytać „{}”: nieobsługiwany format"
 
 #: strings.slint
 msgid "“{}” is longer than three hours"
-msgstr "“{}” 파일이 3시간보다 길어요"
+msgstr "„{}” trwa dłużej niż trzy godziny"
 
 #: strings.slint
 msgid "Could not open “{0}”: {1}"
-msgstr "“{0}” 파일을 열지 못했어요: {1}"
+msgstr "Nie udało się otworzyć „{0}”: {1}"
 
 #: strings.slint
 msgid "“{}” is damaged"
-msgstr "“{}” 파일이 손상됐어요"
+msgstr "Plik „{}” jest uszkodzony"
 
 #. {} is a path to a file.
 #: strings.slint
 msgid "The sound list was damaged, {n} sound recovered. The old file: {}"
 msgid_plural "The sound list was damaged, {n} sounds recovered. The old file: {}"
-msgstr[0] "사운드 목록이 손상되어 사운드 {n}개를 복구했어요. 이전 파일: {}"
+msgstr[0] "Lista dźwięków była uszkodzona, odzyskano {n} dźwięk. Stary plik: {}"
+msgstr[1] "Lista dźwięków była uszkodzona, odzyskano {n} dźwięki. Stary plik: {}"
+msgstr[2] "Lista dźwięków była uszkodzona, odzyskano {n} dźwięków. Stary plik: {}"
 
 #: strings.slint
 msgid "The settings were damaged and have been reset. The old file: {}"
-msgstr "설정이 손상되어 초기화했어요. 이전 파일: {}"
+msgstr "Ustawienia były uszkodzone i zostały zresetowane. Stary plik: {}"
 
 #: strings.slint
 msgid "Part of the sound list could not be read. The old file: {}"
-msgstr "사운드 목록 일부를 읽지 못했어요. 이전 파일: {}"
+msgstr "Nie udało się odczytać części listy dźwięków. Stary plik: {}"
 
 #: strings.slint
 msgid "No voice heard. Check the microphone and try again"
-msgstr "목소리가 들리지 않았어요. 마이크를 확인하고 다시 해 보세요"
+msgstr "Nie słychać głosu. Sprawdź mikrofon i spróbuj ponownie"
 
 #: strings.slint
 msgid "Add Ctrl, Alt or ⌘, or you will not be able to type with this key"
-msgstr "Ctrl, Alt 또는 ⌘ 키를 함께 쓰지 않으면 이 키로 글자를 입력할 수 없게 돼요"
+msgstr "Dodaj Ctrl, Alt lub ⌘, inaczej nie da się pisać tym klawiszem"
 
 #: strings.slint
 msgid "Add Ctrl or Alt, or you will not be able to type with this key"
-msgstr "Ctrl 또는 Alt 키를 함께 쓰지 않으면 이 키로 글자를 입력할 수 없게 돼요"
+msgstr "Dodaj Ctrl lub Alt, inaczej nie da się pisać tym klawiszem"
 
 #: strings.slint
 msgid "The driver files were not found"
-msgstr "드라이버 파일을 찾을 수 없어요"
+msgstr "Nie znaleziono plików sterownika"
 
 #: strings.slint
 msgid "The installer failed: {}"
-msgstr "설치 프로그램에서 오류가 났어요: {}"
+msgstr "Błąd instalatora: {}"
 
 #: strings.slint
 msgid "The installer finished, but the device did not appear"
-msgstr "설치는 끝났지만 장치가 나타나지 않았어요"
+msgstr "Instalator zakończył pracę, ale urządzenie się nie pojawiło"
 
 #: strings.slint
-msgid "The driver files do not match this version. Install kvak again"
-msgstr "드라이버 파일이 이 버전과 맞지 않아요. kvak을 다시 설치하세요"
+msgid "The driver files do not match this version. Install hitpad again"
+msgstr "Pliki sterownika nie pasują do tej wersji. Zainstaluj hitpad ponownie"
 
 #. pactl is a program, pulseaudio-utils the package it comes in.
 #: strings.slint
 msgid "pactl is missing: install the pulseaudio-utils package"
-msgstr "pactl이 없어요. pulseaudio-utils 패키지를 설치하세요"
+msgstr "Brakuje pactl: zainstaluj pakiet pulseaudio-utils"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The sound server does not respond: {}"
-msgstr "사운드 서버가 응답하지 않아요: {}"
+msgstr "Serwer dźwięku nie odpowiada: {}"
 
 #. {} is what went wrong, in the words of the system.
 #: strings.slint
 msgid "The system did not give the list of devices: {}"
-msgstr "시스템에서 장치 목록을 받지 못했어요: {}"
+msgstr "System nie podał listy urządzeń: {}"
 
 #. VBCABLE_Setup is a file, “Remove Driver” is a button in it, always in English.
 #: strings.slint
 msgid "Remove VB-CABLE with its own installer: VBCABLE_Setup, the “Remove Driver” button"
-msgstr "VB-CABLE은 전용 설치 프로그램으로 제거하세요: VBCABLE_Setup의 “Remove Driver” 버튼"
+msgstr "Usuń VB-CABLE jego własnym instalatorem: VBCABLE_Setup, przycisk „Remove Driver”"
 
-#. kvak tried to add its sounds to the microphone of the person.
+#. hitpad tried to add its sounds to the microphone of the person.
 #: strings.slint
 msgid "The microphone did not work with the sounds, so everything is back as it was"
-msgstr "사운드를 넣으니 마이크가 작동하지 않아 모두 원래대로 되돌렸어요"
+msgstr "Mikrofon nie działał z dźwiękami, więc wszystko jest jak wcześniej"
 
 #: strings.slint
 msgid "Windows took the sounds out of your microphone. Turn them on again"
-msgstr "Windows가 마이크에서 사운드를 뺐어요. 다시 켜 주세요"
+msgstr "Windows usunął dźwięki z twojego mikrofonu. Włącz je ponownie"
 
-#. The sounds: those kvak adds to the microphone.
+#. The sounds: those hitpad adds to the microphone.
 #: strings.slint
 msgid "Windows no longer cleans your voice of noise in calls. Without the sounds it will again"
-msgstr "이제 Windows가 통화 중 목소리의 잡음을 없애지 않아요. 사운드를 끄면 다시 없애 줘요"
+msgstr "Windows nie usuwa już szumu z twojego głosu w rozmowach. Bez dźwięków znów będzie to robić"
 
 #: strings.slint
 msgid "Some programs hear only your voice"
-msgstr "일부 프로그램에는 내 목소리만 들려요"
+msgstr "Niektóre programy słyszą tylko twój głos"
 
 #: strings.slint
 msgid "On this Windows the sounds reach others only through VB-CABLE"
-msgstr "이 Windows에서는 VB-CABLE을 통해서만 사운드가 상대방에게 전달돼요"
+msgstr "W tym systemie Windows dźwięki docierają do innych tylko przez VB-CABLE"
 
 #. Why start at login cannot be turned on. Applications: the folder of macOS.
 #: strings.slint
-msgid "Move kvak to the Applications folder first"
-msgstr "먼저 kvak을 응용 프로그램 폴더로 옮기세요"
+msgid "Move hitpad to the Applications folder first"
+msgstr "Najpierw przenieś hitpad do folderu Aplikacje"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak에서 Kvak Microphone 가상 마이크를 설치하려고 해요. 모든 프로그램의 소리가 잠시 멈춰요."
+msgid "hitpad is installing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad instaluje wirtualny mikrofon Hitpad Microphone. Dźwięk wszystkich programów na chwilę ucichnie."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
-msgstr "kvak에서 Kvak Microphone 가상 마이크를 제거하려고 해요. 모든 프로그램의 소리가 잠시 멈춰요."
+msgid "hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "hitpad usuwa wirtualny mikrofon Hitpad Microphone. Dźwięk wszystkich programów na chwilę ucichnie."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint
 msgid "{} is taken by another app"
-msgstr "{} 키는 다른 앱에서 쓰고 있어요"
+msgstr "{}: skrót zajęty przez inną aplikację"
 
-#. Names given to the six sounds kvak can add at the start.
+#. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
 msgctxt "starter sound"
 msgid "Air horn"
-msgstr "에어혼"
+msgstr "Trąbka"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Ba-dum-tss"
-msgstr "두둥탁"
+msgstr "Ba-dum-tss"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Wrong"
-msgstr "땡"
+msgstr "Źle"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Right"
-msgstr "딩동댕"
+msgstr "Dobrze"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Sad trombone"
-msgstr "슬픈 트롬본"
+msgstr "Smutny puzon"
 
 #: strings.slint
 msgctxt "starter sound"
 msgid "Croak"
-msgstr "개굴"
+msgstr "Kum kum"
 
 #. {} is the name of the device chosen in the system.
 #: strings.slint
 msgid "System default ({})"
-msgstr "시스템 기본값({})"
+msgstr "Domyślne systemowe ({})"
 
 #: strings.slint
 msgctxt "device"
 msgid "Off"
-msgstr "사용 안 함"
+msgstr "Wyłączone"
 
 #: strings.slint
 msgctxt "device"
 msgid "{} (disconnected)"
-msgstr "{}(연결 끊김)"
+msgstr "{} (brak połączenia)"
 
 #: strings.slint
 msgid "System language"
-msgstr "시스템 언어"
+msgstr "Język systemu"
 
 #. What kind of program it is
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Soundboard"
-msgstr "사운드보드"
+msgstr "Soundboard"
 
 #. One line about the program
-#: assets/linux/kvak.desktop
+#: assets/linux/hitpad.desktop
 msgctxt "app menu, Linux"
 msgid "Play sounds into your microphone"
-msgstr "마이크로 사운드 내보내기"
+msgstr "Odtwarzaj dźwięki prosto do mikrofonu"
 
 #: assets/macos/Info.plist
 msgctxt "macOS asks for the microphone"
-msgid "kvak mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
-msgstr "kvak은 내 목소리와 사운드를 섞고, 말하는 동안 사운드를 줄여요. 아무것도 녹음하지 않아요."
+msgid "hitpad mixes your voice with sounds and lowers the sounds while you speak. Nothing is recorded."
+msgstr "hitpad miksuje twój głos z dźwiękami i przycisza je, gdy mówisz. Nic nie jest nagrywane."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Install kvak ${VERSION}"
-msgstr "kvak ${VERSION} 설치"
+msgid "Install hitpad ${VERSION}"
+msgstr "Instalacja hitpad ${VERSION}"
 
 #. Below the title, one short line
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "For the current user, no administrator rights needed"
-msgstr "현재 사용자용, 관리자 권한 필요 없음"
+msgstr "Dla bieżącego użytkownika, bez uprawnień administratora"
 
-#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+#. $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Folder: $INSTDIR"
-msgstr "폴더: $INSTDIR"
+msgstr "Folder: $INSTDIR"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is already installed and will be updated. If it is running, setup closes it."
-msgstr "이미 설치된 kvak을 업데이트해요. 실행 중이면 설치 프로그램이 kvak을 닫아요."
+msgid "hitpad is already installed and will be updated. If it is running, setup closes it."
+msgstr "hitpad jest już zainstalowany i zostanie zaktualizowany. Jeśli działa, instalator go zamknie."
 
 #. Checkbox
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Desktop shortcut"
-msgstr "바탕 화면 바로 가기"
+msgstr "Skrót na pulpicie"
 
 #. Checkbox. The tray is the row of small icons near the clock
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Start with Windows, in the tray"
-msgstr "Windows 시작 시 트레이에서 실행"
+msgstr "Uruchamiaj z Windows, w zasobniku"
 
 #. Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Add to “Open with” for audio files"
-msgstr "오디오 파일의 “연결 프로그램”에 추가"
+msgstr "Dodaj do „Otwórz za pomocą” dla plików audio"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is installed"
-msgstr "kvak을 설치했어요"
+msgid "hitpad is installed"
+msgstr "hitpad jest zainstalowany"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "You can find it in the Start menu"
-msgstr "시작 메뉴에서 찾을 수 있어요"
+msgstr "Znajdziesz go w menu Start"
 
 #. Checkbox: start the program after setup closes
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Run kvak"
-msgstr "kvak 실행"
+msgid "Run hitpad"
+msgstr "Uruchom hitpad"
 
 #. Button, closes setup
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Finish"
-msgstr "마침"
+msgstr "Zakończ"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak needs 64-bit Windows 10 or later."
-msgstr "kvak을 사용하려면 64비트 Windows 10 이상이 필요해요."
+msgid "hitpad needs 64-bit Windows 10 or later."
+msgstr "hitpad wymaga 64-bitowego systemu Windows 10 lub nowszego."
 
-#. The buttons below are Retry and Cancel. “It” is the kvak program
+#. The buttons below are Retry and Cancel. “It” is the hitpad program
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "kvak is still running and its files cannot be replaced. Close it and try again."
-msgstr "kvak이 아직 실행 중이라 파일을 바꿀 수 없어요. kvak을 종료하고 다시 시도하세요."
+msgid "hitpad is still running and its files cannot be replaced. Close it and try again."
+msgstr "hitpad nadal działa i nie można zastąpić jego plików. Zamknij go i spróbuj ponownie."
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
-msgid "Uninstall kvak"
-msgstr "kvak 제거"
+msgid "Uninstall hitpad"
+msgstr "Odinstaluj hitpad"
 
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "The program and its shortcuts will be removed"
-msgstr "프로그램과 바로 가기가 삭제돼요"
+msgstr "Program i jego skróty zostaną usunięte"
 
 #. Checkbox, off by default
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "Also delete my sounds and settings"
-msgstr "내 사운드와 설정도 삭제"
+msgstr "Usuń też moje dźwięki i ustawienia"
 
 #. Below the checkbox about sounds and settings. ${DATA} is a path
 #: assets/windows/setup.nsi
 msgctxt "installer, Windows"
 msgid "They are kept in ${DATA}"
-msgstr "저장 위치: ${DATA}"
+msgstr "Są przechowywane w ${DATA}"

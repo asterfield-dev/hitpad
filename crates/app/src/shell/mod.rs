@@ -44,7 +44,7 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
     // Slint gives a context menu to the system, and there it is grey and square on Windows and has
     // nothing in common with our window. With this it draws ui/style/menu.slint. The menu bar of
     // macOS stays with the system.
-    // SAFETY: called on the main thread before kvak starts any other one.
+    // SAFETY: called on the main thread before hitpad starts any other one.
     unsafe { std::env::set_var("SLINT_NO_MUDA", "1") };
     slint::BackendSelector::new()
         .backend_name("winit".into())

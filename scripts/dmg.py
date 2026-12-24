@@ -30,7 +30,7 @@ import numpy as np
 
 from icon import Picture
 
-NAME = "kvak"
+NAME = "hitpad"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "macos", "dmg")
 WIDTH, HEIGHT, ICON, LINE = 640, 400, 128, 142
 APP, FOLDER = 180, 480

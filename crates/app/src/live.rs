@@ -5,8 +5,8 @@
 
 use std::time::Duration;
 
-use kvak_engine::{Link, Snapshot};
-use kvak_platform::system;
+use hitpad_engine::{Link, Snapshot};
+use hitpad_platform::system;
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::app::{App, link_to_ui};

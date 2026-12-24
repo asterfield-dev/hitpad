@@ -1,4 +1,4 @@
-//! Starting kvak in the tray from a command, as a process of its own: it outlives the
+//! Starting hitpad in the tray from a command, as a process of its own: it outlives the
 //! terminal or the agent that asked, and holds nothing of theirs open.
 
 use super::{call_in, create_private_dir, is_running_in};
@@ -11,15 +11,15 @@ use std::time::{Duration, Instant};
 /// What the starting program complains about before it has a window.
 const LOG: &str = "start.log";
 
-/// The program with the window. `kvak.com`, the one for the console of Windows, lies next to it.
+/// The program with the window. `hitpad.com`, the one for the console of Windows, lies next to it.
 fn program() -> io::Result<PathBuf> {
     let exe = crate::autostart::executable()?;
     let console = exe.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("com"))
-        || exe.file_stem().is_some_and(|stem| stem == "kvak-console");
-    Ok(if console { exe.with_file_name(format!("kvak{}", std::env::consts::EXE_SUFFIX)) } else { exe })
+        || exe.file_stem().is_some_and(|stem| stem == "hitpad-console");
+    Ok(if console { exe.with_file_name(format!("hitpad{}", std::env::consts::EXE_SUFFIX)) } else { exe })
 }
 
-/// Starts kvak hidden and waits until it takes commands. `Err` says in words why it does not.
+/// Starts hitpad hidden and waits until it takes commands. `Err` says in words why it does not.
 pub fn start_in(dir: &Path, patience: Duration) -> Result<(), String> {
     let deadline = Instant::now() + patience;
     let log = dir.join(LOG);
@@ -27,7 +27,7 @@ pub fn start_in(dir: &Path, patience: Duration) -> Result<(), String> {
         create_private_dir(dir)?;
         spawn(&program, File::create(&log)?)
     });
-    let mut child = started.map_err(|error| format!("kvak did not start: {error}"))?;
+    let mut child = started.map_err(|error| format!("hitpad did not start: {error}"))?;
     let mut exit = None;
     while Instant::now() < deadline {
         // Any answer will do, a refusal too.
@@ -37,7 +37,7 @@ pub fn start_in(dir: &Path, patience: Duration) -> Result<(), String> {
             return Ok(());
         }
         exit = exit.or_else(|| child.try_wait().ok().flatten());
-        // `open` ends at once with success, and so does kvak when another one has just started.
+        // `open` ends at once with success, and so does hitpad when another one has just started.
         if exit.is_some_and(|status| !status.success()) && !is_running_in(dir) {
             break;
         }
@@ -45,9 +45,9 @@ pub fn start_in(dir: &Path, patience: Duration) -> Result<(), String> {
     }
     let words = std::fs::read(&log).unwrap_or_default();
     Err(match (last_line(&String::from_utf8_lossy(&words)), exit) {
-        (Some(line), _) => format!("kvak did not start: {line}"),
-        (None, Some(status)) if !status.success() => format!("kvak did not start: {status}"),
-        _ => format!("kvak does not answer {} s after its start", patience.as_secs()),
+        (Some(line), _) => format!("hitpad did not start: {line}"),
+        (None, Some(status)) if !status.success() => format!("hitpad did not start: {status}"),
+        _ => format!("hitpad does not answer {} s after its start", patience.as_secs()),
     })
 }
 
@@ -68,9 +68,9 @@ fn spawn(program: &Path, log: File) -> io::Result<Child> {
 fn command(program: &Path) -> Command {
     let text = program.to_string_lossy();
     // Through `open` macOS takes it for the app and not for a part of the terminal: the
-    // permission for the microphone is then its own. But `open` does not hand over KVAK_HOME.
+    // permission for the microphone is then its own. But `open` does not hand over HITPAD_HOME.
     if let Some((app, _)) = text.rsplit_once(".app/Contents/MacOS/")
-        && std::env::var_os("KVAK_HOME").is_none()
+        && std::env::var_os("HITPAD_HOME").is_none()
     {
         let mut command = Command::new("/usr/bin/open");
         command.args(["-g", "-a", &format!("{app}.app"), "--args", crate::autostart::HIDDEN]);
@@ -101,7 +101,7 @@ fn detach(command: &mut Command) -> io::Result<Child> {
         fn fcntl(fd: i32, command: i32, ...) -> i32;
     }
     let leave = || {
-        // Closing the terminal must not take kvak with it.
+        // Closing the terminal must not take hitpad with it.
         setsid();
         // Whoever called us may wait for the end of a pipe that we would hold for days.
         for fd in 3..1024 {

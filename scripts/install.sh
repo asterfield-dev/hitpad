@@ -1,20 +1,20 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Installs kvak on macOS and Linux, or updates it:
+# Installs hitpad on macOS and Linux, or updates it:
 #
-#   curl -fsSL https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/asterfield-dev/hitpad/main/scripts/install.sh | sh
 #
 # Takes the newest release from GitHub, compares the file with the SHA256SUMS of that release,
 # and puts the program into Applications on macOS or into ~/.local on Linux. It needs no
-# administrator rights. A kvak that runs is closed and started again. Until everything is
+# administrator rights. A hitpad that runs is closed and started again. Until everything is
 # downloaded and compared nothing on the computer changes.
 #
-# KVAK_VERSION=0.1.0 takes that version. NO_COLOR=1 leaves out the picture. KVAK_RELEASES
+# HITPAD_VERSION=0.1.0 takes that version. NO_COLOR=1 leaves out the picture. HITPAD_RELEASES
 # replaces the address of the releases, for tests.
 set -eu
 
-releases=${KVAK_RELEASES:-https://github.com/asterfield-dev/kvak/releases}
-api=https://api.github.com/repos/asterfield-dev/kvak/releases
+releases=${HITPAD_RELEASES:-https://github.com/asterfield-dev/hitpad/releases}
+api=https://api.github.com/repos/asterfield-dev/hitpad/releases
 
 # The last line of the script calls it, so half of a script that did not arrive in full does nothing.
 main() {
@@ -28,11 +28,11 @@ main() {
     Linux-x86_64) command -v tar >/dev/null || fail "tar is needed" ;;
     *) fail "there is no build for $system on $machine, the README says how to build it" ;;
     esac
-    version=${KVAK_VERSION:-$(newest)}
+    version=${HITPAD_VERSION:-$(newest)}
     version=${version#v}
     [ -n "$version" ] || fail "GitHub names no release"
-    file=kvak-$version.dmg
-    [ "$system" = Darwin ] || file=kvak-$version-linux-$machine.tar.gz
+    file=hitpad-$version.dmg
+    [ "$system" = Darwin ] || file=hitpad-$version-linux-$machine.tar.gz
 
     tmp=$(mktemp -d)
     : >"$tmp/steps"
@@ -66,52 +66,52 @@ macos() {
     # Without administrator rights there is the folder of one's own.
     place=/Applications
     [ -w "$place" ] || place=$HOME/Applications
-    [ ! -d "$HOME/Applications/kvak.app" ] || [ -d "$place/kvak.app" ] || place=$HOME/Applications
-    app=$place/kvak.app
-    if [ -e "$app" ] && ! grep -q dev.kvak.app "$app/Contents/Info.plist" 2>/dev/null; then
+    [ ! -d "$HOME/Applications/hitpad.app" ] || [ -d "$place/hitpad.app" ] || place=$HOME/Applications
+    app=$place/hitpad.app
+    if [ -e "$app" ] && ! grep -q dev.asterfield.hitpad "$app/Contents/Info.plist" 2>/dev/null; then
         fail "$app is another program"
     fi
     volume=$tmp/volume
     hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$volume" "$tmp/$file" 2>"$tmp/why" ||
         fail "the disk image does not open"
     # Next to its place: from there a rename puts it in at once or not at all.
-    stage=$place/.kvak-$$
-    { mkdir -p "$stage" && ditto "$volume/kvak.app" "$stage/kvak.app"; } 2>"$tmp/why" ||
+    stage=$place/.hitpad-$$
+    { mkdir -p "$stage" && ditto "$volume/hitpad.app" "$stage/hitpad.app"; } 2>"$tmp/why" ||
         fail "cannot write to $place"
-    codesign --verify --strict "$stage/kvak.app" 2>"$tmp/why" || fail "the program is damaged"
-    quit "$app/Contents/MacOS/kvak" || true
+    codesign --verify --strict "$stage/hitpad.app" 2>"$tmp/why" || fail "the program is damaged"
+    quit "$app/Contents/MacOS/hitpad" || true
     [ ! -e "$app" ] || mv "$app" "$stage/old.app"
-    mv "$stage/kvak.app" "$app" || { mv "$stage/old.app" "$app"; fail "cannot write to $place"; }
+    mv "$stage/hitpad.app" "$app" || { mv "$stage/old.app" "$app"; fail "cannot write to $place"; }
     end "In Applications"
     # The command, where there is a folder for such things.
     case :$PATH: in
     *":$HOME/.local/bin:"*)
-        link=$HOME/.local/bin/kvak
+        link=$HOME/.local/bin/hitpad
         if [ -L "$link" ] || [ ! -e "$link" ]; then
-            mkdir -p "${link%/*}" && ln -sfn "$app/Contents/MacOS/kvak" "$link"
+            mkdir -p "${link%/*}" && ln -sfn "$app/Contents/MacOS/hitpad" "$link"
         fi
         ;;
     esac
     finish .
-    say "kvak opens by itself. Its first page sets up the microphone."
+    say "hitpad opens by itself. Its first page sets up the microphone."
     open "$app"
 }
 
 linux() {
     tar -xzf "$tmp/$file" -C "$tmp" 2>"$tmp/why" || fail "the archive does not open"
-    program=$HOME/.local/bin/kvak
+    program=$HOME/.local/bin/hitpad
     ran=
     ! quit "$program" || ran=1
-    "$tmp/kvak-$version-linux-$machine/install.sh" >/dev/null 2>"$tmp/why" ||
+    "$tmp/hitpad-$version-linux-$machine/install.sh" >/dev/null 2>"$tmp/why" ||
         fail "cannot write to $HOME/.local"
     end "In ~/.local/bin"
     finish .
     if [ -n "$ran" ]; then
         # Any command starts it in the tray.
         "$program" list >/dev/null || true
-        say "kvak runs again."
+        say "hitpad runs again."
     else
-        say "Start kvak from the menu of programs, or type kvak."
+        say "Start hitpad from the menu of programs, or type hitpad."
     fi
     command -v pactl >/dev/null || say "It needs pactl: install pulseaudio-utils, on Arch libpulse."
     case :$PATH: in
@@ -133,7 +133,7 @@ sum() {
     if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
 }
 
-# Closes the kvak that runs. False when none does.
+# Closes the hitpad that runs. False when none does.
 quit() {
     [ -x "$1" ] && "$1" quit >/dev/null 2>&1
 }
@@ -141,7 +141,7 @@ quit() {
 # What happens goes to a file, and the picture reads it there. Without the picture it is printed.
 begin() {
     echo "> $1" >>"$tmp/steps"
-    [ -n "$painter" ] || [ "$1" != Downloading ] || echo "Downloading kvak $version"
+    [ -n "$painter" ] || [ "$1" != Downloading ] || echo "Downloading hitpad $version"
 }
 
 end() {
@@ -163,7 +163,7 @@ say() {
 
 fail() {
     finish !
-    echo "kvak: $*" >&2
+    echo "hitpad: $*" >&2
     [ -z "$tmp" ] || cat "$tmp/why" >&2
     exit 1
 }
@@ -185,7 +185,7 @@ picture() {
     [ "${1:-0}" -ge 20 ] && [ "${2:-0}" -ge 66 ]
 }
 
-# The mark of kvak: the bubble fills with what is downloaded, the tiles play meanwhile, and rings
+# The mark of hitpad: the bubble fills with what is downloaded, the tiles play meanwhile, and rings
 # run from them over the dots. It only draws. All the work is above.
 paint() {
     case ${COLORTERM:-} in truecolor | 24bit) deep=1 ;; *) deep=0 ;; esac
@@ -296,7 +296,7 @@ paint() {
         split("9 19 29 29 14", mid, " ")
         split("1 3 2 4 3 1 4 2", beat, " ")
         for (i = 1; i < 6; i++) lit[i] = -9
-        put(35, 3, "kvak", 2); put(35, 4, version, 1)
+        put(35, 3, "hitpad", 2); put(35, 4, version, 1)
         due = 0.1
         printf "\033[?25l\n"
         # An end also when the script was killed and tells nothing any more.

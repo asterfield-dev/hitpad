@@ -1,4 +1,4 @@
-// The window that puts kvak into its place, shown when it is started from the disk image or by its
+// The window that puts hitpad into its place, shown when it is started from the disk image or by its
 // installer on Windows. It is the mark of the program: four tiles play, and the bubble installs. Always in the colours of
 // the mark, whatever the system looks like: it is the cover and not the program.
 import { Theme, Curve, Display, DragZone, Hint, Icon, Icons, Label } from "kit/kit.slint";
@@ -20,7 +20,7 @@ export struct InstallPad {
 export global Install {
     // Tiles in the order of reading.
     in property <[InstallPad]> pads;
-    // There is a kvak in the place already.
+    // There is a hitpad in the place already.
     in property <bool> update;
     in property <InstallStage> stage;
     // 0..1 while stage == copying.
@@ -194,7 +194,7 @@ component Voice inherits Rectangle {
 }
 
 export component InstallWindow inherits Window {
-    title: "kvak";
+    title: "hitpad";
     min-width: Plan.side;
     max-width: Plan.side;
     preferred-width: Plan.side;
@@ -215,11 +215,11 @@ export component InstallWindow inherits Window {
         return { x: Plan.x(index) + Plan.tile / 2, y: Plan.y(index) + Plan.tile / 2 };
     }
     pure function reason() -> string {
-        if Install.fault == InstallFault.taken { return @tr("The Applications folder has another program named kvak. Move it away and try again."); }
-        if Install.fault == InstallFault.running { return @tr("kvak is running and does not quit. Quit it and try again."); }
+        if Install.fault == InstallFault.taken { return @tr("The Applications folder has another program named hitpad. Move it away and try again."); }
+        if Install.fault == InstallFault.running { return @tr("hitpad is running and does not quit. Quit it and try again."); }
         if Platform.os != OperatingSystemType.macos { return Install.fault-detail; }
         // i18n: {} is what the system says about the error.
-        return @tr("{}. You can drag kvak onto the Applications folder instead.", Install.fault-detail);
+        return @tr("{}. You can drag hitpad onto the Applications folder instead.", Install.fault-detail);
     }
     function hit(index: int) { Install.hit(index, root.middle(index).x, root.middle(index).y); }
     function install() {
@@ -286,14 +286,14 @@ export component InstallWindow inherits Window {
             HorizontalLayout {
                 spacing: Theme.near;
                 alignment: start;
-                Display { text: "kvak"; font-size: 34px; }
+                Display { text: "hitpad"; font-size: 34px; }
                 Hint { text: Install.version; vertical-alignment: center; }
             }
             Hint {
                 font-size: Theme.text;
                 color: Theme.ink;
                 text: Install.stage == InstallStage.failed ? root.reason()
-                    : Install.stage == InstallStage.done ? @tr("kvak will open by itself")
+                    : Install.stage == InstallStage.done ? @tr("hitpad will open by itself")
                     : Install.update ? @tr("Hit a tile to hear it. Hit the big one to update.")
                     // i18n: The big tile of the window says "Install".
                     : @tr("Hit a tile to hear it. Hit the big one to install.");

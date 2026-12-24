@@ -12,10 +12,10 @@ use super::Error;
 use crate::virtual_mic::cf;
 use crate::{instance, paths};
 
-const APP: &str = "kvak.app";
+const APP: &str = "hitpad.app";
 /// Stands in every Info.plist of ours.
-const IDENTIFIER: &str = "<string>dev.kvak.app</string>";
-/// How long a running kvak may take to leave.
+const IDENTIFIER: &str = "<string>dev.asterfield.hitpad</string>";
+/// How long a running hitpad may take to leave.
 const PATIENCE: Duration = Duration::from_secs(10);
 
 /// The program as it lies on the image or in the downloads.
@@ -26,7 +26,7 @@ pub struct Source {
 }
 
 impl Source {
-    /// `None`: kvak is not in a temporary place and has nowhere to go.
+    /// `None`: hitpad is not in a temporary place and has nowhere to go.
     pub fn find() -> Option<Self> {
         Self::of(&std::env::current_exe().ok()?, original)
     }
@@ -41,12 +41,12 @@ impl Source {
         (translocated || volume.is_some()).then(|| Self { bundle: bundle.to_owned(), volume })
     }
 
-    /// Whether there is a kvak to replace.
+    /// Whether there is a hitpad to replace.
     pub fn is_update(&self) -> bool {
         places().iter().any(|dir| is_ours(&dir.join(APP)))
     }
 
-    /// Copies the program, `step` hears how much is done, 0..=1. A kvak that runs is asked to
+    /// Copies the program, `step` hears how much is done, 0..=1. A hitpad that runs is asked to
     /// quit first. Returns where the program is now.
     pub fn install(&self, step: &mut dyn FnMut(f32)) -> Result<PathBuf, Error> {
         quit_running()?;
@@ -58,7 +58,7 @@ impl Source {
         for place in places {
             // Next to the place and not in the folder for temporary files: a rename is done at
             // once or not at all, and only within one disk.
-            let stage = place.join(format!(".kvak-{}", std::process::id()));
+            let stage = place.join(format!(".hitpad-{}", std::process::id()));
             let made = fs::create_dir_all(place).and_then(|()| fs::create_dir(&stage));
             if let Err(error) = made {
                 // Not an administrator: there is a folder of their own.
@@ -231,7 +231,7 @@ mod tests {
 
     impl Temp {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("kvak-install-{name}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("hitpad-install-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -241,13 +241,13 @@ mod tests {
             let app = self.0.join(at);
             fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
             fs::write(app.join("Contents/Info.plist"), format!("<string>{identifier}</string>")).unwrap();
-            fs::write(app.join("Contents/MacOS/kvak"), what).unwrap();
-            std::os::unix::fs::symlink("MacOS/kvak", app.join("Contents/link")).unwrap();
+            fs::write(app.join("Contents/MacOS/hitpad"), what).unwrap();
+            std::os::unix::fs::symlink("MacOS/hitpad", app.join("Contents/link")).unwrap();
             app
         }
 
         fn source(&self) -> Source {
-            Source { bundle: self.bundle("image/kvak.app", "new", "dev.kvak.app"), volume: None }
+            Source { bundle: self.bundle("image/hitpad.app", "new", "dev.asterfield.hitpad"), volume: None }
         }
     }
 
@@ -258,22 +258,23 @@ mod tests {
     }
 
     fn binary(app: &Path) -> String {
-        fs::read_to_string(app.join("Contents/MacOS/kvak")).unwrap()
+        fs::read_to_string(app.join("Contents/MacOS/hitpad")).unwrap()
     }
 
     #[test]
     fn only_a_temporary_place_is_left() {
         let nowhere = |_: &Path| None;
         let find = |exe: &str| Source::of(Path::new(exe), nowhere).is_some();
-        assert!(!find("/Applications/kvak.app/Contents/MacOS/kvak"));
-        assert!(!find("/Volumes/Disk/Applications/kvak.app/Contents/MacOS/kvak"));
-        assert!(!find("/home/u/target/debug/kvak"));
-        let translocated = "/private/var/folders/x/T/AppTranslocation/0A1B/d/kvak.app/Contents/MacOS/kvak";
+        assert!(!find("/Applications/hitpad.app/Contents/MacOS/hitpad"));
+        assert!(!find("/Volumes/Disk/Applications/hitpad.app/Contents/MacOS/hitpad"));
+        assert!(!find("/home/u/target/debug/hitpad"));
+        let translocated =
+            "/private/var/folders/x/T/AppTranslocation/0A1B/d/hitpad.app/Contents/MacOS/hitpad";
         assert!(find(translocated));
         let source =
-            Source::of(Path::new(translocated), |_| Some("/Users/u/Downloads/kvak.app".into())).unwrap();
+            Source::of(Path::new(translocated), |_| Some("/Users/u/Downloads/hitpad.app".into())).unwrap();
         assert_eq!(source.volume, None);
-        assert!(source.bundle.ends_with("d/kvak.app"));
+        assert!(source.bundle.ends_with("d/hitpad.app"));
     }
 
     #[test]
@@ -288,9 +289,9 @@ mod tests {
         let mut steps = Vec::new();
         let app =
             temp.source().install_in(std::slice::from_ref(&place), &mut |part| steps.push(part)).unwrap();
-        assert_eq!(app, place.join("kvak.app"));
+        assert_eq!(app, place.join("hitpad.app"));
         assert_eq!(binary(&app), "new");
-        assert_eq!(fs::read_link(app.join("Contents/link")).unwrap(), Path::new("MacOS/kvak"));
+        assert_eq!(fs::read_link(app.join("Contents/link")).unwrap(), Path::new("MacOS/hitpad"));
         assert!(steps.is_sorted() && steps.last() == Some(&1.0), "{steps:?}");
         assert_eq!(fs::read_dir(&place).unwrap().count(), 1, "nothing is left behind");
     }
@@ -299,7 +300,7 @@ mod tests {
     fn replaces_an_old_one() {
         let temp = Temp::new("update");
         let place = temp.0.join("Applications");
-        let old = temp.bundle("Applications/kvak.app", "old", "dev.kvak.app");
+        let old = temp.bundle("Applications/hitpad.app", "old", "dev.asterfield.hitpad");
         fs::write(old.join("Contents/gone"), "").unwrap();
         let app = temp.source().install_in(std::slice::from_ref(&place), &mut |_| {}).unwrap();
         assert_eq!(binary(&app), "new");
@@ -311,7 +312,7 @@ mod tests {
     fn does_not_touch_another_program() {
         let temp = Temp::new("taken");
         let place = temp.0.join("Applications");
-        let other = temp.bundle("Applications/kvak.app", "other", "com.example.kvak");
+        let other = temp.bundle("Applications/hitpad.app", "other", "com.example.hitpad");
         let error = temp.source().install_in(std::slice::from_ref(&place), &mut |_| {}).unwrap_err();
         assert!(matches!(error, Error::Taken(_)), "{error}");
         assert_eq!(binary(&other), "other");
@@ -327,6 +328,6 @@ mod tests {
         fs::set_permissions(&closed, fs::Permissions::from_mode(0o500)).unwrap();
         let app = temp.source().install_in(&[closed.clone(), own.clone()], &mut |_| {});
         fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(app.unwrap(), own.join("kvak.app"));
+        assert_eq!(app.unwrap(), own.join("hitpad.app"));
     }
 }

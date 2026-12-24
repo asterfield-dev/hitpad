@@ -1,27 +1,27 @@
 [package]
-name = "kvak"
+name = "hitpad"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 build = "build.rs"
-default-run = "kvak"
+default-run = "hitpad"
 
 [[bin]]
-name = "kvak"
+name = "hitpad"
 path = "src/main.rs"
 
 # For the terminals of Windows, see the file.
 [[bin]]
-name = "kvak-console"
+name = "hitpad-console"
 path = "src/console.rs"
 
 [dependencies]
-kvak-dsp.workspace = true
-kvak-engine.workspace = true
-kvak-library.workspace = true
-kvak-platform.workspace = true
+hitpad-dsp.workspace = true
+hitpad-engine.workspace = true
+hitpad-library.workspace = true
+hitpad-platform.workspace = true
 serde_json = "1"
 # Slint has the same one in the build.
 png = "0.18"
@@ -52,7 +52,7 @@ features = [
     "objc2-quartz-core",
 ]
 
-# The same version as in cpal, Slint and kvak-platform: a second copy in the build is not needed.
+# The same version as in cpal, Slint and hitpad-platform: a second copy in the build is not needed.
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.62"
 features = [

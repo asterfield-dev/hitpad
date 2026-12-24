@@ -30,7 +30,7 @@ export component Tray inherits SystemTrayIcon {
     in property <image> drawn;
     icon: root.drawn.width > 0 ? root.drawn
         : Palette.color-scheme == ColorScheme.dark ? @image-url("tray-light.png") : @image-url("tray-dark.png");
-    tooltip: "kvak";
+    tooltip: "hitpad";
     clicked => { root.icon-clicked(); }
 
     if root.has-menu: Menu {
@@ -67,7 +67,7 @@ export component Tray inherits SystemTrayIcon {
             activated => { root.mini(); }
         }
         MenuItem {
-            title: @tr("Open kvak");
+            title: @tr("Open hitpad");
             activated => { root.open(); }
         }
         MenuItem {
@@ -75,7 +75,7 @@ export component Tray inherits SystemTrayIcon {
             activated => { root.settings(); }
         }
         MenuItem {
-            title: @tr("menu, quits kvak" => "Quit");
+            title: @tr("menu, quits hitpad" => "Quit");
             activated => { root.quit(); }
         }
     }

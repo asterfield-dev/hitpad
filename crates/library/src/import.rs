@@ -10,8 +10,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use kvak_dsp::RATE;
-use kvak_dsp::resample::{Quality, Resampler};
+use hitpad_dsp::RATE;
+use hitpad_dsp::resample::{Quality, Resampler};
 use symphonia::core::audio::{Channels, Position};
 use symphonia::core::codecs::CodecParameters;
 use symphonia::core::codecs::audio::well_known::{CODEC_ID_AAC, CODEC_ID_OPUS};
@@ -773,9 +773,9 @@ pub fn find_sound(wav: &Path) -> io::Result<Range<u64>> {
 
 /// The bounds of the sound without silence at the edges. `peak`: the largest sample of the file.
 fn sound_range(path: &Path, frames: u64, peak: u16) -> io::Result<Range<u64>> {
-    let floor = 32768.0 * kvak_dsp::db_to_gain(-60.0);
-    let threshold = floor.max(f32::from(peak) * kvak_dsp::db_to_gain(-45.0));
-    let tail_threshold = floor.max(threshold * kvak_dsp::db_to_gain(-10.0));
+    let floor = 32768.0 * hitpad_dsp::db_to_gain(-60.0);
+    let threshold = floor.max(f32::from(peak) * hitpad_dsp::db_to_gain(-45.0));
+    let tail_threshold = floor.max(threshold * hitpad_dsp::db_to_gain(-10.0));
     let mut reader = WavReader::open(path)?;
     let mut block = Vec::new();
     let mut level = |reader: &mut WavReader, window: u64| -> io::Result<f32> {

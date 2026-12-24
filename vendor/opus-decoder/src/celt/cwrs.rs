@@ -1,6 +1,6 @@
 //! CELT combinatorial PVQ pulse decoding (`cwrs.c`) for decode path.
 //!
-//! kvak: the original worked out a row of `U(n, k)` for every vector and stepped it back for
+//! hitpad: the original worked out a row of `U(n, k)` for every vector and stepped it back for
 //! every dimension, `O(n * k)` twice, in three `Vec`s. Here `U` is a table made by the
 //! compiler, as in libopus, and the pulses go to a buffer of the caller.
 

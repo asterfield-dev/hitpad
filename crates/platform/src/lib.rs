@@ -1,4 +1,4 @@
-//! What ties kvak to the operating system.
+//! What ties hitpad to the operating system.
 
 pub mod autostart;
 pub mod hotkeys;

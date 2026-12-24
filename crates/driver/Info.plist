@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>Kvak</string>
+	<string>Hitpad</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.kvak.driver</string>
+	<string>dev.asterfield.hitpad.driver</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Kvak</string>
+	<string>Hitpad</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,7 +27,7 @@
 	<key>CFPlugInFactories</key>
 	<dict>
 		<key>405CFA7A-39EC-4F4D-894B-8BC2FDB1BD06</key>
-		<string>Kvak_Create</string>
+		<string>Hitpad_Create</string>
 	</dict>
 	<key>CFPlugInTypes</key>
 	<dict>

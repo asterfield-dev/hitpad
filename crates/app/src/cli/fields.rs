@@ -1,22 +1,22 @@
-//! Every field of a sound and every setting, once: name, limits, meaning. `kvak sound`,
-//! `kvak settings`, `kvak help`, the checks of values and `watch` are made from these tables.
+//! Every field of a sound and every setting, once: name, limits, meaning. `hitpad sound`,
+//! `hitpad settings`, `hitpad help`, the checks of values and `watch` are made from these tables.
 //!
 //! Values travel as in the files of the library: a row knows its key there, and `Kind` turns
 //! what is stored into what is shown and back.
 
-use kvak_engine::{DeviceInfo, Devices};
-use kvak_library::model::{Group, Settings, Sound};
-use kvak_platform::hotkeys::Combo;
-use kvak_platform::instance::{Failure, Pair, closest};
+use hitpad_engine::{DeviceInfo, Devices};
+use hitpad_library::model::{Group, Settings, Sound};
+use hitpad_platform::hotkeys::Combo;
+use hitpad_platform::instance::{Failure, Pair, closest};
 use serde_json::{Map, Value, json};
 
 mod languages {
     include!(concat!(env!("OUT_DIR"), "/languages.rs"));
 }
 
-const RATE: f64 = kvak_dsp::RATE as f64;
+const RATE: f64 = hitpad_dsp::RATE as f64;
 /// Shorter is not a sound but a slip.
-const SHORTEST: u64 = kvak_dsp::RATE as u64 / 100;
+const SHORTEST: u64 = hitpad_dsp::RATE as u64 / 100;
 
 pub struct Field {
     pub name: &'static str,
@@ -131,7 +131,7 @@ pub const SETTINGS: &[Field] = &[
     field("duck_release", "duck_release_ms", Kind::Time { max: 3.0 }, "How fast they come back"),
     field("duck_headphones", "duck_monitor", Kind::Switch, "The same in your headphones"),
     field("stop_fade", "stop_fade_ms", Kind::Time { max: 1.0 }, "How long a stopped sound fades"),
-    field("new_mode", "new_mode", MODES, "The mode of new sounds, see kvak help set"),
+    field("new_mode", "new_mode", MODES, "The mode of new sounds, see hitpad help set"),
     field("new_trim_silence", "new_trim_silence", Kind::Switch, "Cut the silence at the ends of new sounds"),
     field("new_fade_in", "new_fade_in_ms", FADE, "fade_in of new sounds"),
     field("new_fade_out", "new_fade_out_ms", FADE, "fade_out of new sounds"),
@@ -145,26 +145,26 @@ pub const SETTINGS: &[Field] = &[
         "theme",
         "theme",
         Kind::Choice(&["system", "dark", "light", "color"]),
-        "One of the own looks of kvak in place of a theme from a file, system follows the system",
+        "One of the own looks of hitpad in place of a theme from a file, system follows the system",
     ),
     field(
         "custom_theme",
         "custom_theme",
-        Kind::Elsewhere("kvak theme use"),
+        Kind::Elsewhere("hitpad theme use"),
         "A theme from a file, it stands over theme",
     ),
     field("language", "language", Kind::Language, "The language of the window"),
     field("view", "view", Kind::Choice(&["tiles", "list"]), "How the window shows the sounds"),
     field("compact", "compact", Kind::Switch, "Smaller tiles"),
     field("reduce_motion", "reduce_motion", Kind::Switch, "No animations"),
-    field("close_to_tray", "close_to_tray", Kind::Switch, "A closed window leaves kvak in the tray"),
+    field("close_to_tray", "close_to_tray", Kind::Switch, "A closed window leaves hitpad in the tray"),
     field("mini_pinned", "mini_pinned", Kind::Switch, "The mini panel stays over other windows"),
-    field("start_at_login", "start_at_login", Kind::Switch, "Start kvak in the tray at login"),
+    field("start_at_login", "start_at_login", Kind::Switch, "Start hitpad in the tray at login"),
     field(
         "hear_mix",
         "hear_mix",
         Kind::Switch,
-        "Hear in your headphones what others hear, your voice too; forgotten when kvak closes",
+        "Hear in your headphones what others hear, your voice too; forgotten when hitpad closes",
     ),
 ];
 
@@ -196,16 +196,16 @@ pub fn find(table: &'static [Field], name: &str) -> Result<&'static Field, Failu
     let sound = std::ptr::eq(table, SOUND);
     if sound && (wanted == "length" || KNOWN.iter().any(|(_, known, _)| *known == wanted)) {
         let why = format!("{wanted} is measured, not set; the length follows from start and end");
-        return Err(Failure::new("bad_value", why).with("field", wanted).hint("kvak help set"));
+        return Err(Failure::new("bad_value", why).with("field", wanted).hint("hitpad help set"));
     }
     let what = if sound { "field" } else { "setting" };
     let near = closest(&wanted, table.iter().map(|field| field.name));
     let tail = near.map(|near| format!(", did you mean \"{near}\"?")).unwrap_or_default();
     let failure = Failure::new("not_found", format!("there is no {what} \"{name}\"{tail}"));
     Err(match (near, sound) {
-        (_, true) => failure.hint("kvak help set"),
-        (Some(near), false) => failure.hint(format!("kvak settings {near}")),
-        (None, false) => failure.hint("kvak settings"),
+        (_, true) => failure.hint("hitpad help set"),
+        (Some(near), false) => failure.hint(format!("hitpad settings {near}")),
+        (None, false) => failure.hint("hitpad settings"),
     })
 }
 
@@ -348,7 +348,7 @@ impl Field {
                 let example = if unit == "s" { "0.35 or 350ms" } else { "a number" };
                 wrong(format!("{} is {example}, not \"{text}\"", self.name))
             })?;
-            // What `kvak sound` shows is rounded: its own number for the end has to be good.
+            // What `hitpad sound` shows is rounded: its own number for the end has to be good.
             if !(min - 0.001..=max + 0.001).contains(&given) {
                 let mut why = format!("{} is {}, not {text}", self.name, self.values(around));
                 if unit == "s" && given >= 10.0 && !text.ends_with('s') {
@@ -398,7 +398,7 @@ impl Field {
                         }
                         None => wrong(format!("there is no group \"{text}\"")),
                     }
-                    .hint(format!("kvak group add {}", quoted(text))));
+                    .hint(format!("hitpad group add {}", quoted(text))));
                 }
             },
             Kind::Device { .. } if same("default") => "default".into(),
@@ -499,7 +499,7 @@ fn store(value: impl Into<serde_json::Result<Value>>) -> Map<String, Value> {
 }
 
 fn refused(error: serde_json::Error) -> Failure {
-    Failure::new("failed", format!("kvak cannot store it: {error}"))
+    Failure::new("failed", format!("hitpad cannot store it: {error}"))
 }
 
 // ---- A sound ----
@@ -538,7 +538,7 @@ pub fn sound(sound: &Sound, groups: &[Group], target: Option<f32>) -> Map<String
         let value = stored.get(*key).cloned().unwrap_or_default();
         all.insert((*name).into(), if *key == "frames" { seconds(sound.frames) } else { value });
     }
-    let silent = sound.lufs <= kvak_dsp::FLOOR_DB;
+    let silent = sound.lufs <= hitpad_dsp::FLOOR_DB;
     let level = |db: f32| if silent { Value::Null } else { number(f64::from((db * 10.0).round()) / 10.0) };
     all.insert("lufs".into(), level(sound.lufs));
     all.insert("peak".into(), level(sound.peak_db));
@@ -606,7 +606,7 @@ impl Prefs {
         let mut stored = self.store();
         let changes = change(SETTINGS, &mut stored, &[(name.into(), value.into())], &around).map_err(
             |failure| match (&failure.hint, failure.code) {
-                (None, "bad_value") => failure.hint(format!("kvak settings {}", quoted(name))),
+                (None, "bad_value") => failure.hint(format!("hitpad settings {}", quoted(name))),
                 _ => failure,
             },
         )?;
@@ -636,7 +636,7 @@ impl Prefs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kvak_library::model::{Device, PlayMode, Theme, View};
+    use hitpad_library::model::{Device, PlayMode, Theme, View};
 
     /// Settings that no command shows, and why.
     const HIDDEN: &[(&str, &str)] = &[
@@ -837,7 +837,7 @@ mod tests {
     #[test]
     fn hidden_and_elsewhere() {
         let failure = prefs().set("custom_theme", "Night shift", None).err().unwrap();
-        assert_eq!(failure.hint.as_deref(), Some("kvak theme use \"Night shift\""));
+        assert_eq!(failure.hint.as_deref(), Some("hitpad theme use \"Night shift\""));
         assert_eq!(prefs().set("setup_done", "on", None).err().unwrap().code, "not_found");
     }
 }

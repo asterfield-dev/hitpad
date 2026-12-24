@@ -68,7 +68,7 @@ fn status(result: Result<(), OsStatus>) -> OsStatus {
 /// # Safety
 /// `kind` is null or a live CFUUIDRef.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn Kvak_Create(_allocator: CfRef, kind: CfRef) -> *const c_void {
+pub unsafe extern "C" fn Hitpad_Create(_allocator: CfRef, kind: CfRef) -> *const c_void {
     // SAFETY: the condition of the function.
     if !kind.is_null() && unsafe { CFUUIDGetUUIDBytes(kind) } == UUID_PLUGIN_TYPE {
         driver_ref().cast()

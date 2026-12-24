@@ -1,10 +1,10 @@
 //! When somebody begins to listen to the virtual microphone and when the last one has left. The
-//! voice goes through kvak only in between.
+//! voice goes through hitpad only in between.
 
 use std::sync::mpsc;
 use std::time::Duration;
 
-/// The first answer comes in a few milliseconds. When the sound server hangs, kvak still starts.
+/// The first answer comes in a few milliseconds. When the sound server hangs, hitpad still starts.
 const FIRST_ANSWER: Duration = Duration::from_millis(500);
 
 /// Calls `tell` from a thread of its own at every change, as long as the program runs. `None`:
@@ -23,6 +23,6 @@ pub fn watch(mut tell: impl FnMut(Option<bool>) + Send + 'static) {
         let _ = answered.send(());
     };
     // Without the thread nothing is told, and that is on the safe side.
-    let _ = std::thread::Builder::new().name("kvak-ears".into()).spawn(move || super::os::watch(tell));
+    let _ = std::thread::Builder::new().name("hitpad-ears".into()).spawn(move || super::os::watch(tell));
     let _ = first.recv_timeout(FIRST_ANSWER);
 }

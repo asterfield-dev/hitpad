@@ -1,8 +1,8 @@
-; The kvak installer for the current user, without administrator rights.
+; The hitpad installer for the current user, without administrator rights.
 ; Built by scripts/bundle-windows.sh, which also passes:
 ;   VERSION  0.1.0-alpha.1
 ;   NUMBERS  0.1.0.0
-;   STAGE    folder with kvak.exe, kvak.com and LICENSES.txt
+;   STAGE    folder with hitpad.exe, hitpad.com and LICENSES.txt
 ;   STRINGS  languages and translations, scripts/i18n.py makes them from the .po files
 ;   OUT      where to put the installer
 ; Paths use backslashes: makensis on Linux converts them, on Windows it rejects forward ones.
@@ -15,9 +15,9 @@ SetCompressor /SOLID lzma
 !include x64.nsh
 !include FileFunc.nsh
 
-Name "kvak"
+Name "hitpad"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\kvak"
+InstallDir "$LOCALAPPDATA\Programs\hitpad"
 RequestExecutionLevel user
 ManifestSupportedOS Win10
 ManifestDPIAware true
@@ -28,26 +28,26 @@ AutoCloseWindow true
 
 VIProductVersion "${NUMBERS}"
 VIFileVersion "${NUMBERS}"
-VIAddVersionKey /LANG=0 "ProductName" "kvak"
-VIAddVersionKey /LANG=0 "FileDescription" "kvak setup"
+VIAddVersionKey /LANG=0 "ProductName" "hitpad"
+VIAddVersionKey /LANG=0 "FileDescription" "hitpad setup"
 VIAddVersionKey /LANG=0 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=0 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=0 "CompanyName" "Asterfield"
 VIAddVersionKey /LANG=0 "LegalCopyright" "Copyright 2026 Asterfield"
 
-!define EXE "$INSTDIR\kvak.exe"
-; kvak for a terminal, see crates/app/src/console.rs.
-!define COM "$INSTDIR\kvak.com"
-!define DATA "$APPDATA\kvak"
-!define LINK_MENU "$SMPROGRAMS\kvak.lnk"
-!define LINK_DESKTOP "$DESKTOP\kvak.lnk"
+!define EXE "$INSTDIR\hitpad.exe"
+; hitpad for a terminal, see crates/app/src/console.rs.
+!define COM "$INSTDIR\hitpad.com"
+!define DATA "$APPDATA\hitpad"
+!define LINK_MENU "$SMPROGRAMS\hitpad.lnk"
+!define LINK_DESKTOP "$DESKTOP\hitpad.lnk"
 !define KEY_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
-!define KEY_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\kvak"
-!define KEY_OPEN_WITH "Software\Classes\Applications\kvak.exe"
+!define KEY_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\hitpad"
+!define KEY_OPEN_WITH "Software\Classes\Applications\hitpad.exe"
 ; Word for word as in crates/platform/src/autostart.rs: the switch in settings sees the same entry.
 !define RUN_COMMAND '"${EXE}" --hidden'
 
-Var Upgrade     ; 1 if kvak is already installed
+Var Upgrade     ; 1 if hitpad is already installed
 Var WasRunning  ; 1 if it had to be closed
 Var WantDesktop
 Var WantLogin
@@ -74,28 +74,28 @@ UninstPage custom un.AskShow un.AskLeave
 !macro TEXT id en
     LangString ${id} ${LANG_ENGLISH} "${en}"
 !macroend
-!insertmacro TEXT TITLE "Install kvak ${VERSION}"
+!insertmacro TEXT TITLE "Install hitpad ${VERSION}"
 ; i18n: Below the title, one short line
 !insertmacro TEXT SUBTITLE "For the current user, no administrator rights needed"
-; i18n: $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\kvak
+; i18n: $INSTDIR is a path like C:\Users\Ann\AppData\Local\Programs\hitpad
 !insertmacro TEXT FOLDER "Folder: $INSTDIR"
-!insertmacro TEXT CLOSES "kvak is already installed and will be updated. If it is running, setup closes it."
+!insertmacro TEXT CLOSES "hitpad is already installed and will be updated. If it is running, setup closes it."
 ; i18n: Checkbox
 !insertmacro TEXT ON_DESKTOP "Desktop shortcut"
 ; i18n: Checkbox. The tray is the row of small icons near the clock
 !insertmacro TEXT ON_LOGIN "Start with Windows, in the tray"
 ; i18n: Checkbox. “Open with” is the item in the right-click menu of a file, use the words Windows uses
 !insertmacro TEXT ON_FILES "Add to “Open with” for audio files"
-!insertmacro TEXT DONE_TITLE "kvak is installed"
+!insertmacro TEXT DONE_TITLE "hitpad is installed"
 !insertmacro TEXT DONE_SUBTITLE "You can find it in the Start menu"
 ; i18n: Checkbox: start the program after setup closes
-!insertmacro TEXT RUN_NOW "Run kvak"
+!insertmacro TEXT RUN_NOW "Run hitpad"
 ; i18n: Button, closes setup
 !insertmacro TEXT FINISH "Finish"
-!insertmacro TEXT NEEDS "kvak needs 64-bit Windows 10 or later."
-; i18n: The buttons below are Retry and Cancel. “It” is the kvak program
-!insertmacro TEXT LOCKED "kvak is still running and its files cannot be replaced. Close it and try again."
-!insertmacro TEXT UN_TITLE "Uninstall kvak"
+!insertmacro TEXT NEEDS "hitpad needs 64-bit Windows 10 or later."
+; i18n: The buttons below are Retry and Cancel. “It” is the hitpad program
+!insertmacro TEXT LOCKED "hitpad is still running and its files cannot be replaced. Close it and try again."
+!insertmacro TEXT UN_TITLE "Uninstall hitpad"
 !insertmacro TEXT UN_SUBTITLE "The program and its shortcuts will be removed"
 ; i18n: Checkbox, off by default
 !insertmacro TEXT UN_PURGE "Also delete my sounds and settings"
@@ -104,7 +104,7 @@ UninstPage custom un.AskShow un.AskLeave
 
 ; ---- The running program ----
 
-; Asks kvak to close and waits until Windows lets go of the file. If the file is still held
+; Asks hitpad to close and waits until Windows lets go of the file. If the file is still held
 ; after 10 seconds, a silent install stops with code 1.
 !macro CLOSE_RUNNING
     StrCpy $WasRunning 0
@@ -225,13 +225,13 @@ Function .onInit
     ${EndIf}
     SetShellVarContext current
 
-    ; kvak itself is the face of the installer: its window asks, shows and calls this file again
+    ; hitpad itself is the face of the installer: its window asks, shows and calls this file again
     ; with /S. Where the window does not open, the pages below do the work.
     ${IfNot} ${Silent}
         InitPluginsDir
-        File "/oname=$PLUGINSDIR\kvak.exe" "${STAGE}\kvak.exe"
+        File "/oname=$PLUGINSDIR\hitpad.exe" "${STAGE}\hitpad.exe"
         ClearErrors
-        ExecWait '"$PLUGINSDIR\kvak.exe" --setup "$EXEPATH"' $0
+        ExecWait '"$PLUGINSDIR\hitpad.exe" --setup "$EXEPATH"' $0
         ${IfNot} ${Errors}
         ${AndIf} $0 == 0
             Quit
@@ -248,7 +248,7 @@ Function .onInit
     ${If} $0 != ""
         StrCpy $Upgrade 1
         ; A folder given with the /D switch is not changed.
-        ${If} $INSTDIR == "$LOCALAPPDATA\Programs\kvak"
+        ${If} $INSTDIR == "$LOCALAPPDATA\Programs\hitpad"
             StrCpy $INSTDIR $0
         ${EndIf}
         ${If} ${FileExists} "${LINK_DESKTOP}"
@@ -259,7 +259,7 @@ Function .onInit
             StrCpy $WantFiles 0
         ${EndIf}
     ${EndIf}
-    ReadRegStr $0 HKCU "${KEY_RUN}" "kvak"
+    ReadRegStr $0 HKCU "${KEY_RUN}" "hitpad"
     ${If} $0 == '${RUN_COMMAND}'
         StrCpy $WantLogin 1
     ${EndIf}
@@ -278,8 +278,8 @@ Section
     SetDetailsPrint none
     !insertmacro CLOSE_RUNNING
     SetOutPath $INSTDIR
-    File "/oname=kvak.exe" "${STAGE}\kvak.exe"
-    File "/oname=kvak.com" "${STAGE}\kvak.com"
+    File "/oname=hitpad.exe" "${STAGE}\hitpad.exe"
+    File "/oname=hitpad.com" "${STAGE}\hitpad.com"
     File "/oname=LICENSES.txt" "${STAGE}\LICENSES.txt"
     WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -291,18 +291,18 @@ Section
     ${EndIf}
 
     ; Someone else's entry (a portable copy) is left alone until the box is checked.
-    ReadRegStr $0 HKCU "${KEY_RUN}" "kvak"
+    ReadRegStr $0 HKCU "${KEY_RUN}" "hitpad"
     ${If} $WantLogin == 1
-        WriteRegStr HKCU "${KEY_RUN}" "kvak" '${RUN_COMMAND}'
+        WriteRegStr HKCU "${KEY_RUN}" "hitpad" '${RUN_COMMAND}'
     ${ElseIf} $0 == '${RUN_COMMAND}'
-        DeleteRegValue HKCU "${KEY_RUN}" "kvak"
+        DeleteRegValue HKCU "${KEY_RUN}" "hitpad"
     ${EndIf}
 
     DeleteRegKey HKCU "${KEY_OPEN_WITH}"
     ${If} $WantFiles == 1
-        WriteRegStr HKCU "${KEY_OPEN_WITH}" "FriendlyAppName" "kvak"
+        WriteRegStr HKCU "${KEY_OPEN_WITH}" "FriendlyAppName" "hitpad"
         WriteRegStr HKCU "${KEY_OPEN_WITH}\shell\open\command" "" '"${EXE}" "%1"'
-        ; Sound formats from crates/app/src/import.rs. kvak reads video too, but in the menu
+        ; Sound formats from crates/app/src/import.rs. hitpad reads video too, but in the menu
         ; of every clip it would be in the way.
         !insertmacro FILE_TYPE ".mp3"
         !insertmacro FILE_TYPE ".wav"
@@ -319,7 +319,7 @@ Section
     ${EndIf}
     !insertmacro REFRESH_OPEN_WITH
 
-    WriteRegStr HKCU "${KEY_UNINSTALL}" "DisplayName" "kvak"
+    WriteRegStr HKCU "${KEY_UNINSTALL}" "DisplayName" "hitpad"
     WriteRegStr HKCU "${KEY_UNINSTALL}" "DisplayVersion" "${VERSION}"
     WriteRegStr HKCU "${KEY_UNINSTALL}" "DisplayIcon" "${EXE}"
     WriteRegStr HKCU "${KEY_UNINSTALL}" "Publisher" "Asterfield"
@@ -349,8 +349,8 @@ Section "Uninstall"
     SetDetailsPrint none
     !insertmacro CLOSE_RUNNING
     ; The effect in the microphone is in Program Files: Windows asks for administrator rights.
-    ; If refused, the effect stays, but without kvak it does nothing.
-    ${If} ${FileExists} "$PROGRAMFILES64\Kvak Microphone\*.*"
+    ; If refused, the effect stays, but without hitpad it does nothing.
+    ${If} ${FileExists} "$PROGRAMFILES64\Hitpad Microphone\*.*"
         ExecWait '"${EXE}" --microphone-effect remove'
     ${EndIf}
     ; Only our own files: the folder may hold other files if it was chosen with /D.
@@ -363,9 +363,9 @@ Section "Uninstall"
     Delete "${LINK_MENU}"
     Delete "${LINK_DESKTOP}"
 
-    ReadRegStr $0 HKCU "${KEY_RUN}" "kvak"
+    ReadRegStr $0 HKCU "${KEY_RUN}" "hitpad"
     ${If} $0 == '${RUN_COMMAND}'
-        DeleteRegValue HKCU "${KEY_RUN}" "kvak"
+        DeleteRegValue HKCU "${KEY_RUN}" "hitpad"
     ${EndIf}
     DeleteRegKey HKCU "${KEY_OPEN_WITH}"
     !insertmacro REFRESH_OPEN_WITH

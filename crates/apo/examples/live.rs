@@ -1,5 +1,5 @@
 //! Tries the effect in a running Windows: records a microphone as another program would, plays
-//! a tone, and takes the part of kvak. scripts/check-apo.ps1 uses it.
+//! a tone, and takes the part of hitpad. scripts/check-apo.ps1 uses it.
 //!
 //!     live list
 //!     live record <name> default|chat|raw <seconds> <out.wav> [rate]
@@ -38,7 +38,7 @@ mod live {
     use std::os::windows::io::AsRawHandle;
     use std::time::{Duration, Instant};
 
-    use kvak_dsp::link::{Feed, Memory, Place, SIZE, SLOTS};
+    use hitpad_dsp::link::{Feed, Memory, Place, SIZE, SLOTS};
     use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
     use windows::Win32::Foundation::{HANDLE, PROPERTYKEY};
     use windows::Win32::Media::Audio::*;
@@ -354,9 +354,9 @@ mod live {
 
     fn slots(link: &str) -> Result<()> {
         let memory = memory(link)?;
-        let before = kvak_dsp::link::clocks(memory);
+        let before = hitpad_dsp::link::clocks(memory);
         std::thread::sleep(Duration::from_millis(300));
-        for (index, (was, is)) in before.iter().zip(kvak_dsp::link::clocks(memory)).enumerate() {
+        for (index, (was, is)) in before.iter().zip(hitpad_dsp::link::clocks(memory)).enumerate() {
             if let Some(is) = is {
                 println!("slot {index}: clock {is}, {}", if Some(is) == *was { "stands" } else { "moves" });
             }

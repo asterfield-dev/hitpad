@@ -1,4 +1,4 @@
-//! What is typed after `kvak`. The same words go over the socket, so the running kvak reads
+//! What is typed after `hitpad`. The same words go over the socket, so the running hitpad reads
 //! them with the same rules. `clap` is not worth its size for this.
 
 use std::ffi::OsString;
@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::closest::closest;
 
-/// A command as `kvak help` and `docs/agents.md` list it.
+/// A command as `hitpad help` and `docs/agents.md` list it.
 pub struct Spec {
     pub name: &'static str,
     /// What follows the name.
@@ -41,8 +41,8 @@ const fn spec(
 const SET: Flag = flag("--set", "FIELD=VALUE", "a field of the new sounds, may be repeated");
 
 pub const COMMANDS: &[Spec] = &[
-    spec("status", "", "what runs, the devices, who listens, what plays", &[], "kvak status"),
-    spec("doctor", "", "check that others can hear you", &[], "kvak doctor"),
+    spec("status", "", "what runs, the devices, who listens, what plays", &[], "hitpad status"),
+    spec("doctor", "", "check that others can hear you", &[], "hitpad doctor"),
     spec(
         "list",
         "[WORDS]",
@@ -52,9 +52,9 @@ pub const COMMANDS: &[Spec] = &[
             flag("--favorites", "", "only favorites"),
             flag("--full", "", "every field of each"),
         ],
-        "kvak list horn --group Memes",
+        "hitpad list horn --group Memes",
     ),
-    spec("sound", "SOUND", "one sound: every field, its value and limits", &[], "kvak sound airhorn"),
+    spec("sound", "SOUND", "one sound: every field, its value and limits", &[], "hitpad sound airhorn"),
     spec(
         "play",
         "SOUND",
@@ -63,47 +63,47 @@ pub const COMMANDS: &[Spec] = &[
             flag("--me", "", "only in your headphones, others do not hear it"),
             flag("--wait", "", "end when the sound does"),
         ],
-        "kvak play airhorn --me",
+        "hitpad play airhorn --me",
     ),
-    spec("stop", "[SOUND]", "stop one sound or all", &[], "kvak stop"),
+    spec("stop", "[SOUND]", "stop one sound or all", &[], "hitpad stop"),
     spec(
         "add",
         "FILE...",
         "add sounds without the window",
         &[SET, flag("--group", "NAME", "put them into this group")],
-        "kvak add horn.mp3 --set gain=-3 --group Memes",
+        "hitpad add horn.mp3 --set gain=-3 --group Memes",
     ),
-    spec("open", "FILE...", "add sounds in the editor", &[], "kvak open horn.mp3"),
+    spec("open", "FILE...", "add sounds in the editor", &[], "hitpad open horn.mp3"),
     spec(
         "set",
         "SOUND FIELD=VALUE...",
         "change a sound",
         &[],
-        "kvak set airhorn start=0.35 fade_out=200ms hotkey=Ctrl+Shift+K",
+        "hitpad set airhorn start=0.35 fade_out=200ms hotkey=Ctrl+Shift+K",
     ),
-    spec("remove", "SOUND...", "move sounds to the trash", &[], "kvak remove 7"),
-    spec("restore", "[ID...]", "bring sounds back, or list the trash", &[], "kvak restore 7"),
+    spec("remove", "SOUND...", "move sounds to the trash", &[], "hitpad remove 7"),
+    spec("restore", "[ID...]", "bring sounds back, or list the trash", &[], "hitpad restore 7"),
     spec(
         "group",
         "[list | add NAME | rename OLD NEW | remove NAME]",
         "groups; the sounds of a removed one stay",
         &[],
-        "kvak group rename Memes Jokes",
+        "hitpad group rename Memes Jokes",
     ),
     spec(
         "settings",
         "[KEY [VALUE] | reset KEY]",
         "read the settings, change one",
         &[],
-        "kvak settings duck_depth 12",
+        "hitpad settings duck_depth 12",
     ),
-    spec("devices", "", "microphones and headphones", &[], "kvak devices"),
+    spec("devices", "", "microphones and headphones", &[], "hitpad devices"),
     spec(
         "theme",
         "[list | use NAME | new NAME | check [NAME] | reset | path | icons | parts]",
         "how the window looks",
         &[],
-        "kvak theme use night-shift",
+        "hitpad theme use night-shift",
     ),
     spec(
         "shot",
@@ -115,19 +115,19 @@ pub const COMMANDS: &[Spec] = &[
             flag("--theme", "NAME", "as if this theme were on"),
             flag("--scale", "NUMBER", "pixels for each point, 2 if not given"),
         ],
-        "kvak shot main.png --size 900x600",
+        "hitpad shot main.png --size 900x600",
     ),
-    spec("mic", "[on | off | toggle]", "the microphone, or whether it is on", &[], "kvak mic off"),
-    spec("duck", "[on | off | toggle]", "quieter sounds while you speak", &[], "kvak duck on"),
-    spec("show", "", "open the window", &[], "kvak show"),
-    spec("mini", "", "open or close the mini panel", &[], "kvak mini"),
-    spec("quit", "", "close kvak", &[], "kvak quit"),
+    spec("mic", "[on | off | toggle]", "the microphone, or whether it is on", &[], "hitpad mic off"),
+    spec("duck", "[on | off | toggle]", "quieter sounds while you speak", &[], "hitpad duck on"),
+    spec("show", "", "open the window", &[], "hitpad show"),
+    spec("mini", "", "open or close the mini panel", &[], "hitpad mini"),
+    spec("quit", "", "close hitpad", &[], "hitpad quit"),
     spec(
         "watch",
         "",
         "events, a line each, until stopped",
         &[flag("--levels", "", "the meters too, ten times a second")],
-        "kvak watch",
+        "hitpad watch",
     ),
     spec(
         "skill",
@@ -135,12 +135,12 @@ pub const COMMANDS: &[Spec] = &[
         "the skill for AI agents",
         &[
             flag("--dir", "FOLDER", "a folder of skills to install into"),
-            flag("--force", "", "replace a file kvak did not write"),
+            flag("--force", "", "replace a file hitpad did not write"),
         ],
-        "kvak skill install",
+        "hitpad skill install",
     ),
-    spec("help", "[COMMAND]", "this list, or one command", &[], "kvak help set"),
-    spec("version", "", "the version", &[], "kvak version"),
+    spec("help", "[COMMAND]", "this list, or one command", &[], "hitpad help set"),
+    spec("version", "", "the version", &[], "hitpad version"),
 ];
 
 /// Go with every command.
@@ -164,7 +164,7 @@ pub enum Switch {
 /// `FIELD=VALUE`, not checked here: what fields there are only the library knows.
 pub type Pair = (String, String);
 
-/// What the running kvak does.
+/// What the running hitpad does.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
     Status,
@@ -296,7 +296,7 @@ pub struct Line {
     pub cli: Cli,
     /// `--json` or `--text`.
     pub output: Option<Output>,
-    /// What to send to the running kvak: the same words without what is only for this side.
+    /// What to send to the running hitpad: the same words without what is only for this side.
     pub args: Vec<OsString>,
 }
 
@@ -367,7 +367,7 @@ where
 fn bare(args: &[OsString]) -> Result<(), ArgsError> {
     match args.get(1) {
         Some(extra) => {
-            Err(ArgsError::new(format!("unexpected argument \"{}\"", extra.to_string_lossy()), "kvak help"))
+            Err(ArgsError::new(format!("unexpected argument \"{}\"", extra.to_string_lossy()), "hitpad help"))
         }
         None => Ok(()),
     }
@@ -381,9 +381,9 @@ fn named(name: &str) -> Result<&'static Spec, ArgsError> {
     Err(match closest(name, known) {
         Some(near) => ArgsError::new(
             format!("unknown command \"{name}\", did you mean \"{near}\"?"),
-            format!("kvak help {near}"),
+            format!("hitpad help {near}"),
         ),
-        None => ArgsError::new(format!("unknown command \"{name}\""), "kvak help"),
+        None => ArgsError::new(format!("unknown command \"{name}\""), "hitpad help"),
     })
 }
 
@@ -415,7 +415,7 @@ impl Args {
             let Some(flag) = spec.flags.iter().find(|flag| flag.name == name) else {
                 let near = closest(name, spec.flags.iter().map(|flag| flag.name));
                 let near = near.map(|near| format!(", did you mean {near}?")).unwrap_or_default();
-                return Err(args.wrong(format!("kvak {} has no {name}{near}", spec.name)));
+                return Err(args.wrong(format!("hitpad {} has no {name}{near}", spec.name)));
             };
             let value = match (flag.value, value) {
                 ("", None) => OsString::new(),
@@ -432,11 +432,11 @@ impl Args {
     }
 
     fn wrong(&self, message: impl Into<String>) -> ArgsError {
-        ArgsError::new(message, format!("kvak help {}", self.spec.name))
+        ArgsError::new(message, format!("hitpad help {}", self.spec.name))
     }
 
     fn missing(&self) -> ArgsError {
-        self.wrong(format!("not enough words: kvak {} {}", self.spec.name, self.spec.args))
+        self.wrong(format!("not enough words: hitpad {} {}", self.spec.name, self.spec.args))
     }
 
     fn has(&self, name: &str) -> bool {
@@ -568,7 +568,7 @@ fn group(a: &Args) -> Result<Group, ArgsError> {
         Some("remove") => rest.map(Group::Remove).ok_or_else(|| a.missing()),
         Some("rename") if words.len() < 3 => Err(a.missing()),
         Some("rename") if words.len() > 3 => {
-            Err(a.wrong("names with spaces go in quotes: kvak group rename \"Old name\" \"New name\""))
+            Err(a.wrong("names with spaces go in quotes: hitpad group rename \"Old name\" \"New name\""))
         }
         Some("rename") => Ok(Group::Rename(words[1].clone(), words[2].clone())),
         Some(other) => Err(a.wrong(unknown(other, &["list", "add", "rename", "remove"]))),
@@ -681,7 +681,7 @@ mod tests {
         for spec in COMMANDS {
             let words = spec.example.split(' ').skip(1);
             let cli = parse_args(words).unwrap_or_else(|e| panic!("{}: {}", spec.example, e.message)).cli;
-            assert!(spec.example.starts_with(&format!("kvak {}", spec.name)), "{}", spec.example);
+            assert!(spec.example.starts_with(&format!("hitpad {}", spec.name)), "{}", spec.example);
             assert!(!matches!(cli, Cli::Run { .. }), "{}", spec.example);
         }
     }
@@ -785,7 +785,7 @@ mod tests {
         assert_eq!((full.size, full.scale), (Some((640, 420)), 1.5));
         assert_eq!((full.page.as_deref(), full.theme.as_deref()), (Some("look"), Some("light")));
         for bad in ["shot", "shot a.png b.png", "shot a.png --size big", "shot a.png --scale 9"] {
-            assert_eq!(parse(bad).expect_err(bad).hint, "kvak help shot", "{bad}");
+            assert_eq!(parse(bad).expect_err(bad).hint, "hitpad help shot", "{bad}");
         }
     }
 
@@ -819,8 +819,8 @@ mod tests {
         for (line, expected) in [
             ("paly horn", "did you mean \"play\"?"),
             ("dance", "unknown command \"dance\""),
-            ("play", "not enough words: kvak play SOUND"),
-            ("add", "not enough words: kvak add FILE..."),
+            ("play", "not enough words: hitpad play SOUND"),
+            ("add", "not enough words: hitpad add FILE..."),
             ("set horn", "not enough words"),
             ("set horn gain=1 loud", "\"loud\" is not FIELD=VALUE"),
             ("add a.mp3 --set gain", "\"gain\" is not FIELD=VALUE"),
@@ -834,12 +834,12 @@ mod tests {
             ("settings reset", "not enough words"),
             ("skill instal", "did you mean \"install\"?"),
             ("skill show --force", "--force goes only with install"),
-            ("theme --x", "kvak theme has no --x"),
+            ("theme --x", "hitpad theme has no --x"),
             ("--hidden now", "unexpected argument \"now\""),
         ] {
             assert!(message(line).contains(expected), "{line}: {}", message(line));
         }
-        assert_eq!(parse("paly horn").unwrap_err().hint, "kvak help play");
-        assert_eq!(parse("play horn --loud").unwrap_err().hint, "kvak help play");
+        assert_eq!(parse("paly horn").unwrap_err().hint, "hitpad help play");
+        assert_eq!(parse("play horn --loud").unwrap_err().hint, "hitpad help play");
     }
 }

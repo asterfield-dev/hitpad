@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.85"
 description = "Pure-Rust Opus decoder — RFC 8251 conformant, no unsafe, no FFI"
 license = "MIT OR Apache-2.0"
-# kvak: a changed copy, see KVAK.md.
+# hitpad: a changed copy, see HITPAD.md.
 publish = false
 repository = "https://github.com/TadeuszWolfGang/Rusopus"
 homepage = "https://github.com/TadeuszWolfGang/Rusopus"
@@ -17,5 +17,5 @@ categories = ["multimedia::audio"]
 [dependencies]
 thiserror = "2.0.18"
 
-# kvak: a workspace of its own, so that cargo does not take the copy for a part of the main one.
+# hitpad: a workspace of its own, so that cargo does not take the copy for a part of the main one.
 [workspace]

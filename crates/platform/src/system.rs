@@ -52,7 +52,7 @@ pub fn memory_bytes() -> Option<u64> {
 }
 
 /// Gives what was freed back to the system. After something large the allocator keeps it for
-/// the next time, and a kvak in the tray has no next time soon.
+/// the next time, and a hitpad in the tray has no next time soon.
 pub fn give_back_memory() {
     #[cfg(target_os = "macos")]
     {
@@ -73,7 +73,7 @@ pub fn give_back_memory() {
 }
 
 /// Windows: a program with a window is not connected to the console it was started from, and
-/// the answer to `kvak list` is not seen there. Called before the first output. Output
+/// the answer to `hitpad list` is not seen there. Called before the first output. Output
 /// redirected to a file or another program is left alone.
 pub fn attach_console() {
     #[cfg(windows)]

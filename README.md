@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/icon.png" width="96" height="96" alt=""></p>
 
-<h1 align="center">kvak</h1>
+<h1 align="center">hitpad</h1>
 
 <p align="center"><strong>A soundboard for calls, games and streams.</strong><br/>Press a tile, and the people in your call hear the sound together with your voice.<br/>macOS, Windows and Linux.</p>
 
@@ -26,7 +26,7 @@
 
 ## What It Does
 
-kvak mixes your microphone with the sounds and gives the result to other programs as a
+hitpad mixes your microphone with the sounds and gives the result to other programs as a
 microphone of its own. Discord, OBS and games see it in their list of devices.
 
 - **Even volume.** Every sound is measured in LUFS when you add it and played equally
@@ -34,7 +34,7 @@ microphone of its own. Discord, OBS and games see it in their list of devices.
 - **Ducking.** While you talk, the sounds get 12 dB quieter for the others and come back
   when you stop. The threshold follows the noise in your room.
 - **Two volumes.** One for your headphones, one for everyone else.
-- **The microphone is open only while somebody listens.** kvak takes it when a call begins and
+- **The microphone is open only while somebody listens.** hitpad takes it when a call begins and
   gives it back a minute after the end.
 - **An editor for each sound.** Trim, fades, volume, a hotkey, and what a second press
   does: start over, overlap, stop, pause, or play only while the key is held.
@@ -44,7 +44,7 @@ microphone of its own. Discord, OBS and games see it in their list of devices.
 - **Sound from audio and video files**: mp3, wav, ogg, opus, flac, m4a, aac, aiff, caf,
   mp4, mov, mkv and webm.
 
-There is no account and no telemetry, and kvak never goes online.
+There is no account and no telemetry, and hitpad never goes online.
 
 On an Apple Silicon Mac the release build takes 15 MB of memory in the tray, 31 MB with
 the window open, and about 0.2% of the CPU when idle.
@@ -54,71 +54,64 @@ the window open, and about 0.2% of the CPU when idle.
 ## Install
 
 There is no release yet. Until the first one, [build it from source](#build-it). After it, one
-line installs kvak, and the same line updates it.
+line installs hitpad, and the same line updates it.
 
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/asterfield-dev/hitpad/main/scripts/install.sh | sh
 ```
 
 Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/asterfield-dev/hitpad/main/scripts/install.ps1 | iex
 ```
 
-The script takes the newest release from GitHub, compares it with its checksums and puts kvak
+The script takes the newest release from GitHub, compares it with its checksums and puts hitpad
 into your own user folder, on macOS into **Applications**. It asks for no administrator rights.
 
-With a package manager:
-
-| | Install | Update |
-|:--|:--|:--|
-| Homebrew, macOS | `brew install --cask asterfield-dev/tap/kvak` | `brew upgrade` |
-| Scoop, Windows | `scoop install https://github.com/asterfield-dev/kvak/releases/latest/download/kvak.json` | `scoop update kvak` |
-
-Or take a file from the [releases](https://github.com/asterfield-dev/kvak/releases):
+Or take a file from the [releases](https://github.com/asterfield-dev/hitpad/releases):
 
 | System | File | Needs |
 |:--|:--|:--|
-| macOS | `kvak-<version>.dmg` | macOS 11 or later, Apple Silicon or Intel |
-| Windows | `kvak-<version>-windows-x64-setup.exe`, or `-portable.zip` to run without installing | Windows 10 or later, 64-bit |
-| Linux | `kvak-<version>-linux-x86_64.tar.gz`, unpack and run `./install.sh` | glibc 2.35 or later, PipeWire or PulseAudio, `pactl` |
+| macOS | `hitpad-<version>.dmg` | macOS 11 or later, Apple Silicon or Intel |
+| Windows | `hitpad-<version>-windows-x64-setup.exe`, or `-portable.zip` to run without installing | Windows 10 or later, 64-bit |
+| Linux | `hitpad-<version>-linux-x86_64.tar.gz`, unpack and run `./install.sh` | glibc 2.35 or later, PipeWire or PulseAudio, `pactl` |
 
-On macOS open the image and double-click kvak: its window puts the program into
+On macOS open the image and double-click hitpad: its window puts the program into
 **Applications** and starts it from there. Dragging it to the folder works too. The installer for
-Windows opens the same window. On Windows and Linux kvak goes into your own user folder and needs
+Windows opens the same window. On Windows and Linux hitpad goes into your own user folder and needs
 no administrator rights.
 
 The files are not signed with a paid certificate, so the system warns once about those that a
-browser downloaded. On macOS allow the app in **System Settings → Privacy & Security → Open Anyway**. On Windows
-press **More info → Run anyway**.
+browser downloaded. On macOS allow the app in **System Settings → Privacy & Security → Open
+Anyway**. On Windows press **More info → Run anyway**.
 
 ---
 
 ## Set Up Discord
 
-The first page of kvak asks for your microphone and headphones and sets up the virtual
+The first page of hitpad asks for your microphone and headphones and sets up the virtual
 microphone, the device that other programs listen to.
 
 | System | Virtual microphone | What you do |
 |:--|:--|:--|
-| macOS | a driver that comes with kvak | press **Install** and enter your password; the sound of all programs stops for about two seconds |
-| Windows | your own microphone, kvak adds the sounds to it | press **Turn on** and agree to the question of Windows; the sound of all programs stops for a second or two |
-| Linux | a device that kvak adds to PipeWire or PulseAudio while it runs | nothing |
+| macOS | a driver that comes with hitpad | press **Install** and enter your password; the sound of all programs stops for about two seconds |
+| Windows | your own microphone, hitpad adds the sounds to it | press **Turn on** and agree to the question of Windows; the sound of all programs stops for a second or two |
+| Linux | a device that hitpad adds to PipeWire or PulseAudio while it runs | nothing |
 
 Then, in Discord:
 
 1. Open **User Settings → Voice & Video**.
-2. Choose **Kvak Microphone** as the input device. On Windows leave your own microphone there.
+2. Choose **Hitpad Microphone** as the input device. On Windows leave your own microphone there.
 3. Turn noise suppression off. It removes everything that is not speech, your sounds too.
 
-In OBS, a game or another call, choose the same microphone. Keep kvak running: your voice
+In OBS, a game or another call, choose the same microphone. Keep hitpad running: your voice
 goes through it, so without it the others hear silence. On Windows only the sounds come from
-kvak, and your voice is there without it too.
+hitpad, and your voice is there without it too.
 
-If Windows does not take the effect, kvak offers [VB-CABLE](https://vb-audio.com/Cable/), a free
+If Windows does not take the effect, hitpad offers [VB-CABLE](https://vb-audio.com/Cable/), a free
 program by VB-Audio. Then the input device in Discord is **CABLE Output**.
 
 ---
@@ -133,29 +126,29 @@ need Ctrl, Alt or ⌘ (Win); F1 to F24 and the numpad work alone.
 In the window, start typing to search and press Enter to play what was found. The arrows
 move between tiles, F2 edits a sound, Delete removes it.
 
-All that the window does can be typed too, by you, a script or an AI agent. kvak starts in the
+All that the window does can be typed too, by you, a script or an AI agent. hitpad starts in the
 tray when it is not running:
 
 ```sh
-kvak play airhorn        # a name, a part of it, or an id from the list
-kvak play airhorn --me   # only in your headphones
-kvak stop                # all sounds, or one: kvak stop airhorn
-kvak mic toggle          # or on, off
-kvak add horn.mp3        # without the window, kvak open horn.mp3 for the editor
-kvak set horn start=0.35 fade_out=200ms hotkey=Ctrl+Shift+K
-kvak settings duck_depth 12
-kvak shot window.png     # a picture of the window
-kvak help                # the rest
+hitpad play airhorn        # a name, a part of it, or an id from the list
+hitpad play airhorn --me   # only in your headphones
+hitpad stop                # all sounds, or one: hitpad stop airhorn
+hitpad mic toggle          # or on, off
+hitpad add horn.mp3        # without the window, hitpad open horn.mp3 for the editor
+hitpad set horn start=0.35 fade_out=200ms hotkey=Ctrl+Shift+K
+hitpad settings duck_depth 12
+hitpad shot window.png     # a picture of the window
+hitpad help                # the rest
 ```
 
-`kvak skill install` teaches your AI agents to use it. For programs of your own there is JSON
+`hitpad skill install` teaches your AI agents to use it. For programs of your own there is JSON
 and a stream of events, see [`docs/agents.md`](docs/agents.md).
 
-| System | Where `kvak` is |
+| System | Where `hitpad` is |
 |:--|:--|
-| macOS | `/Applications/kvak.app/Contents/MacOS/kvak`; as `kvak` with Homebrew, or with the script if `~/.local/bin` is in `PATH` |
-| Windows | `%LOCALAPPDATA%\Programs\kvak\kvak.exe`; as `kvak` with Scoop |
-| Linux | `~/.local/bin/kvak` |
+| macOS | `/Applications/hitpad.app/Contents/MacOS/hitpad`; as `hitpad` after the script, if `~/.local/bin` is in `PATH` |
+| Windows | `%LOCALAPPDATA%\Programs\hitpad\hitpad.exe` |
+| Linux | `~/.local/bin/hitpad` |
 
 ---
 
@@ -165,7 +158,7 @@ and a stream of events, see [`docs/agents.md`](docs/agents.md).
   commands above to keys in the settings of your desktop.
 - GNOME shows tray icons only with an extension, such as AppIndicator.
 - On Windows a program that takes the microphone for itself alone (exclusive mode) gets your
-  voice without the sounds. On Arm64 and on Windows 10 before 1803 kvak needs VB-CABLE.
+  voice without the sounds. On Arm64 and on Windows 10 before 1803 hitpad needs VB-CABLE.
 - AAC sound with more than two channels is not supported.
 - A file can be up to three hours long.
 
@@ -177,7 +170,7 @@ You need Rust 1.92 or later, and Python 3 for the packages.
 
 | System | Also needed | Package |
 |:--|:--|:--|
-| macOS | Xcode Command Line Tools | `scripts/bundle-macos.sh` makes `dist/kvak.app` |
+| macOS | Xcode Command Line Tools | `scripts/bundle-macos.sh` makes `dist/hitpad.app` |
 | Windows | NSIS 3 and Git Bash | `scripts/bundle-windows.sh` makes the installer and the zip |
 | Linux | `libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev` | `scripts/bundle-linux.sh` makes the `tar.gz` |
 
@@ -193,7 +186,7 @@ the driver, which comes with the package or from `scripts/build-driver.sh`.
 | [Architecture](docs/architecture.md) | The crates, the way of the sound, the rules of the audio thread |
 | [Virtual microphone](docs/driver.md) | What it is on each system, how it is installed, checked and removed |
 | [Themes](docs/themes.md) | A look of your own, from a color to the icons |
-| [Commands and agents](docs/agents.md) | Everything `kvak` understands in a terminal, JSON, events |
+| [Commands and agents](docs/agents.md) | Everything `hitpad` understands in a terminal, JSON, events |
 | [Design](docs/design.md) | How the window looks and moves |
 | [Translating](docs/translating.md) | How to correct a translation or add a language |
 | [Versioning](docs/versioning.md) | What a version number means here |
@@ -215,6 +208,6 @@ the driver, which comes with the package or from `scripts/build-driver.sh`.
 </p>
 
 <p align="center">
-  kvak is open source software by Asterfield.<br/>
+  hitpad is open source software by Asterfield.<br/>
   Copyright 2026 Asterfield.
 </p>

@@ -6,7 +6,7 @@ use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::{Builder, JoinHandle};
 
-use kvak_dsp::ring::ring;
+use hitpad_dsp::ring::ring;
 
 use crate::control::{self, Control};
 use crate::deck::{self, Deck};
@@ -42,8 +42,8 @@ impl Engine {
         let control =
             Control::new(cfg, shared.clone(), core.clone(), patch_tx, deck_tx.clone(), control_tx.clone());
         let threads = [
-            Builder::new().name("kvak-control".into()).spawn(move || control.run(control_inbox)),
-            Builder::new().name("kvak-io".into()).spawn(move || deck.run(deck_inbox, core)),
+            Builder::new().name("hitpad-control".into()).spawn(move || control.run(control_inbox)),
+            Builder::new().name("hitpad-io".into()).spawn(move || deck.run(deck_inbox, core)),
         ];
         Engine {
             shared,

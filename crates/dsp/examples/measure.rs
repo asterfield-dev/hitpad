@@ -3,7 +3,7 @@ fn main() {
     let raw = std::fs::read(std::env::args().nth(1).expect("a file is needed")).unwrap();
     let data: Vec<f32> =
         raw.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
-    let mut m = kvak_dsp::loudness::Meter::new(2, 600);
+    let mut m = hitpad_dsp::loudness::Meter::new(2, 600);
     let t = std::time::Instant::now();
     m.push(&data);
     let l = m.finish();

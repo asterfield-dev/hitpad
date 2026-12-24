@@ -5,7 +5,7 @@ use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use kvak_dsp::link::{Memory, SIZE, clocks};
+use hitpad_dsp::link::{Memory, SIZE, clocks};
 use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, ERROR_NOT_FOUND, HANDLE};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
@@ -140,7 +140,7 @@ pub fn is_link(path: &Path) -> bool {
     View::open(path, false).is_some()
 }
 
-/// Forgets the streams of an audio engine that is gone. A running kvak has the file locked, and
+/// Forgets the streams of an audio engine that is gone. A running hitpad has the file locked, and
 /// that does not keep us from the memory.
 pub fn free_slots(path: &Path) {
     if let Some(view) = View::open(path, true) {

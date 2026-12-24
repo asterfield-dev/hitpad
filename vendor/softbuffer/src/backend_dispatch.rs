@@ -268,7 +268,7 @@ make_dispatch! {
     Kms(std::sync::Arc<backends::kms::KmsDisplayImpl<D>>, backends::kms::KmsImpl<D, W>, backends::kms::BufferImpl<'a, D, W>),
     #[cfg(target_os = "windows")]
     Win32(D, backends::win32::Win32Impl<D, W>, backends::win32::BufferImpl<'a, D, W>),
-    // kvak: see `backends/iosurface.rs`.
+    // hitpad: see `backends/iosurface.rs`.
     #[cfg(target_os = "macos")]
     IOSurface(D, backends::iosurface::IOSurfaceImpl<D, W>, backends::iosurface::BufferImpl<'a, D, W>),
     #[cfg(all(target_vendor = "apple", not(target_os = "macos")))]

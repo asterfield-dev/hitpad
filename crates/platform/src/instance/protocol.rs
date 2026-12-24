@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use super::cli::{Cli, Command, parse_args};
 use super::failure::Failure;
 
-/// What the running kvak gets.
+/// What the running hitpad gets.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Request {
     pub command: Command,
@@ -72,7 +72,7 @@ fn from_json(value: &Value) -> Option<OsString> {
 
 /// `token`: what the client has to show (TCP only).
 pub(super) fn decode(line: &str, token: Option<&str>) -> Result<Request, Failure> {
-    let bad = |why: &str| Failure::usage(format!("bad request: {why}")).hint("kvak help");
+    let bad = |why: &str| Failure::usage(format!("bad request: {why}")).hint("hitpad help");
     let line = line.trim();
     let (args, cwd, person, given) = if line.starts_with('{') {
         let value: Value = serde_json::from_str(line).map_err(|e| bad(&e.to_string()))?;
@@ -96,7 +96,7 @@ pub(super) fn decode(line: &str, token: Option<&str>) -> Result<Request, Failure
     let line = parse_args(args).map_err(|e| Failure::usage(e.message).hint(e.hint))?;
     match line.cli {
         Cli::Send(command) => Ok(Request { command: absolute(command, cwd.as_deref())?, person }),
-        _ => Err(bad("this is not a command for the running kvak")),
+        _ => Err(bad("this is not a command for the running hitpad")),
     }
 }
 

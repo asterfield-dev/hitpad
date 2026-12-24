@@ -6,7 +6,7 @@ projects: ["asterfield-dev/4"]
 body:
   - type: markdown
     attributes:
-      value: If the bug lets a program get rights it should not have, control kvak from another account or hear the microphone, do not file it here. See SECURITY.md.
+      value: If the bug lets a program get rights it should not have, control hitpad from another account or hear the microphone, do not file it here. See SECURITY.md.
   - type: textarea
     id: what
     attributes:
@@ -23,12 +23,12 @@ body:
     id: system
     attributes:
       label: System and version
-      description: For example "macOS 15.2, Apple Silicon, kvak 0.1.0-alpha.1". On Linux also the desktop, X11 or Wayland, PipeWire or PulseAudio.
+      description: For example "macOS 15.2, Apple Silicon, hitpad 0.1.0-alpha.1". On Linux also the desktop, X11 or Wayland, PipeWire or PulseAudio.
     validations:
       required: true
   - type: textarea
     id: status
     attributes:
-      label: Output of "kvak status"
+      label: Output of "hitpad status"
       description: For a problem with sound. It lists the state of the devices and the names of the sounds that play.
       render: text

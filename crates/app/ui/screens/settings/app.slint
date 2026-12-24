@@ -15,7 +15,7 @@ export component AppPage inherits VerticalLayout {
             checked <=> Prefs.close-to-tray;
         }
         SwitchRow {
-            // i18n: Start kvak when the computer starts.
+            // i18n: Start hitpad when the computer starts.
             title: @tr("Start at login");
             checked <=> Prefs.autostart;
         }
@@ -51,12 +51,12 @@ export component AppPage inherits VerticalLayout {
     VerticalLayout {
         spacing: Theme.gap;
         Row {
-            title: @tr("version of kvak" => "Version");
+            title: @tr("version of hitpad" => "Version");
             Fact { text: Prefs.version; }
         }
         Row {
             title: @tr("Licenses");
-            hint: @tr("kvak is free software under the Apache License 2.0");
+            hint: @tr("hitpad is free software under the Apache License 2.0");
             Button {
                 text: @tr("button, shows the licenses" => "Show");
                 clicked => { Prefs.open-licenses(); }

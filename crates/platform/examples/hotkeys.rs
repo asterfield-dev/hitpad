@@ -1,9 +1,9 @@
 //! A live check of keys: registering and removing on a real system.
 //!
-//! `cargo run -p kvak-platform --example hotkeys -- [combo] [seconds]`
+//! `cargo run -p hitpad-platform --example hotkeys -- [combo] [seconds]`
 //! With seconds it keeps the registration and prints the presses.
 
-use kvak_platform::hotkeys::{Action, Manager};
+use hitpad_platform::hotkeys::{Action, Manager};
 
 #[cfg(target_os = "macos")]
 mod run_loop {

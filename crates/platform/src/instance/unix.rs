@@ -18,7 +18,7 @@ pub struct Listener {
 
 /// The usual place. None: the path is too long.
 fn socket_path(dir: &Path) -> Option<PathBuf> {
-    Some(dir.join("kvak.sock")).filter(|path| path.as_os_str().len() <= MAX_PATH)
+    Some(dir.join("hitpad.sock")).filter(|path| path.as_os_str().len() <= MAX_PATH)
 }
 
 /// The place for a long path and for a flash drive with exFAT or FAT, which have no sockets.
@@ -33,7 +33,7 @@ pub fn shared_dir() -> io::Result<PathBuf> {
         safe fn getuid() -> u32;
     }
     let uid = getuid();
-    let dir = PathBuf::from(format!("/tmp/kvak-{uid}"));
+    let dir = PathBuf::from(format!("/tmp/hitpad-{uid}"));
     super::create_private_dir(&dir)?;
     // /tmp is shared: a folder with our name owned by somebody else means somebody is spying.
     let meta = std::fs::symlink_metadata(&dir)?;
@@ -104,7 +104,7 @@ pub fn connect(dir: &Path) -> io::Result<(Stream, Option<String>)> {
 /// Where a client finds us, or would.
 pub fn address(dir: &Path) -> PathBuf {
     let usual = socket_path(dir).filter(|path| path.exists());
-    usual.or_else(|| fallback_path(dir).ok()).unwrap_or_else(|| dir.join("kvak.sock"))
+    usual.or_else(|| fallback_path(dir).ok()).unwrap_or_else(|| dir.join("hitpad.sock"))
 }
 
 pub fn wake(address: &Address) -> io::Result<()> {

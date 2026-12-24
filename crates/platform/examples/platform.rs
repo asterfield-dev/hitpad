@@ -4,7 +4,7 @@
 
 use std::time::Instant;
 
-use kvak_platform::{autostart, hotkeys, paths, system, virtual_mic};
+use hitpad_platform::{autostart, hotkeys, paths, system, virtual_mic};
 
 fn main() {
     println!("data:         {}", paths::data_dir().display());

@@ -11,10 +11,10 @@ license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-kvak-dsp = { path = "crates/dsp" }
-kvak-library = { path = "crates/library" }
-kvak-engine = { path = "crates/engine" }
-kvak-platform = { path = "crates/platform" }
+hitpad-dsp = { path = "crates/dsp" }
+hitpad-library = { path = "crates/library" }
+hitpad-engine = { path = "crates/engine" }
+hitpad-platform = { path = "crates/platform" }
 
 # Debug builds optimize the dependencies and the sound code. Without it the software renderer
 # and the mixer do not keep up in real time.
@@ -49,9 +49,9 @@ inherits = "release"
 lto = "fat"
 
 # Frames on macOS go through IOSurface: half the memory, and only what changed is redrawn.
-# Details in vendor/softbuffer/KVAK.md.
+# Details in vendor/softbuffer/HITPAD.md.
 [patch.crates-io]
 softbuffer = { path = "vendor/softbuffer" }
 # The published Opus decoder is 60 times slower on music. Details in
-# vendor/opus-decoder/KVAK.md.
+# vendor/opus-decoder/HITPAD.md.
 opus-decoder = { path = "vendor/opus-decoder" }

@@ -37,7 +37,7 @@ pub fn dress_main(window: &Window) {
     if window.toolbar().is_none() {
         // An empty toolbar raises the header to 52 px, and the system itself keeps the lights
         // in the middle, on resize too.
-        let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(main), ns_string!("kvak"));
+        let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(main), ns_string!("hitpad"));
         window.setToolbarStyle(NSWindowToolbarStyle::Unified);
         window.setToolbar(Some(&toolbar));
     }
@@ -53,7 +53,7 @@ pub fn dress_mini(window: &Window) {
             | NSWindowCollectionBehavior::FullScreenAuxiliary
             | NSWindowCollectionBehavior::IgnoresCycle,
     );
-    // Our frame is opaque all over (see vendor/softbuffer/KVAK.md), the layer cuts the corners.
+    // Our frame is opaque all over (see vendor/softbuffer/HITPAD.md), the layer cuts the corners.
     if let Some(layer) = view.layer() {
         layer.setCornerRadius(super::MINI_CORNER.into());
         layer.setMasksToBounds(true);

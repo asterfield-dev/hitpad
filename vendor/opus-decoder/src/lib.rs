@@ -648,7 +648,7 @@ impl Decoder {
                     if redundancy {
                         celt_to_silk = ec.dec_bit_logp(1);
                         redundancy_bytes = ec.dec_uint(256) as usize + 2;
-                        // kvak: a broken packet can ask for more bytes than it has, and
+                        // hitpad: a broken packet can ask for more bytes than it has, and
                         // the slice below panicked. libopus drops the redundancy then.
                         let left = frame.len() as i32 - redundancy_bytes as i32;
                         if left * 8 < ec.tell() {
@@ -868,7 +868,7 @@ fn silk_redundancy_end_band(config: u8) -> usize {
 mod tests {
     use super::OpusDecoder;
 
-    /// kvak: random bytes that ask for more redundancy than the packet holds.
+    /// hitpad: random bytes that ask for more redundancy than the packet holds.
     #[test]
     fn redundancy_longer_than_the_packet_is_dropped() {
         let packet = [

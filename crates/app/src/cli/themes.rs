@@ -1,11 +1,11 @@
-//! `kvak theme`: the files of docs/themes.md. What a theme does to the window is in `look`.
+//! `hitpad theme`: the files of docs/themes.md. What a theme does to the window is in `look`.
 
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Write as _};
 
-use kvak_library::model::Theme;
-use kvak_platform::instance::{Answer, Failure, Theme as Command, closest};
+use hitpad_library::model::Theme;
+use hitpad_platform::instance::{Answer, Failure, Theme as Command, closest};
 use serde_json::{Value, json};
 use slint::{Color, ComponentHandle};
 
@@ -48,7 +48,7 @@ pub fn broken(name: &str, text: &str) -> Failure {
     Failure::new("bad_value", format!("{name}.json: {first}{more}"))
         .with("field", "theme")
         .with("mistakes", list)
-        .hint(format!("kvak theme check {}", quoted(name)))
+        .hint(format!("hitpad theme check {}", quoted(name)))
 }
 
 impl App {
@@ -96,7 +96,7 @@ impl App {
         let near = closest(&wanted, known.iter().copied());
         let near = near.map(|near| format!(", did you mean \"{near}\"?")).unwrap_or_default();
         let failure = Failure::new("not_found", format!("there is no theme \"{name}\"{near}"));
-        Err(failure.with("allowed", known).hint("kvak theme"))
+        Err(failure.with("allowed", known).hint("hitpad theme"))
     }
 
     fn list_themes(&self) -> Value {
@@ -164,7 +164,7 @@ impl App {
         let path = dir.join(format!("{name}.json"));
         if self.themes().iter().any(|known| known.to_lowercase() == name) {
             let why = format!("there is a theme \"{name}\" already: {}", path.display());
-            return Err(Failure::new("bad_value", why).hint(format!("kvak theme use {name}")));
+            return Err(Failure::new("bad_value", why).hint(format!("hitpad theme use {name}")));
         }
         let text = self.with_a_window(|a| a.present_look(&title))?;
         let write = || -> io::Result<()> {

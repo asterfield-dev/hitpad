@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""kvak translations. Strings live in the code in English, translations in crates/app/lang.
+"""hitpad translations. Strings live in the code in English, translations in crates/app/lang.
 
     scripts/i18n.py                 check all languages, an error fails CI
     scripts/i18n.py update          collect strings from the code and update the .po files
     scripts/i18n.py new cs Čeština  add a new language
-    scripts/i18n.py linux FILE      the kvak.desktop shortcut in all languages
+    scripts/i18n.py linux FILE      the hitpad.desktop shortcut in all languages
     scripts/i18n.py macos DIR       Info.plist and *.lproj in all languages (DIR: Contents)
     scripts/i18n.py windows FILE    installer strings for NSIS
 
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LANG = ROOT / "crates/app/lang"
 UI = ROOT / "crates/app/ui"
-DESKTOP = ROOT / "assets/linux/kvak.desktop"
+DESKTOP = ROOT / "assets/linux/hitpad.desktop"
 PLIST = ROOT / "assets/macos/Info.plist"
 SETUP = ROOT / "assets/windows/setup.nsi"
 
@@ -53,7 +53,7 @@ NSIS = {
 }
 APPLE = {"zh_CN": "zh-Hans", "zh_TW": "zh-Hant"}
 # These words must not be translated.
-NAMES = ["kvak", "Discord", "VB-CABLE", "Kvak Microphone"]
+NAMES = ["hitpad", "Discord", "VB-CABLE", "Hitpad Microphone"]
 
 
 class Entry:
@@ -202,7 +202,7 @@ def plural_count(header):
 
 
 def languages():
-    return {file.parent.parent.name: file for file in sorted(LANG.glob("*/LC_MESSAGES/kvak.po"))}
+    return {file.parent.parent.name: file for file in sorted(LANG.glob("*/LC_MESSAGES/hitpad.po"))}
 
 
 # ---- Commands ----
@@ -229,7 +229,7 @@ def update():
 
 
 def new(code, name):
-    file = LANG / code / "LC_MESSAGES/kvak.po"
+    file = LANG / code / "LC_MESSAGES/hitpad.po"
     if file.exists():
         sys.exit(f"{file} already exists")
     header = (

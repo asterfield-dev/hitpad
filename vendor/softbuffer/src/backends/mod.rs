@@ -3,7 +3,7 @@ use raw_window_handle::HasDisplayHandle;
 
 #[cfg(target_os = "android")]
 pub(crate) mod android;
-// kvak: macOS uses `iosurface` in place of `cg`, other Apple platforms keep the old path.
+// hitpad: macOS uses `iosurface` in place of `cg`, other Apple platforms keep the old path.
 #[cfg(all(target_vendor = "apple", not(target_os = "macos")))]
 pub(crate) mod cg;
 #[cfg(target_os = "macos")]

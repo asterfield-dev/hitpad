@@ -37,7 +37,7 @@ pub fn detect(mic: Option<&str>) -> State {
     }
 }
 
-/// The microphones, where the default is the one chosen in kvak, if it is connected.
+/// The microphones, where the default is the one chosen in hitpad, if it is connected.
 fn microphones(chosen: Option<&str>) -> windows::core::Result<Vec<effect::Microphone>> {
     let mut mics = effect::microphones()?;
     choose(&mut mics, chosen);
@@ -206,7 +206,7 @@ fn program(pid: u32) -> Option<String> {
     Some(file.strip_suffix(".exe").unwrap_or(file).to_owned())
 }
 
-/// The effect goes into the microphone chosen in kvak or the one that programs take by
+/// The effect goes into the microphone chosen in hitpad or the one that programs take by
 /// themselves, and again into those that have it.
 pub fn install(mic: Option<&str>) -> Result<(), Error> {
     let mut mics = microphones(mic).map_err(|error| Reason::NoDeviceList(error.to_string()))?;
@@ -226,7 +226,7 @@ impl From<Failure> for Error {
     fn from(failure: Failure) -> Self {
         match failure {
             Failure::Cancelled => Self::Cancelled,
-            Failure::NoPayload => Self::PayloadMissing("kvak_apo.dll".into()),
+            Failure::NoPayload => Self::PayloadMissing("hitpad_apo.dll".into()),
             Failure::NotLoaded => Self::DeviceNotAppeared,
             Failure::NoMicrophone => Self::NoMicrophone,
             other => Self::Failed(other.to_string()),

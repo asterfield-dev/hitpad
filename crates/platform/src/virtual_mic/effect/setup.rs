@@ -9,7 +9,7 @@ use std::os::windows::io::FromRawHandle;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use kvak_dsp::link::{ENDPOINT_EFFECT, RAW_EFFECT, STREAM_EFFECT, VERSION, blank};
+use hitpad_dsp::link::{ENDPOINT_EFFECT, RAW_EFFECT, STREAM_EFFECT, VERSION, blank};
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, ERROR_INVALID_DATA, GENERIC_WRITE, HLOCAL};
 use windows::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -32,9 +32,9 @@ const MICROPHONES: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const EFFECTS: &str = r"SOFTWARE\Classes\AudioEngine\AudioProcessingObjects";
 /// What stood in the registry before us, one key for each microphone.
-const RECORDS: &str = r"SOFTWARE\kvak\Microphone";
-const OURS: &str = r"SOFTWARE\kvak";
-const DLL: &str = "kvak_apo.dll";
+const RECORDS: &str = r"SOFTWARE\hitpad\Microphone";
+const OURS: &str = r"SOFTWARE\hitpad";
+const DLL: &str = "hitpad_apo.dll";
 
 /// Who may read and write the memory: the audio engine, which runs as LOCAL SERVICE and on some
 /// systems in a sandbox, and people at the computer. To delete the file or to change its rights
@@ -49,7 +49,7 @@ pub fn folder() -> Result<PathBuf> {
         let raw = SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None)?;
         let path = PathBuf::from(HSTRING::from_wide(raw.as_wide()).to_os_string());
         windows::Win32::System::Com::CoTaskMemFree(Some(raw.0.cast()));
-        Ok(path.join("Kvak Microphone"))
+        Ok(path.join("Hitpad Microphone"))
     }
 }
 
@@ -413,9 +413,9 @@ fn cleaner_of_windows() -> Result<Option<String>> {
 
 fn register(dll: &Path) -> Result<()> {
     for (effect, name) in [
-        (STREAM_EFFECT, "Kvak Microphone, for a program"),
-        (RAW_EFFECT, "Kvak Microphone, without processing"),
-        (ENDPOINT_EFFECT, "Kvak Microphone, at the device"),
+        (STREAM_EFFECT, "Hitpad Microphone, for a program"),
+        (RAW_EFFECT, "Hitpad Microphone, without processing"),
+        (ENDPOINT_EFFECT, "Hitpad Microphone, at the device"),
     ] {
         let id = chain::id(effect);
         let key = Key::create(&format!(r"{CLASSES}\{id}\InprocServer32"))?;
@@ -532,7 +532,7 @@ fn put_dll(folder: &Path, dll: &[u8]) -> Result<()> {
     if std::fs::read(&path).is_ok_and(|old| old == dll) {
         return Ok(());
     }
-    let new = folder.join("kvak_apo.new");
+    let new = folder.join("hitpad_apo.new");
     std::fs::write(&new, dll)?;
     move_aside(&path)?;
     Ok(std::fs::rename(&new, &path)?)

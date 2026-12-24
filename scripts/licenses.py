@@ -28,7 +28,7 @@ meta = json.loads(subprocess.check_output(args + (["--filter-platform", target[0
 own, nodes = set(meta["workspace_members"]), {n["id"]: n for n in meta["resolve"]["nodes"]}
 
 # Only what ends up in the program: dependencies of the build and of the tests do not count.
-seen, queue = set(), [p["id"] for p in meta["packages"] if p["name"] == "kvak" and p["id"] in own]
+seen, queue = set(), [p["id"] for p in meta["packages"] if p["name"] == "hitpad" and p["id"] in own]
 while queue:
     node = queue.pop()
     if node in seen:

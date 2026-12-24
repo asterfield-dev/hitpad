@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=kvak
+Name=hitpad
 GenericName=Soundboard
 Comment=Play sounds into your microphone
-Exec=kvak %F
+Exec=hitpad %F
 MimeType=audio/mpeg;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/flac;audio/x-wav;audio/wav;audio/mp4;audio/aac;audio/x-aiff;
-Icon=kvak
+Icon=hitpad
 Categories=AudioVideo;Audio;
-StartupWMClass=kvak
+StartupWMClass=hitpad

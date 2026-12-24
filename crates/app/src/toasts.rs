@@ -3,8 +3,8 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use kvak_library::Trash;
-use kvak_library::model::{Group, SoundId};
+use hitpad_library::Trash;
+use hitpad_library::model::{Group, SoundId};
 use slint::{ComponentHandle, Model, SharedString, Timer, VecModel};
 
 use crate::app::App;

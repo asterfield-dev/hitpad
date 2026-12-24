@@ -1,4 +1,4 @@
-//! The effect in the microphone of Windows, without the window of kvak.
+//! The effect in the microphone of Windows, without the window of hitpad.
 //!
 //!     microphone list
 //!     microphone install <part of a name>...   changes the system, asks for an administrator
@@ -14,7 +14,7 @@ fn main() {
 
 #[cfg(windows)]
 fn main() {
-    use kvak_platform::virtual_mic::{self, effect};
+    use hitpad_platform::virtual_mic::{self, effect};
 
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     effect::run_elevated(&args);

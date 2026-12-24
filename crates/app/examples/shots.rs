@@ -235,7 +235,7 @@ const SCENES: &[Scene] = &[
         let stage = full(SMALL);
         let banner = stage.ui.global::<Banner>();
         banner.set_kind(BannerKind::PickInDiscord);
-        banner.set_detail("Kvak Microphone".into());
+        banner.set_detail("Hitpad Microphone".into());
         stage.wait(100);
         stage.save(&png(name));
     }),
@@ -838,7 +838,7 @@ const SCENES: &[Scene] = &[
 /// The longest notice: the list of sounds is restored, the previous file is set aside.
 fn banner_error(name: &str, size: (u32, u32)) {
     let stage = full(size);
-    let backup = "/Users/me/Library/Application Support/kvak/library.json.broken-2026-12-24-151302";
+    let backup = "/Users/me/Library/Application Support/hitpad/library.json.broken-2026-12-24-151302";
     let banner = stage.ui.global::<Banner>();
     banner.set_kind(BannerKind::Error);
     banner.set_detail(stage.ui.global::<Tr>().invoke_library_broken(23, backup.into()));

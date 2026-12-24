@@ -4,7 +4,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use common::Dir;
-use kvak_library::{Prepared, prepare};
+use hitpad_library::{Prepared, prepare};
 
 fn timed(src: &Path, dir: &Dir, best: &mut Duration) -> Prepared {
     let start = Instant::now();

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-const NAME: &str = "Kvak Microphone";
+const NAME: &str = "Hitpad Microphone";
 /// How soon to look for the sound server after it was lost. The pause doubles.
 const RECONNECT: Duration = Duration::from_millis(500);
 const RECONNECT_MAX: Duration = Duration::from_secs(60);
@@ -130,7 +130,7 @@ impl Drop for Share {
 fn session_dir() -> io::Result<PathBuf> {
     match std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|dir| dir.is_absolute()) {
         Some(dir) => {
-            let dir = dir.join("kvak");
+            let dir = dir.join("hitpad");
             crate::instance::create_private_dir(&dir)?;
             Ok(dir)
         }
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn last_copy_removes_the_devices() {
-        let path = std::env::temp_dir().join(format!("kvak-devices-{}.lock", std::process::id()));
+        let path = std::env::temp_dir().join(format!("hitpad-devices-{}.lock", std::process::id()));
         let (first, second) = (join(&path).unwrap(), join(&path).unwrap());
         assert!(!is_last(&first));
         drop(first);

@@ -33,7 +33,7 @@ window on the same system takes 15 MB.
   benchmark, the examples and the dev dependencies are removed; doctest is off because the
   examples need winit; `publish = false` and its own `[workspace]`.
 
-All changes in files that are not ours are marked with the word `kvak`.
+All changes in files that are not ours are marked with the word `hitpad`.
 
 ## What to know
 
@@ -73,7 +73,7 @@ surfaces there are.
    that version, the copy is no longer needed: delete the folder and the `[patch.crates-io]`
    line.
 2. Otherwise take the sources of the new 0.4.x from `~/.cargo/registry/src` and carry over
-   `iosurface.rs` and the places marked `kvak`. Take `Cargo.toml` from `Cargo.toml.orig`.
+   `iosurface.rs` and the places marked `hitpad`. Take `Cargo.toml` from `Cargo.toml.orig`.
 3. Check against the new `cg.rs` what `iosurface.rs` borrows from it: creating the layer, the
    observer of `bounds` and `contentsScale`.
 4. The version in `Cargo.toml` must fit what Slint requires, otherwise cargo takes softbuffer

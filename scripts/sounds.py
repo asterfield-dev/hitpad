@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""kvak starter sounds: all synthesized here, with no recordings or samples from others.
+"""hitpad starter sounds: all synthesized here, with no recordings or samples from others.
 
     python3 scripts/sounds.py                 # all six into assets/starter/*.opus
-    python3 scripts/sounds.py kvak airhorn    # only the named ones
+    python3 scripts/sounds.py croak airhorn   # only the named ones
     python3 scripts/sounds.py --wav DIR       # also uncompressed WAV for analysis
 
 Needs numpy and ffmpeg with libopus. The noise comes from a generator with a fixed seed,
@@ -141,9 +141,9 @@ def saw(freq, phase=0.0, rate=SR, top=16_000, rolloff=1.0):
 
 # --- sounds ------------------------------------------------------------------
 
-def kvak():
+def croak():
     """A frog: pulses through moving resonances, “kva” + “a-ak”."""
-    r = rng("kvak")
+    r = rng("croak")
     length = 0.64
     t = times(length)
     excite = np.zeros(len(t))
@@ -187,7 +187,7 @@ def kvak():
     body /= np.max(np.abs(body))
     body = np.tanh(1.8 * body) / np.tanh(1.8)
     body = biquad(body, "hp", 130)
-    return room(body, "kvak", wet_db=-17, rt60=0.22, tail=0.06)
+    return room(body, "croak", wet_db=-17, rt60=0.22, tail=0.06)
 
 
 def airhorn():
@@ -353,7 +353,7 @@ def trombone():
     return room(out, "trombone", wet_db=-15, rt60=0.45, tail=0.2)
 
 
-SOUNDS = {"kvak": kvak, "airhorn": airhorn, "drums": drums,
+SOUNDS = {"croak": croak, "airhorn": airhorn, "drums": drums,
           "wrong": wrong, "right": right, "trombone": trombone}
 
 
@@ -362,7 +362,7 @@ SOUNDS = {"kvak": kvak, "airhorn": airhorn, "drums": drums,
 def loudness(x):
     """Integrated loudness by BS.1770, x is (frames, channels).
 
-    As in kvak: mono plays in both ears and counts as two equal channels, so
+    As in croak: mono plays in both ears and counts as two equal channels, so
     ffmpeg ebur128 shows 3 LU less on mono files.
     """
     stages = (((1.53512485958697, -2.69169618940638, 1.19839281085285), (-1.69065929318241, 0.73248077421585)),

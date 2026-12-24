@@ -1,18 +1,18 @@
 [package]
-name = "kvak-apo"
+name = "hitpad-apo"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "The effect that adds the sounds of kvak to a microphone on Windows (APO)"
+description = "The effect that adds the sounds of hitpad to a microphone on Windows (APO)"
 
 # scripts/build-apo.sh builds and checks it.
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-kvak-dsp.workspace = true
+hitpad-dsp.workspace = true
 
 # Only for the examples: the harness and the tool for a live check. The DLL has its own declarations, and the ones made by Microsoft are
 # there to check them.

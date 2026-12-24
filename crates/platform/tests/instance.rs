@@ -6,7 +6,7 @@ use std::process::{Child, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use kvak_platform::instance::{
+use hitpad_platform::instance::{
     Acquired, Answer, Command, Error, Failure, Server, acquire_in, call_in, is_running_in,
 };
 use serde_json::{Value, json};
@@ -19,7 +19,7 @@ impl TempDir {
     fn new(name: &str) -> TempDir {
         // /tmp and not TMPDIR: the path of a socket has room for a hundred bytes on macOS.
         let base = if cfg!(unix) { PathBuf::from("/tmp") } else { std::env::temp_dir() };
-        let dir = base.join(format!("kvak-test-{}-{name}", std::process::id()));
+        let dir = base.join(format!("hitpad-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
@@ -59,7 +59,7 @@ fn works(dir: &Path) -> bool {
 /// Not a test but the body of the second process. Without the variable it does nothing.
 #[test]
 fn child_process() {
-    let Ok(dir) = std::env::var("KVAK_TEST_CHILD") else { return };
+    let Ok(dir) = std::env::var("HITPAD_TEST_CHILD") else { return };
     let dir = PathBuf::from(dir);
     // One signal for all, so that they race.
     while !dir.join("go").exists() {
@@ -84,7 +84,7 @@ fn child_process() {
 fn spawn_child(dir: &Path) -> Child {
     std::process::Command::new(std::env::current_exe().unwrap())
         .args(["child_process", "--exact", "--nocapture"])
-        .env("KVAK_TEST_CHILD", dir)
+        .env("HITPAD_TEST_CHILD", dir)
         .stdout(Stdio::null())
         .spawn()
         .unwrap()
@@ -119,17 +119,17 @@ fn second_instance_sends_commands() {
     let wrong = ask(&dir.0, &["paly", "horn"]).unwrap();
     assert_eq!(
         (&wrong["error"]["code"], &wrong["error"]["hint"]),
-        (&json!("usage"), &json!("kvak help play"))
+        (&json!("usage"), &json!("hitpad help play"))
     );
     drop(server);
-    assert!(!dir.0.join("kvak.sock").exists());
+    assert!(!dir.0.join("hitpad.sock").exists());
     // A test beside this one starts a process, and until that is up it holds what we had open.
     wait_for("the lock to go", || !is_running_in(&dir.0));
     // The place is free again.
     assert!(matches!(acquire_in(&dir.0).unwrap(), Acquired::Primary(_)));
 }
 
-/// Asking whether kvak runs takes the lock for a moment. The one that starts right then must
+/// Asking whether hitpad runs takes the lock for a moment. The one that starts right then must
 /// not give up.
 #[test]
 fn asking_does_not_stop_a_start() {
@@ -177,7 +177,7 @@ fn many_lines_and_a_client_that_left() {
     drop(server);
 }
 
-/// Who is turned away is told so. Silence means that kvak is closing, and then the other side
+/// Who is turned away is told so. Silence means that hitpad is closing, and then the other side
 /// starts a new one.
 #[test]
 fn too_many_clients_get_a_word() {
@@ -247,7 +247,7 @@ mod unix {
         // SIGKILL: nothing is cleaned up, the socket and the lock file stay.
         child.kill().unwrap();
         child.wait().unwrap();
-        let socket = dir.0.join("kvak.sock");
+        let socket = dir.0.join("hitpad.sock");
         assert!(socket.exists());
         assert!(matches!(ask(&dir.0, &["show"]), Err(Error::NotRunning)));
         let server = primary(&dir.0);
@@ -260,7 +260,7 @@ mod unix {
     fn garbage_and_silent_clients_do_not_break_the_server() {
         let dir = TempDir::new("garbage");
         let server = primary(&dir.0);
-        let socket = dir.0.join("kvak.sock");
+        let socket = dir.0.join("hitpad.sock");
         let raw = |bytes: &[u8]| {
             let mut stream = UnixStream::connect(&socket).unwrap();
             // The server may close before it has read all.
@@ -291,7 +291,7 @@ mod unix {
     fn a_slow_client_is_turned_away() {
         let dir = TempDir::new("slow");
         let server = primary(&dir.0);
-        let mut stream = UnixStream::connect(dir.0.join("kvak.sock")).unwrap();
+        let mut stream = UnixStream::connect(dir.0.join("hitpad.sock")).unwrap();
         let start = Instant::now();
         while stream.write_all(b"a").is_ok() {
             assert!(start.elapsed() < Duration::from_secs(4), "still read");
@@ -304,7 +304,7 @@ mod unix {
     #[test]
     fn folder_without_sockets_still_works() {
         let dir = TempDir::new("exfat");
-        std::fs::create_dir_all(dir.0.join("kvak.sock/x")).unwrap();
+        std::fs::create_dir_all(dir.0.join("hitpad.sock/x")).unwrap();
         let server = primary(&dir.0);
         assert!(matches!(acquire_in(&dir.0).unwrap(), Acquired::Running));
         assert!(works(&dir.0));

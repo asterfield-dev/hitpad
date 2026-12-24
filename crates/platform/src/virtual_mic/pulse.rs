@@ -1,6 +1,6 @@
 //! A connection to PulseAudio or pipewire-pulse for one question: who records from the virtual
 //! microphone. It speaks the native protocol. `pactl subscribe` would tell the same, but as a
-//! process beside kvak for all its life, with 2 MB of its own.
+//! process beside hitpad for all its life, with 2 MB of its own.
 //!
 //! A message is a header of 20 bytes and a list of values, each with its type in the first byte.
 //! The protocol is described only by the sources of PulseAudio: `pulsecore/protocol-native.c`,
@@ -79,7 +79,7 @@ impl Server {
         hello.extend((COOKIE as u32).to_be_bytes());
         hello.extend(cookie());
         server.ask(AUTH, &hello)?;
-        server.ask(SET_CLIENT_NAME, b"Ptapplication.name\0L\0\0\0\x05x\0\0\0\x05kvak\0N")?;
+        server.ask(SET_CLIENT_NAME, b"Ptapplication.name\0L\0\0\0\x05x\0\0\0\x05hitpad\0N")?;
         Ok(server)
     }
 
@@ -101,7 +101,7 @@ impl Server {
         Ok(())
     }
 
-    /// The names of those who hear what kvak plays, as far as they are known. `None`: there is
+    /// The names of those who hear what hitpad plays, as far as they are known. `None`: there is
     /// no virtual microphone.
     pub fn readers(&mut self) -> io::Result<Option<Vec<Option<String>>>> {
         let Some(microphone) = self.source(SOURCE)? else { return Ok(None) };
@@ -111,7 +111,7 @@ impl Server {
         self.ask(GET_SOURCE_OUTPUT_INFO_LIST, &[])?;
         let all = recordings(self.answer()).ok_or(ErrorKind::InvalidData)?;
         let ours = |r: &Recording| {
-            // The microphone itself stands on the output of kvak.
+            // The microphone itself stands on the output of hitpad.
             r.source == microphone.index || r.source == feed && r.module != microphone.module
         };
         let me = std::process::id().to_string();
@@ -450,7 +450,7 @@ mod tests {
         assert_eq!(all[2].module, 3);
     }
 
-    /// A sound server with one source, `kvak_microphone`, and one who records from it.
+    /// A sound server with one source, `hitpad_microphone`, and one who records from it.
     fn serve(mut socket: UnixStream) {
         let message = |command: u32, tag: u32, rest: &[u8]| {
             let body = [&number(command), &number(tag), rest].concat();

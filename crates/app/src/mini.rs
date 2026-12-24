@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use kvak_engine::Playing;
-use kvak_library::model::Sound;
+use hitpad_engine::Playing;
+use hitpad_library::model::Sound;
 use slint::winit_030::winit::dpi::PhysicalPosition;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -41,7 +41,7 @@ impl App {
             return;
         }
         if let Err(e) = self.open_mini(anchor) {
-            eprintln!("kvak: cannot open the mini panel: {e}");
+            eprintln!("hitpad: cannot open the mini panel: {e}");
         }
     }
 
@@ -52,7 +52,7 @@ impl App {
             return mini.window.invoke_open_menu();
         }
         if let Err(e) = self.open_mini(Some(anchor)) {
-            eprintln!("kvak: cannot open the mini panel: {e}");
+            eprintln!("hitpad: cannot open the mini panel: {e}");
         }
         if let Some(mini) = &mut self.mini {
             mini.menu = true;
@@ -125,7 +125,7 @@ impl App {
             }
         });
         if let Err(e) = mini.window.show() {
-            eprintln!("kvak: cannot show the mini panel: {e}");
+            eprintln!("hitpad: cannot show the mini panel: {e}");
         }
         window.with_winit_window(shell::focus_mini);
         if mini.menu {

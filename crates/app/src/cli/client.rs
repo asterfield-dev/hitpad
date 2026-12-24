@@ -1,20 +1,20 @@
-//! The side that asks: finds the running kvak or starts it, and prints what it says. Nothing
-//! here needs a window, so `kvak.com`, the program for the console of Windows, is made of it.
+//! The side that asks: finds the running hitpad or starts it, and prints what it says. Nothing
+//! here needs a window, so `hitpad.com`, the program for the console of Windows, is made of it.
 
 use std::io::{IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use kvak_platform::instance::{
+use hitpad_platform::instance::{
     self, ArgsError, COMMON, Cli, Command, Failure, Line, Output, Spec, call_in, exit_code, start_in,
 };
-use kvak_platform::paths;
+use hitpad_platform::paths;
 use serde_json::{Map, Value, json};
 
 use super::{fields, skill, text};
 
-/// How long a kvak that was started may take to answer.
+/// How long a hitpad that was started may take to answer.
 const START: Duration = Duration::from_secs(5);
 
 /// What agents put into the environment of the programs they run.
@@ -43,9 +43,9 @@ pub fn typed() -> bool {
         || std::io::stderr().is_terminal()
 }
 
-/// `--json` and `--text`, then `KVAK_OUTPUT`.
+/// `--json` and `--text`, then `HITPAD_OUTPUT`.
 fn asked(flag: Option<Output>) -> Option<Output> {
-    flag.or_else(|| match std::env::var("KVAK_OUTPUT").ok()?.trim() {
+    flag.or_else(|| match std::env::var("HITPAD_OUTPUT").ok()?.trim() {
         "json" => Some(Output::Json),
         "text" => Some(Output::Text),
         _ => None,
@@ -70,7 +70,7 @@ pub fn run(line: Line) -> ExitCode {
     match &line.cli {
         Cli::Version => {
             let version = env!("CARGO_PKG_VERSION");
-            plain(format!("kvak {version}"), json!({ "version": version }))
+            plain(format!("hitpad {version}"), json!({ "version": version }))
         }
         Cli::Help(None) => plain(text::help(), help_data(instance::COMMANDS)),
         Cli::Help(Some(spec)) => plain(text::help_of(spec), help_data(std::slice::from_ref(*spec))),
@@ -88,7 +88,7 @@ pub fn run(line: Line) -> ExitCode {
     }
 }
 
-/// `kvak` alone.
+/// `hitpad` alone.
 pub fn show() -> ExitCode {
     let args = ["show".into()];
     let out = output(None);
@@ -152,13 +152,13 @@ fn talk(
                 return Ok(instance::line(&Ok(Value::Null)));
             }
             line = call.next(patience).map_err(|error| match error {
-                instance::Error::Closed => Failure::new("not_running", "kvak has closed"),
+                instance::Error::Closed => Failure::new("not_running", "hitpad has closed"),
                 error => explain(error, command),
             })?;
         }
-        // Whoever closed kvak may want to replace its files right away.
+        // Whoever closed hitpad may want to replace its files right away.
         if *command == Command::Quit && line.starts_with("{\"ok\":true") && !call.until_closed(START) {
-            return Err(Failure::new("busy", "kvak is closing, but takes long").hint("kvak status"));
+            return Err(Failure::new("busy", "hitpad is closing, but takes long").hint("hitpad status"));
         }
         return Ok(line);
     }
@@ -179,11 +179,11 @@ fn explain(error: instance::Error, command: &Command) -> Failure {
     let message = error.to_string();
     match error {
         instance::Error::NotRunning if *command == Command::Status => {
-            Failure::new("not_running", message).hint("kvak doctor")
+            Failure::new("not_running", message).hint("hitpad doctor")
         }
         instance::Error::NotRunning => Failure::new("not_running", message),
         instance::Error::Timeout | instance::Error::Closed => {
-            Failure::new("busy", message).hint("kvak status")
+            Failure::new("busy", message).hint("hitpad status")
         }
         instance::Error::TooLong => Failure::usage(message),
         instance::Error::BadReply | instance::Error::Io(_) => Failure::new("failed", message),
@@ -198,7 +198,7 @@ fn mark_started(line: &str) -> Option<String> {
 /// Prints the last line. `name`: the command, its answer has its own form in text.
 fn finish(name: &str, out: Output, line: &str, started: bool) -> ExitCode {
     let Ok(answer) = serde_json::from_str::<Value>(line) else {
-        eprintln!("kvak: unexpected answer: {line}");
+        eprintln!("hitpad: unexpected answer: {line}");
         return ExitCode::FAILURE;
     };
     let error = answer.get("error");
@@ -210,7 +210,7 @@ fn finish(name: &str, out: Output, line: &str, started: bool) -> ExitCode {
         }
         Output::Text => {
             if started {
-                eprintln!("Started kvak in the tray.");
+                eprintln!("Started hitpad in the tray.");
             }
             match error {
                 Some(error) => eprintln!("{}", text::clean(&text::failure(error))),
@@ -229,7 +229,7 @@ fn finish(name: &str, out: Output, line: &str, started: bool) -> ExitCode {
     ExitCode::from(code)
 }
 
-/// `false`: nobody reads any more, as after `kvak watch | head -1`.
+/// `false`: nobody reads any more, as after `hitpad watch | head -1`.
 fn say(line: &str) -> bool {
     let mut stdout = std::io::stdout().lock();
     writeln!(stdout, "{line}").and_then(|()| stdout.flush()).is_ok()

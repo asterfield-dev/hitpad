@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
-use kvak_dsp::{FLOOR_DB, RATE};
-use kvak_engine::{PlayMode, Playing, Press, Route, Voice};
-use kvak_library::model::{Sound, SoundId};
-use kvak_library::{ImportError, Loudness, Peaks, Prepared};
-use kvak_platform::hotkeys::Action;
+use hitpad_dsp::{FLOOR_DB, RATE};
+use hitpad_engine::{PlayMode, Playing, Press, Route, Voice};
+use hitpad_library::model::{Sound, SoundId};
+use hitpad_library::{ImportError, Loudness, Peaks, Prepared};
+use hitpad_platform::hotkeys::Action;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
@@ -143,7 +143,7 @@ impl App {
         }
         let tmp = self.lib.tmp_dir();
         std::thread::spawn(move || {
-            let result = kvak_library::prepare(&path, &tmp, &mut |part| {
+            let result = hitpad_library::prepare(&path, &tmp, &mut |part| {
                 post(move |a| a.show_progress(turn, part));
                 !cancel.load(Relaxed)
             });
@@ -272,7 +272,7 @@ impl App {
         // The library does not keep the edges of the silence: look for them again.
         let turn = self.editing.turn;
         std::thread::spawn(move || {
-            let Ok(range) = kvak_library::find_sound(&wav) else { return };
+            let Ok(range) = hitpad_library::find_sound(&wav) else { return };
             post(move |a| {
                 if turn == a.editing.turn
                     && let Some(draft) = &mut a.editing.draft
@@ -369,7 +369,7 @@ impl App {
         }
         let (turn, wav) = (self.editing.turn, draft.wav.clone());
         std::thread::spawn(move || {
-            let Ok(loudness) = kvak_library::measure(&wav, range.clone()) else { return };
+            let Ok(loudness) = hitpad_library::measure(&wav, range.clone()) else { return };
             post(move |a| a.draft_measured(turn, range, loudness));
         });
         self.show_loudness();
@@ -451,7 +451,7 @@ impl App {
             }
             None => {
                 if draft.sound.lufs <= FLOOR_DB
-                    && let Ok(l) = kvak_library::measure(&draft.wav, draft.sound.start..draft.sound.end)
+                    && let Ok(l) = hitpad_library::measure(&draft.wav, draft.sound.start..draft.sound.end)
                 {
                     (draft.sound.lufs, draft.sound.peak_db) = (l.lufs, l.peak_db);
                 }
@@ -691,8 +691,8 @@ pub fn explain(tr: &ui::Tr, error: &ImportError, name: &str) -> SharedString {
 pub mod tests {
     use super::*;
     use crate::mic::VirtualMic;
-    use kvak_engine::{DeviceChoice, Engine, EngineConfig, MixParams, VirtualOut};
-    use kvak_library::Library;
+    use hitpad_engine::{DeviceChoice, Engine, EngineConfig, MixParams, VirtualOut};
+    use hitpad_library::Library;
     use slint::PlatformError;
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use slint::platform::{Platform, WindowAdapter};
@@ -706,7 +706,7 @@ pub mod tests {
     impl Home {
         pub fn new() -> Self {
             static NEXT: AtomicU32 = AtomicU32::new(0);
-            let name = format!("kvak-app-{}-{}", std::process::id(), NEXT.fetch_add(1, Relaxed));
+            let name = format!("hitpad-app-{}-{}", std::process::id(), NEXT.fetch_add(1, Relaxed));
             let path = std::env::temp_dir().join(name);
             fs::create_dir_all(&path).unwrap();
             Self(path)
@@ -736,7 +736,7 @@ pub mod tests {
     }
 
     pub fn tone(home: &Home, name: &str) -> Prepared {
-        kvak_library::prepare(&home.file(name), &home.0.join("tmp"), &mut |_| true).unwrap()
+        hitpad_library::prepare(&home.file(name), &home.0.join("tmp"), &mut |_| true).unwrap()
     }
 
     struct Headless;
@@ -747,7 +747,7 @@ pub mod tests {
         }
     }
 
-    /// kvak with a window that is nowhere and without a single device. What its threads send comes
+    /// hitpad with a window that is nowhere and without a single device. What its threads send comes
     /// to nobody: there is no loop of events.
     pub fn app(home: &Home) -> App {
         // Every test has a thread of its own, and Slint a platform for each.

@@ -1,12 +1,12 @@
 [package]
-name = "kvak-driver"
+name = "hitpad-driver"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "The virtual microphone of kvak for macOS (AudioServerPlugIn)"
+description = "The virtual microphone of hitpad for macOS (AudioServerPlugIn)"
 
-# scripts/build-driver.sh builds it and packs it into Kvak.driver.
+# scripts/build-driver.sh builds it and packs it into Hitpad.driver.
 [lib]
 crate-type = ["cdylib"]

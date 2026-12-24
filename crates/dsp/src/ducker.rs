@@ -183,7 +183,7 @@ impl Ducker {
     /// What is playing now in the headphones or speakers, mono. Needed so that the echo
     /// is not taken for a voice.
     pub fn set_reference(&mut self, sounds: &[f32]) {
-        // Nothing is computed in silence: kvak is almost always in it.
+        // Nothing is computed in silence: hitpad is almost always in it.
         if sounds.iter().all(|&x| x == 0.0) {
             return;
         }

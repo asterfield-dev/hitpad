@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file is for coding agents working on kvak, a soundboard for macOS, Windows and Linux.
+This file is for coding agents working on hitpad, a soundboard for macOS, Windows and Linux.
 What it does is in [`README.md`](README.md), how it is built in
 [`docs/architecture.md`](docs/architecture.md). Read the second before changing the engine.
 
@@ -18,11 +18,11 @@ What it does is in [`README.md`](README.md), how it is built in
 - `library`, `engine` and `platform` do not depend on each other. What joins them goes into
   `app`.
 - `vendor/softbuffer` and `vendor/opus-decoder` are changed copies of other projects. Keep
-  changes there small, mark them with `kvak` and describe them in the `KVAK.md` of each.
-- `assets/icon.*`, `assets/macos/kvak.icon`, `assets/macos/dmg`, `assets/starter` and
+  changes there small, mark them with `hitpad` and describe them in the `HITPAD.md` of each.
+- `assets/icon.*`, `assets/macos/hitpad.icon`, `assets/macos/dmg`, `assets/starter` and
   `crates/app/ui/fonts` are made by scripts in `scripts/`. Change the script, not the file.
 - `scripts/install.sh` and `scripts/install.ps1` are run by people straight from `main`: what
-  is pushed there is live. `packaging/` is for Homebrew and Scoop.
+  is pushed there is live.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
   the look and the motion of the window, `docs/themes.md` about the file of a theme,
   `docs/agents.md` about the commands.
@@ -33,13 +33,13 @@ A mistake here is a click in somebody's call.
 
 - In a callback of a device do not allocate, free, lock, wait, log, read a file or panic.
   That covers all that `Mixer`, `Pump`, `Ducker`, `Limiter` and the bridges do for a block.
-- What has finished playing goes to `kvak-io` as `Trash` and is dropped there.
+- What has finished playing goes to `hitpad-io` as `Trash` and is dropped there.
 - A parameter that changes the sound is smoothed. A jump of a gain is heard as a click.
 - Inside there is one format: 48 kHz, `f32`, interleaved stereo. Never change the rate or
   the format of a device of the person.
 - Do not open the microphone without a reason listed in `plan` (`crates/engine/src/control.rs`).
   A Bluetooth headset then goes into its call mode.
-- An idle kvak draws no frames and runs no timers that are not needed. Memory in the tray
+- An idle hitpad draws no frames and runs no timers that are not needed. Memory in the tray
   and the load when idle are features: measure before and after a change that can touch them.
 
 ## The Driver
@@ -59,13 +59,13 @@ A mistake here is a click in somebody's call.
   programs, a running call too. The same goes for the **Install** button, for `sudo` in any
   form, and for `scripts/check-windows.sh` on somebody's own Windows.
 - Never ask for a password or type one.
-- Never start kvak on the library of the person. Give it an empty folder:
-  `KVAK_HOME=$(mktemp -d)`. It still plays sounds and opens the microphone, so ask first.
+- Never start hitpad on the library of the person. Give it an empty folder:
+  `HITPAD_HOME=$(mktemp -d)`. It still plays sounds and opens the microphone, so ask first.
 - Never print or commit a secret: a signing identity, a certificate, a token, `.env`, the
   content of `instance.port`. No personal data in the repository either: no names, mail
   addresses, home folders or addresses of servers, also not in tests and screenshots.
-- Never add network access to the program: no telemetry, no check for updates, no downloads. That is a
-  decision of the owner.
+- Never add network access to the program: no telemetry, no check for updates, no downloads.
+  That is a decision of the owner.
 - Never add a recording made by somebody else. The starter sounds are synthesized by
   `scripts/sounds.py`.
 - Do not put the installer of VB-CABLE into a release without a decision of the owner. Its
@@ -134,10 +134,10 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 scripts/i18n.py
-scripts/build-driver.sh --check                       # after a change in crates/driver, on macOS
-scripts/build-apo.sh --check                          # after a change in crates/apo, on Windows or with Wine
-cargo run -p kvak --example checks                    # mouse and keys in the window, without a window
-cargo run -p kvak --example shots -- "$(mktemp -d)"   # pictures of all screens, to look at
+scripts/build-driver.sh --check                      # after a change in crates/driver, on macOS
+scripts/build-apo.sh --check                         # after a change in crates/apo, on Windows or with Wine
+cargo run -p hitpad --example checks                  # mouse and keys in the window, without a window
+cargo run -p hitpad --example shots -- "$(mktemp -d)" # pictures of all screens, to look at
 ```
 
 - The tests of the import need `ffmpeg` and are skipped without it.

@@ -26,7 +26,7 @@ fn languages() {
     println!("cargo:rerun-if-changed=lang");
     let mut list = vec![("English".to_owned(), "en".to_owned())];
     for entry in std::fs::read_dir("lang").expect("no lang folder").flatten() {
-        let file = entry.path().join("LC_MESSAGES/kvak.po");
+        let file = entry.path().join("LC_MESSAGES/hitpad.po");
         let Ok(text) = std::fs::read_to_string(&file) else { continue };
         println!("cargo:rerun-if-changed={}", file.display());
         let name = text.lines().find_map(|l| l.strip_prefix("\"X-Language-Name: ")?.strip_suffix("\\n\""));
@@ -42,7 +42,7 @@ fn languages() {
         .expect("cannot write the list of languages");
 }
 
-/// The icon, the version and the manifest inside kvak.exe.
+/// The icon, the version and the manifest inside hitpad.exe.
 fn windows_resources() {
     let asset = |name: &str| {
         let path = format!("{}/../../assets/{name}", env("CARGO_MANIFEST_DIR"));
@@ -51,16 +51,16 @@ fn windows_resources() {
     };
     let result = winresource::WindowsResource::new()
         .set_icon(&asset("icon.ico"))
-        .set_manifest_file(&asset("windows/kvak.manifest"))
+        .set_manifest_file(&asset("windows/hitpad.manifest"))
         .set("CompanyName", "Asterfield")
         .set("LegalCopyright", "Copyright 2026 Asterfield")
-        .set("OriginalFilename", "kvak.exe")
-        .compile_for("kvak");
+        .set("OriginalFilename", "hitpad.exe")
+        .compile_for("hitpad");
     match result {
         // `cargo check` for msvc on a Mac or Linux: llvm-rc may be missing, and no finished
         // program comes out of this anyway.
         Err(error) if env("CARGO_CFG_TARGET_ENV") == "msvc" && !cfg!(windows) => {
-            println!("cargo:warning=kvak.exe will have no icon and no manifest: {error}");
+            println!("cargo:warning=hitpad.exe will have no icon and no manifest: {error}");
         }
         result => result.expect("the Windows resources did not build"),
     }

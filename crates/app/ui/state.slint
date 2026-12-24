@@ -9,10 +9,10 @@
 // - Text that Rust puts together is taken from `Tr` in strings.slint.
 import { Colors, Theme, ThemeMode } from "theme.slint";
 
-// The order is that of PlayMode in kvak-library.
+// The order is that of PlayMode in hitpad-library.
 export enum PlayMode { restart, overlap, toggle, pause, hold }
 
-// The state of a device, as Link in kvak-engine.
+// The state of a device, as Link in hitpad-engine.
 export enum LinkState { off, starting, ok, lost, denied }
 
 export struct Pad {
@@ -96,7 +96,7 @@ export global Pads {
 
 // The bottom panel.
 export global Mixer {
-    // The voice goes to the others through kvak. False with MicSetup.inline: the voice goes by
+    // The voice goes to the others through hitpad. False with MicSetup.inline: the voice goes by
     // itself, and there is nothing to switch off or to make louder.
     in property <bool> has-voice: true;
     in-out property <bool> mic-on: true;
@@ -162,10 +162,10 @@ export global Mini {
     callback drag();
 }
 
-// How the microphone of kvak gets into this system.
-// builtin: by itself, nothing to install (Linux). driver: kvak installs it (macOS).
+// How the microphone of hitpad gets into this system.
+// builtin: by itself, nothing to install (Linux). driver: hitpad installs it (macOS).
 // download: a person installs VB-CABLE (Windows).
-// inline: kvak puts the sounds into the real microphone (Windows): one press, and nothing to
+// inline: hitpad puts the sounds into the real microphone (Windows): one press, and nothing to
 // change in Discord. driver-name is then the name of that microphone.
 export enum MicSetup { builtin, driver, download, inline }
 
@@ -181,7 +181,7 @@ export global Setup {
     // The test sound is playing; a person started it and it has played to the end.
     in property <bool> testing;
     in property <bool> output-tested;
-    // Somebody listens to the microphone of kvak. listener: the program, empty if the system does not tell.
+    // Somebody listens to the microphone of hitpad. listener: the program, empty if the system does not tell.
     in property <bool> heard;
     in property <string> listener;
     // There is a reason to offer the starter sounds (false when the library is not empty any more).
@@ -344,7 +344,7 @@ export struct SoundHotkey {
     hotkey: Hotkey,
 }
 
-// One character of the ducking, as Settings in kvak-library.
+// One character of the ducking, as Settings in hitpad-library.
 export struct DuckShape {
     // How much quieter, above zero.
     depth-db: float,
@@ -372,15 +372,15 @@ export global Prefs {
 
     // Devices
     in property <DriverState> driver: DriverState.missing;
-    // The name of the microphone for Discord: "Kvak Microphone", "CABLE Output" or, with
+    // The name of the microphone for Discord: "Hitpad Microphone", "CABLE Output" or, with
     // MicSetup.inline, the own microphone of the person. Empty: the one of the system.
-    in property <string> driver-name: "Kvak Microphone";
+    in property <string> driver-name: "Hitpad Microphone";
     in property <string> driver-error;
     // What there is to know though nothing has failed, whole sentences. See Tr.driver-note.
     in property <string> driver-note;
     callback driver-install();
     callback driver-remove();
-    // VB-CABLE works, and here kvak could do without it: MicSetup.inline is `missing` while it can be
+    // VB-CABLE works, and here hitpad could do without it: MicSetup.inline is `missing` while it can be
     // turned on. `unsupported`: there is nothing to offer.
     in property <DriverState> inline: DriverState.unsupported;
     callback inline-install();

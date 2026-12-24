@@ -4,11 +4,11 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering::{Acquire, Relaxed};
 
-use kvak_dsp::RATE;
-use kvak_dsp::bridge::{BridgeRx, BridgeTx};
-use kvak_dsp::resample::{Quality, Resampler};
-use kvak_dsp::ring::Consumer;
-use kvak_dsp::smooth::{Smooth, Tail};
+use hitpad_dsp::RATE;
+use hitpad_dsp::bridge::{BridgeRx, BridgeTx};
+use hitpad_dsp::resample::{Quality, Resampler};
+use hitpad_dsp::ring::Consumer;
+use hitpad_dsp::smooth::{Smooth, Tail};
 
 use crate::mixer::{Mixer, Trash, discard};
 use crate::shared::{Handoff, Lead, Shared};
@@ -16,7 +16,7 @@ use crate::shared::{Handoff, Lead, Shared};
 /// The largest piece the leading device asks for at once.
 const PULL: usize = 1024;
 
-/// What changed in the connections. Comes from `kvak-control`.
+/// What changed in the connections. Comes from `hitpad-control`.
 pub enum Patch {
     Mic(Option<Box<BridgeRx>>),
     Monitor(Option<Box<BridgeTx>>),
