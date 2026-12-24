@@ -117,7 +117,20 @@ refuses a tag that says something else.
 | `hitpad-<version>-linux-x86_64.tar.gz` | `scripts/bundle-linux.sh` | Ubuntu 22.04, so that it runs with glibc 2.35 and later |
 
 Each has `LICENSES.txt`, put together by `scripts/licenses.py`. The workflow adds
-`SHA256SUMS`, and it never replaces the files of a published release.
+`SHA256SUMS` and `SIGNATURES`, and it never replaces the files of a published release.
+
+**The key of the updates.** An installed hitpad takes an update only with the signature of hitpad on
+it. `scripts/sign-update.sh` writes the signatures of all files into `SIGNATURES`; the public half
+of the key is `assets/update.pub` and is built into the program. The private half is the secret
+`UPDATE_KEY`, the text of a PEM file. Without it the workflow stops before it publishes.
+
+- Keep the secret in the environment `release` of the repository, limited to tags `v*`, with a person who
+  has to approve. Whoever has the key and can publish a release runs code on every computer
+  with hitpad.
+- Keep a copy outside GitHub, which does not show a secret again. With the key lost nobody gets an
+  update: each person would have to install a build with a new key by hand.
+- To try an update out, build with a key of your own, its public half in `HITPAD_UPDATE_KEY`, sign with
+  the same variable set, and serve the files as described below, with `api` and `latest`.
 
 **Signing on macOS.** `scripts/bundle-macos.sh` reads two variables:
 
@@ -145,7 +158,9 @@ they are not there:
 `main`, ask GitHub for the newest stable release (or the newest pre-release while there is no
 stable one) and need nothing from a release but its files and `SHA256SUMS`. To try them on files
 of your own, serve a folder with `download/v<version>/` in it and set `HITPAD_RELEASES` to its
-address and `HITPAD_VERSION`.
+address and `HITPAD_VERSION`. hitpad itself reads `HITPAD_RELEASES` too: a stable build follows
+`latest`, which has to lead to `tag/v<version>`, a pre-release reads `api`, a list like the one of
+`api.github.com`.
 
 **Pictures.** The icon, the disk image and the starter sounds are in the repository, a build
 does not draw them. After a change run `scripts/icon.py`, `scripts/dmg.py` or
@@ -159,8 +174,10 @@ went wrong, and say in its notes which version to leave.
 A version that was published is a fact about what existed. Rewriting it makes
 every other record of it wrong.
 
-People have the program on their own machines, so there is no way to roll them back. That is
-the reason to run a pre-release in real calls before the stable tag.
+People have the program on their own machines, so there is no way to roll them back. And they get
+a new version within a day, without a press: a stable version that does not start leaves them
+without the program that would bring the next one. That is the reason to run a pre-release in real
+calls, and to let it update itself once, before the stable tag.
 
 ## Verification
 
@@ -180,6 +197,7 @@ skipped without it, so a run without ffmpeg does not verify a release.
 For `beta` and stable also, on each system, by a person:
 
 - the file from the release page installs, starts and uninstalls;
+- the version before finds this one and installs it by itself (`hitpad update`);
 - the first page sets up the virtual microphone, on macOS over the driver of the version
   before as well;
 - the other side of a Discord call hears the voice and a sound, and the sound gets quieter
