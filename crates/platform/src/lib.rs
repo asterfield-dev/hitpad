@@ -8,4 +8,5 @@ pub mod install;
 pub mod instance;
 pub mod paths;
 pub mod system;
+pub mod update;
 pub mod virtual_mic;

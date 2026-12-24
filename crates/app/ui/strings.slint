@@ -54,6 +54,20 @@ export global Fmt {
 // Translations for the text the controller puts together: ui.global::<Tr>().invoke_undo().
 export global Tr {
     public pure function undo() -> string { return @tr("button, brings a deleted sound back" => "Undo"); }
+    // i18n: hitpad has updated itself, {} is the number of the new version.
+    public pure function updated(version: string) -> string { return @tr("hitpad is now {}", version); }
+    // Why there is no new version: 0 the signature is not ours, 1 no curl, 2 the installer was
+    // cut short, 3 detail as it is.
+    public pure function update-error(kind: int, detail: string) -> string {
+        // i18n: Why an update was not installed, it follows a colon.
+        if kind == 0 { return @tr("the file is not signed by hitpad"); }
+        // i18n: curl is a program. Why there is no update, it follows a colon.
+        if kind == 1 { return @tr("curl is missing"); }
+        // i18n: Why an update was not installed, it follows a colon.
+        if kind == 2 { return @tr("the installer did not finish"); }
+        return detail;
+    }
+    public pure function whats-new() -> string { return @tr("button, opens the page about a new version" => "What's new"); }
     // i18n: A sound was deleted, {} is its name.
     public pure function sound-removed(name: string) -> string { return @tr("“{}” deleted", name); }
     // i18n: {} is the name of the group.

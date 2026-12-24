@@ -45,6 +45,8 @@ pub struct Requests {
     pub reopen: fn(),
     /// Files from "Open With" or dropped on the icon in the Dock.
     pub open: fn(Vec<PathBuf>),
+    /// Cmd+Q, "Quit" in the menu bar.
+    pub quit: fn(),
 }
 
 thread_local! {
@@ -64,6 +66,11 @@ define_class!(
         #[unsafe(method(starting:))]
         fn starting(&self, _: &NSNotification) {
             self.listen();
+        }
+
+        #[unsafe(method(quit:))]
+        fn quit(&self, _: Option<&NSObject>) {
+            (self.ivars().quit)();
         }
 
         #[unsafe(method(reopen:reply:))]
@@ -145,6 +152,36 @@ pub fn listen(requests: Requests) {
         );
     }
     HANDLER.with(|h| *h.borrow_mut() = Some(this));
+}
+
+/// The item "Quit" of winit ends the process on the spot. After this it does what "Quit" in our own
+/// menus does. The end of the session and the menu in the Dock go another way and stay as they are.
+/// The menu bar is there once the loop runs.
+pub fn take_over_quit() {
+    let Some(main) = MainThreadMarker::new() else { return };
+    let app = NSApplication::sharedApplication(main);
+    let none: Option<&NSObject> = None;
+    HANDLER.with_borrow(|handler| {
+        let Some(handler) = handler else { return };
+        // SAFETY: plain questions to the menus of AppKit, whose methods and types these are; an
+        // index comes from the menu it is used on. `HANDLER` keeps the target alive.
+        unsafe {
+            let bar: Option<Retained<NSObject>> = msg_send![&app, mainMenu];
+            let Some(bar) = bar else { return };
+            let count: isize = msg_send![&bar, numberOfItems];
+            for at in 0..count {
+                let item: Retained<NSObject> = msg_send![&bar, itemAtIndex: at];
+                let menu: Option<Retained<NSObject>> = msg_send![&item, submenu];
+                let Some(menu) = menu else { continue };
+                let at: isize = msg_send![&menu, indexOfItemWithTarget: none, andAction: sel!(terminate:)];
+                if at >= 0 {
+                    let item: Retained<NSObject> = msg_send![&menu, itemAtIndex: at];
+                    let () = msg_send![&item, setTarget: &**handler];
+                    let () = msg_send![&item, setAction: sel!(quit:)];
+                }
+            }
+        }
+    });
 }
 
 /// The files hitpad was started with. Those that come later go to `Requests::open`.

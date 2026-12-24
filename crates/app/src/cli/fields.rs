@@ -159,6 +159,12 @@ pub const SETTINGS: &[Field] = &[
     field("compact", "compact", Kind::Switch, "Smaller tiles"),
     field("reduce_motion", "reduce_motion", Kind::Switch, "No animations"),
     field("close_to_tray", "close_to_tray", Kind::Switch, "A closed window leaves hitpad in the tray"),
+    field(
+        "updates",
+        "updates",
+        Kind::Choice(&["auto", "tell", "off"]),
+        "A newer hitpad: auto installs it when nobody hears hitpad, tell only says so, off never asks GitHub",
+    ),
     field("mini_pinned", "mini_pinned", Kind::Switch, "The mini panel stays over other windows"),
     field("start_at_login", "start_at_login", Kind::Switch, "Start hitpad in the tray at login"),
     field(

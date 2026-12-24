@@ -20,6 +20,7 @@ pub use cli::{
 pub use closest::closest;
 pub use failure::{Answer, CODES, Failure, exit_code, line};
 pub use protocol::Request;
+pub(crate) use start::launch;
 pub use start::start_in;
 #[cfg(all(unix, not(target_os = "macos")))]
 pub(crate) use transport::shared_dir;

@@ -827,13 +827,12 @@ const CHECKS: &[Check] = &[
             stage.key(Key::Escape);
         }
         let calls = log.take();
-        for call in ["test-output", "install", "finish"] {
+        // "committed" is the switch of the updates.
+        let known = ["test-output", "install", "committed", "finish"];
+        for call in known {
             assert!(calls.iter().filter(|c| *c == call).count() >= 2, "{call}: {calls:?}");
         }
-        assert!(
-            calls.iter().all(|c| ["test-output", "install", "finish"].contains(&c.as_str())),
-            "{calls:?}"
-        );
+        assert!(calls.iter().all(|c| known.contains(&c.as_str())), "{calls:?}");
         assert_eq!(stage.ui.global::<Pads>().get_query(), "");
 
         // At the first start Esc skips nothing. Later it closes.

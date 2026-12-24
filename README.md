@@ -47,7 +47,9 @@ microphone of its own. Discord, OBS and games see it in their list of devices.
 - **Sound from audio and video files**: mp3, wav, ogg, opus, flac, m4a, aac, aiff, caf,
   mp4, mov, mkv and webm.
 
-There is no account and no telemetry, and hitpad never goes online.
+There is no account and no telemetry. hitpad goes online for one thing: once a day it asks GitHub
+for the number of the newest version. A new one installs itself while nobody hears hitpad, and
+**Settings → App → Updates** turns that off.
 
 On an Apple Silicon Mac the release build takes 15 MB of memory in the tray, 31 MB with
 the window open, and about 0.2% of the CPU when idle.
@@ -57,7 +59,7 @@ the window open, and about 0.2% of the CPU when idle.
 ## Install
 
 There is no release yet. Until the first one, [build it from source](#build-it). After it, one
-line installs hitpad, and the same line updates it.
+line installs hitpad, and from then on hitpad updates itself.
 
 macOS and Linux:
 

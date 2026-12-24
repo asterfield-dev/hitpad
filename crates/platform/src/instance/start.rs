@@ -26,7 +26,7 @@ pub fn start_in(dir: &Path, patience: Duration) -> Result<(), String> {
     let log = dir.join(LOG);
     let started = program().and_then(|program| {
         create_private_dir(dir)?;
-        spawn(&program, File::create(&log)?)
+        spawn(command(&program, true, false), &program, File::create(&log)?)
     });
     let mut child = started.map_err(|error| format!("hitpad did not start: {error}"))?;
     let mut exit = None;
@@ -57,37 +57,37 @@ fn last_line(text: &str) -> Option<String> {
     Some(line.chars().filter(|c| !c.is_control()).take(300).collect())
 }
 
-fn spawn(program: &Path, log: File) -> io::Result<Child> {
-    let mut command = command(program);
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(log);
+/// Starts the program and does not wait for it. `hidden`: in the tray, else with its window.
+pub(crate) fn launch(program: &Path, hidden: bool) -> io::Result<()> {
+    spawn(command(program, hidden, true), program, Stdio::null()).map(drop)
+}
+
+fn spawn(mut command: Command, program: &Path, errors: impl Into<Stdio>) -> io::Result<Child> {
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(errors);
     // A folder that somebody may want to delete or unmount is not ours to hold.
     command.current_dir(program.parent().unwrap_or(Path::new("/")));
     detach(&mut command)
 }
 
-#[cfg(target_os = "macos")]
-fn command(program: &Path) -> Command {
-    let text = program.to_string_lossy();
+/// `anew`: also while macOS takes the process that asks for hitpad itself.
+fn command(program: &Path, hidden: bool, anew: bool) -> Command {
     // Through `open` macOS takes it for the app and not for a part of the terminal: the
     // permission for the microphone is then its own. But `open` does not hand over HITPAD_HOME.
-    if let Some((app, _)) = text.rsplit_once(".app/Contents/MacOS/")
+    if cfg!(target_os = "macos")
+        && let Some((app, _)) = program.to_string_lossy().rsplit_once(".app/Contents/MacOS/")
         && std::env::var_os("HITPAD_HOME").is_none()
     {
         let mut command = Command::new("/usr/bin/open");
-        command.args(["-g", "-a", &format!("{app}.app"), "--args", crate::autostart::HIDDEN]);
+        command.args(anew.then_some("-n"));
+        command.args(hidden.then_some("-g"));
+        command.args(["-a", &format!("{app}.app")]);
+        if hidden {
+            command.args(["--args", crate::autostart::HIDDEN]);
+        }
         return command;
     }
-    hidden(program)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn command(program: &Path) -> Command {
-    hidden(program)
-}
-
-fn hidden(program: &Path) -> Command {
     let mut command = Command::new(program);
-    command.arg(crate::autostart::HIDDEN);
+    command.args(hidden.then_some(crate::autostart::HIDDEN));
     command
 }
 

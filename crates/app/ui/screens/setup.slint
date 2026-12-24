@@ -130,9 +130,9 @@ export component SetupSheet inherits Sheet {
     // Lists, the button and the name of the microphone end at one edge.
     property <length> side: Theme.snap(root.narrow ? 236px : 320px);
     property <length> foot: Theme.group + Theme.bar + Theme.edge;
-    // Half a pixel of the screen less, so it rounds down: four rows must not be higher than their place.
-    property <length> tall: Theme.snap(((root.height - Chrome.header - root.foot - 3 * Theme.gap) / 4 - 0.49px / Theme.scale).clamp(Sizes.row, Sizes.row-tall));
-    property <length> need: Chrome.header + 4 * root.tall + 3 * Theme.gap + root.foot;
+    // Half a pixel of the screen less, so it rounds down: the rows must not be higher than their place.
+    property <length> tall: Theme.snap(((root.height - Chrome.header - root.foot - 4 * Theme.gap - Theme.bar) / 4 - 0.49px / Theme.scale).clamp(Sizes.row, Sizes.row-tall));
+    property <length> need: Chrome.header + 4 * root.tall + 4 * Theme.gap + Theme.bar + root.foot;
     // A large window has room to spare: the page stands in its middle.
     property <length> top: Theme.snap(max(0px, (root.height - root.need) / 2));
     property <length> left: Theme.snap((root.width - root.column) / 2);
@@ -296,6 +296,17 @@ export component SetupSheet inherits Sheet {
                         text: Prefs.driver-name != "" || Prefs.mic >= Prefs.mics.length ? Prefs.driver-name : Prefs.mics[Prefs.mic];
                         accessible-role: none;
                     }
+                }
+            }
+            // Not a step: it is on, and here it can be said no to before the first time.
+            SwitchRow {
+                title: @tr("Keep hitpad up to date");
+                hint: @tr("Once a day hitpad asks GitHub for the number of the newest version");
+                checked: Prefs.updates == 0;
+                toggled => {
+                    Prefs.updates = self.checked ? 0 : 2;
+                    Prefs.edited();
+                    Prefs.committed();
                 }
             }
         }

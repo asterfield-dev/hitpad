@@ -13,7 +13,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::app::{App, mode_to_ui};
 use crate::keys::shown;
-use crate::toasts::Undo;
+use crate::toasts::Act;
 use crate::{ui, with};
 
 /// The values of Pads.group for "All" and "Favorites".
@@ -176,7 +176,7 @@ impl App {
         }
         self.groups_changed();
         let name = group.name.clone();
-        self.toast_undo(|tr| tr.invoke_group_removed(name.into()), Undo::Group { group, at, members });
+        self.toast_undo(|tr| tr.invoke_group_removed(name.into()), Act::Group { group, at, members });
     }
 
     pub fn restore_group(&mut self, group: Group, at: usize, members: Vec<SoundId>) {
@@ -199,7 +199,7 @@ impl App {
             Ok(Some(trash)) => {
                 self.library_changed();
                 let name = trash.sound.name.clone();
-                self.toast_undo(|tr| tr.invoke_sound_removed(name.into()), Undo::Sound(Box::new(trash)));
+                self.toast_undo(|tr| tr.invoke_sound_removed(name.into()), Act::Sound(Box::new(trash)));
             }
             Ok(None) => {}
             Err(e) => self.report(Err(e)),

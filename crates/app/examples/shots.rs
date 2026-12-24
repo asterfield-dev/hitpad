@@ -128,6 +128,15 @@ fn readme(name: &str, theme: ThemeMode) {
     stage.save_with_lights(&png(name));
 }
 
+/// There is a newer hitpad.
+fn update(ui: &AppWindow, stage: UpdateStage, why: &str) {
+    let update = ui.global::<Update>();
+    update.set_version("0.2.0".into());
+    update.set_stage(stage);
+    update.set_by_itself(stage == UpdateStage::Ready);
+    update.set_why(why.into());
+}
+
 /// The first setup before one press of "Install".
 fn setup(stage: &Stage, change: impl FnOnce(&Setup, &Prefs)) {
     let (setup, prefs) = (stage.ui.global::<Setup>(), stage.ui.global::<Prefs>());
@@ -295,6 +304,21 @@ const SCENES: &[Scene] = &[
     }),
     ("banner-error", |name| banner_error(name, NORMAL)),
     ("banner-error-small", |name| banner_error(name, SMALL)),
+    ("banner-update", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Banner>().set_kind(BannerKind::Update);
+        update(&stage.ui, UpdateStage::Ready, "");
+        stage.wait(100);
+        stage.save(&png(name));
+    }),
+    ("banner-update-failed", |name| {
+        let stage = full(SMALL);
+        stage.ui.global::<Banner>().set_kind(BannerKind::Update);
+        let why = stage.ui.global::<Tr>().invoke_update_error(0, "".into());
+        update(&stage.ui, UpdateStage::Failed, &why);
+        stage.wait(100);
+        stage.save(&png(name));
+    }),
     ("drop", |name| {
         let stage = full(NORMAL);
         let (size, scale) = (stage.ui.window().size(), stage.ui.window().scale_factor());
@@ -601,6 +625,12 @@ const SCENES: &[Scene] = &[
         film(name, &stage, |stage| click_now(stage, 440.0, 212.0));
     }),
     ("settings-app", |name| settings(name, SettingsPage::App, NORMAL)),
+    ("settings-app-update", |name| {
+        let stage = full(SMALL);
+        update(&stage.ui, UpdateStage::Found, "");
+        stage.settings(SettingsPage::App);
+        stage.save(&png(name));
+    }),
     ("settings-small", |name| settings(name, SettingsPage::Devices, SMALL)),
     ("settings-small-ducking", |name| {
         let stage = full(SMALL);

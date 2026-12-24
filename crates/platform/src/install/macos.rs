@@ -13,7 +13,7 @@ use super::Error;
 use crate::virtual_mic::cf;
 use crate::{instance, paths};
 
-const APP: &str = "hitpad.app";
+pub(crate) const APP: &str = "hitpad.app";
 /// Stands in every Info.plist of ours.
 const IDENTIFIER: &str = "<string>dev.asterfield.hitpad</string>";
 /// How long a running hitpad may take to leave.
@@ -109,7 +109,8 @@ impl Source {
     /// Starts the installed program and ejects the image. This process has to end right after:
     /// while it runs, the image is busy.
     pub fn hand_over(&self, installed: &Path) -> io::Result<()> {
-        Command::new("/usr/bin/open").arg(installed).spawn()?;
+        // -n: this process is hitpad too, and without it `open` may only bring that to the front.
+        Command::new("/usr/bin/open").arg("-n").arg(installed).spawn()?;
         if let Some(volume) = &self.volume {
             Command::new("/bin/sh")
                 .args(["-c", "for i in 1 2 3 4 5; do sleep 1; /usr/bin/hdiutil detach \"$0\" && exit; done"])
@@ -123,6 +124,12 @@ impl Source {
     }
 }
 
+/// Puts `bundle` into `folder`, in the place of the hitpad there. Nothing of it may run.
+pub(crate) fn replace(bundle: &Path, folder: &Path) -> Result<PathBuf, Error> {
+    let source = Source { bundle: bundle.to_owned(), volume: None };
+    source.install_in(&[folder.to_owned()], &mut |_| {})
+}
+
 /// Where programs live: the folder of all, then the one of this person.
 fn places() -> Vec<PathBuf> {
     let own = std::env::home_dir().map(|home| home.join("Applications"));
@@ -134,7 +141,7 @@ fn is_image(dir: &Path) -> bool {
     dir.starts_with("/Volumes") && dir.join(".background").is_dir()
 }
 
-fn is_ours(app: &Path) -> bool {
+pub(crate) fn is_ours(app: &Path) -> bool {
     fs::read_to_string(app.join("Contents/Info.plist")).is_ok_and(|plist| plist.contains(IDENTIFIER))
 }
 

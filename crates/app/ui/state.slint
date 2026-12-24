@@ -196,13 +196,33 @@ export global Setup {
     callback finish();
 }
 
-export enum BannerKind { none, install-mic, pick-in-discord, restart, mic-denied, mic-lost, output-lost, error }
+export enum BannerKind { none, install-mic, pick-in-discord, restart, mic-denied, mic-lost, output-lost, error, update }
+
+// failed: `why` says it. Without a version it was GitHub that did not answer.
+export enum UpdateStage { none, checking, found, loading, ready, failed }
+
+// A newer hitpad. The mini panel has a copy too, for its menu.
+export global Update {
+    in property <UpdateStage> stage;
+    // The newer version, empty: there is none.
+    in property <string> version;
+    in property <string> why;
+    // This copy cannot replace itself: the button opens the page with the files.
+    in property <bool> by-hand;
+    // It will install itself, nobody has to press anything.
+    in property <bool> by-itself;
+    // GitHub has answered at least once, so "none" means that this version is the newest.
+    in property <bool> checked;
+    callback check();
+    // Installs it or opens the page.
+    callback act();
+}
 
 // One banner above the tiles. Rust decides which one matters most.
 export global Banner {
     in property <BannerKind> kind: BannerKind.none;
     // install-mic: the text of the error if the last attempt failed.
-    // pick-in-discord: the microphone. mic-lost, output-lost: the device. error: the whole text.
+    // update: everything is in Update. pick-in-discord: the microphone. mic-lost, output-lost: the device. error: the whole text.
     in property <string> detail;
     // It is being installed: the button is busy.
     in property <bool> busy;
@@ -463,6 +483,8 @@ export global Prefs {
 
     // The program
     in-out property <bool> close-to-tray: true;
+    // 0 by itself, 1 only tell, 2 do not ask.
+    in-out property <int> updates;
     in-out property <bool> autostart;
     in property <string> data-dir;
     in property <float> data-mb;

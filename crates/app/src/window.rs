@@ -52,6 +52,7 @@ impl App {
             self.open_setup();
         }
         self.tell_theme_mistake();
+        self.tell_updated();
         self.wake_live();
     }
 
@@ -79,6 +80,7 @@ impl App {
         self.bind_toasts(&window);
         self.bind_keys(&window);
         self.bind_setup(&window);
+        self.bind_update(&window.global::<ui::Update>());
         bind_chrome(&window);
         crate::rings::bind(&window);
         window.window().on_close_requested(|| {
@@ -93,6 +95,7 @@ impl App {
         self.show_prefs();
         self.show_groups();
         self.refresh_pads();
+        self.show_update();
         self.show_driver();
         self.show_editor();
         Ok(())
@@ -112,7 +115,7 @@ impl App {
 
     fn close_window(&mut self) {
         if !self.lib.settings.close_to_tray {
-            return self.quit();
+            return self.leave();
         }
         // Nowhere to hide: there is no icon to bring the window back. Asked now and not at the
         // start, a panel with a tray may come up later than hitpad.

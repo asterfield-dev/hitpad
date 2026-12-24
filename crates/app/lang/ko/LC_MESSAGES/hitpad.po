@@ -127,6 +127,13 @@ msgctxt "title and menu"
 msgid "Settings"
 msgstr "설정"
 
+#. {} is the number of a new version of hitpad.
+#: mini.slint
+#: tray.slint
+msgctxt "menu, installs a new version"
+msgid "Update to {}"
+msgstr "{} 버전으로 업데이트"
+
 #: mini.slint
 #: tray.slint
 msgctxt "menu, quits hitpad"
@@ -533,6 +540,54 @@ msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "삭제"
 
+#: screens/settings/app.slint
+msgid "Looking for a new version…"
+msgstr "새 버전을 찾는 중…"
+
+#. {} says why, mostly in English: it comes from the system.
+#: screens/settings/app.slint
+msgid "GitHub did not answer: {}"
+msgstr "GitHub에서 응답이 없어요: {}"
+
+#. {0} is the number of a new version, {1} says why, mostly in English.
+#: screens/settings/app.slint
+msgid "Version {0} was not installed: {1}"
+msgstr "{0} 버전을 설치하지 못했어요: {1}"
+
+#: screens/settings/app.slint
+msgid "This is the newest version"
+msgstr "최신 버전이에요"
+
+#. {} is the number of a new version.
+#: screens/settings/app.slint
+msgid "Downloading version {}…"
+msgstr "{} 버전 받는 중…"
+
+#. {} is the number of a new version of hitpad.
+#: screens/settings/app.slint
+msgid "Version {} is ready and installs itself when you close hitpad"
+msgstr "{} 버전이 준비됐어요. hitpad를 닫으면 저절로 설치돼요"
+
+#. {} is the number of a new version that can be installed.
+#: screens/settings/app.slint
+msgid "Version {} is out"
+msgstr "{} 버전이 나왔어요"
+
+#: screens/settings/app.slint
+msgctxt "button, looks for a new version"
+msgid "Check"
+msgstr "확인"
+
+#: screens/settings/app.slint
+msgctxt "button, opens a page in the browser"
+msgid "Open the page"
+msgstr "페이지 열기"
+
+#: screens/settings/app.slint
+msgctxt "button, installs a new version"
+msgid "Update now"
+msgstr "업데이트"
+
 #. Tray: the icon area of the system panel or menu bar.
 #: screens/settings/app.slint
 msgid "Close to tray"
@@ -574,6 +629,32 @@ msgstr "메모리 사용량"
 msgctxt "version of hitpad"
 msgid "Version"
 msgstr "버전"
+
+#: screens/settings/app.slint
+msgid "Updates"
+msgstr "업데이트"
+
+#. GitHub is the site where hitpad is published.
+#: screens/settings/app.slint
+#: screens/setup.slint
+msgid "Once a day hitpad asks GitHub for the number of the newest version"
+msgstr "hitpad가 하루에 한 번 GitHub에 최신 버전 번호를 물어봐요"
+
+#. The options of “Updates”.
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Automatic"
+msgstr "자동"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Only tell me"
+msgstr "알리기만"
+
+#: screens/settings/app.slint
+msgctxt "updates"
+msgid "Never check"
+msgstr "확인 안 함"
 
 #: screens/settings/app.slint
 msgid "Licenses"
@@ -1139,6 +1220,10 @@ msgid "Discord, a game or OBS"
 msgstr "Discord, 게임 또는 OBS"
 
 #: screens/setup.slint
+msgid "Keep hitpad up to date"
+msgstr "hitpad를 최신으로 유지"
+
+#: screens/setup.slint
 msgid "Add six sounds to start with"
 msgstr "기본 사운드 6개 추가"
 
@@ -1231,6 +1316,31 @@ msgstr "{}MB"
 msgctxt "button, brings a deleted sound back"
 msgid "Undo"
 msgstr "실행 취소"
+
+#. hitpad has updated itself, {} is the number of the new version.
+#: strings.slint
+msgid "hitpad is now {}"
+msgstr "이제 hitpad {} 버전이에요"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the file is not signed by hitpad"
+msgstr "hitpad가 서명한 파일이 아니에요"
+
+#. curl is a program. Why there is no update, it follows a colon.
+#: strings.slint
+msgid "curl is missing"
+msgstr "curl이 없어요"
+
+#. Why an update was not installed, it follows a colon.
+#: strings.slint
+msgid "the installer did not finish"
+msgstr "설치가 중간에 끊겼어요"
+
+#: strings.slint
+msgctxt "button, opens the page about a new version"
+msgid "What's new"
+msgstr "새로운 점"
 
 #. A sound was deleted, {} is its name.
 #: strings.slint

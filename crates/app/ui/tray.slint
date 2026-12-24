@@ -25,6 +25,9 @@ export component Tray inherits SystemTrayIcon {
     callback open;
     callback settings;
     callback quit;
+    // The number of a newer hitpad, empty: there is none.
+    in property <string> update;
+    callback update-now;
 
     // The scheme here is that of the panel with the icon, not of the window: it can be dark in a light theme.
     // On Windows Rust draws it for the size of the panel, see shell/windows.rs.
@@ -74,6 +77,11 @@ export component Tray inherits SystemTrayIcon {
         MenuItem {
             title: @tr("title and menu" => "Settings");
             activated => { root.settings(); }
+        }
+        if root.update != "": MenuItem {
+            // i18n: {} is the number of a new version of hitpad.
+            title: @tr("menu, installs a new version" => "Update to {}", root.update);
+            activated => { root.update-now(); }
         }
         MenuItem {
             title: @tr("menu, quits hitpad" => "Quit");

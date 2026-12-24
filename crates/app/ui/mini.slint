@@ -3,7 +3,7 @@
 // globals are its own too.
 import { Palette } from "std-widgets.slint";
 import { Theme, Button, Display, DragZone, IconButton, Icons } from "kit/kit.slint";
-import { Mini, Mixer, Pads, Parts } from "state.slint";
+import { Mini, Mixer, Pads, Parts, Update } from "state.slint";
 import { PadsView } from "screens/pads.slint";
 import { DuckCell, MicCell, MyVolume, Needs, OthersVolume, StopCell } from "screens/bottombar.slint";
 
@@ -56,6 +56,11 @@ component Header inherits Rectangle {
                 MenuItem {
                     title: @tr("title and menu" => "Settings");
                     activated => { Mini.open-settings(); }
+                }
+                if Update.version != "": MenuItem {
+                    // i18n: {} is the number of a new version of hitpad.
+                    title: @tr("menu, installs a new version" => "Update to {}", Update.version);
+                    activated => { Update.act(); }
                 }
                 MenuItem {
                     title: @tr("menu, quits hitpad" => "Quit");
