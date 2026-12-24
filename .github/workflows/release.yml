@@ -1,0 +1,44 @@
+# Собирает готовые файлы по тегу v* и прикладывает их к черновику релиза.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, name: macos }
+          - { os: windows-latest, name: windows }
+          # Старая glibc: сборка запустится и на дистрибутивах прошлых лет.
+          - { os: ubuntu-22.04, name: linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - if: matrix.name == 'macos'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          scripts/bundle-macos.sh --universal --dmg
+      - if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-x11-dev libfontconfig1-dev
+          scripts/bundle-linux.sh
+      - if: matrix.name == 'windows'
+        shell: bash
+        run: |
+          cargo build --profile dist --locked -p kvak
+          mkdir -p dist/kvak
+          cp target/dist/kvak.exe dist/kvak/
+          python scripts/licenses.py dist/kvak/LICENSES.txt x86_64-pc-windows-msvc
+          cd dist && 7z a kvak-windows-x64.zip kvak
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --prerelease --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" --clobber $(ls dist/*.dmg dist/*.zip dist/*.tar.gz 2>/dev/null)
