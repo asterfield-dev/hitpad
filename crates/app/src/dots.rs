@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! The field of dots: still on an empty screen, with rings running through it while files are
 //! held over the window. Drawn as a white mask, the window gives it a colour.
 
@@ -52,7 +53,8 @@ impl Dots {
     }
 
     /// Small dots everywhere, and the rings of the hits run through them.
-    #[cfg(any(target_os = "macos", windows, test))]
+    // The pictures of that window are drawn on Linux too, by the examples.
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     pub fn struck(&self, width: u32, height: u32, hits: &[Hit]) -> Image {
         self.paint(width, height, |x, y| {
             SMALL + (LARGE - SMALL) * hits.iter().map(|hit| hit.crest(x, y)).sum::<f32>().min(1.0)
@@ -87,7 +89,7 @@ impl Dots {
 
 /// A hit on a tile of the window that installs, which Linux does not have: one ring that runs from
 /// it and fades.
-#[cfg(any(target_os = "macos", windows, test))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 #[derive(Clone)]
 pub struct Hit {
     pub at: (f32, f32),
@@ -97,7 +99,7 @@ pub struct Hit {
     pub force: f32,
 }
 
-#[cfg(any(target_os = "macos", windows, test))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 impl Hit {
     /// How far the ring runs in a second and how wide it is, logical px.
     const SPEED: f32 = 620.0;
