@@ -2,7 +2,8 @@
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
-use std::fs::{self, File, OpenOptions};
+use std::fmt;
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -29,15 +30,62 @@ pub enum Notice {
     Damaged { backup: PathBuf },
 }
 
-/// Удалённый звук, который ещё можно вернуть.
+/// Почему библиотека не открылась.
+#[derive(Debug)]
+pub enum OpenError {
+    /// С этой папкой уже работает другая копия программы.
+    Busy,
+    Io(io::Error),
+}
+
+impl fmt::Display for OpenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Busy => f.write_str("already running with the same data folder"),
+            Self::Io(e) => write!(f, "cannot open the library: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for OpenError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Busy => None,
+            Self::Io(e) => Some(e),
+        }
+    }
+}
+
+impl From<io::Error> for OpenError {
+    fn from(e: io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+/// Удалённый звук, который ещё можно вернуть. Когда его уничтожают, файлы
+/// стираются: «Отменить» исчезло, и место больше держать незачем.
 #[derive(Debug)]
 pub struct Trash {
     pub sound: Sound,
     index: usize,
     extra: Option<Map<String, Value>>,
+    /// Что стереть. Пусто, если звук вернули.
+    files: Vec<PathBuf>,
+}
+
+impl Drop for Trash {
+    fn drop(&mut self) {
+        for file in &self.files {
+            // Не вышло: уберёт следующий запуск.
+            let _ = fs::remove_file(file);
+        }
+    }
 }
 
 pub struct Library {
+    /// Вторая копия с той же папкой стёрла бы временные файлы первой и выдала
+    /// бы новым звукам те же номера.
+    _lock: File,
     dir: PathBuf,
     sounds: Vec<Sound>,
     groups: Vec<Group>,
@@ -53,12 +101,15 @@ pub struct Library {
 }
 
 impl Library {
-    /// Открывает или создаёт библиотеку. Ошибка возвращается, только если диск
-    /// не даёт читать или писать: испорченное содержимое чинится и попадает
-    /// в [`Library::notices`].
-    pub fn open(dir: impl Into<PathBuf>) -> io::Result<Self> {
+    /// Открывает или создаёт библиотеку. Ошибка возвращается, только если папка
+    /// занята или диск не даёт читать или писать: испорченное содержимое чинится
+    /// и попадает в [`Library::notices`].
+    pub fn open(dir: impl Into<PathBuf>) -> Result<Self, OpenError> {
+        let dir = dir.into();
+        fs::create_dir_all(&dir)?;
         let mut library = Self {
-            dir: dir.into(),
+            _lock: lock(&dir)?,
+            dir,
             sounds: Vec::new(),
             groups: Vec::new(),
             next_id: 1,
@@ -71,12 +122,14 @@ impl Library {
             notices: Vec::new(),
         };
         fs::create_dir_all(library.sounds_dir())?;
-        // Удалённое в прошлый раз и брошенные импорты больше никому не нужны.
-        library.purge()?;
-        remove_dir(&library.tmp_dir())?;
-        fs::create_dir_all(library.tmp_dir())?;
         library.load_settings()?;
         library.load_library()?;
+        // Удалённое в прошлый раз и брошенные импорты больше никому не нужны. Но
+        // только после чтения списка: удаление могло оборваться на полпути, и
+        // тогда файлы из корзины уже вернулись на место. Не стёрлось, значит
+        // останется до следующего раза: мусор не повод не запускаться.
+        let _ = fs::remove_dir_all(library.trash_dir());
+        let _ = fs::remove_dir_all(library.tmp_dir());
         Ok(library)
     }
 
@@ -85,12 +138,21 @@ impl Library {
     }
 
     /// Куда класть временные файлы импорта: тот же том, что и библиотека.
+    /// Папку создаёт тот, кто кладёт.
     pub fn tmp_dir(&self) -> PathBuf {
         self.dir.join("tmp")
     }
 
     pub fn wav_path(&self, id: SoundId) -> PathBuf {
         self.sounds_dir().join(format!("{id}.wav"))
+    }
+
+    /// Файлы звука: где лежат и куда уходят при удалении.
+    fn files(&self, id: SoundId) -> [(PathBuf, PathBuf); 2] {
+        [self.wav_path(id), self.peaks_path(id)].map(|path| {
+            let trash = self.trash_dir().join(path.file_name().unwrap_or_default());
+            (path, trash)
+        })
     }
 
     fn peaks_path(&self, id: SoundId) -> PathBuf {
@@ -121,10 +183,24 @@ impl Library {
     /// Забирает подготовленный файл в библиотеку и сразу сохраняет список.
     /// `id`, `frames` и `channels` берутся из файла; пустое имя, конец обрезки,
     /// громкость и дата добавления заполняются, если не заданы.
-    pub fn add(&mut self, prepared: Prepared, mut sound: Sound) -> io::Result<SoundId> {
+    pub fn add(&mut self, prepared: Prepared, sound: Sound) -> io::Result<SoundId> {
         let id = self.next_id;
+        let added = self.try_add(id, prepared, sound);
+        if added.is_err() {
+            self.sounds.retain(|s| s.id != id);
+            for (path, _) in self.files(id) {
+                let _ = fs::remove_file(path);
+            }
+        }
+        added.map(|()| id)
+    }
+
+    fn try_add(&mut self, id: SoundId, prepared: Prepared, mut sound: Sound) -> io::Result<()> {
         let target = self.wav_path(id);
-        move_file(&prepared.wav, &target)?;
+        if let Err(e) = move_file(&prepared.wav, &target) {
+            prepared.discard();
+            return Err(e);
+        }
         write_atomic(&self.peaks_path(id), &prepared.peaks.to_bytes())?;
         sound.id = id;
         sound.frames = prepared.frames;
@@ -146,8 +222,7 @@ impl Library {
         }
         self.next_id += 1;
         self.sounds.push(sound);
-        self.save()?;
-        Ok(id)
+        self.save()
     }
 
     /// Заменяет запись с тем же `id`. На диск попадёт после [`Library::save`].
@@ -159,43 +234,62 @@ impl Library {
         true
     }
 
-    /// Переносит файлы в корзину и сохраняет список.
+    /// Переносит файлы в корзину и сохраняет список. При ошибке всё остаётся
+    /// как было.
     pub fn remove(&mut self, id: SoundId) -> io::Result<Option<Trash>> {
         let Some(index) = self.index(id) else { return Ok(None) };
         fs::create_dir_all(self.trash_dir())?;
-        for path in [self.wav_path(id), self.peaks_path(id)] {
-            move_if_exists(&path, &self.trash_dir().join(path.file_name().unwrap_or_default()))?;
-        }
+        let files = self.files(id);
+        let moved = files.iter().try_for_each(|(path, trash)| move_if_exists(path, trash));
         let sound = self.sounds.remove(index);
         let extra = self.sound_extra.remove(&id);
-        self.save()?;
-        Ok(Some(Trash { sound, index, extra }))
+        let result = moved.and_then(|()| self.save());
+        let trash = Trash { sound, index, extra, files: files.map(|(_, trash)| trash).into() };
+        match result {
+            Ok(()) => Ok(Some(trash)),
+            Err(e) => {
+                let _ = self.put_back(trash);
+                Err(e)
+            }
+        }
     }
 
     /// Возвращает удалённое на прежнее место.
     pub fn restore(&mut self, trash: Trash) -> io::Result<()> {
-        let id = trash.sound.id;
-        if self.index(id).is_some() {
+        if self.index(trash.sound.id).is_some() {
             return Ok(());
         }
-        for path in [self.wav_path(id), self.peaks_path(id)] {
-            move_if_exists(&self.trash_dir().join(path.file_name().unwrap_or_default()), &path)?;
-        }
-        let mut sound = trash.sound;
+        let moved = self.put_back(trash);
+        self.save().and(moved)
+    }
+
+    /// Запись возвращается, даже если не вернулись файлы: тогда за ними в корзину
+    /// сходит следующий запуск.
+    fn put_back(&mut self, mut trash: Trash) -> io::Result<()> {
+        trash.files.clear();
+        let mut sound = std::mem::take(&mut trash.sound);
+        let id = sound.id;
+        let moved = self.take_from_trash(id);
         sound.missing = !self.wav_path(id).is_file();
         if sound.group.is_some_and(|g| !self.groups.iter().any(|x| x.id == g)) {
             sound.group = None;
         }
         self.sounds.insert(trash.index.min(self.sounds.len()), sound);
-        if let Some(extra) = trash.extra {
+        if let Some(extra) = trash.extra.take() {
             self.sound_extra.insert(id, extra);
         }
-        self.save()
+        moved
     }
 
-    /// Удаляет корзину окончательно.
-    pub fn purge(&mut self) -> io::Result<()> {
-        remove_dir(&self.trash_dir())
+    fn take_from_trash(&self, id: SoundId) -> io::Result<()> {
+        let mut result = Ok(());
+        for (path, trash) in self.files(id) {
+            // Файл на месте главнее копии в корзине.
+            if !path.exists() {
+                result = result.and(move_if_exists(&trash, &path));
+            }
+        }
+        result
     }
 
     /// Ставит звук на место `to` в общем порядке.
@@ -299,6 +393,9 @@ impl Library {
         (self.settings, self.settings_extra) = (settings, extra);
         if damaged {
             self.note_damage(&path)?;
+            // Иначе каждый запуск находил бы ту же порчу и делал новую копию. Не
+            // записалось: ошибку покажет следующее сохранение.
+            let _ = self.save_settings();
         }
         Ok(())
     }
@@ -314,14 +411,21 @@ impl Library {
             }
             _ => None,
         };
-        let max_file = self.max_file_id();
+        let mut changed = false;
         match root {
             Some(root) => {
                 if self.parse_library(root) {
                     self.note_damage(&path)?;
+                    // См. load_settings.
+                    changed = true;
                 }
-                self.next_id = self.next_id.max(max_file.saturating_add(1));
+                for sound in &self.sounds {
+                    let _ = self.take_from_trash(sound.id);
+                }
                 self.check_files();
+                // Программа упала между записью файла и списка, или список вернули
+                // из старой копии. Стирать чужой звук молча нельзя.
+                changed |= self.recover() > 0;
             }
             None => {
                 let backup = match bytes {
@@ -332,16 +436,16 @@ impl Library {
                     }
                     None => None,
                 };
-                self.next_id = max_file.saturating_add(1);
                 // Без списка файлы на диске остаются единственным свидетельством.
-                let recovered = self.recover()?;
+                let recovered = self.recover();
                 if let Some(backup) = backup {
                     self.notices.push(Notice::LibraryBroken { backup, recovered });
                 }
-                if recovered > 0 {
-                    self.save()?;
-                }
+                changed = recovered > 0;
             }
+        }
+        if changed {
+            let _ = self.save();
         }
         Ok(())
     }
@@ -415,10 +519,6 @@ impl Library {
         }
     }
 
-    fn max_file_id(&self) -> SoundId {
-        self.file_ids().into_iter().max().unwrap_or(0)
-    }
-
     fn file_ids(&self) -> Vec<SoundId> {
         let Ok(entries) = fs::read_dir(self.sounds_dir()) else { return Vec::new() };
         let mut ids: Vec<SoundId> = entries
@@ -429,15 +529,23 @@ impl Library {
         ids
     }
 
-    fn recover(&mut self) -> io::Result<usize> {
+    /// Возвращает в список файлы, которых в нём нет, и говорит, сколько их.
+    /// Нечитаемые остаются на диске, а их номера заново не выдаются.
+    fn recover(&mut self) -> usize {
+        let known: HashSet<SoundId> = self.sounds.iter().map(|s| s.id).collect();
         for id in self.file_ids() {
+            self.next_id = self.next_id.max(id.saturating_add(1));
+            // Ноль номером не бывает: такую запись выбросил бы разбор списка.
+            if id == 0 || known.contains(&id) {
+                continue;
+            }
             let path = self.wav_path(id);
             let Ok(wav) = WavReader::open(&path) else { continue };
-            let loudness = wav::measure(&path, 0..wav.frames)?;
-            let added = fs::metadata(&path)?.modified().ok();
+            let Ok(loudness) = wav::measure(&path, 0..wav.frames) else { continue };
+            let added = fs::metadata(&path).and_then(|m| m.modified()).ok();
             self.sounds.push(Sound {
                 id,
-                name: format!("Звук {id}"),
+                name: format!("Sound {id}"),
                 frames: wav.frames,
                 channels: wav.channels,
                 end: wav.frames,
@@ -447,7 +555,7 @@ impl Library {
                 ..Sound::default()
             });
         }
-        Ok(self.sounds.len())
+        self.sounds.len() - known.len()
     }
 
     /// Копия файла до того, как мы перезапишем его без испорченного.
@@ -577,10 +685,13 @@ fn move_if_exists(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-fn remove_dir(path: &Path) -> io::Result<()> {
-    match fs::remove_dir_all(path) {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
+/// Держится, пока жив файл; после падения программы снимается сама.
+fn lock(dir: &Path) -> Result<File, OpenError> {
+    let file = OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("library.lock"))?;
+    match file.try_lock() {
+        Err(TryLockError::WouldBlock) => Err(OpenError::Busy),
+        // Сетевые диски бывают без блокировок. Это не повод не работать.
+        _ => Ok(file),
     }
 }
 

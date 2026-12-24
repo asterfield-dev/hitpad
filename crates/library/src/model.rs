@@ -132,6 +132,8 @@ pub enum Theme {
     System,
     Dark,
     Light,
+    /// The field of the mark with white letters.
+    Color,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -175,8 +177,11 @@ pub struct Settings {
     pub hotkey_mic: Option<String>,
     pub hotkey_show: Option<String>,
     pub hotkey_duck: Option<String>,
+    pub hotkey_mini: Option<String>,
 
     pub theme: Theme,
+    /// A file in the folder `themes` without `.json`. Empty: one of our own.
+    pub custom_theme: String,
     /// "ru", "en" или пусто: как в системе.
     pub language: String,
     pub view: View,
@@ -188,6 +193,11 @@ pub struct Settings {
     pub dismissed_mic_banner: bool,
     pub seen_discord_hint: bool,
     pub window: Option<[u32; 2]>,
+    /// Мини-панель закреплена поверх окон, и где она стоит (физические px).
+    pub mini_pinned: bool,
+    pub mini_at: Option<[i32; 2]>,
+    /// Первую настройку уже видели.
+    pub setup_done: bool,
 }
 
 impl Default for Settings {
@@ -218,7 +228,9 @@ impl Default for Settings {
             hotkey_mic: None,
             hotkey_show: None,
             hotkey_duck: None,
+            hotkey_mini: None,
             theme: Theme::System,
+            custom_theme: String::new(),
             language: String::new(),
             view: View::Tiles,
             compact: false,
@@ -227,6 +239,9 @@ impl Default for Settings {
             dismissed_mic_banner: false,
             seen_discord_hint: false,
             window: None,
+            mini_pinned: false,
+            mini_at: None,
+            setup_done: false,
         }
     }
 }

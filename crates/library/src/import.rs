@@ -23,6 +23,7 @@ use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::{MetadataOptions, RawValue, StandardTag};
 use symphonia::core::packet::Packet;
 
+use crate::guard::guarded;
 use crate::mp4::{self, Edit};
 use crate::opus::Opus;
 use crate::peaks::{Peaks, PeaksBuilder};
@@ -60,12 +61,12 @@ impl ImportError {
 impl fmt::Display for ImportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unsupported => f.write_str("Формат файла не поддерживается"),
-            Self::NoAudio => f.write_str("В файле нет звука"),
-            Self::Damaged => f.write_str("Файл повреждён: не удалось прочитать звук"),
-            Self::Cancelled => f.write_str("Добавление отменено"),
-            Self::TooLong => f.write_str("Файл длиннее 3 часов"),
-            Self::Io(e) => write!(f, "Ошибка чтения или записи: {e}"),
+            Self::Unsupported => f.write_str("unsupported file format"),
+            Self::NoAudio => f.write_str("no audio in the file"),
+            Self::Damaged => f.write_str("the file is damaged"),
+            Self::Cancelled => f.write_str("import cancelled"),
+            Self::TooLong => f.write_str("the file is longer than 3 hours"),
+            Self::Io(e) => write!(f, "read or write error: {e}"),
         }
     }
 }
@@ -107,6 +108,15 @@ impl Prepared {
 /// Декодирует `src` во временный WAV в `tmp_dir`. `on_progress` получает долю
 /// 0..=1; `false` из него отменяет импорт.
 pub fn prepare(
+    src: &Path,
+    tmp_dir: &Path,
+    on_progress: &mut dyn FnMut(f32) -> bool,
+) -> Result<Prepared, ImportError> {
+    // В symphonia есть `assert!`, до которых доводит один испорченный байт.
+    guarded(|| convert(src, tmp_dir, on_progress)).unwrap_or(Err(ImportError::Damaged))
+}
+
+fn convert(
     src: &Path,
     tmp_dir: &Path,
     on_progress: &mut dyn FnMut(f32) -> bool,
@@ -329,7 +339,7 @@ fn display_name(src: &Path, title: Option<&str>) -> String {
     {
         return title;
     }
-    if stem.is_empty() { "Без названия".into() } else { stem }
+    if stem.is_empty() { "Untitled".into() } else { stem }
 }
 
 /// Читает пакеты первой звуковой дорожки и складывает кадры в `sink`.

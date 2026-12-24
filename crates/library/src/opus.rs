@@ -7,6 +7,8 @@ use opus_decoder::OpusDecoder;
 use symphonia::core::audio::{Channels, Position};
 use symphonia::core::codecs::audio::AudioCodecParameters;
 
+use crate::guard::guarded;
+
 struct Elementary {
     decoder: OpusDecoder,
     channels: usize,
@@ -114,10 +116,8 @@ impl Opus {
 
 /// Крейт декодера паникует на части испорченных пакетов, а в отладочной сборке
 /// и на исправных (переполнение сдвига). Один пакет не должен ронять импорт.
-/// Защита действует только при `panic = "unwind"`.
 fn decode_guarded(decoder: &mut OpusDecoder, packet: &[u8], pcm: &mut [f32]) -> Option<usize> {
-    let run = std::panic::AssertUnwindSafe(|| decoder.decode_float(packet, pcm, false).ok());
-    std::panic::catch_unwind(run).ok().flatten()
+    guarded(|| decoder.decode_float(packet, pcm, false).ok()).flatten()
 }
 
 /// Отделяет пакет с собственной длиной (RFC 6716, приложение B) и переводит

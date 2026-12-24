@@ -27,21 +27,23 @@ pub(crate) fn audio_edit(path: &Path) -> Option<Edit> {
     let elst = child(child(trak, b"edts")?, b"elst")?;
     let version = *elst.first()?;
     let count = be(elst.get(4..8)?);
-    let size = if version == 1 { 20 } else { 12 };
-    for entry in elst.get(8..)?.chunks_exact(size).take(count as usize) {
-        let half = if version == 1 { 8 } else { 4 };
-        let duration = be(&entry[..half]);
-        let time = &entry[half..half * 2];
+    let (size, half) = if version == 1 { (20, 8) } else { (12, 4) };
+    let pieces: Vec<(u64, u64)> = elst
+        .get(8..)?
+        .chunks_exact(size)
+        .take(count as usize)
         // Отрицательное время (все единицы) означает паузу перед звуком.
-        if time[0] & 0x80 != 0 {
-            continue;
-        }
-        return Some(Edit {
-            skip_seconds: be(time) as f64 / media_scale as f64,
-            seconds: (duration > 0).then(|| duration as f64 / movie_scale as f64),
-        });
-    }
-    None
+        .filter(|entry| entry[half] & 0x80 == 0)
+        .map(|entry| (be(&entry[half..half * 2]), be(&entry[..half])))
+        .collect();
+    let skip = pieces.iter().map(|&(time, _)| time).min()?;
+    // Монтаж из нескольких кусков не повторяем: лучше отдать звук целиком, чем
+    // молча потерять всё после первого.
+    let length = if let [(_, length)] = pieces[..] { length } else { 0 };
+    Some(Edit {
+        skip_seconds: skip as f64 / media_scale as f64,
+        seconds: (length > 0).then(|| length as f64 / movie_scale as f64),
+    })
 }
 
 fn read_moov(file: &mut File) -> io::Result<Option<Vec<u8>>> {
