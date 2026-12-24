@@ -1,5 +1,5 @@
-//! Поток `kvak-io`: решает, что делает нажатие, читает файлы и уничтожает
-//! всё, что отработало в микшере.
+//! The `kvak-io` thread: decides what a press does, reads files and drops all that has
+//! finished playing in the mixer.
 
 use std::collections::VecDeque;
 use std::io;
@@ -17,13 +17,13 @@ use crate::voice::{CUT, Feed, Tune};
 use crate::wav::Wav;
 use crate::{PlayMode, Press, Voice};
 
-/// Очередь голоса: 0,34 с. Меньше опасно, больше незачем.
+/// The queue of a voice: 0.34 s. Less is risky, more is of no use.
 const QUEUE: usize = 16_384;
-/// Сколько читается до запуска: 85 мс, остальное сразу после.
+/// How much is read before the start: 85 ms, the rest right after.
 const FIRST: usize = 4096;
-/// Как часто дочитывать, пока что-то играет.
+/// How often to read more while something plays.
 const PERIOD: Duration = Duration::from_millis(75);
-/// Столько пустых кругов подряд, и можно уснуть до следующего сообщения.
+/// After this many empty rounds in a row it may sleep until the next message.
 const QUIET_ROUNDS: u32 = 5;
 
 pub enum Msg {
@@ -32,33 +32,33 @@ pub enum Msg {
     Seek(u32, u64),
     Stop(u32),
     StopAll,
-    /// Играть некуда: убрать всё, что не на паузе.
+    /// There is nowhere to play: remove all that is not paused.
     DropPlaying,
     Calibrate(bool),
-    /// Микшер отдал что-то на уничтожение или встал: загляни.
+    /// The mixer handed over something to drop, or stopped: have a look.
     Nudge,
     Quit,
 }
 
-/// Рабочие буферы чтения, общие для всех голосов.
+/// Working buffers for reading, shared by all voices.
 struct Buffers {
     bytes: Vec<u8>,
     pcm: Vec<i16>,
 }
 
-/// Файл и очередь, которую из него наполняют.
+/// A file and the queue that is filled from it.
 struct Reader {
     wav: Wav,
     start: u64,
     end: u64,
     looped: bool,
     at: u64,
-    /// `None`: всё прочитано или диск подвёл.
+    /// `None`: all is read or the disk failed.
     tx: Option<Producer<i16>>,
 }
 
 impl Reader {
-    /// Открывает новую очередь с места `at`.
+    /// Opens a new queue from position `at`.
     fn feed(&mut self, at: u64) -> Box<Feed> {
         let (tx, rx) = ring(QUEUE * self.wav.channels);
         self.tx = Some(tx);
@@ -74,7 +74,7 @@ impl Reader {
         })
     }
 
-    /// Дочитывает не больше `limit` кадров. Возвращает, сколько прочитал.
+    /// Reads at most `limit` more frames. Returns how many it read.
     fn fill(&mut self, mut limit: usize, buf: &mut Buffers) -> usize {
         let frame = self.wav.channels * 2;
         let mut total = 0;
@@ -122,8 +122,8 @@ struct Track {
 }
 
 impl Track {
-    /// Прослушивание и тот же звук для собеседников живут отдельно: нажатие
-    /// одного не трогает другое.
+    /// Listening in the editor and the same sound for the others live apart: pressing
+    /// one does not touch the other.
     fn same(&self, v: &Voice) -> bool {
         self.voice.id == v.id && self.voice.route == v.route
     }
@@ -133,7 +133,7 @@ pub struct Deck {
     shared: Arc<Shared>,
     tracks: Vec<Track>,
     cmds: Producer<Cmd>,
-    /// Не поместилось в очередь команд. Порядок сохраняется.
+    /// What did not fit into the command queue. The order is kept.
     backlog: VecDeque<Cmd>,
     trash: Consumer<Trash>,
     next_key: u32,
@@ -146,10 +146,10 @@ impl Deck {
         Self { shared, tracks: Vec::new(), cmds, backlog: VecDeque::new(), trash, next_key: 0, buf }
     }
 
-    // ---- Нажатия ----
+    // ---- Presses ----
 
     pub fn press(&mut self, v: Voice, press: Press) {
-        // Сначала узнать, кто уже доиграл: иначе Toggle «остановит» тишину.
+        // First find out who has already finished: otherwise Toggle would "stop" silence.
         self.collect();
         let live = self.tracks.iter().rposition(|t| t.same(&v) && !t.stopping);
         match (press, v.mode, live) {
@@ -158,7 +158,7 @@ impl Deck {
             (_, PlayMode::Toggle, Some(_)) => self.stop_where(None, |t| t.same(&v)),
             (_, PlayMode::Pause, Some(at)) => self.toggle_pause(at),
             (_, PlayMode::Hold, Some(at)) if self.tracks[at].paused => self.toggle_pause(at),
-            // Автоповтор клавиатуры.
+            // Key repeat of the keyboard.
             (_, PlayMode::Hold, Some(_)) => {}
             (_, PlayMode::Restart, Some(_)) => self.start(v, true),
             _ => self.start(v, false),
@@ -169,7 +169,7 @@ impl Deck {
         let Ok((mut reader, tune)) = open(&voice) else { return };
         let feed = reader.feed(reader.start);
         reader.fill(FIRST, &mut self.buf);
-        // Прежний затихает в том же блоке, в котором начинается новый.
+        // The old one fades out in the same block in which the new one starts.
         if restart {
             self.stop_where(Some(CUT), |t| t.same(&voice));
         }
@@ -195,7 +195,7 @@ impl Deck {
         self.send(Cmd::Resume(key));
     }
 
-    /// Останавливает звук и у себя, и у собеседников.
+    /// Stops the sound both for you and for the others.
     pub fn stop(&mut self, id: u32) {
         self.stop_where(None, |t| t.voice.id == id);
     }
@@ -215,7 +215,7 @@ impl Deck {
         }
     }
 
-    // ---- Изменения на ходу ----
+    // ---- Changes on the fly ----
 
     pub fn update(&mut self, v: Voice) {
         self.collect();
@@ -233,7 +233,7 @@ impl Deck {
         }
     }
 
-    /// Новые границы или повтор: очередь начинается заново с текущего места.
+    /// New bounds or looping: the queue starts again from the current position.
     fn reshape(&mut self, at: usize, v: &Voice) {
         let t = &mut self.tracks[at];
         let now = self.shared.frame_of(t.key).unwrap_or(t.reader.start);
@@ -272,7 +272,7 @@ impl Deck {
         self.send(Cmd::Meter(meter));
     }
 
-    // ---- Обслуживание ----
+    // ---- Upkeep ----
 
     fn send(&mut self, cmd: Cmd) {
         self.backlog.push_back(cmd);
@@ -288,7 +288,7 @@ impl Deck {
         }
     }
 
-    /// Уничтожает отработавшее. Возвращает, нашлось ли что-нибудь.
+    /// Drops what has finished. Returns whether there was anything.
     fn collect(&mut self) -> bool {
         let mut found = false;
         while let Some(item) = self.trash.pop() {
@@ -305,7 +305,7 @@ impl Deck {
         found
     }
 
-    /// Один круг: убрать, дослать, дочитать. Возвращает, было ли дело.
+    /// One round: drop, send what waits, read more. Returns whether there was work.
     pub fn service(&mut self) -> bool {
         let mut busy = self.collect();
         self.flush();
@@ -328,7 +328,7 @@ impl Deck {
         }
     }
 
-    /// Тело потока.
+    /// The body of the thread.
     pub fn run(mut self, inbox: Receiver<Msg>, core: Arc<Handoff<Core>>) {
         let mut quiet = 0;
         loop {

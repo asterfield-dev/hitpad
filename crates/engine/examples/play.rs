@@ -1,16 +1,16 @@
-//! Играет WAV через настоящие устройства и печатает снимки состояния.
+//! Plays a WAV through real devices and prints snapshots of the state.
 //!
-//!     cargo run -p kvak-engine --example play -- файл.wav [ключи]
+//!     cargo run -p kvak-engine --example play -- file.wav [flags]
 //!
-//! --volume 0.03      ползунок «Мне»
-//! --seconds 3        сколько играть
-//! --virtual ИМЯ      виртуальный выход: UID на macOS, имя на остальных
+//! --volume 0.03      the "Me" slider
+//! --seconds 3        how long to play
+//! --virtual NAME     the virtual output: the UID on macOS, the name elsewhere
 //! --virtual X.link   Windows: the microphone that has our effect, see crates/platform/examples/microphone.rs
-//! --no-mic           не открывать микрофон
-//! --monitor ID|off   наушники (по умолчанию как в системе)
-//! --probe            только микрофон и индикаторы, без звука
-//! --wait 1           сколько подождать перед пуском
-//! --again            пустить второй раз, пока устройства открыты
+//! --no-mic           do not open the microphone
+//! --monitor ID|off   headphones (the system default if not given)
+//! --probe            only the microphone and the meters, no sound
+//! --wait 1           how long to wait before the start
+//! --again            play a second time while the devices are open
 
 use std::time::{Duration, Instant};
 
@@ -23,7 +23,7 @@ fn main() {
     let number = |name: &str, or: f32| value(name).and_then(|v| v.parse().ok()).unwrap_or(or);
 
     let devices = Engine::devices();
-    for (title, list) in [("Входы", &devices.inputs), ("Выходы", &devices.outputs)] {
+    for (title, list) in [("Inputs", &devices.inputs), ("Outputs", &devices.outputs)] {
         println!("{title}:");
         for d in list {
             println!("  {} {}  [{}]", if d.is_default { "*" } else { " " }, d.name, d.id);
@@ -52,7 +52,7 @@ fn main() {
     if !flag("--probe") {
         let voice = Voice {
             id: 1,
-            path: args.first().expect("укажите WAV").into(),
+            path: args.first().expect("give a WAV").into(),
             start: 0,
             end: u64::MAX,
             fade_in: 240,
@@ -63,12 +63,12 @@ fn main() {
             solo: false,
             route: Route::Everyone,
         };
-        println!("пуск: первый отсчёт в микшере через {:?}", press(&engine, &voice));
+        println!("start: first sample in the mixer after {:?}", press(&engine, &voice));
         if flag("--again") {
             watch(&engine, 0.5);
             engine.stop_all();
             watch(&engine, 0.2);
-            println!("ещё раз: через {:?}", press(&engine, &voice));
+            println!("again: after {:?}", press(&engine, &voice));
         }
     }
     watch(&engine, number("--seconds", 1.5));
@@ -76,7 +76,7 @@ fn main() {
     watch(&engine, 0.2);
     let t = Instant::now();
     drop(engine);
-    println!("закрылись за {:?}", t.elapsed());
+    println!("closed in {:?}", t.elapsed());
 }
 
 fn press(engine: &Engine, voice: &Voice) -> Option<Duration> {
@@ -97,10 +97,10 @@ fn watch(engine: &Engine, seconds: f32) {
         let s = engine.snapshot();
         let voices: Vec<_> = s.voices.iter().map(|v| (v.id, v.frame)).collect();
         println!(
-            "мик {:6.1} (порог {:5.1}{}) | мне {:6.1} | им {:6.1} | даккинг {:5.1} | {voices:?} | обрывы {:?} | {:?}",
+            "mic {:6.1} (threshold {:5.1}{}) | me {:6.1} | them {:6.1} | ducking {:5.1} | {voices:?} | gaps {:?} | {:?}",
             s.mic_db,
             s.threshold_db,
-            if s.speaking { ", говорит" } else { "" },
+            if s.speaking { ", speaking" } else { "" },
             s.monitor_db,
             s.out_db,
             s.duck_db,

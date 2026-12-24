@@ -1,9 +1,9 @@
-//! Поток `kvak-control`: какие устройства открыты, кто ведёт, что делать,
-//! когда устройство пропало.
+//! The `kvak-control` thread: which devices are open, who leads, what to do when a
+//! device is gone.
 //!
-//! Правила «когда что открыто» целиком лежат в [`plan`], остальное приводит
-//! действительность к плану. Открытие может длиться секунды (Bluetooth,
-//! запрос разрешения), поэтому идёт в отдельном потоке.
+//! The rules of "what is open when" are all in [`plan`], the rest brings reality in
+//! line with the plan. Opening can take seconds (Bluetooth, a permission prompt), so it
+//! runs on a separate thread.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,19 +22,19 @@ use crate::pump::{Core, MicPump, Patch, Pump};
 use crate::shared::{Handoff, Lead, Shared};
 use crate::{DeviceChoice, EngineConfig, Health, Link, Loss, VirtualOut};
 
-/// Сколько держать устройства открытыми после последнего звука.
+/// How long to keep devices open after the last sound.
 const LINGER: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_secs(1);
 const RETRY: [Duration; 4] =
     [Duration::from_millis(500), Duration::from_secs(1), Duration::from_secs(2), Duration::from_secs(5)];
-/// Столько голос ждёт, пока найдётся, куда играть.
+/// How long a voice waits for somewhere to play.
 const GIVE_UP: Duration = Duration::from_secs(3);
 
 pub enum Msg {
     Configure(Box<EngineConfig>),
-    /// Нажали на звук: устройства понадобятся прямо сейчас.
+    /// A sound was pressed: the devices are needed right now.
     Wake,
-    /// Поменялось что-то, от чего зависит план.
+    /// Something the plan depends on has changed.
     Poke,
     Probe(bool),
     Calibrate(bool),
@@ -50,30 +50,30 @@ pub enum Role {
     Monitor = 1,
     Mic = 2,
 }
-/// В этом порядке открываем: сначала то, без чего звука нет.
+/// The order of opening: first what there is no sound without.
 const ROLES: [Role; 3] = [Role::Virtual, Role::Monitor, Role::Mic];
 
-/// Признаки жизни потока. Пишет колбэк, раз в секунду смотрит `kvak-control`.
+/// Signs of life of a stream. The callback writes, `kvak-control` looks once a second.
 #[derive(Default)]
 struct Vitals {
     beats: AtomicU32,
-    /// Блоки, в которых было хоть что-то, кроме ровного нуля.
+    /// Blocks that had anything other than exact zero.
     loud: AtomicU32,
 }
 
-/// Открытое устройство.
+/// An open device.
 pub struct Live {
-    /// `None` только в тестах.
+    /// `None` only in tests.
     _stream: Option<Open>,
     id: String,
-    /// О смене устройства по умолчанию система скажет сама.
+    /// The system reports a change of the default device by itself.
     tells_default: bool,
-    /// Блок в миллисекундах: от него зависит запас в мостах.
+    /// A block in milliseconds: the reserve in the bridges depends on it.
     block_ms: f32,
     patch: Option<Patch>,
     vitals: Arc<Vitals>,
     seen: [u32; 2],
-    /// Сколько секунд подряд нет колбэков или нет ненулевых отсчётов.
+    /// How many seconds in a row there are no callbacks or no nonzero samples.
     stuck: u32,
     zeros: u32,
 }
@@ -84,7 +84,7 @@ enum Open {
     Effect(#[allow(dead_code)] effect::Stream),
 }
 
-/// Какое устройство нужно и будет ли оно вести.
+/// Which device is needed and whether it will lead.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Job {
     which: Which,
@@ -101,11 +101,11 @@ enum State {
 struct Line {
     job: Option<Job>,
     state: State,
-    /// Номер попытки открыть: ответы на старые попытки не нужны.
+    /// The number of the attempt to open: answers to old attempts are not wanted.
     turn: u32,
-    /// Сколько неудач подряд.
+    /// How many failures in a row.
     failures: usize,
-    /// Почему сейчас не всё хорошо.
+    /// Why all is not well right now.
     trouble: Option<Link>,
 }
 
@@ -128,21 +128,21 @@ impl Line {
     }
 }
 
-/// От чего зависит план.
+/// What the plan depends on.
 struct Facts {
-    /// Звучит, звучало недавно, открыты настройки или идёт калибровка.
+    /// Something plays or played recently, the settings are open or calibration runs.
     active: bool,
-    /// Микрофон нужен и без собеседников: калибровка или индикаторы в
-    /// настройках.
+    /// The microphone is needed even without the others: calibration or the meters in
+    /// the settings.
     listen: bool,
-    /// Звуки приглушаются и в своих наушниках.
+    /// The sounds are ducked in your own headphones too.
     duck_self: bool,
     hear_mix: bool,
     virtual_fails: bool,
     monitor_fails: bool,
 }
 
-/// Кто ведёт и что должно быть открыто, в порядке [`ROLES`].
+/// Who leads and what must be open, in the order of [`ROLES`].
 fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
     let effect = matches!(cfg.virtual_out, VirtualOut::Microphones(_));
     // The effect leaves the voice alone, so in silence there is nothing to play into it.
@@ -150,10 +150,10 @@ fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
     let has_virtual = virt.is_some() && !f.virtual_fails;
     // On the way of the voice to the others stand we, and not the effect.
     let carries_voice = has_virtual && !effect;
-    // Свой голос в наушниках нужен и в тишине между звуками.
+    // Your own voice in the headphones is needed in the silence between sounds too.
     let monitor = choice(&cfg.monitor).filter(|_| f.active || (carries_voice && f.hear_mix));
-    // Лишний раз микрофон не трогаем: Bluetooth-гарнитура перешла бы в режим
-    // разговора и испортила звук.
+    // Do not touch the microphone without need: a Bluetooth headset would switch to its
+    // call mode and spoil the sound.
     // For ducking the effect tells how loud the voice is, and its microphone stays closed.
     let duck_self = f.duck_self && f.active && !has_virtual;
     let mic = choice(&cfg.mic).filter(|_| f.listen || duck_self || carries_voice);
@@ -169,7 +169,7 @@ fn plan(cfg: &EngineConfig, f: &Facts) -> (Lead, [Option<Job>; 3]) {
         Lead::None
     };
     let job = |which: Option<Which>, role| which.map(|which| Job { which, lead: lead == role });
-    // Виртуальный выход всегда готов вести, даже пока его заменяют.
+    // The virtual output is always ready to lead, even while something stands in for it.
     let virt = virt.map(|which| Job { which, lead: true });
     (lead, [virt, job(monitor, Lead::Monitor), job(mic, Lead::Mic)])
 }
@@ -205,7 +205,7 @@ pub struct Control {
     probe: bool,
     calibrate: bool,
     last_sound: Option<Instant>,
-    /// С какого момента голоса есть, а играть некуда.
+    /// Since when there have been voices but nowhere to play them.
     mute_since: Option<Instant>,
     next_tick: Instant,
     ticks: u32,
@@ -239,7 +239,7 @@ impl Control {
         }
     }
 
-    /// Тело потока.
+    /// The body of the thread.
     pub fn run(mut self, inbox: Receiver<Msg>) {
         let me = self.me.clone();
         let _watch = devices::watch_system(move || {
@@ -265,7 +265,7 @@ impl Control {
         ROLES.into_iter().for_each(|role| self.close(role));
     }
 
-    /// Когда проснуться самим. `None`: только по сообщению.
+    /// When to wake up on our own. `None`: only on a message.
     fn deadline(&self) -> Option<Instant> {
         let awake = self.last_sound.is_some()
             || self.shared.sounding.load(Relaxed) > 0
@@ -301,7 +301,7 @@ impl Control {
         }
     }
 
-    /// Ждать следующей попытки незачем: что-то изменилось.
+    /// No point in waiting for the next attempt: something changed.
     fn hurry(&mut self) {
         for line in &mut self.lines {
             if let State::Waiting(at) = &mut line.state {
@@ -310,7 +310,7 @@ impl Control {
         }
     }
 
-    // ---- Открыть и закрыть ----
+    // ---- Open and close ----
 
     fn reconcile(&mut self) {
         let active = self.is_active();
@@ -330,8 +330,8 @@ impl Control {
             if line.job == job {
                 continue;
             }
-            // Сменилась только роль: неудачи того же устройства в силе, иначе
-            // пауза между попытками никогда не вырастет.
+            // Only the role changed: the failures of the same device stand, or the pause
+            // between attempts would never grow.
             let same = line.job.as_ref().zip(job.as_ref()).is_some_and(|(a, b)| a.which == b.which);
             if !(same && matches!(line.state, State::Waiting(_))) {
                 self.close(role);
@@ -376,7 +376,7 @@ impl Control {
         self.shared.lead.store(lead as u8, Release);
         if lead == Lead::None {
             self.shared.quiet_levels();
-            // Команды теперь выполняет `kvak-io`.
+            // Commands are now run by `kvak-io`.
             let _ = self.deck.send(deck::Msg::Nudge);
         }
     }
@@ -406,7 +406,7 @@ impl Control {
 
     fn opened(&mut self, role: Role, turn: u32, result: Result<Live, OpenError>) {
         if self.lines[role as usize].turn != turn {
-            return; // Пока открывали, передумали.
+            return; // Changed our mind while it was opening.
         }
         match result {
             Ok(mut live) => {
@@ -417,7 +417,7 @@ impl Control {
                 (line.failures, line.trouble) = (0, None);
                 line.state = State::Open(live);
                 self.next_tick = Instant::now() + TICK;
-                // Пока открывали, устройство по умолчанию могло смениться.
+                // The default device may have changed while it was opening.
                 self.follow_defaults(true);
             }
             Err(OpenError::Denied) => self.failed(role, Link::Denied),
@@ -435,10 +435,10 @@ impl Control {
 
     fn close(&mut self, role: Role) {
         let line = &mut self.lines[role as usize];
-        // Запоздалые сообщения этого потока больше не нужны.
+        // Late messages of this stream are no longer wanted.
         line.turn += 1;
         let was_open = matches!(line.state, State::Open(_));
-        // Здесь поток останавливается, и только потом меняются соединения.
+        // The stream stops here, and only then do the connections change.
         line.state = State::Closed;
         if was_open && line.job.as_ref().is_some_and(|j| !j.lead) {
             match role {
@@ -457,8 +457,8 @@ impl Control {
         let _ = self.deck.send(deck::Msg::Nudge);
     }
 
-    /// Новым голосам стоит подождать наушников, если те вот-вот откроются.
-    /// Когда откроются, об этом скажет их колбэк.
+    /// New voices should wait for the headphones if those are about to open.
+    /// Their callback will tell when they have.
     fn gate_monitor(&self) {
         let line = &self.lines[Role::Monitor as usize];
         if !matches!(line.state, State::Open(_)) {
@@ -467,7 +467,7 @@ impl Control {
         }
     }
 
-    // ---- Раз в секунду ----
+    // ---- Once a second ----
 
     fn tick(&mut self) {
         self.ticks += 1;
@@ -487,7 +487,7 @@ impl Control {
         live.zeros = if now[1] == live.seen[1] { live.zeros + 1 } else { 0 };
         live.seen = now;
         let (stuck, zeros) = (live.stuck, live.zeros);
-        // Бывает после сна компьютера: поток открыт, а колбэков нет.
+        // Happens after the computer sleeps: the stream is open but there are no callbacks.
         if stuck >= 3 {
             self.close(role);
             return self.failed(role, Link::Lost(Loss::NotResponding));
@@ -497,7 +497,7 @@ impl Control {
         }
     }
 
-    /// Без разрешения macOS отдаёт ровные нули и не сообщает об ошибке.
+    /// Without permission macOS gives exact zeros and reports no error.
     fn check_access(&mut self, zeros: u32) {
         let line = &mut self.lines[Role::Mic as usize];
         if zeros == 0 {
@@ -509,14 +509,14 @@ impl Control {
                 MicAccess::Unknown => Some(Link::Starting),
                 MicAccess::Granted => None,
             };
-            // Разрешение дали, но открытый до этого поток может так и молчать.
+            // Permission was given, but a stream opened before that may stay silent.
             if was.is_some() && line.trouble.is_none() {
                 self.close(Role::Mic);
             }
         }
     }
 
-    /// `all`: проверить и те потоки, о которых система предупреждает сама.
+    /// `all`: also check the streams that the system warns about by itself.
     fn follow_defaults(&mut self, all: bool) {
         let virt = virtual_which(&self.cfg.virtual_out);
         for (role, dir) in [(Role::Monitor, Dir::Out), (Role::Mic, Dir::In)] {
@@ -531,7 +531,7 @@ impl Control {
         }
     }
 
-    /// Звук, который некуда играть, не должен внезапно заиграть через минуту.
+    /// A sound with nowhere to play must not start out of the blue a minute later.
     fn drop_unheard(&mut self) {
         let out = match self.lead {
             Lead::Virtual | Lead::Effect => Some(Role::Virtual),
@@ -554,7 +554,7 @@ impl Control {
     }
 }
 
-/// Всё, что нужно, чтобы открыть одно устройство в своём потоке.
+/// All that is needed to open one device on its own thread.
 struct Opener {
     role: Role,
     turn: u32,
@@ -695,7 +695,7 @@ impl Vitals {
     }
 }
 
-/// Запас моста: блок писателя целиком и немного на дрожание планировщика.
+/// The reserve of a bridge: a whole block of the writer and a little for scheduler jitter.
 fn reserve(block_ms: f32) -> f32 {
     block_ms * 1.25 + 2.0
 }
@@ -733,7 +733,7 @@ mod tests {
         monitor_fails: false,
     };
 
-    /// Поток управления без самого потока и без открытых устройств.
+    /// The control thread without the thread itself and without open devices.
     fn control(cfg: EngineConfig) -> Control {
         let shared = Arc::new(Shared::new(&cfg.mix));
         let (_, cmds) = ring(8);
@@ -766,8 +766,8 @@ mod tests {
     #[test]
     fn default_changed_while_opening() {
         let mut c = control(config(VirtualOut::None));
-        c.default_id = |_, _| Some("новое".into());
-        for (id, stays) in [("старое", false), ("новое", true)] {
+        c.default_id = |_, _| Some("new".into());
+        for (id, stays) in [("old", false), ("new", true)] {
             opening(&mut c, Role::Monitor);
             let turn = c.lines[Role::Monitor as usize].turn;
             c.opened(Role::Monitor, turn, Ok(live(id, true)));
@@ -780,9 +780,9 @@ mod tests {
         for (tells_default, stays) in [(false, false), (true, true)] {
             let mut c = control(config(VirtualOut::None));
             opening(&mut c, Role::Monitor);
-            c.lines[Role::Monitor as usize].state = State::Open(live("старое", tells_default));
-            c.default_id = |_, _| Some("новое".into());
-            // Колбэки идут, поток не завис.
+            c.lines[Role::Monitor as usize].state = State::Open(live("old", tells_default));
+            c.default_id = |_, _| Some("new".into());
+            // Callbacks arrive, the stream has not hung.
             for _ in 0..3 {
                 c.lines[Role::Monitor as usize].live().unwrap().vitals.beats.fetch_add(1, Relaxed);
                 c.tick();
@@ -793,7 +793,7 @@ mod tests {
 
     #[test]
     fn change_of_lead_keeps_the_pause_between_attempts() {
-        let absent = DeviceChoice::Id("нет такого".into());
+        let absent = DeviceChoice::Id("no such one".into());
         let mut c = control(EngineConfig {
             mic: DeviceChoice::Off,
             monitor: absent.clone(),
@@ -806,7 +806,7 @@ mod tests {
         c.reconcile();
         let line = &c.lines[Role::Monitor as usize];
         assert_eq!(line.job.as_ref().map(|j| j.lead), Some(false));
-        assert!(line.failures == 2 && matches!(line.state, State::Waiting(_)), "попытки начались заново");
+        assert!(line.failures == 2 && matches!(line.state, State::Waiting(_)), "attempts started over");
         assert_eq!(line.link(), Link::Lost(Loss::NotFound));
     }
 
@@ -819,7 +819,7 @@ mod tests {
         let listening = Facts { active: true, duck_self: true, ..IDLE };
         assert_eq!(jobs(&cfg, listening), (Lead::Monitor, [None, Some(true), Some(false)]));
         assert_eq!(jobs(&cfg, Facts { duck_self: true, ..IDLE }).0, Lead::None);
-        // «Слышать микс» само по себе устройства не держит.
+        // "Hear the mix" by itself keeps no device open.
         assert_eq!(jobs(&cfg, Facts { hear_mix: true, ..IDLE }).0, Lead::None);
     }
 

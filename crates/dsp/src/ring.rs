@@ -1,23 +1,23 @@
-//! Очередь «один пишет, один читает» без блокировок.
+//! A queue with one writer and one reader, without locks.
 
 use std::cell::UnsafeCell;
 use std::mem::MaybeUninit;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Разносит счётчики писателя и читателя по разным кэш-линиям.
+/// Puts the counters of the writer and of the reader on separate cache lines.
 #[repr(align(128))]
 struct Padded(AtomicUsize);
 
 struct Shared<T> {
     buf: Box<[UnsafeCell<MaybeUninit<T>>]>,
     mask: usize,
-    head: Padded, // сколько всего прочитано
-    tail: Padded, // сколько всего записано
+    head: Padded, // how much has been read in total
+    tail: Padded, // how much has been written in total
 }
 
-// SAFETY: ячейки в [head, tail) принадлежат читателю, остальные писателю.
-// Передача владения идёт через Release/Acquire на счётчиках.
+// SAFETY: cells in [head, tail) belong to the reader, the rest to the writer.
+// Ownership passes through Release/Acquire on the counters.
 unsafe impl<T: Send> Send for Shared<T> {}
 unsafe impl<T: Send> Sync for Shared<T> {}
 
@@ -26,7 +26,7 @@ impl<T> Drop for Shared<T> {
         let mut head = *self.head.0.get_mut();
         let tail = *self.tail.0.get_mut();
         while head != tail {
-            // SAFETY: обе стороны уже уничтожены, ячейки [head, tail) заполнены.
+            // SAFETY: both sides are already dropped, cells [head, tail) are filled.
             unsafe { (*self.buf[head & self.mask].get()).assume_init_drop() };
             head = head.wrapping_add(1);
         }
@@ -45,7 +45,7 @@ pub struct Consumer<T> {
     tail_cache: usize,
 }
 
-/// Создаёт очередь. Ёмкость округляется вверх до степени двойки.
+/// Creates a queue. The capacity is rounded up to a power of two.
 pub fn ring<T>(capacity: usize) -> (Producer<T>, Consumer<T>) {
     let cap = capacity.max(2).next_power_of_two();
     let shared = Arc::new(Shared {
@@ -62,32 +62,32 @@ impl<T> Producer<T> {
         self.shared.mask + 1
     }
 
-    /// Сколько элементов можно записать прямо сейчас.
+    /// How many items can be written right now.
     pub fn free(&mut self) -> usize {
         self.head_cache = self.shared.head.0.load(Ordering::Acquire);
         self.capacity() - self.tail.wrapping_sub(self.head_cache)
     }
 
-    /// Возвращает элемент обратно, если места нет.
+    /// Gives the item back if there is no room.
     pub fn push(&mut self, value: T) -> Result<(), T> {
         if self.tail.wrapping_sub(self.head_cache) == self.capacity() && self.free() == 0 {
             return Err(value);
         }
-        // SAFETY: место есть, значит ячейка tail принадлежит писателю.
+        // SAFETY: there is room, so the cell at tail belongs to the writer.
         unsafe { (*self.shared.buf[self.tail & self.shared.mask].get()).write(value) };
         self.tail = self.tail.wrapping_add(1);
         self.shared.tail.0.store(self.tail, Ordering::Release);
         Ok(())
     }
 
-    /// Читатель ещё жив?
+    /// Is the reader still alive?
     pub fn is_connected(&self) -> bool {
         Arc::strong_count(&self.shared) > 1
     }
 }
 
 impl<T: Copy> Producer<T> {
-    /// Пишет сколько поместится, возвращает число записанных.
+    /// Writes as much as fits, returns the number written.
     pub fn push_slice(&mut self, data: &[T]) -> usize {
         let mut free = self.capacity() - self.tail.wrapping_sub(self.head_cache);
         if free < data.len() {
@@ -96,7 +96,7 @@ impl<T: Copy> Producer<T> {
         let n = free.min(data.len());
         for (i, &v) in data[..n].iter().enumerate() {
             let at = self.tail.wrapping_add(i) & self.shared.mask;
-            // SAFETY: n не больше свободного места.
+            // SAFETY: n is not more than the free room.
             unsafe { (*self.shared.buf[at].get()).write(v) };
         }
         self.tail = self.tail.wrapping_add(n);
@@ -110,7 +110,7 @@ impl<T> Consumer<T> {
         self.shared.mask + 1
     }
 
-    /// Сколько элементов готово к чтению.
+    /// How many items are ready to be read.
     pub fn len(&mut self) -> usize {
         self.tail_cache = self.shared.tail.0.load(Ordering::Acquire);
         self.tail_cache.wrapping_sub(self.head)
@@ -124,21 +124,21 @@ impl<T> Consumer<T> {
         if self.tail_cache == self.head && self.is_empty() {
             return None;
         }
-        // SAFETY: ячейка head заполнена и принадлежит читателю.
+        // SAFETY: the cell at head is filled and belongs to the reader.
         let v = unsafe { (*self.shared.buf[self.head & self.shared.mask].get()).assume_init_read() };
         self.head = self.head.wrapping_add(1);
         self.shared.head.0.store(self.head, Ordering::Release);
         Some(v)
     }
 
-    /// Писатель ещё жив?
+    /// Is the writer still alive?
     pub fn is_connected(&self) -> bool {
         Arc::strong_count(&self.shared) > 1
     }
 }
 
 impl<T: Copy> Consumer<T> {
-    /// Читает сколько есть, возвращает число прочитанных.
+    /// Reads what there is, returns the number read.
     pub fn pop_slice(&mut self, out: &mut [T]) -> usize {
         let mut ready = self.tail_cache.wrapping_sub(self.head);
         if ready < out.len() {
@@ -147,7 +147,7 @@ impl<T: Copy> Consumer<T> {
         let n = ready.min(out.len());
         for (i, o) in out[..n].iter_mut().enumerate() {
             let at = self.head.wrapping_add(i) & self.shared.mask;
-            // SAFETY: n не больше числа готовых элементов.
+            // SAFETY: n is not more than the number of ready items.
             *o = unsafe { (*self.shared.buf[at].get()).assume_init_read() };
         }
         self.head = self.head.wrapping_add(n);
@@ -155,7 +155,7 @@ impl<T: Copy> Consumer<T> {
         n
     }
 
-    /// Выбрасывает до `n` элементов.
+    /// Throws away up to `n` items.
     pub fn skip(&mut self, n: usize) -> usize {
         let n = n.min(self.len());
         self.head = self.head.wrapping_add(n);

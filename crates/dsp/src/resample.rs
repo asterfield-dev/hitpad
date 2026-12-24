@@ -1,34 +1,34 @@
-//! Ресемплер с дробным шагом: многофазный sinc с окном Кайзера.
+//! A resampler with a fractional step: polyphase sinc with a Kaiser window.
 //!
-//! Один и тот же код переводит файлы в 48 кГц при добавлении и на лету
-//! подстраивает поток под часы звуковой карты (см. [`crate::bridge`]).
+//! The same code converts files to 48 kHz on import and adapts a stream to the clock of
+//! a sound card on the fly (see [`crate::bridge`]).
 
 use std::f64::consts::PI;
 
 const PHASES: usize = 256;
 const LANES: usize = 8;
 
-/// Длина фильтра. Больше отводов: шире полоса, дороже расчёт.
+/// The length of the filter. More taps: a wider band and more work.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Quality {
-    /// Для реального времени: 32 отвода, задержка 16 кадров.
+    /// For real time: 32 taps, a delay of 16 frames.
     Live,
-    /// Для перевода файлов: 64 отвода.
+    /// For converting files: 64 taps.
     Offline,
 }
 
 pub struct Resampler {
     channels: usize,
     taps: usize,
-    /// (PHASES + 1) строк по `taps` коэффициентов.
+    /// (PHASES + 1) rows of `taps` coefficients.
     table: Vec<f32>,
-    /// На канал 2 * taps ячеек: каждый отсчёт пишется дважды, поэтому окно
-    /// всегда лежит одним куском.
+    /// 2 * taps cells per channel: each sample is written twice, so the window is always
+    /// in one piece.
     hist: Vec<f32>,
     at: usize,
     base_step: f64,
     step: f64,
-    /// Сколько входных кадров осталось до следующего выходного.
+    /// How many input frames are left before the next output frame.
     phase: f64,
 }
 
@@ -40,7 +40,7 @@ impl Resampler {
             Quality::Live => 32,
             Quality::Offline => 64,
         };
-        // При понижении частоты фильтр растягивается во столько же раз.
+        // When the rate goes down, the filter is stretched by the same factor.
         let taps = ((base as f64 * step.max(1.0)).ceil() as usize).next_multiple_of(LANES);
         let rolloff = match quality {
             Quality::Live => 0.91,
@@ -59,13 +59,13 @@ impl Resampler {
         }
     }
 
-    /// Поправка скорости: 1.0 без изменений, 1.001 быстрее на 0,1%.
+    /// A speed correction: 1.0 is no change, 1.001 is 0.1% faster.
     #[inline]
     pub fn set_speed(&mut self, speed: f64) {
         self.step = self.base_step * speed;
     }
 
-    /// Сколько нулевых входных кадров подать в конце, чтобы вышел весь хвост.
+    /// How many silent input frames to feed at the end so that the whole tail comes out.
     pub fn tail_frames(&self) -> usize {
         self.taps / 2
     }
@@ -76,8 +76,8 @@ impl Resampler {
         self.phase = (self.taps / 2 + 1) as f64;
     }
 
-    /// Обрабатывает чередующиеся кадры, пока не кончится вход или место на
-    /// выходе. Возвращает (съедено кадров, выдано кадров).
+    /// Processes interleaved frames until the input or the room in the output runs out.
+    /// Returns (frames eaten, frames produced).
     pub fn process(&mut self, input: &[f32], output: &mut [f32]) -> (usize, usize) {
         let ch = self.channels;
         let in_frames = input.len() / ch;
@@ -125,7 +125,7 @@ impl Resampler {
     }
 }
 
-/// Свёртка с ядром, взятым между двумя соседними фазами.
+/// A convolution with the kernel taken between two neighbouring phases.
 #[inline]
 fn dot_lerp(x: &[f32], k0: &[f32], k1: &[f32], t: f32) -> f32 {
     let mut acc = [0.0f32; LANES];
@@ -137,7 +137,7 @@ fn dot_lerp(x: &[f32], k0: &[f32], k1: &[f32], t: f32) -> f32 {
     acc.iter().sum()
 }
 
-/// Таблица ядер sinc. Строка `p` соответствует сдвигу p / phases.
+/// A table of sinc kernels. Row `p` is a shift of p / phases.
 pub(crate) fn kernel_table(taps: usize, phases: usize, cutoff: f64, beta: f64) -> Vec<f32> {
     let half = taps as f64 / 2.0;
     let norm = bessel_i0(beta);
@@ -146,7 +146,7 @@ pub(crate) fn kernel_table(taps: usize, phases: usize, cutoff: f64, beta: f64) -
         let frac = p as f64 / phases as f64;
         let row: Vec<f64> = (0..taps)
             .map(|i| {
-                // Окно хранит кадры n-taps+1 ..= n, точка выхода n - half + frac.
+                // The window holds frames n-taps+1 ..= n, the output point is n - half + frac.
                 let d = i as f64 + 1.0 - half - frac;
                 let r = d / half;
                 if r.abs() >= 1.0 {
@@ -157,7 +157,7 @@ pub(crate) fn kernel_table(taps: usize, phases: usize, cutoff: f64, beta: f64) -
                 sinc * cutoff * bessel_i0(beta * (1.0 - r * r).sqrt()) / norm
             })
             .collect();
-        // Единичное усиление постоянной составляющей в каждой фазе.
+        // Unity gain for a constant signal in every phase.
         let sum: f64 = row.iter().sum();
         table.extend(row.iter().map(|v| (v / sum) as f32));
     }
@@ -194,7 +194,7 @@ mod tests {
         out
     }
 
-    /// Ошибка относительно идеального синуса в середине сигнала, дБ.
+    /// The error against an ideal sine in the middle of the signal, dB.
     fn error_db(freq: f64, from: u32, to: u32, q: Quality) -> f32 {
         let out = convert(&sine(freq, from, from as usize / 2), from, to, q);
         let ideal = sine(freq, to, out.len());
@@ -212,19 +212,19 @@ mod tests {
             (1000.0, 8_000, 48_000),
         ] {
             let e = error_db(freq, from, to, Quality::Offline);
-            assert!(e < -75.0, "{freq} Гц {from}->{to}: {e} дБ");
+            assert!(e < -75.0, "{freq} Hz {from}->{to}: {e} dB");
         }
         let live = error_db(1000.0, 48_000, 44_100, Quality::Live);
-        assert!(live < -70.0, "live: {live} дБ");
+        assert!(live < -70.0, "live: {live} dB");
     }
 
     #[test]
     fn removes_what_does_not_fit() {
-        // 30 кГц при 96 кГц не существует при 48 кГц и должен исчезнуть.
+        // 30 kHz at 96 kHz does not exist at 48 kHz and must be gone.
         let out = convert(&sine(30_000.0, 96_000, 48_000), 96_000, 48_000, Quality::Offline);
         let mid = &out[out.len() / 4..out.len() * 3 / 4];
         let level = crate::power_to_db(mid.iter().map(|v| v * v).sum::<f32>() / mid.len() as f32);
-        assert!(level < -70.0, "осталось {level} дБ");
+        assert!(level < -70.0, "{level} dB left");
     }
 
     #[test]

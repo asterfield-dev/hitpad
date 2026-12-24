@@ -1,27 +1,27 @@
-//! Что хранится в `library.json` и `settings.json`.
+//! What is stored in `library.json` and `settings.json`.
 //!
-//! У каждого поля есть значение по умолчанию: старый файл всегда читается
-//! новой версией, а испорченное поле не уносит с собой всю библиотеку.
+//! Every field has a default: a newer version always reads an old file, and a damaged
+//! field does not take the whole library with it.
 
 use serde::{Deserialize, Serialize};
 
 pub type SoundId = u32;
 pub type GroupId = u32;
 
-/// Что делает повторное нажатие на звук, который уже играет.
+/// What a second press on a sound that is already playing does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlayMode {
-    /// Начать сначала.
+    /// Start over.
     #[default]
     Restart,
-    /// Добавить ещё один слой.
+    /// Add one more layer.
     Overlap,
-    /// Остановить.
+    /// Stop.
     Toggle,
-    /// Поставить на паузу, потом продолжить.
+    /// Pause, then resume.
     Pause,
-    /// Играть, пока нажато.
+    /// Play while held down.
     Hold,
 }
 
@@ -32,12 +32,12 @@ pub struct Sound {
     pub name: String,
     pub group: Option<GroupId>,
     pub favorite: bool,
-    /// Комбинация вида "Ctrl+Shift+KeyA".
+    /// A combination like "Ctrl+Shift+KeyA".
     pub hotkey: Option<String>,
-    /// Длина всего файла в кадрах 48 кГц.
+    /// The length of the whole file in frames at 48 kHz.
     pub frames: u64,
     pub channels: u8,
-    /// Обрезка: играет [start, end).
+    /// Trim: plays [start, end).
     pub start: u64,
     pub end: u64,
     pub fade_in_ms: u32,
@@ -45,16 +45,16 @@ pub struct Sound {
     pub mode: PlayMode,
     pub looped: bool,
     pub solo: bool,
-    /// Ручная поправка громкости, дБ.
+    /// A manual volume adjustment, dB.
     pub gain_db: f32,
     pub normalize: bool,
-    /// Громкость обрезанного куска: LUFS и истинный пик.
+    /// The loudness of the trimmed piece: LUFS and true peak.
     pub lufs: f32,
     pub peak_db: f32,
-    /// Когда добавлен, секунды Unix.
+    /// When it was added, Unix seconds.
     pub added: u64,
-    /// Файла нет на диске. Не сохраняется: вычисляется при открытии библиотеки,
-    /// чтобы вернувшийся файл (диск подключили) снова заиграл.
+    /// The file is not on disk. Not saved: computed when the library is opened, so that a
+    /// file that came back (a drive was plugged in) plays again.
     #[serde(skip)]
     pub missing: bool,
 }
@@ -87,13 +87,13 @@ impl Default for Sound {
 }
 
 impl Sound {
-    /// Длительность обрезанного куска в секундах.
+    /// The length of the trimmed piece in seconds.
     pub fn seconds(&self) -> f32 {
         self.end.saturating_sub(self.start) as f32 / kvak_dsp::RATE as f32
     }
 
-    /// Итоговая громкость звука, дБ. `target`: LUFS из настроек или None, если
-    /// выравнивание выключено целиком.
+    /// The final volume of a sound, dB. `target`: LUFS from the settings, or None if
+    /// normalization is off altogether.
     pub fn playback_gain_db(&self, target: Option<f32>) -> f32 {
         let measured = kvak_dsp::loudness::Loudness { lufs: self.lufs, peak_db: self.peak_db };
         let auto = match target {
@@ -111,13 +111,13 @@ pub struct Group {
     pub name: String,
 }
 
-/// Устройство: как в системе, конкретное или никакого.
+/// A device: the system default, a specific one or none.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Device {
     #[default]
     Default,
-    /// Имя храним рядом с id, чтобы показать его, когда устройство отключено.
+    /// The name is kept next to the id, to show it when the device is unplugged.
     Id {
         id: String,
         name: String,
@@ -151,7 +151,7 @@ pub struct Settings {
     pub mic_on: bool,
     pub mic_gain_db: f32,
     pub monitor: Device,
-    /// Положения ползунков, 0..=1.
+    /// Positions of the sliders, 0..=1.
     pub monitor_volume: f32,
     pub out_volume: f32,
 
@@ -182,21 +182,21 @@ pub struct Settings {
     pub theme: Theme,
     /// A file in the folder `themes` without `.json`. Empty: one of our own.
     pub custom_theme: String,
-    /// "ru", "en" или пусто: как в системе.
+    /// The name of a folder in `crates/app/lang`, "en", or empty for the language of the system.
     pub language: String,
     pub view: View,
     pub compact: bool,
     pub reduce_motion: bool,
 
     pub close_to_tray: bool,
-    /// Плашки, которые человек уже закрыл.
+    /// Banners the person has already closed.
     pub dismissed_mic_banner: bool,
     pub seen_discord_hint: bool,
     pub window: Option<[u32; 2]>,
-    /// Мини-панель закреплена поверх окон, и где она стоит (физические px).
+    /// The mini panel is pinned on top of windows, and where it stands (physical px).
     pub mini_pinned: bool,
     pub mini_at: Option<[i32; 2]>,
-    /// Первую настройку уже видели.
+    /// The first setup has been seen.
     pub setup_done: bool,
 }
 

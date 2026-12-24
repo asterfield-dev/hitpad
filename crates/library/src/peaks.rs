@@ -1,12 +1,12 @@
-//! Огибающая звука для рисования волны.
+//! The envelope of a sound for drawing its wave.
 
 use std::ops::Range;
 
 const MAX_COLUMNS: usize = 1024;
-/// Кадров в столбике у самых коротких звуков: подробнее на экране не увидеть.
+/// Frames per column for the shortest sounds: the screen cannot show more detail.
 const MIN_BUCKET: u64 = 64;
 
-/// Минимум и максимум на столбик, до 1024 столбиков.
+/// A minimum and a maximum per column, up to 1024 columns.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Peaks(pub(crate) Vec<[i8; 2]>);
 
@@ -19,21 +19,21 @@ impl Peaks {
         self.0.is_empty()
     }
 
-    /// Столбики как есть: (минимум, максимум) в долях от 127.
+    /// The columns as they are: (minimum, maximum) in parts of 127.
     pub fn as_slice(&self) -> &[[i8; 2]] {
         &self.0
     }
 
-    /// `n` столбиков (минимум, максимум) в -1..=1 для куска `range` из звука
-    /// длиной `total_frames`.
+    /// `n` columns (minimum, maximum) in -1..=1 for the piece `range` of a sound that is
+    /// `total_frames` long.
     pub fn columns(&self, range: Range<u64>, total_frames: u64, n: usize) -> Vec<(f32, f32)> {
         let end = range.end.min(total_frames);
         let start = range.start.min(end);
         if self.0.is_empty() || n == 0 || start == end {
             return vec![(0.0, 0.0); n];
         }
-        // Ширина столбика восстанавливается из длины: она не хранится, чтобы
-        // файл пиков оставался голым массивом.
+        // The width of a column is restored from the length: it is not stored, so that the
+        // peaks file stays a bare array.
         let bucket = bucket_for(total_frames) as f64;
         let bucket = if total_frames.div_ceil(bucket as u64) == self.0.len() as u64 {
             bucket
@@ -77,8 +77,8 @@ fn bucket_for(total_frames: u64) -> u64 {
     bucket
 }
 
-/// Копит пики, не зная длины заранее: при переполнении столбики сливаются
-/// попарно и дальше набираются вдвое более широкими.
+/// Collects peaks without knowing the length in advance: on overflow the columns are
+/// merged in pairs and from then on collected twice as wide.
 pub(crate) struct PeaksBuilder {
     done: Vec<[i8; 2]>,
     bucket: u64,
@@ -105,7 +105,7 @@ impl PeaksBuilder {
             return;
         }
         if self.done.len() == MAX_COLUMNS {
-            // Набранный столбик становится половиной широкого и копится дальше.
+            // The collected column becomes half of a wide one and keeps growing.
             self.halve();
         } else {
             self.done.push(pack(self.lo, self.hi));
@@ -133,7 +133,7 @@ impl PeaksBuilder {
     }
 }
 
-/// Округление наружу: тихий, но не пустой звук не должен рисоваться нулём.
+/// Rounding outward: a quiet but not empty sound must not be drawn as zero.
 fn pack(lo: i16, hi: i16) -> [i8; 2] {
     [(lo >> 8) as i8, ((i32::from(hi) + 255) >> 8).min(127) as i8]
 }

@@ -1,6 +1,6 @@
-//! Дерево объектов: плагин, два устройства, по потоку в каждом. Есть ли свойство,
-//! сколько оно занимает и чему равно, решает одна функция `get`, поэтому ответы
-//! HasProperty, GetPropertyDataSize и GetPropertyData не могут разойтись.
+//! The tree of objects: the plug-in, two devices, one stream in each. Whether a property
+//! exists, how large it is and what it equals is decided by one function, `get`, so the
+//! answers of HasProperty, GetPropertyDataSize and GetPropertyData cannot disagree.
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -8,9 +8,9 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use crate::clock::PERIOD;
 use crate::ffi::*;
 
-/// Единственная частота. Приложения с другой пересчитывает сам HAL (AUHAL,
-/// AVAudioEngine), как для любых устройств с одной частотой, а нам вторая частота
-/// стоила бы остановки IO у всех при каждом переключении.
+/// The only rate. The HAL itself (AUHAL, AVAudioEngine) converts apps with another one,
+/// as for any device with one rate, while a second rate would cost us a stop of IO for
+/// everybody at every switch.
 pub const SAMPLE_RATE: u32 = 48_000;
 
 pub const PLUGIN: ObjectId = 1;
@@ -22,8 +22,8 @@ pub struct Device {
     name: &'static str,
     uid: &'static str,
     model_uid: &'static str,
-    /// Железа и DMA нет, поэтому хватило бы нуля. Миллисекунда у Feed прощает
-    /// аудиопотоку HAL позднее пробуждение: опоздавшая запись всё ещё впереди чтения.
+    /// There is no hardware or DMA, so zero would do. A millisecond on Feed forgives the
+    /// audio thread of the HAL a late wakeup: a late write is still ahead of the reading.
     safety_offset: u32,
     active: AtomicBool,
 }
@@ -67,14 +67,14 @@ const RATES: ValueRange = ValueRange { min: SAMPLE_RATE as f64, max: SAMPLE_RATE
 const fn speaker(label: u32) -> ChannelDescription {
     ChannelDescription { label, flags: 0, coordinates: [0.0; 3] }
 }
-/// Тег 0: каналы описаны поштучно, метки 1 и 2 означают левый и правый.
+/// Tag 0: the channels are described one by one, labels 1 and 2 mean left and right.
 const LAYOUT: StereoLayout = StereoLayout { tag: 0, bitmap: 0, count: 2, channels: [speaker(1), speaker(2)] };
 
 pub enum Value {
     U32(u32),
     F64(f64),
     Text(&'static str),
-    /// До двух идентификаторов: длиннее списков здесь нет.
+    /// Up to two ids: there are no longer lists here.
     Ids([ObjectId; 2], usize),
     Channels([u32; 2]),
     Layout(StereoLayout),
@@ -122,9 +122,9 @@ fn plugin(selector: u32) -> Option<Value> {
         prop::MANUFACTURER => Value::Text("Asterfield"),
         prop::OWNED_OBJECTS | prop::DEVICE_LIST => Value::Ids([microphone.id, feed.id], 2),
         prop::BOX_LIST | prop::CLOCK_LIST | prop::CUSTOM_PROPERTIES => NONE,
-        // Настоящий ответ зависит от UID в квалификаторе, его подставляет `translate`.
+        // The real answer depends on the UID in the qualifier, `translate` puts it in.
         prop::UID_TO_DEVICE | prop::UID_TO_BOX | prop::UID_TO_CLOCK => Value::U32(0),
-        // Пустой путь: ресурсы лежат в самом бандле.
+        // An empty path: the resources are in the bundle itself.
         prop::RESOURCE_BUNDLE => Value::Text(""),
         _ => return None,
     })
@@ -147,16 +147,16 @@ impl Device {
             prop::TRANSPORT => Value::U32(TRANSPORT_VIRTUAL),
             prop::OWNED_OBJECTS | prop::STREAMS if here => one(self.stream),
             prop::OWNED_OBJECTS | prop::STREAMS | prop::CONTROLS => NONE,
-            // Второе устройство не называем: иначе браузеры примут скрытый Feed за
-            // динамики этого микрофона и включат на нём подавление эха.
+            // The second device is not named: otherwise browsers take the hidden Feed for the
+            // speakers of this microphone and turn echo cancellation on for it.
             prop::RELATED_DEVICES => one(self.id),
-            // Любое общее ненулевое число: часы у устройств действительно одни.
+            // Any common nonzero number: the devices really do share a clock.
             prop::CLOCK_DOMAIN => Value::U32(u32::from_be_bytes(*b"kvak")),
             prop::IS_ALIVE => Value::U32(1),
             prop::IS_RUNNING => Value::U32(is_running().into()),
             prop::IS_HIDDEN => Value::U32((!self.is_input).into()),
             prop::CAN_BE_DEFAULT if sided => Value::U32((self.is_input && here).into()),
-            // Это про вывод системных звуков, ни одному из устройств он не нужен.
+            // This is about the output of system sounds, neither device needs it.
             prop::CAN_BE_SYSTEM | prop::LATENCY if sided => Value::U32(0),
             prop::SAFETY_OFFSET if sided => Value::U32(if here { self.safety_offset } else { 0 }),
             prop::STEREO_CHANNELS if here => Value::Channels([1, 2]),
@@ -164,10 +164,10 @@ impl Device {
             prop::SAMPLE_RATE => Value::F64(SAMPLE_RATE.into()),
             prop::SAMPLE_RATES => Value::Rates(RATES),
             prop::ZERO_STAMP_PERIOD => Value::U32(PERIOD),
-            // Отметки вычислены точно. Сглаживание развело бы шкалы двух устройств.
+            // The stamps are computed exactly. Smoothing would pull the two timelines apart.
             prop::CLOCK_ALGORITHM => Value::U32(CLOCK_RAW),
             prop::CLOCK_IS_STABLE => Value::U32(1),
-            // Ручек и второго формата нет, восстанавливать после перезагрузки нечего.
+            // There are no controls and no second format, nothing to restore after a reboot.
             prop::RESTORE_CONTROLS | prop::RESTORE_FORMATS => Value::U32(0),
             _ => return None,
         })
@@ -194,8 +194,8 @@ impl Device {
     }
 }
 
-/// Частота и формат объявлены изменяемыми, хотя вариант один: многие программы ставят
-/// их безусловно и считают отказ поломкой устройства.
+/// The rate and the format are declared settable although there is one option: many
+/// programs set them unconditionally and take a refusal for a broken device.
 pub fn is_settable(object: &Object, selector: u32) -> bool {
     match object {
         Object::Plugin => false,
@@ -206,24 +206,24 @@ pub fn is_settable(object: &Object, selector: u32) -> bool {
     }
 }
 
-/// Истина в ответе означает, что значение изменилось и о нём надо сообщить.
+/// True in the answer means that the value changed and this must be reported.
 ///
 /// # Safety
-/// `data` указывает на `size` читаемых байт.
+/// `data` points to `size` readable bytes.
 pub unsafe fn set(object: &Object, selector: u32, size: u32, data: *const c_void) -> Result<bool, OsStatus> {
     match (object, selector) {
         (Object::Device(..), prop::SAMPLE_RATE) => {
-            // SAFETY: условие функции.
+            // SAFETY: the condition of the function.
             let rate: f64 = unsafe { read(size, data)? };
             if rate == f64::from(SAMPLE_RATE) { Ok(false) } else { Err(ERR_ILLEGAL) }
         }
         (Object::Stream(_), prop::VIRTUAL_FORMAT | prop::PHYSICAL_FORMAT) => {
-            // SAFETY: условие функции.
+            // SAFETY: the condition of the function.
             let format: StreamFormat = unsafe { read(size, data)? };
             if (StreamFormat { reserved: 0, ..format }) == FORMAT { Ok(false) } else { Err(ERR_FORMAT) }
         }
         (Object::Stream(device), prop::IS_ACTIVE) => {
-            // SAFETY: условие функции.
+            // SAFETY: the condition of the function.
             let active = unsafe { read::<u32>(size, data)? } != 0;
             Ok(device.active.swap(active, Relaxed) != active)
         }
@@ -232,31 +232,31 @@ pub unsafe fn set(object: &Object, selector: u32, size: u32, data: *const c_void
 }
 
 /// # Safety
-/// `data` указывает на `size` читаемых байт, для `T` годятся любые биты.
+/// `data` points to `size` readable bytes, any bits are valid for `T`.
 unsafe fn read<T: Copy>(size: u32, data: *const c_void) -> Result<T, OsStatus> {
     if size as usize != size_of::<T>() {
         return Err(ERR_BAD_SIZE);
     }
-    // SAFETY: размер проверен, выравнивание не требуется.
+    // SAFETY: the size is checked, no alignment is required.
     Ok(unsafe { data.cast::<T>().read_unaligned() })
 }
 
-/// Устройство по UID из квалификатора; 0, если такого нет: это не ошибка.
+/// The device by the UID in the qualifier. 0 if there is none: that is not an error.
 ///
 /// # Safety
-/// `data` указывает на `size` читаемых байт, внутри которых CFStringRef.
+/// `data` points to `size` readable bytes with a CFStringRef in them.
 pub unsafe fn translate(size: u32, data: *const c_void) -> Result<Value, OsStatus> {
     if data.is_null() {
         return Err(ERR_BAD_SIZE);
     }
-    // SAFETY: условие функции.
+    // SAFETY: the condition of the function.
     let wanted: CfRef = unsafe { read(size, data)? };
     let found = DEVICES.iter().find(|device| {
         let uid = cf_string(device.uid);
         if uid.is_null() || wanted.is_null() {
             return false;
         }
-        // SAFETY: обе ссылки живые и ненулевые; свою освобождаем ровно один раз.
+        // SAFETY: both references are live and non-null. Ours is released exactly once.
         unsafe {
             let same = CFEqual(uid, wanted) != 0;
             CFRelease(uid);
@@ -266,9 +266,9 @@ pub unsafe fn translate(size: u32, data: *const c_void) -> Result<Value, OsStatu
     Ok(Value::U32(found.map_or(0, |device| device.id)))
 }
 
-/// Новая строка каждый раз: по правилам CoreAudio её освобождает получатель.
+/// A new string every time: by the rules of CoreAudio the receiver releases it.
 fn cf_string(text: &str) -> CfRef {
-    // SAFETY: указатель и длина от живого &str, он в UTF-8.
+    // SAFETY: the pointer and length come from a live &str, it is UTF-8.
     unsafe { CFStringCreateWithBytes(std::ptr::null(), text.as_ptr(), text.len() as isize, CF_UTF8, 0) }
 }
 
@@ -288,13 +288,13 @@ impl Value {
         bytes as u32
     }
 
-    /// Сколько байт записано. Списки в маленький буфер отдаются частично, целыми
-    /// элементами, остальное с ошибкой: так делает и пример Apple.
+    /// How many bytes were written. A list goes into a small buffer in part, in whole
+    /// elements, the rest with an error: Apple's example does the same.
     ///
     /// # Safety
-    /// `out` указывает на `capacity` байт, доступных для записи.
+    /// `out` points to `capacity` writable bytes.
     pub unsafe fn write(&self, out: *mut c_void, capacity: u32) -> Result<u32, OsStatus> {
-        // SAFETY: условие функции; `item` и `list` не выходят за capacity.
+        // SAFETY: the condition of the function. `item` and `list` stay within capacity.
         unsafe {
             match self {
                 Value::U32(v) => item(v, out, capacity),
@@ -305,7 +305,7 @@ impl Value {
                 Value::Ids(ids, count) => Ok(list(ids.get(..*count).unwrap_or(ids), out, capacity)),
                 Value::Formats(v) => Ok(list(&[*v], out, capacity)),
                 Value::Rates(v) => Ok(list(&[*v], out, capacity)),
-                // Проверка до создания строки, иначе при нехватке места она утечёт.
+                // Check before creating the string, or it leaks when there is no room.
                 Value::Text(_) if capacity < self.size() => Err(ERR_BAD_SIZE),
                 Value::Text(text) => item(&cf_string(text), out, capacity),
             }
@@ -314,22 +314,22 @@ impl Value {
 }
 
 /// # Safety
-/// `out` указывает на `capacity` байт, доступных для записи.
+/// `out` points to `capacity` writable bytes.
 unsafe fn item<T: Copy>(value: &T, out: *mut c_void, capacity: u32) -> Result<u32, OsStatus> {
     if (capacity as usize) < size_of::<T>() {
         return Err(ERR_BAD_SIZE);
     }
-    // SAFETY: место проверено, выравнивание не требуется.
+    // SAFETY: the room is checked, no alignment is required.
     unsafe { out.cast::<T>().write_unaligned(*value) };
     Ok(size_of::<T>() as u32)
 }
 
 /// # Safety
-/// `out` указывает на `capacity` байт, доступных для записи.
+/// `out` points to `capacity` writable bytes.
 unsafe fn list<T: Copy>(items: &[T], out: *mut c_void, capacity: u32) -> u32 {
     let mut written = 0;
     for value in items {
-        // SAFETY: `item` пишет, только если элемент помещается в остаток.
+        // SAFETY: `item` writes only if the element fits into what is left.
         match unsafe { item(value, out.wrapping_byte_add(written as usize), capacity - written) } {
             Ok(size) => written += size,
             Err(_) => break,

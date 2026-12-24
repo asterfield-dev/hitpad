@@ -1,4 +1,4 @@
-//! Windows (WASAPI) и Linux (PulseAudio, PipeWire через него, ALSA) через cpal.
+//! Windows (WASAPI) and Linux (PulseAudio, PipeWire through it, ALSA) through cpal.
 
 use std::str::FromStr;
 use std::sync::Mutex;
@@ -14,11 +14,11 @@ use crate::{DeviceInfo, Loss};
 
 pub type Device = cpal::Device;
 
-/// Дольше не ждём: звуковой сервер мог зависнуть.
+/// We wait no longer: the sound server may have hung.
 const PATIENCE: Option<Duration> = Some(Duration::from_secs(5));
 
-/// Связь со звуковым сервером одна на всех: на Linux за ней стоят сокет и
-/// служебный поток.
+/// One connection to the sound server for all: on Linux there is a socket and a service
+/// thread behind it.
 static HOST: Mutex<Option<cpal::Host>> = Mutex::new(None);
 
 fn with_host<R>(f: impl FnOnce(&cpal::Host) -> R) -> R {
@@ -26,11 +26,11 @@ fn with_host<R>(f: impl FnOnce(&cpal::Host) -> R) -> R {
     f(host.get_or_insert_with(cpal::default_host))
 }
 
-/// Если связь пропала, в следующий раз подключимся заново. Живую не бросаем:
-/// служебный поток PulseAudio не замечает, что клиентов не осталось, и висел
-/// бы до конца программы вместе с сокетом и мегабайтным буфером. У погибшей
-/// связи он уже завершился сам. Запасной ALSA забываем всегда: PulseAudio мог
-/// вернуться.
+/// If the connection is lost, we connect anew next time. A live one is not dropped: the
+/// service thread of PulseAudio does not notice that no clients are left and would hang
+/// around until the end of the program with a socket and a buffer of a megabyte. With a
+/// dead connection it has already ended by itself. The fallback ALSA is always forgotten:
+/// PulseAudio may be back.
 pub fn forget_lost() {
     let mut host = HOST.lock().unwrap_or_else(|e| e.into_inner());
     if host.as_ref().is_some_and(|h| h.id().name() != "PulseAudio" || h.devices().is_err()) {
@@ -56,7 +56,7 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
                 let name = d.description().map_or_else(|_| id.to_string(), |i| i.name().to_string());
                 Some(DeviceInfo { is_default: Some(&id) == default.as_ref(), id: id.to_string(), name })
             })
-            // То, что играет в колонках, микрофоном не считаем.
+            // What plays in the speakers is not counted as a microphone.
             .filter(|d| !d.id.ends_with(".monitor"))
             .collect();
         Some(visible)
@@ -69,8 +69,8 @@ pub fn list(dir: Dir) -> Vec<DeviceInfo> {
 
 pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let found = with_host(|host| {
-        // WASAPI сообщает о смене устройства по умолчанию ошибкой потока, если
-        // поток открыт как «по умолчанию». На Linux cpal об этом молчит.
+        // WASAPI reports a change of the default device as a stream error if the stream
+        // was opened as "default". On Linux cpal says nothing about it.
         if let Some(d) = default_device(host, dir)
             && d.id().is_ok_and(|i| i.to_string() == id)
         {
@@ -92,13 +92,13 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     Ok(Found { device, id: id.to_string(), rate, block, tells_default })
 }
 
-/// Блок в общем режиме задаёт система, а не мы. По нему считается запас в
-/// мостах: с меньшим звук рвался бы.
+/// In shared mode the system sets the block, not us. The reserve in the bridges is
+/// computed from it: with a smaller one the sound would break up.
 fn wasapi_period(size: &SupportedBufferSize, rate: u32) -> u32 {
     match size {
         SupportedBufferSize::Range { min, max } if min == max => *max,
-        // Пределы аппаратного буфера, о периоде они ничего не говорят. Обычно
-        // он 10 мс.
+        // Limits of the hardware buffer, they say nothing about the period. It is
+        // usually 10 ms.
         _ => rate / 100,
     }
 }
@@ -112,15 +112,15 @@ fn default_config(device: &Device, dir: Dir) -> Result<cpal::SupportedStreamConf
 }
 
 fn open_error(e: cpal::Error) -> OpenError {
-    // Запрет в настройках приватности Windows cpal не выделяет:
-    // E_ACCESSDENIED приходит обычной ошибкой с кодом в тексте.
+    // cpal does not single out the ban in the Windows privacy settings:
+    // E_ACCESSDENIED comes as a plain error with the code in the text.
     if e.kind() == ErrorKind::PermissionDenied || e.to_string().contains("-2147024891") {
         return OpenError::Denied;
     }
     OpenError::Lost(loss(e, Loss::NotFound))
 }
 
-/// `gone`: чем считать пропажу устройства, смотря работало ли оно.
+/// `gone`: what to call the loss of a device, depending on whether it had worked.
 fn loss(e: cpal::Error, gone: Loss) -> Loss {
     match e.kind() {
         ErrorKind::DeviceNotAvailable => gone,
@@ -142,8 +142,8 @@ impl Found {
 
     fn open(self, dir: Dir, callback: Callback, trouble: TroubleFn) -> Result<Stream, OpenError> {
         let config = default_config(&self.device, dir)?;
-        // В общем режиме WASAPI период задаёт система, а размер влияет только
-        // на лишнюю задержку: берём наименьший.
+        // In WASAPI shared mode the system sets the period, and the size only affects
+        // extra delay: take the smallest.
         let buffer = if cfg!(windows) { BufferSize::Default } else { BufferSize::Fixed(self.block) };
         let mut job = Job { device: &self.device, config: config.config(), callback, trouble };
         job.config.buffer_size = buffer;
@@ -185,7 +185,7 @@ impl Job<'_> {
     {
         let trouble = self.trouble;
         let on_error = move |e: cpal::Error| match e.kind() {
-            // Поток жив, это просто новости. Xrun приходит из аудиопотока.
+            // The stream is alive, this is just news. Xrun comes from the audio thread.
             ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged => {}
             ErrorKind::StreamInvalidated => trouble(Trouble::Changed),
             _ => trouble(Trouble::Gone(loss(e, Loss::Unplugged))),
@@ -240,19 +240,19 @@ where
     }
 }
 
-/// Об изменении списка устройств cpal не сообщает: хватает повторных попыток.
+/// cpal does not report changes of the device list: retries are enough.
 pub struct Watch;
 
 pub fn watch_system(_: impl Fn() + Send + 'static) -> Watch {
     if cfg!(windows) {
-        // COM работает, пока жив хоть один поток, который к ней обращался.
-        // Потоки, открывающие устройства, живут недолго, а вызывающий долго.
+        // COM works while at least one thread that has used it is alive. The threads that
+        // open devices are short-lived, and the calling one is long-lived.
         with_host(|host| default_device(host, Dir::Out).is_some());
     }
     Watch
 }
 
-/// Отказ виден сразу при открытии, отдельно спрашивать нечего.
+/// A refusal shows up at once on opening, there is nothing to ask separately.
 pub fn mic_access() -> MicAccess {
     MicAccess::Granted
 }

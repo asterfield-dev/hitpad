@@ -1,8 +1,8 @@
-//! Во что обходится микшер: доля одного ядра в реальном времени.
+//! What the mixer costs: the share of one core in real time.
 //!
-//! Берётся медиана по блокам, поэтому чужие процессы картину не портят.
+//! The median over blocks is taken, so other processes do not spoil the picture.
 //!
-//!     cargo run --release -p kvak-engine --example render_cost -- файл.wav
+//!     cargo run --release -p kvak-engine --example render_cost -- file.wav
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
@@ -16,8 +16,8 @@ const BLOCK: usize = 256;
 const SECONDS: usize = 60;
 
 fn main() {
-    let path = std::env::args().nth(1).expect("укажите WAV: 48 кГц, 16 бит");
-    println!("голосов | микшер, % ядра | 99% блоков быстрее, мкс | чтение, % ядра");
+    let path = std::env::args().nth(1).expect("give a WAV: 48 kHz, 16 bit");
+    println!("voices | mixer, % of a core | 99% of blocks faster than, µs | reading, % of a core");
     for voices in [0, 1, 16, 32] {
         let shared = Arc::new(Shared::new(&MixParams::default()));
         shared.monitor_ready.store(true, Relaxed);
@@ -45,7 +45,7 @@ fn main() {
         let (mut a, mut b) = ([0.0; BLOCK * 2], [0.0; BLOCK * 2]);
         let (mut mix, mut read) = (Vec::new(), Vec::new());
         for block in 0..SECONDS * 48_000 / BLOCK {
-            // Как в жизни: дочитываем раз в 75 мс.
+            // As in life: read more every 75 ms.
             if block % 14 == 0 {
                 let t = Instant::now();
                 deck.service();

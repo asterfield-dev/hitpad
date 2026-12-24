@@ -1,6 +1,6 @@
-//! Минимум из CoreAudio/AudioServerPlugIn.h, AudioHardwareBase.h, CoreAudioBaseTypes.h
-//! и CoreFoundation. Селекторы, раскладки и порядок методов сверяет с заголовками SDK
-//! `harness/harness.c`: он собирается с ними и зовёт готовый драйвер.
+//! The minimum of CoreAudio/AudioServerPlugIn.h, AudioHardwareBase.h, CoreAudioBaseTypes.h
+//! and CoreFoundation. `harness/harness.c` checks selectors, layouts and the order of
+//! methods against the SDK headers: it is built with them and calls the finished driver.
 
 use std::ffi::c_void;
 
@@ -23,7 +23,7 @@ pub const ERR_ILLEGAL: OsStatus = err(b"nope");
 pub const ERR_BAD_OBJECT: OsStatus = err(b"!obj");
 pub const ERR_UNSUPPORTED: OsStatus = err(b"unop");
 pub const ERR_FORMAT: OsStatus = err(b"!dat");
-/// Не 0x80004002, как в Windows: значение из CFPlugInCOM.h.
+/// Not 0x80004002 as on Windows: the value is from CFPlugInCOM.h.
 pub const E_NOINTERFACE: OsStatus = 0x8000_0004_u32 as OsStatus;
 
 pub const SCOPE_GLOBAL: u32 = cc(b"glob");
@@ -35,7 +35,7 @@ pub const CLASS_PLUGIN: u32 = cc(b"aplg");
 pub const CLASS_DEVICE: u32 = cc(b"adev");
 pub const CLASS_STREAM: u32 = cc(b"astr");
 
-/// Селекторы `kAudio…Property…`.
+/// Selectors `kAudio…Property…`.
 pub mod prop {
     use super::cc;
     pub const BASE_CLASS: u32 = cc(b"bcls");
@@ -63,7 +63,7 @@ pub mod prop {
     pub const IS_RUNNING: u32 = cc(b"goin");
     pub const CAN_BE_DEFAULT: u32 = cc(b"dflt");
     pub const CAN_BE_SYSTEM: u32 = cc(b"sflt");
-    /// У устройства и у потока селектор один.
+    /// A device and a stream have the same selector.
     pub const LATENCY: u32 = cc(b"ltnc");
     pub const STREAMS: u32 = cc(b"stm#");
     pub const CONTROLS: u32 = cc(b"ctrl");
@@ -97,7 +97,7 @@ pub const OP_READ_INPUT: u32 = cc(b"read");
 pub const OP_WRITE_MIX: u32 = cc(b"rite");
 
 pub const FORMAT_PCM: u32 = cc(b"lpcm");
-/// kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked, порядок байтов родной.
+/// kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked, native byte order.
 pub const FORMAT_FLOAT_PACKED: u32 = 1 | 8;
 
 #[repr(C)]
@@ -144,7 +144,7 @@ pub struct ChannelDescription {
     pub coordinates: [f32; 3],
 }
 
-/// AudioChannelLayout с двумя описаниями на месте массива переменной длины.
+/// AudioChannelLayout with two descriptions in place of the variable length array.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StereoLayout {
@@ -192,7 +192,7 @@ pub struct Host {
     _request_configuration_change: *const c_void,
 }
 
-/// AudioServerPlugInDriverRef: указатель на указатель на таблицу методов.
+/// AudioServerPlugInDriverRef: a pointer to a pointer to the method table.
 pub type DriverRef = *const *const Driver;
 type Pid = i32;
 
@@ -261,7 +261,7 @@ pub struct Driver {
     pub end_io: unsafe extern "C" fn(DriverRef, ObjectId, u32, u32, u32, *const IoCycle) -> OsStatus,
 }
 
-// SAFETY: таблица неизменна, её единственный сырой указатель всегда нулевой.
+// SAFETY: the table never changes, its only raw pointer is always null.
 unsafe impl Sync for Driver {}
 
 #[repr(C)]
@@ -290,12 +290,12 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn mach_absolute_time() -> u64;
     pub fn mach_timebase_info(info: *mut Timebase) -> i32;
-    /// os_unfair_lock: структура из одного u32, ноль означает «свободен».
+    /// os_unfair_lock: a struct of one u32, zero means "free".
     pub fn os_unfair_lock_lock(lock: *mut u32);
     pub fn os_unfair_lock_unlock(lock: *mut u32);
 }
 
-// Числа получены из sizeof/offsetof с SDK macOS 27.3, одинаковы на arm64 и x86_64.
+// The numbers come from sizeof/offsetof with the macOS 27.3 SDK, the same on arm64 and x86_64.
 const _: () = {
     use std::mem::{offset_of, size_of};
     assert!(size_of::<Address>() == 12);

@@ -1,4 +1,4 @@
-//! Один звучащий голос: берёт отсчёты из своей очереди и ведёт громкость.
+//! One sounding voice: takes samples from its queue and drives the volume.
 
 use std::sync::atomic::{Ordering, fence};
 
@@ -7,16 +7,16 @@ use kvak_dsp::smooth::{Smooth, Tail};
 
 use crate::Route;
 
-/// Самый большой кусок, который микшер считает за раз.
+/// The largest piece the mixer computes at once.
 pub const CHUNK: usize = 256;
-/// Замена на ходу (перемотка, перезапуск, вытеснение): 5 мс.
+/// A replacement on the fly (seek, restart, eviction): 5 ms.
 pub const CUT: u32 = 240;
-/// Пауза и продолжение: 15 мс.
+/// Pause and resume: 15 ms.
 pub const PAUSE: u32 = 720;
 
-/// Очередь отсчётов вместе с правилом, по которому её наполняет читатель.
-/// Правило не меняется: новая обрезка или перемотка это новая очередь.
-/// Поэтому микшер и читатель считают позицию одинаково и не сверяются.
+/// A queue of samples together with the rule by which the reader fills it.
+/// The rule does not change: a new trim or a seek is a new queue. So the mixer and
+/// the reader count the position the same way and never compare notes.
 pub struct Feed {
     pub rx: Consumer<i16>,
     pub channels: usize,
@@ -37,7 +37,7 @@ impl Feed {
     }
 }
 
-/// Линейный переход 0..1. Последний шаг попадает точно в цель.
+/// A linear ramp 0..1. The last step lands exactly on the target.
 #[derive(Clone, Copy)]
 struct Ramp {
     value: f32,
@@ -51,7 +51,7 @@ impl Ramp {
         Self { value, target: value, step: 0.0, left: 0 }
     }
 
-    /// `full`: за сколько кадров проходится весь путь от 0 до 1.
+    /// `full`: in how many frames the whole way from 0 to 1 is covered.
     fn go(&mut self, target: f32, full: u32) {
         let left = ((target - self.value).abs() * full as f32).ceil();
         self.target = target;
@@ -93,21 +93,21 @@ pub struct Slot {
     pub key: u32,
     pub id: u32,
     pub feed: Box<Feed>,
-    /// Куда перейти, когда текущая очередь затихнет.
+    /// Where to go once the current queue has faded out.
     next: Option<Box<Feed>>,
     gain: Smooth,
     tune: Tune,
     ramp: Ramp,
-    /// Разница между прежней и новой громкостью по месту в файле. Сходит на
-    /// нет: фейды и конец правят, пока звук играет.
+    /// The difference between the old and the new volume by the position in the file. It
+    /// dies away: fades and the end get edited while the sound plays.
     bend: Ramp,
     tail: Tail,
     phase: Phase,
-    /// Сколько кадров голос ждёт первого звука. `None`: уже звучал.
+    /// How many frames the voice has waited for its first sound. `None`: already sounded.
     pub waited: Option<u32>,
 }
 
-/// Рабочие буферы, общие для всех голосов.
+/// Working buffers shared by all voices.
 pub struct Scratch {
     pcm: [i16; CHUNK * 2],
     gains: [f32; CHUNK],
@@ -148,7 +148,7 @@ impl Slot {
         self.phase == Phase::Paused
     }
 
-    /// Уже затих, осталось это оформить.
+    /// Has already faded out, what is left is to act on it.
     pub fn is_silent(&self) -> bool {
         self.ramp.is_silent()
     }
@@ -186,7 +186,7 @@ impl Slot {
     pub fn resume(&mut self) {
         if self.is_paused() {
             self.phase = Phase::Playing;
-            // Во время перемотки громкость и так вернётся сама.
+            // During a seek the volume comes back by itself anyway.
             if self.next.is_none() {
                 self.ramp.go(1.0, PAUSE);
             }
@@ -199,16 +199,16 @@ impl Slot {
         self.skip_fade_if_unheard();
     }
 
-    /// Ещё не начал звучать: затихать нечему.
+    /// Has not started sounding yet: there is nothing to fade out.
     fn skip_fade_if_unheard(&mut self) {
         if self.waited.is_some() {
             self.ramp = Ramp::at(0.0);
         }
     }
 
-    /// Переходит на другую очередь. `align`: содержимое то же, изменилось
-    /// только правило, поэтому стык делается кадр в кадр и не слышен.
-    /// Возвращает то, что больше не нужно.
+    /// Switches to another queue. `align`: the content is the same, only the rule changed,
+    /// so the joint is made frame to frame and is not heard.
+    /// Returns what is no longer needed.
     pub fn swap(&mut self, mut feed: Box<Feed>, align: bool) -> Option<Box<Feed>> {
         feed.first_pass = self.feed.first_pass;
         if self.waited.is_some() {
@@ -220,7 +220,7 @@ impl Slot {
         }
         if align && self.next.is_none() && self.feed.pos >= feed.pos {
             let skip = (self.feed.pos - feed.pos) as usize;
-            // Перед самым концом громкость не успеет сойтись.
+            // Right before the very end the volume has no time to converge.
             let min_left = if feed.looped { 0 } else { CUT as u64 };
             if self.feed.pos + min_left < feed.end && skip * feed.channels <= feed.rx.len() {
                 feed.rx.skip(skip * feed.channels);
@@ -237,8 +237,8 @@ impl Slot {
         self.next.replace(feed)
     }
 
-    /// Доводит переходы до конца без звука: устройств нет, затихать некому.
-    /// Возвращает false, если голос закончился.
+    /// Finishes the ramps without sound: there are no devices, nothing to fade.
+    /// Returns false if the voice has finished.
     pub fn settle(&mut self, junk: &mut impl FnMut(Box<Feed>)) -> bool {
         if self.ramp.target == 0.0 {
             self.ramp = Ramp::at(0.0);
@@ -247,12 +247,12 @@ impl Slot {
         true
     }
 
-    /// Последнее, что голос держит, когда его убирают.
+    /// The last that a voice holds when it is removed.
     pub fn into_feeds(self) -> (Box<Feed>, Option<Box<Feed>>) {
         (self.feed, self.next)
     }
 
-    /// Громкость дошла до нуля. Возвращает false, если голос закончился.
+    /// The volume reached zero. Returns false if the voice has finished.
     fn arrive(&mut self, junk: &mut impl FnMut(Box<Feed>)) -> bool {
         if self.phase == Phase::Stopping {
             return false;
@@ -267,7 +267,7 @@ impl Slot {
         true
     }
 
-    /// Подмешивает себя в стереошину. Возвращает false, если закончился.
+    /// Mixes itself into a stereo bus. Returns false if it has finished.
     pub fn render(
         &mut self,
         bus: &mut [f32],
@@ -336,8 +336,8 @@ impl Slot {
         }
     }
 
-    /// Нарастание и затухание по месту в файле. У повтора первое бывает один
-    /// раз, а второго нет: стык должен быть ровным.
+    /// Fade in and fade out by the position in the file. A loop has the first once and
+    /// never the second: the joint must be even.
     #[inline]
     fn edge(&self, pos: u64) -> f32 {
         let f = &self.feed;
@@ -353,14 +353,14 @@ impl Slot {
         g
     }
 
-    /// Очередь опустела раньше времени.
+    /// The queue ran dry too early.
     fn starved(&mut self) {
         self.tail.cut();
         self.ramp.value = 0.0;
         self.ramp.go(self.ramp.target, CUT);
         if !self.feed.rx.is_connected() {
-            // Читатель ушёл из-за ошибки диска. Всё, что он успел записать
-            // перед уходом, ещё надо доиграть.
+            // The reader left because of a disk error. All it managed to write before
+            // leaving still has to be played out.
             fence(Ordering::Acquire);
             if self.feed.rx.is_empty() {
                 self.phase = Phase::Stopping;

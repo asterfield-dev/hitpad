@@ -1,23 +1,23 @@
 #!/bin/bash
-# Ставит виртуальный микрофон. Звук во всех программах прервётся на пару секунд:
-# перезапускается аудиосервер.
+# Installs the virtual microphone. The sound of all programs stops for a couple of seconds:
+# the audio server restarts.
 #
-# Этот текст вшит в приложение и целиком уходит в `bash -c` с правами
-# администратора: файл скрипта можно было бы подменить, пока открыто окно пароля.
-# Аргументы: /путь/к/Kvak.driver, затем пары «SHA-256, файл внутри бандла».
-# Бандлу доверия нет, он лежит там, где пишет пользователь: берём только
-# перечисленные файлы и сверяем уже свою копию. Руками, из корня репозитория:
+# This text is built into the app and goes whole into `bash -c` with administrator
+# rights: a script file could be swapped while the password window is open.
+# Arguments: /path/to/Kvak.driver, then pairs of "SHA-256, file inside the bundle".
+# The bundle is not trusted, it lies where the person can write: we take only the
+# listed files and check our own copy. By hand, from the root of the repository:
 #   sudo bash crates/driver/install.sh dist/Kvak.driver $(cat dist/Kvak.driver.sha256)
 #
-# Код выхода: 0 готово; 1 нет прав или не те аргументы; 2 не удалось скопировать
-# или подпись негодная; 3 драйвер на месте, но coreaudiod не вернулся за 10 с,
-# поможет перезагрузка; 4 файлы не те, что при сборке. При 1, 2 и 4 прежний
-# драйвер остаётся на месте.
+# Exit code: 0 done; 1 no rights or wrong arguments; 2 could not copy or the
+# signature is bad; 3 the driver is in place but coreaudiod did not come back within 10 s,
+# a reboot helps; 4 the files are not the ones from the build. On 1, 2 and 4 the old
+# driver stays in place.
 set -u
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 hal=/Library/Audio/Plug-Ins/HAL
-# Новая копия готовится там, куда не попасть никому, кроме root, и куда не
-# заглядывает аудиосервер. Том тот же, поэтому замена это два переименования.
+# The new copy is prepared where nobody but root can reach and where the audio server
+# does not look. The volume is the same, so the swap is two renames.
 closet=/private/var/root
 dest=$hal/Kvak.driver
 
@@ -29,13 +29,13 @@ fail() {
 restart_audio() {
     local old new
     old=$(pgrep -x coreaudiod)
-    # launchctl kickstart для coreaudiod запрещён с macOS 14.4, launchd поднимет его сам.
+    # launchctl kickstart for coreaudiod is forbidden since macOS 14.4, launchd brings it up itself.
     killall coreaudiod 2>/dev/null
     SECONDS=0
     while [ $SECONDS -lt 10 ]; do
         new=$(pgrep -x coreaudiod)
         [ -n "$new" ] && [ "$new" != "$old" ] && return 0
-        # Именно старый процесс: killall мог бы попасть в уже поднявшийся новый.
+        # The old process exactly: killall could hit the new one that is already up.
         [ $SECONDS -lt 5 ] || [ -z "$old" ] || kill -9 "$old" 2>/dev/null
         sleep 0.2
     done
@@ -49,13 +49,13 @@ shift
 
 umask 022
 mkdir -p "$hal" || fail 2 "cannot create $hal"
-# Остатки установок, оборванных вместе с питанием.
+# Leftovers of installs cut off together with the power.
 rm -rf "$closet"/.kvak-driver.*
 stage=$(mktemp -d "$closet/.kvak-driver.XXXXXX") || fail 2 "cannot create a folder in $closet"
 new=$stage/new/Kvak.driver
 old=$stage/old/Kvak.driver
 cleanup() {
-    # Прервали между двумя переименованиями: прежний драйвер лучше никакого.
+    # Interrupted between the two renames: the old driver is better than none.
     [ -e "$dest" ] || [ ! -e "$old" ] || mv "$old" "$dest"
     rm -rf "$stage"
 }
@@ -64,16 +64,16 @@ trap 'exit 2' HUP INT TERM
 
 mkdir -p "$new" "${old%/*}" || fail 2 "cannot create a folder in $closet"
 while [ $# -gt 0 ]; do
-    # Файлы создаёт root в закрытой папке: открыть их на запись раньше проверки
-    # никто не мог. Права, владелец и ACL источника сюда не попадают.
+    # Root creates the files in a closed folder: nobody could open them for writing before
+    # the check. Rights, owner and ACL of the source do not get here.
     mkdir -p "$new/$(dirname "$2")" && cat "$src/$2" >"$new/$2" || fail 2 "cannot copy $2"
     sum=$(openssl dgst -sha256 <"$new/$2")
     [ "${sum##* }" = "$1" ] || fail 4 "$2 does not match this build of kvak"
     shift 2
 done
 chmod 755 "$new"/Contents/MacOS/* && chown -R root:wheel "$new" || fail 2 "cannot set permissions"
-# Неподписанный код Apple silicon не загрузит, и вместо микрофона осталось бы
-# вечное «перезагрузите компьютер».
+# Apple silicon does not load unsigned code, and instead of a microphone there would be
+# an eternal "restart your computer".
 codesign --verify --strict "$new" || fail 2 "the driver signature is not valid"
 
 if [ -e "$dest" ] || [ -L "$dest" ]; then

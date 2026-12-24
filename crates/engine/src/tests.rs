@@ -1,5 +1,5 @@
-//! Весь путь от нажатия до шин без устройств: настоящие [`Deck`] и [`Mixer`],
-//! настоящие файлы, время двигает тест.
+//! The whole way from a press to the buses without devices: a real [`Deck`] and
+//! [`Mixer`], real files, the test moves the time.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -18,7 +18,7 @@ use crate::pump::{Core, Patch, Pump};
 use crate::shared::{Handoff, Lead, MAX_VOICES, Shared};
 use crate::{DuckParams, MixParams, PlayMode, Playing, Press, Route, Voice};
 
-// ---- Сторож памяти ----
+// ---- Memory guard ----
 
 struct Guard;
 thread_local! {
@@ -34,7 +34,7 @@ fn note() {
     });
 }
 
-// SAFETY: всё делает системный аллокатор, мы только считаем.
+// SAFETY: the system allocator does all the work, we only count.
 unsafe impl GlobalAlloc for Guard {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         note();
@@ -49,17 +49,17 @@ unsafe impl GlobalAlloc for Guard {
 #[global_allocator]
 static GUARD: Guard = Guard;
 
-/// Выполняет `f` как в аудиопотоке: любое обращение к куче это провал.
+/// Runs `f` as in the audio thread: any use of the heap is a failure.
 pub(crate) fn realtime<R>(f: impl FnOnce() -> R) -> R {
     CAUGHT.set(0);
     FORBIDDEN.set(true);
     let r = f();
     FORBIDDEN.set(false);
-    assert_eq!(CAUGHT.get(), 0, "обращений к куче в аудиопотоке");
+    assert_eq!(CAUGHT.get(), 0, "heap calls in the audio thread");
     r
 }
 
-// ---- Стенд ----
+// ---- Rig ----
 
 const DELAY: usize = Limiter::LATENCY;
 const BLOCK: usize = 480;
@@ -78,7 +78,7 @@ struct Rig {
     deck: Deck,
     mixer: Mixer,
     shared: Arc<Shared>,
-    /// Микрофон по номеру кадра.
+    /// The microphone by frame number.
     mic: Option<Box<dyn FnMut(usize) -> f32>>,
     now: usize,
 }
@@ -94,7 +94,7 @@ impl Rig {
         Self { deck, mixer, shared, mic: None, now: 0 }
     }
 
-    /// Прогоняет `frames` кадров, возвращает левые каналы (наушники, выход).
+    /// Runs `frames` frames, returns the left channels (headphones, output).
     fn run(&mut self, frames: usize) -> (Vec<f32>, Vec<f32>) {
         let (mut heard, mut sent) = (Vec::new(), Vec::new());
         let mut left = frames;
@@ -126,7 +126,7 @@ impl Rig {
     }
 }
 
-/// Пишет WAV во временную папку. `extra`: лишний чанк и расширенный заголовок.
+/// Writes a WAV to a temporary folder. `extra`: an extra chunk and an extended header.
 fn write_wav(channels: usize, frames: usize, extra: bool, f: impl Fn(usize, usize) -> i16) -> PathBuf {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let dir = std::env::temp_dir().join(format!("kvak-engine-{}", std::process::id()));
@@ -147,7 +147,7 @@ fn write_wav(channels: usize, frames: usize, extra: bool, f: impl Fn(usize, usiz
     body.extend((fmt.len() as u32).to_le_bytes());
     body.extend(fmt);
     if extra {
-        body.extend(b"LIST\x05\0\0\0data!\0"); // нечётная длина и слово data внутри
+        body.extend(b"LIST\x05\0\0\0data!\0"); // odd length and the word data inside
     }
     body.extend(b"data");
     body.extend(((frames * channels * 2) as u32).to_le_bytes());
@@ -164,7 +164,7 @@ fn write_wav(channels: usize, frames: usize, extra: bool, f: impl Fn(usize, usiz
     path
 }
 
-/// Отсчёт равен номеру кадра плюс один: по выходу видно, что именно играло.
+/// A sample equals the frame number plus one: the output shows what exactly played.
 fn counting(frames: usize) -> PathBuf {
     write_wav(1, frames, false, |i, _| (i % 20_000) as i16 + 1)
 }
@@ -201,7 +201,7 @@ fn rms(signal: &[f32]) -> f32 {
     (signal.iter().map(|v| v * v).sum::<f32>() / signal.len() as f32).sqrt()
 }
 
-// ---- Файл и позиция ----
+// ---- File and position ----
 
 #[test]
 fn trim_is_exact_to_a_frame() {
@@ -210,7 +210,7 @@ fn trim_is_exact_to_a_frame() {
     let (heard, sent) = rig.run(6000);
     let expect: Vec<i32> = (1001..=5000).collect();
     assert_eq!(frame_numbers(&heard[DELAY..DELAY + 4000]), expect);
-    assert!(heard[DELAY + 4000..].iter().all(|&v| v == 0.0), "после конца не тишина");
+    assert!(heard[DELAY + 4000..].iter().all(|&v| v == 0.0), "no silence after the end");
     assert_eq!(heard, sent);
     rig.run(BLOCK);
     assert!(rig.voices().is_empty());
@@ -229,9 +229,9 @@ fn reads_extensible_header_and_skips_foreign_chunks() {
 #[test]
 fn bad_files_are_ignored() {
     let mut rig = Rig::new(plain());
-    rig.down(&voice(1, PathBuf::from("/нет/такого.wav")));
+    rig.down(&voice(1, PathBuf::from("/no/such.wav")));
     let text = counting(10).with_extension("txt");
-    std::fs::write(&text, "это вообще не звук, а текст").unwrap();
+    std::fs::write(&text, "this is not sound at all, it is text").unwrap();
     rig.down(&voice(2, text));
     rig.down(&Voice { start: 50, ..voice(3, counting(10)) });
     rig.run(BLOCK);
@@ -240,7 +240,7 @@ fn bad_files_are_ignored() {
 
 #[test]
 fn loop_has_no_seam() {
-    // Короткий повтор проверяет стык внутри одного чтения, длинный между.
+    // A short loop checks the joint inside one read, a long one between reads.
     for (start, end) in [(100, 107), (100, 1100), (3, 15_003)] {
         let mut rig = Rig::new(plain());
         let v = Voice { start, end, looped: true, fade_out: 500, ..voice(1, counting(16_000)) };
@@ -248,7 +248,7 @@ fn loop_has_no_seam() {
         let (heard, _) = rig.run(60_000);
         let expect = (start as i32..end as i32).cycle();
         for (i, (got, want)) in frame_numbers(&heard[DELAY..]).into_iter().zip(expect).enumerate() {
-            assert_eq!(got, want + 1, "повтор {start}..{end}, кадр {i}");
+            assert_eq!(got, want + 1, "loop {start}..{end}, frame {i}");
         }
         assert_eq!(rig.voices()[0].frame, start + 60_000 % (end - start));
     }
@@ -263,15 +263,15 @@ fn fades_follow_position() {
     let (h, _) = rig.run(4800);
     let at = |i: usize| h[DELAY + i];
     for (i, want) in [(0, 0.0), (500, 0.25), (1500, 0.5), (3000, 0.25), (3999, 0.00025)] {
-        assert!((at(i) - want).abs() < 1e-4, "кадр {i}: {} вместо {want}", at(i));
+        assert!((at(i) - want).abs() < 1e-4, "frame {i}: {} instead of {want}", at(i));
     }
-    // У повтора нарастание только в первый раз, затухания нет.
+    // A loop fades in only the first time and does not fade out.
     let mut rig = Rig::new(plain());
     rig.down(&Voice { looped: true, ..base.clone() });
     let (h, _) = rig.run(12_000);
     assert!(h[DELAY] == 0.0 && (h[DELAY + 500] - 0.25).abs() < 1e-4);
     assert!(h[DELAY + 1000..].iter().all(|&v| v == 0.5));
-    // Повтор выключили на ходу: доигрывает проход и затухает.
+    // Looping turned off on the fly: it finishes the pass and fades out.
     rig.deck.update(base);
     let (h, _) = rig.run(6000);
     assert_eq!(*h.last().unwrap(), 0.0);
@@ -305,12 +305,12 @@ fn seek_lands_exactly() {
     rig.run(4800);
     rig.deck.seek(1, 12_000);
     let (h, _) = rig.run(2400);
-    // 5 мс затухает старое, 5 мс нарастает новое.
+    // 5 ms of the old fading out, 5 ms of the new fading in.
     assert_eq!(frame_numbers(&h[DELAY + 480..DELAY + 482]), [12_241, 12_242]);
     assert_eq!(rig.voices()[0].frame, 12_000 + 2400 - 240);
     rig.deck.seek(1, u64::MAX);
     rig.run(2400);
-    assert!(rig.voices().is_empty(), "перемотка в конец заканчивает звук");
+    assert!(rig.voices().is_empty(), "a seek to the end finishes the sound");
 }
 
 #[test]
@@ -320,7 +320,7 @@ fn seek_before_the_first_sound_plays_only_the_new_place() {
     rig.deck.seek(1, 12_000);
     let (h, _) = rig.run(2400);
     let heard = frame_numbers(&h[DELAY..]);
-    // Нарастает с тишины: середина звука не начинается с нуля.
+    // Fades in from silence: the middle of a sound does not start from zero.
     assert!(heard[0] < 100 && heard[..241].is_sorted(), "{:?}", &heard[..8]);
     assert_eq!(heard[240..243], [12_241, 12_242, 12_243]);
     assert_eq!(rig.voices()[0].frame, 12_000 + 2400);
@@ -338,22 +338,22 @@ fn new_trim_does_not_interrupt() {
     assert_eq!(frame_numbers(&h[DELAY..DELAY + 4200]), want);
 }
 
-// ---- Нажатия ----
+// ---- Presses ----
 
-/// Состояние после нажатия: сколько слоёв, есть ли пауза, с какого кадра.
+/// The state after a press: how many layers, is there a pause, from which frame.
 fn after(rig: &mut Rig) -> Vec<(bool, u64)> {
     rig.run(960);
     rig.voices().iter().map(|v| (v.paused, v.frame)).collect()
 }
 
-/// Голоса, которые должны быть видны: (на паузе, кадр).
+/// The voices that must be visible: (paused, frame).
 type Voices = &'static [(bool, u64)];
 
 #[test]
 fn play_modes() {
     use PlayMode::*;
-    // Состояние после: нажали, отпустили, нажали ещё раз, отпустили, нажали
-    // в третий раз. По 960 кадров на шаг.
+    // The state after: pressed, released, pressed again, released, pressed a third
+    // time. 960 frames per step.
     let table: [(PlayMode, [Voices; 5]); 5] = [
         (Restart, [&[(false, 960)], &[(false, 1920)], &[(false, 960)], &[(false, 1920)], &[(false, 960)]]),
         (
@@ -375,7 +375,7 @@ fn play_modes() {
         let v = Voice { mode, ..voice(1, counting(19_000)) };
         for (i, want) in steps.into_iter().enumerate() {
             rig.deck.press(v.clone(), if i % 2 == 0 { Press::Down } else { Press::Up });
-            assert_eq!(after(&mut rig), want, "{mode:?}, шаг {i}");
+            assert_eq!(after(&mut rig), want, "{mode:?}, step {i}");
         }
     }
 }
@@ -397,7 +397,7 @@ fn finished_sound_starts_again_in_any_mode() {
         let mut rig = Rig::new(plain());
         let v = Voice { mode, ..voice(1, counting(1000)) };
         rig.down(&v);
-        // Доиграл внутри последнего блока, и `kvak-io` ещё об этом не знает.
+        // Finished inside the last block, and `kvak-io` does not know yet.
         rig.run(1440);
         rig.down(&v);
         rig.run(480);
@@ -405,7 +405,7 @@ fn finished_sound_starts_again_in_any_mode() {
     }
 }
 
-/// Прослушивание не мешает собеседникам слышать тот же звук, и наоборот.
+/// Listening in the editor does not stop the others from hearing the same sound, and back.
 #[test]
 fn preview_and_live_do_not_touch_each_other() {
     use PlayMode::*;
@@ -421,11 +421,11 @@ fn preview_and_live_do_not_touch_each_other() {
             let state: Vec<_> = rig.voices().iter().map(|v| (v.only_me, v.paused, v.frame)).collect();
             let only_me = first.route == Route::OnlyMe;
             assert_eq!(state, [(only_me, false, 1920), (!only_me, false, 960)], "{mode:?}");
-            // Отпустили клавишу: замолкает только её голос.
+            // The key was released: only its voice goes silent.
             rig.deck.press(second.clone(), Press::Up);
             rig.run(960);
             assert_eq!(rig.voices().len(), if mode == Hold { 1 } else { 2 }, "{mode:?}");
-            // `stop` останавливает оба.
+            // `stop` stops both.
             rig.deck.stop(1);
             rig.run(960);
             assert!(rig.voices().is_empty());
@@ -442,8 +442,8 @@ fn update_keeps_the_route() {
     rig.run(960);
     rig.deck.update(Voice { gain_db: -6.0, ..live.clone() });
     let (heard, sent) = rig.run(4800);
-    assert!(sent.iter().all(|&v| v == 0.0), "прослушивание ушло собеседникам");
-    assert!((rms(&heard[2400..]) - 0.3535).abs() < 0.01, "изменили чужой голос");
+    assert!(sent.iter().all(|&v| v == 0.0), "the preview went to the others");
+    assert!((rms(&heard[2400..]) - 0.3535).abs() < 0.01, "changed somebody else's voice");
     rig.deck.update(Voice { gain_db: -6.0, ..preview });
     let (heard, _) = rig.run(9600);
     assert!((rms(&heard[4800..]) - 0.177).abs() < 0.01);
@@ -486,7 +486,7 @@ fn oldest_voice_gives_way() {
     }
     rig.run(960);
     assert_eq!(rig.ids(), (3..MAX_VOICES as u32 + 3).collect::<Vec<_>>());
-    // Больше, чем есть мест, за один блок: никто не потерян и не завис.
+    // More than there are slots in one block: nobody is lost or stuck.
     for id in 100..200 {
         rig.down(&Voice { gain_db: -40.0, ..voice(id, path.clone()) });
     }
@@ -494,9 +494,9 @@ fn oldest_voice_gives_way() {
     assert_eq!(rig.ids(), (168..200).collect::<Vec<_>>());
 }
 
-// ---- Шины ----
+// ---- Buses ----
 
-/// Похоже на речь: несколько гармоник, 200 мс говорит, 100 мс молчит.
+/// Looks like speech: a few harmonics, 200 ms of talk, 100 ms of silence.
 fn speech(i: usize) -> f32 {
     let ph = i as f32 * 150.0 * TAU / 48_000.0;
     let on = if i % 14_400 < 9600 { 0.1 } else { 0.0005 };
@@ -521,7 +521,7 @@ fn only_me_never_reaches_the_others() {
 fn ducking_touches_only_what_it_should() {
     let duck = DuckParams { hold_ms: 400.0, ..DuckParams::default() };
     for (duck_monitor, own) in [(false, 0.0), (true, -12.0)] {
-        // Микрофон собеседникам не идёт, чтобы мерить одни звуки.
+        // The microphone does not go to the others, so that only the sounds are measured.
         let mix = MixParams { duck, duck_monitor, mic_on: false, ..plain() };
         let mut rig = Rig::new(mix);
         rig.mic = Some(Box::new(|i| if i < 48_000 { room(i) } else { speech(i) }));
@@ -530,8 +530,8 @@ fn ducking_touches_only_what_it_should() {
         rig.run(48_000);
         let (h1, s1) = rig.run(24_000);
         let change = |a: &[f32], b: &[f32]| gain_to_db(rms(b) / rms(a));
-        assert!((change(&s0[9600..], &s1) + 12.0).abs() < 0.7, "выход: {}", change(&s0[9600..], &s1));
-        assert!((change(&h0[9600..], &h1) - own).abs() < 0.7, "наушники: {}", change(&h0[9600..], &h1));
+        assert!((change(&s0[9600..], &s1) + 12.0).abs() < 0.7, "output: {}", change(&s0[9600..], &s1));
+        assert!((change(&h0[9600..], &h1) - own).abs() < 0.7, "headphones: {}", change(&h0[9600..], &h1));
         let snap = rig.shared.snapshot();
         assert!(snap.speaking && snap.mic_db > snap.threshold_db && snap.duck_db < -11.0, "{snap:?}");
     }
@@ -583,7 +583,7 @@ fn hear_mix_is_what_others_hear() {
     let (heard, sent) = rig.run(480_000);
     assert!(rms(&sent) > 0.05);
     assert!(heard.iter().zip(&sent).all(|(a, b)| (a - b).abs() < 1e-6));
-    // Свой голос в наушниках не должен отучить детектор слышать речь.
+    // Your own voice in the headphones must not teach the detector to miss speech.
     assert!(rig.shared.snapshot().speaking);
 }
 
@@ -593,7 +593,7 @@ fn mic_mute_and_gain() {
     rig.mic = Some(Box::new(|i| (i as f32 * 0.05).sin() * 0.1));
     let (heard, sent) = rig.run(9600);
     assert!((rms(&sent[4800..]) - 0.0707 * db_to_gain(6.0)).abs() < 0.002);
-    assert!(heard.iter().all(|&v| v == 0.0), "свой голос в наушниках без спроса");
+    assert!(heard.iter().all(|&v| v == 0.0), "own voice in the headphones unasked");
     rig.shared.mix.store(&MixParams { mic_on: false, ..plain() });
     let (_, sent) = rig.run(9600);
     assert!(rms(&sent[4800..]) < 1e-5);
@@ -633,71 +633,71 @@ fn calibration_measures_voice() {
     let mut rig = Rig::new(plain());
     rig.mic = Some(Box::new(|i| (i as f32 * 1000.0 * TAU / 48_000.0).sin() * db_to_gain(-20.0)));
     rig.deck.calibrate(true);
-    // Дольше 30 с: лишнее не пишется, память не растёт.
+    // Longer than 30 s: the excess is not written, memory does not grow.
     rig.run(35 * 48_000);
     assert_eq!(rig.shared.snapshot().voice_lufs, None);
     rig.deck.calibrate(false);
     rig.run(BLOCK);
     rig.deck.service();
-    // Моно в обоих ушах: −20 дБ пика это −20 LUFS.
+    // Mono in both ears: a peak of −20 dB is −20 LUFS.
     let lufs = rig.shared.snapshot().voice_lufs.unwrap();
     assert!((lufs + 20.0).abs() < 0.2, "{lufs}");
 }
 
-// ---- Качество ----
+// ---- Quality ----
 
 #[test]
 fn nothing_clicks() {
-    // Сам синус 200 Гц меняется не больше чем на 0,013 за отсчёт.
+    // The 200 Hz sine itself changes by no more than 0.013 per sample.
     let path = sine(200.0, 480_000);
     let v = Voice { mode: PlayMode::Pause, ..voice(1, path) };
     let again = Voice { mode: PlayMode::Restart, ..v.clone() };
     type Step = Box<dyn Fn(&mut Rig)>;
     let steps: [(&str, Step); 9] = [
         (
-            "пуск",
+            "start",
             Box::new({
                 let v = v.clone();
                 move |r| r.down(&v)
             }),
         ),
         (
-            "пауза",
+            "pause",
             Box::new({
                 let v = v.clone();
                 move |r| r.down(&v)
             }),
         ),
         (
-            "дальше",
+            "resume",
             Box::new({
                 let v = v.clone();
                 move |r| r.down(&v)
             }),
         ),
-        ("перемотка", Box::new(|r| r.deck.seek(1, 123_456))),
+        ("seek", Box::new(|r| r.deck.seek(1, 123_456))),
         (
-            "перемотка дважды",
+            "seek twice",
             Box::new(|r| {
                 r.deck.seek(1, 60);
                 r.deck.seek(1, 77_777)
             }),
         ),
         (
-            "громкость",
+            "volume",
             Box::new({
                 let v = v.clone();
                 move |r| r.deck.update(Voice { gain_db: -9.0, ..v.clone() })
             }),
         ),
         (
-            "ползунок",
+            "slider",
             Box::new(|r| r.shared.mix.store(&MixParams { monitor_volume: 0.2, out_volume: 0.3, ..plain() })),
         ),
-        ("заново", Box::new(move |r| r.down(&again))),
-        ("стоп", Box::new(|r| r.deck.stop(1))),
+        ("again", Box::new(move |r| r.down(&again))),
+        ("stop", Box::new(|r| r.deck.stop(1))),
     ];
-    // Второй раз команды идут вплотную, посреди чужих переходов.
+    // The second time the commands come close together, in the middle of other ramps.
     for gap in [5000, 100] {
         let mut rig = Rig::new(plain());
         let (mut heard, mut sent) = rig.run(480);
@@ -706,8 +706,8 @@ fn nothing_clicks() {
             let (h, s) = rig.run(gap);
             heard.extend(h);
             sent.extend(s);
-            assert!(max_jump(&heard) < 0.03, "{name}: наушники {}", max_jump(&heard));
-            assert!(max_jump(&sent) < 0.03, "{name}: выход {}", max_jump(&sent));
+            assert!(max_jump(&heard) < 0.03, "{name}: headphones {}", max_jump(&heard));
+            assert!(max_jump(&sent) < 0.03, "{name}: output {}", max_jump(&sent));
         }
         let (h, _) = rig.run(5000);
         assert_eq!(h.last(), Some(&0.0));
@@ -716,12 +716,12 @@ fn nothing_clicks() {
 
 #[test]
 fn slow_disk_fades_instead_of_clicking() {
-    // При 256 и 512 очередь кончается ровно на границе блока.
+    // At 256 and 512 the queue ends exactly on a block boundary.
     for block in [480, 512, 256] {
         let mut rig = Rig::new(plain());
         rig.down(&voice(1, sine(200.0, 96_000)));
         let mut heard = Vec::new();
-        // `kvak-io` не успевает: очередь кончается, потом дочитывается.
+        // `kvak-io` cannot keep up: the queue runs out, then gets refilled.
         for _ in 0..3 {
             rig.deck.service();
             for _ in 0..28_800 / block {
@@ -730,9 +730,9 @@ fn slow_disk_fades_instead_of_clicking() {
                 heard.extend(a.iter().step_by(2));
             }
         }
-        assert!(heard.windows(4800).any(|w| w.iter().all(|&v| v == 0.0)), "голода не случилось");
-        assert!(max_jump(&heard) < 0.03, "блок {block}: {}", max_jump(&heard));
-        // Ничего не пропущено: позиция равна тому, что действительно сыграно.
+        assert!(heard.windows(4800).any(|w| w.iter().all(|&v| v == 0.0)), "no starvation happened");
+        assert!(max_jump(&heard) < 0.03, "block {block}: {}", max_jump(&heard));
+        // Nothing is skipped: the position equals what has really been played.
         assert_eq!(rig.voices()[0].frame, 3 * 16_384);
     }
 }
@@ -758,13 +758,13 @@ fn broken_file_ends_softly() {
 #[test]
 fn new_fades_and_end_do_not_jump() {
     let base = Voice { fade_in: 4800, ..voice(1, sine(200.0, 48_000)) };
-    // Правка приходит на гребне волны, один раз посреди нарастания.
+    // The edit arrives on the crest of a wave, once in the middle of the fade in.
     for (before, change) in [
         (24_060, Voice { fade_out: 40_000, ..base.clone() }),
         (24_060, Voice { fade_out: 9600, end: 30_000, ..base.clone() }),
         (24_060, Voice { fade_in: 40_000, ..base.clone() }),
         (2460, Voice { fade_in: 0, ..base.clone() }),
-        // До нового конца меньше, чем длится переход.
+        // Less is left to the new end than the transition takes.
         (24_060, Voice { fade_out: 9600, end: 24_160, ..base.clone() }),
     ] {
         let mut rig = Rig::new(plain());
@@ -794,7 +794,7 @@ fn any_block_size_gives_the_same_sound() {
     };
     let whole = render(4096);
     for size in [1, 37, 256, 441] {
-        assert_eq!(render(size), whole, "блок {size}");
+        assert_eq!(render(size), whole, "block {size}");
     }
 }
 
@@ -812,7 +812,7 @@ fn quiet_room_leaves_no_denormals() {
     assert!(heard.iter().chain(&sent).all(|v| *v == 0.0 || v.is_normal()));
 }
 
-// ---- Соединения ----
+// ---- Connections ----
 
 #[test]
 fn pump_resamples_and_keeps_silent_out_of_turn() {
@@ -831,7 +831,7 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
         deck.press(voice(1, sine(200.0, 96_000)), Press::Down);
         let mut out = vec![1.0; 700];
         realtime(|| pump.fill(&mut out, 0));
-        assert!(out.iter().all(|&v| v == 0.0), "ведёт не он");
+        assert!(out.iter().all(|&v| v == 0.0), "it is not the leader");
 
         shared.lead.store(Lead::Monitor as u8, Relaxed);
         let hum: Vec<f32> = (0..350).map(|i| (i as f32 * TAU / 70.0).sin() * 0.1).collect();
@@ -845,18 +845,19 @@ fn pump_resamples_and_keeps_silent_out_of_turn() {
         let peak = heard.iter().fold(0.0f32, |p: f32, v: &f32| p.max(v.abs()));
         assert!((peak - 0.5).abs() < 0.01, "{rate}: {peak}");
         assert!(max_jump(&heard) < 0.016, "{rate}: {}", max_jump(&heard));
-        // Частота на месте: за секунду 200 периодов. В самом начале рябь фильтра.
+        // The frequency is right: 200 periods a second. The filter ripples at the very start.
         let ups = heard[200..].windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count();
         assert!((198..=201).contains(&ups), "{rate}: {ups}");
-        assert!(shared.snapshot().mic_db > -30.0, "микрофон не дошёл");
+        assert!(shared.snapshot().mic_db > -30.0, "the microphone did not arrive");
 
-        // Мосты тоже умирают не в аудиопотоке.
+        // Bridges also die outside the audio thread.
         assert!(patch_tx.push(Patch::Mic(None)).is_ok());
         realtime(|| pump.fill(&mut out, 0));
     }
 }
 
-/// Микрофон берут из моста частями, а новых данных до конца колбэка нет.
+/// The microphone is taken from the bridge in parts, and no new data comes until the
+/// callback ends.
 #[test]
 fn long_callback_does_not_starve_the_mic() {
     for (rate, part) in [(48_000, 8192), (48_000, 512), (96_000, 512), (44_100, 8192)] {
@@ -879,7 +880,7 @@ fn long_callback_does_not_starve_the_mic() {
                 realtime(|| pump.fill(part, left));
             }
         }
-        assert_eq!(shared.gaps[0].load(Relaxed), 0, "{rate} Гц по {part}");
+        assert_eq!(shared.gaps[0].load(Relaxed), 0, "{rate} Hz by {part}");
         assert!(out.iter().all(|&v| v != 0.0));
     }
 }

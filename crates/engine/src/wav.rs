@@ -1,4 +1,4 @@
-//! Чтение WAV: 16 бит PCM, 48 кГц, 1–2 канала. Другого `kvak-library` не пишет.
+//! Reading WAV: 16-bit PCM, 48 kHz, 1 or 2 channels. `kvak-library` writes nothing else.
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -8,7 +8,7 @@ use kvak_dsp::RATE;
 
 pub struct Wav {
     file: File,
-    /// Где в файле начинаются отсчёты.
+    /// Where the samples start in the file.
     data_at: u64,
     pub channels: usize,
     pub frames: u64,
@@ -38,28 +38,28 @@ impl Wav {
                 b"fmt " => channels = read_format(&mut file, len)?,
                 b"data" if channels == 0 => return Err(bad("no format chunk before the data")),
                 b"data" => {
-                    // Недописанный файл обещает больше, чем в нём есть, а
-                    // потоковая запись ставит в длину 0 или 0xFFFFFFFF.
+                    // An unfinished file promises more than it holds, and a streaming writer puts
+                    // 0 or 0xFFFFFFFF in the length.
                     let real = size.saturating_sub(at);
                     let len = if len == 0 { real } else { len.min(real) };
                     return Ok(Self { file, data_at: at, channels, frames: len / (channels as u64 * 2) });
                 }
                 _ => {}
             }
-            // Чанки выровнены на чётную границу.
+            // Chunks are aligned to an even boundary.
             at += len + (len & 1);
             file.seek(SeekFrom::Start(at))?;
         }
     }
 
-    /// Читает кадры с `from` прямо байтами файла.
+    /// Reads frames from `from` as raw bytes of the file.
     pub fn read(&mut self, from: u64, bytes: &mut [u8]) -> io::Result<()> {
         self.file.seek(SeekFrom::Start(self.data_at + from * self.channels as u64 * 2))?;
         self.file.read_exact(bytes)
     }
 }
 
-/// Возвращает число каналов или ошибку, если формат не наш.
+/// Returns the number of channels, or an error if the format is not ours.
 fn read_format(file: &mut File, len: u64) -> io::Result<usize> {
     let mut f = [0u8; 40];
     let n = (len as usize).min(f.len());
@@ -68,7 +68,7 @@ fn read_format(file: &mut File, len: u64) -> io::Result<usize> {
     }
     file.read_exact(&mut f[..n])?;
     let u16_at = |i: usize| u16::from_le_bytes([f[i], f[i + 1]]);
-    // У WAVE_FORMAT_EXTENSIBLE настоящий код лежит в начале GUID.
+    // In WAVE_FORMAT_EXTENSIBLE the real code is at the start of the GUID.
     let code = if u16_at(0) == 0xFFFE && n >= 26 { u16_at(24) } else { u16_at(0) };
     let rate = u32::from_le_bytes(f[4..8].try_into().unwrap());
     let channels = u16_at(2) as usize;

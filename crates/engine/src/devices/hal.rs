@@ -1,9 +1,9 @@
-//! CoreAudio напрямую, без посредников.
+//! CoreAudio directly, with no go-between.
 //!
-//! Почему не cpal: виртуальный микрофон скрыт от перечисления, и с ним всё
-//! равно пришлось бы говорить отсюда. Заодно на каждый поток не заводятся
-//! два-три служебных, и точно никто не меняет устройству частоту и
-//! физический формат (cpal при открытии это делает).
+//! Why not cpal: the virtual microphone is hidden from enumeration, and one would have to
+//! talk to it from here anyway. This way there are also no two or three service threads
+//! per stream, and it is certain that nobody changes the rate or the physical format of a
+//! device (cpal does that on opening).
 
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::ptr::{null, null_mut};
@@ -138,7 +138,7 @@ unsafe extern "C" {
     fn dlopen(path: *const c_char, mode: c_int) -> *mut c_void;
 }
 
-// ---- Свойства ----
+// ---- Properties ----
 
 fn scope(dir: Dir) -> u32 {
     match dir {
@@ -151,19 +151,19 @@ fn at(selector: u32, scope: u32) -> Address {
     Address { selector, scope, element: 0 }
 }
 
-/// Читает свойство-значение. `T` должен быть простым типом из заголовков Apple.
+/// Reads a property value. `T` must be a plain type from Apple's headers.
 fn get<T: Copy>(id: Id, a: Address, mut value: T) -> Option<T> {
     let mut n = size_of::<T>() as u32;
-    // SAFETY: буфер ровно в `n` байт, больше CoreAudio не запишет.
+    // SAFETY: the buffer is exactly `n` bytes, CoreAudio writes no more.
     let status = unsafe { AudioObjectGetPropertyData(id, &a, 0, null(), &mut n, (&raw mut value).cast()) };
     (status == 0 && n as usize == size_of::<T>()).then_some(value)
 }
 
-/// Читает свойство переменной длины словами: этого хватает и для списков
-/// номеров, и для структур, выровненных на 8.
+/// Reads a property of variable length in words: that is enough both for lists of ids
+/// and for structures aligned to 8.
 fn get_words(id: Id, a: Address) -> Vec<u64> {
     let mut n = 0;
-    // SAFETY: размер спрошен у системы, буфер не меньше него.
+    // SAFETY: the size was asked of the system, the buffer is no smaller.
     unsafe {
         if AudioObjectGetPropertyDataSize(id, &a, 0, null(), &mut n) != 0 {
             return Vec::new();
@@ -183,7 +183,7 @@ fn get_string(id: Id, selector: u32) -> Option<String> {
         return None;
     }
     let mut buf = [0 as c_char; 512];
-    // SAFETY: строка наша (+1), буфер с запасом, при неудаче не читаем.
+    // SAFETY: the string is ours (+1), the buffer has room to spare, on failure we do not read.
     unsafe {
         let ok = CFStringGetCString(s, buf.as_mut_ptr(), buf.len() as isize, UTF8) != 0;
         CFRelease(s);
@@ -192,16 +192,16 @@ fn get_string(id: Id, selector: u32) -> Option<String> {
 }
 
 fn cf_string(s: &str) -> *const c_void {
-    // SAFETY: указатель и длина от живой строки.
+    // SAFETY: the pointer and length come from a live string.
     unsafe { CFStringCreateWithBytes(null(), s.as_ptr(), s.len() as isize, UTF8, 0) }
 }
 
-/// Работает и для скрытых устройств.
+/// Works for hidden devices too.
 fn by_uid(uid: &str) -> Option<Id> {
     let s = cf_string(uid);
     let mut id: Id = 0;
     let mut n = 4;
-    // SAFETY: уточнение это указатель на CFString, ответ это номер.
+    // SAFETY: the qualifier is a pointer to a CFString, the answer is an id.
     unsafe {
         let a = at(UID_TO_DEVICE, GLOBAL);
         let status =
@@ -211,29 +211,29 @@ fn by_uid(uid: &str) -> Option<Id> {
     }
 }
 
-/// Каналы по потокам устройства в одну сторону. Пусто: стороны нет.
+/// Channels by stream of a device in one direction. Empty: there is no such side.
 fn streams(id: Id, dir: Dir) -> Vec<u32> {
     let words = get_words(id, at(LAYOUT, scope(dir)));
     if words.is_empty() {
         return Vec::new();
     }
-    // SAFETY: это BufferList, который CoreAudio записал целиком.
+    // SAFETY: this is a BufferList that CoreAudio wrote in full.
     unsafe { buffers(words.as_ptr().cast()).iter().map(|b| b.channels).collect() }
 }
 
-/// SAFETY: `list` указывает на полный BufferList или нулевой.
+/// SAFETY: `list` points to a whole BufferList or is null.
 unsafe fn buffers<'a>(list: *const BufferList) -> &'a [Buffer] {
     if list.is_null() {
         return &[];
     }
-    // Адрес первого буфера берём без ссылки на `first`: она охватывала бы
-    // только один элемент.
+    // The address of the first buffer is taken without a reference to `first`: that
+    // would cover only one element.
     unsafe { std::slice::from_raw_parts((&raw const (*list).first).cast(), (*list).count as usize) }
 }
 
-// ---- Поиск ----
+// ---- Search ----
 
-/// Запасной звуковой системы здесь нет, забывать нечего.
+/// There is no fallback sound system here, nothing to forget.
 pub fn forget_lost() {
     #[cfg(test)]
     super::tests::FORGOTTEN.set(true);
@@ -257,8 +257,8 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     let uid = id.strip_prefix("coreaudio:").unwrap_or(id);
     let device = by_uid(uid).ok_or(Loss::NotFound)?;
     let f: Format = get(device, at(FORMAT, scope(dir)), Format::default()).ok_or(Loss::NotResponding)?;
-    // Программам система всегда отдаёт f32, если устройство не захвачено
-    // кем-то целиком.
+    // The system always gives programs f32 unless somebody has taken the whole
+    // device for themselves.
     if f.kind != code(b"lpcm") || f.flags & 1 == 0 || f.bits != 32 || !(8000.0..=768_000.0).contains(&f.rate)
     {
         return Err(Loss::Busy.into());
@@ -268,17 +268,17 @@ pub fn find(dir: Dir, id: &str, block: u32) -> Result<Found, OpenError> {
     Ok(Found { device, id: id.to_string(), rate, block, tells_default: true })
 }
 
-/// Размер блока у каждой программы свой, другим это не мешает.
+/// Every program has its own block size, it does not bother the others.
 fn set_block(id: Id, wanted: u32) -> u32 {
     let a = at(BLOCK, GLOBAL);
     let [min, max]: [f64; 2] = get(id, at(BLOCK_RANGE, GLOBAL), [0.0; 2]).unwrap_or([16.0, 4096.0]);
     let size = wanted.clamp(min as u32, (max as u32).max(min as u32));
-    // SAFETY: пишем одно u32.
+    // SAFETY: we write one u32.
     unsafe { AudioObjectSetPropertyData(id, &a, 0, null(), 4, (&raw const size).cast()) };
     get(id, a, 0u32).filter(|&n| n > 0).unwrap_or(512)
 }
 
-// ---- Поток ----
+// ---- Stream ----
 
 enum Callback {
     Out(OutFn),
@@ -287,7 +287,7 @@ enum Callback {
 
 struct Context {
     callback: Callback,
-    /// Стерео на выход или моно со входа, когда раскладка устройства другая.
+    /// Stereo for output or mono from input, when the layout of the device is different.
     scratch: Vec<f32>,
     running: AtomicBool,
     closed: AtomicBool,
@@ -300,8 +300,8 @@ pub struct Stream {
     _watch: Watch,
 }
 
-// SAFETY: CoreAudio зовёт эти функции из любого потока, а к `context`
-// снаружи прикасается только Drop, когда колбэков больше не будет.
+// SAFETY: CoreAudio calls these functions from any thread, and from outside only
+// Drop touches `context`, when there will be no more callbacks.
 unsafe impl Send for Stream {}
 
 impl Found {
@@ -323,17 +323,17 @@ impl Stream {
             closed: AtomicBool::new(false),
         }));
         let mut proc_id = null_mut();
-        // SAFETY: `context` живёт до Drop, а там сначала останавливается поток.
+        // SAFETY: `context` lives until Drop, which stops the stream first.
         let status = unsafe { AudioDeviceCreateIOProcID(device, io_proc, context.cast(), &mut proc_id) };
         let stream = Self { device, proc_id, context, _watch: Watch::device(device, trouble) };
         if status != 0 {
             return Err(loss(status).into());
         }
-        // У гарнитуры вход и выход часто одно устройство. Без этого вывод в
-        // наушники включал бы и микрофон вместе с оранжевой точкой.
+        // On a headset input and output are often one device. Without this, output to
+        // the headphones would turn the microphone on too, with the orange dot.
         let other = if dir == Dir::Out { Dir::In } else { Dir::Out };
         stream.disable(other);
-        // SAFETY: proc_id только что создан.
+        // SAFETY: proc_id was just created.
         let status = unsafe { AudioDeviceStart(device, proc_id) };
         if status != 0 && dir == Dir::In && mic_access() == MicAccess::Denied {
             return Err(OpenError::Denied);
@@ -349,12 +349,12 @@ impl Stream {
         if count == 0 {
             return;
         }
-        // AudioHardwareIOProcStreamUsage: указатель, число, затем флаги u32.
+        // AudioHardwareIOProcStreamUsage: a pointer, a count, then u32 flags.
         let mut words = vec![0u64; 2 + count.div_ceil(2)];
         words[0] = self.proc_id as u64;
         words[1] = count as u64;
         let bytes = 12 + 4 * count as u32;
-        // SAFETY: буфер не меньше `bytes`, раскладка как в заголовке.
+        // SAFETY: the buffer is no smaller than `bytes`, the layout is as in the header.
         unsafe {
             let a = at(STREAM_USAGE, scope(dir));
             AudioObjectSetPropertyData(self.device, &a, 0, null(), bytes, words.as_ptr().cast());
@@ -364,8 +364,8 @@ impl Stream {
 
 impl Drop for Stream {
     fn drop(&mut self) {
-        // SAFETY: после Stop и Destroy новых вызовов не будет, а последний
-        // начатый дожидаемся. Если он завис, утечка лучше порчи памяти.
+        // SAFETY: after Stop and Destroy there are no new calls, and we wait for the last
+        // one already started. If it hangs, a leak is better than memory corruption.
         unsafe {
             (*self.context).closed.store(true, Ordering::SeqCst);
             if !self.proc_id.is_null() {
@@ -393,8 +393,8 @@ extern "C" fn io_proc(
     context: *mut c_void,
 ) -> i32 {
     let context: *mut Context = context.cast();
-    // SAFETY: Drop ждёт, пока `running` опустится. Поля `callback` и `scratch`
-    // трогает только этот колбэк, одновременно с собой CoreAudio его не зовёт.
+    // SAFETY: Drop waits for `running` to fall. Only this callback touches the fields
+    // `callback` and `scratch`, and CoreAudio does not call it concurrently with itself.
     unsafe {
         (*context).running.store(true, Ordering::SeqCst);
         if !(*context).closed.load(Ordering::SeqCst) {
@@ -409,7 +409,7 @@ extern "C" fn io_proc(
     0
 }
 
-/// SAFETY: буферы описывают живую память CoreAudio с отсчётами f32.
+/// SAFETY: the buffers describe live CoreAudio memory with f32 samples.
 unsafe fn play(list: &[Buffer], scratch: &mut [f32], f: &mut OutFn) {
     let samples = |b: &Buffer| b.bytes as usize / 4;
     let used = |b: &&Buffer| !b.data.is_null() && b.channels > 0;
@@ -429,7 +429,7 @@ unsafe fn play(list: &[Buffer], scratch: &mut [f32], f: &mut OutFn) {
         let mut channel = 0;
         for b in list.iter().filter(used) {
             let ch = b.channels as usize;
-            // SAFETY: в буфере не меньше `frames` кадров.
+            // SAFETY: the buffer has at least `frames` frames.
             let to = unsafe { std::slice::from_raw_parts_mut(b.data.cast::<f32>().add(done * ch), n * ch) };
             for (frame, s) in to.chunks_exact_mut(ch).zip(stereo.chunks_exact(2)) {
                 for (c, v) in frame.iter_mut().enumerate() {
@@ -446,9 +446,9 @@ unsafe fn play(list: &[Buffer], scratch: &mut [f32], f: &mut OutFn) {
     }
 }
 
-/// SAFETY: как у [`play`].
+/// SAFETY: as for [`play`].
 unsafe fn record(list: &[Buffer], scratch: &mut [f32], f: &mut InFn) {
-    // Берём первый поток: вторым у гарнитур бывает эхо для подавления.
+    // Take the first stream: headsets may have a second one with echo for cancelling.
     let Some(b) = list.iter().find(|b| !b.data.is_null() && b.channels > 0) else { return };
     let data = unsafe { std::slice::from_raw_parts(b.data.cast::<f32>(), b.bytes as usize / 4) };
     if b.channels == 1 {
@@ -476,16 +476,16 @@ fn loss(status: i32) -> Loss {
     }
 }
 
-// ---- Слежение ----
+// ---- Watching ----
 
 type TroubleFn = Box<dyn Fn(Trouble) + Send>;
 type WatchFn = Box<dyn Fn(Id, u32) + Send>;
 
-/// Подписки по номерам. В CoreAudio уходит номер, а не указатель, поэтому
-/// запоздалое уведомление никогда не попадёт в освобождённую память.
+/// Subscriptions by number. CoreAudio gets a number and not a pointer, so a late
+/// notification never lands in freed memory.
 static WATCHERS: Mutex<Vec<(usize, WatchFn)>> = Mutex::new(Vec::new());
 
-/// Слежение за свойствами, пока жив.
+/// Watches properties while it lives.
 pub struct Watch {
     key: usize,
     what: Vec<(Id, Address)>,
@@ -498,7 +498,7 @@ impl Watch {
         all.push((key, f));
         drop(all);
         for (id, a) in &what {
-            // SAFETY: `on_change` живёт вечно, контекст это просто число.
+            // SAFETY: `on_change` lives forever, the context is just a number.
             unsafe { AudioObjectAddPropertyListener(*id, a, on_change, key as *mut c_void) };
         }
         Self { key, what }
@@ -522,7 +522,7 @@ impl Watch {
 impl Drop for Watch {
     fn drop(&mut self) {
         for (id, a) in &self.what {
-            // SAFETY: те же аргументы, что при подписке.
+            // SAFETY: the same arguments as on subscribing.
             unsafe { AudioObjectRemovePropertyListener(*id, a, on_change, self.key as *mut c_void) };
         }
         WATCHERS.lock().unwrap_or_else(|e| e.into_inner()).retain(|w| w.0 != self.key);
@@ -532,7 +532,7 @@ impl Drop for Watch {
 extern "C" fn on_change(id: Id, count: u32, list: *const Address, key: *mut c_void) -> i32 {
     let all = WATCHERS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, f)) = all.iter().find(|w| w.0 == key as usize) {
-        // SAFETY: CoreAudio передаёт `count` адресов.
+        // SAFETY: CoreAudio passes `count` addresses.
         for a in unsafe { std::slice::from_raw_parts(list, count as usize) } {
             f(id, a.selector);
         }
@@ -540,17 +540,17 @@ extern "C" fn on_change(id: Id, count: u32, list: *const Address, key: *mut c_vo
     0
 }
 
-/// Сообщает, когда меняется список устройств или устройство по умолчанию.
+/// Reports changes of the device list or of the default device.
 pub fn watch_system(f: impl Fn() + Send + 'static) -> Watch {
     let what = [DEVICES, DEFAULT_IN, DEFAULT_OUT].map(|s| (SYSTEM, at(s, GLOBAL))).to_vec();
     Watch::new(what, Box::new(move |_, _| f()))
 }
 
-/// Есть ли разрешение на микрофон. AVFoundation тянет за собой несколько
-/// мегабайт, поэтому грузится только при подозрении на запрет.
+/// Whether there is permission for the microphone. AVFoundation drags in several
+/// megabytes, so it is loaded only when a ban is suspected.
 pub fn mic_access() -> MicAccess {
-    // SAFETY: сигнатура [AVCaptureDevice authorizationStatusForMediaType:]
-    // это NSInteger от NSString, а CFString и NSString взаимозаменяемы.
+    // SAFETY: the signature of [AVCaptureDevice authorizationStatusForMediaType:] is
+    // an NSInteger from an NSString, and CFString and NSString are interchangeable.
     unsafe {
         const PATH: &CStr = c"/System/Library/Frameworks/AVFoundation.framework/AVFoundation";
         const RTLD_LAZY: c_int = 1;
@@ -576,7 +576,7 @@ pub fn mic_access() -> MicAccess {
 mod tests {
     use super::*;
 
-    /// На машине без звука списки пусты, но ничего не падает.
+    /// On a machine with no sound the lists are empty, but nothing crashes.
     #[test]
     fn talks_to_the_system() {
         for dir in [Dir::In, Dir::Out] {
@@ -584,7 +584,7 @@ mod tests {
                 let uid = d.id.strip_prefix("coreaudio:").unwrap();
                 assert!(by_uid(uid).is_some(), "{d:?}");
             }
-            assert!(find(dir, "coreaudio:такого нет", 256).is_err());
+            assert!(find(dir, "coreaudio:no-such-device", 256).is_err());
         }
         let _ = mic_access();
         drop(watch_system(|| {}));

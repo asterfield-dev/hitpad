@@ -10,9 +10,9 @@ publish.workspace = true
 [dependencies]
 kvak-dsp.workspace = true
 
-# На macOS cpal не нужен: виртуальный микрофон скрыт от перечисления, и с ним
-# всё равно приходится говорить через CoreAudio напрямую (см. devices/hal.rs).
-# `realtime`: без него cpal оставляет поток WASAPI с обычным приоритетом.
+# cpal is not needed on macOS: the virtual microphone is hidden from enumeration, and one
+# has to talk to it through CoreAudio directly anyway (see devices/hal.rs).
+# `realtime`: without it cpal leaves the WASAPI thread at normal priority.
 [target.'cfg(windows)'.dependencies]
 cpal = { version = "0.18.2", features = ["realtime"] }
 # The one cpal uses. For the memory shared with the effect in the microphone.

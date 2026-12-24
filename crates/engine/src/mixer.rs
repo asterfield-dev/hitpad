@@ -1,8 +1,8 @@
-//! Микшер: голоса и микрофон на входе, две шины на выходе. Не знает ни об
-//! устройствах, ни об ОС, поэтому целиком проверяется тестами.
+//! The mixer: voices and the microphone come in, two buses go out. It knows nothing of
+//! devices or the OS, so tests cover all of it.
 //!
-//! Всё здесь работает в аудиопотоке: ни выделений, ни ожиданий, ни паник.
-//! Отработавшее уезжает через [`Trash`] в `kvak-io` и умирает там.
+//! All of this runs in the audio thread: no allocation, no waiting, no panics.
+//! What has finished leaves as [`Trash`] to `kvak-io` and dies there.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
@@ -19,12 +19,12 @@ use crate::shared::{MAX_VOICES, SLOTS, Shared};
 use crate::voice::{CHUNK, CUT, Feed, Scratch, Slot, Tune};
 use crate::{MixParams, Playing, Route};
 
-/// Дольше голос не ждёт, пока откроются наушники: 250 мс.
+/// A voice waits no longer for the headphones to open: 250 ms.
 const MAX_WAIT: u32 = RATE / 4;
 /// The effect tells the loudness with every block of the microphone. After 200 ms without it
 /// nobody listens to that microphone any more.
 const TOLD: u32 = RATE / 5;
-/// Сколько секунд голоса измеряет калибровка.
+/// How many seconds of voice calibration measures.
 pub const CALIBRATE_SECONDS: usize = 30;
 
 pub enum Cmd {
@@ -45,18 +45,18 @@ pub enum Cmd {
     },
     Pause(u32),
     Resume(u32),
-    /// `None`: затухание из настроек.
+    /// `None`: the fade from the settings.
     Stop {
         key: u32,
         fade: Option<u32>,
     },
-    /// Начать измерение голоса или закончить и вернуть измеритель.
+    /// Start measuring the voice, or finish and give the meter back.
     Meter(Option<Box<Meter>>),
 }
 
-/// Что пора уничтожить, но нельзя в аудиопотоке.
+/// What must be dropped but cannot be in the audio thread.
 pub enum Trash {
-    /// Голос закончился.
+    /// A voice has finished.
     Voice {
         key: u32,
         _feeds: (Box<Feed>, Option<Box<Feed>>),
@@ -67,8 +67,8 @@ pub enum Trash {
     Monitor(#[allow(dead_code)] Box<BridgeTx>),
 }
 
-/// Кладёт в мусор. Места там больше, чем объектов может быть в обороте, но
-/// если расчёт неверен, лучше утечка, чем освобождение в аудиопотоке.
+/// Puts into the trash. It has more room than there can be objects around, but if that
+/// count is wrong, a leak is better than a free in the audio thread.
 pub fn discard(bin: &mut Producer<Trash>, item: Trash) {
     if let Err(item) = bin.push(item) {
         std::mem::forget(item);
@@ -89,9 +89,9 @@ pub struct Mixer {
     duck_monitor: Smooth,
     hear_mix: Smooth,
     ducker: Ducker,
-    /// Был ли в микрофоне хоть один ненулевой отсчёт. До разрешения (и пока
-    /// просыпается Bluetooth) система отдаёт ровные нули: детектор принял бы
-    /// их за идеально тихую комнату, а потом шум настоящей за речь.
+    /// Whether the microphone has had at least one nonzero sample. Before permission (and
+    /// while Bluetooth wakes up) the system gives exact zeros: the detector would take them
+    /// for a perfectly quiet room and then take the noise of the real one for speech.
     mic_alive: bool,
     /// Frames for which the last loudness from the effect is still good.
     told: u32,
@@ -144,7 +144,7 @@ impl Mixer {
         }
     }
 
-    /// Подключился другой микрофон: у него свой шум, знакомимся заново.
+    /// Another microphone was connected: it has its own noise, get to know it anew.
     pub fn new_mic(&mut self) {
         self.mic_alive = false;
         self.ducker.new_mic();
@@ -161,8 +161,8 @@ impl Mixer {
         }
     }
 
-    /// Считает `frames` кадров. `mic`: моно 48 кГц или `None`, если его нет.
-    /// Выходы: стерео. Когда не нужен ни один, голоса стоят на месте.
+    /// Computes `frames` frames. `mic`: mono 48 kHz, or `None` if there is none.
+    /// The outputs are stereo. When neither is wanted, the voices stand still.
     pub fn render(
         &mut self,
         frames: usize,
@@ -195,7 +195,7 @@ impl Mixer {
         self.publish(frames, monitor.is_some(), out.is_some());
     }
 
-    /// Выполняет команды, когда звука нет: колбэков никто не вызывает.
+    /// Runs the commands when there is no sound: nobody calls the callbacks.
     pub fn idle(&mut self) {
         self.take_commands();
         self.settle();
@@ -213,7 +213,7 @@ impl Mixer {
         self.stop_fade = ((m.stop_fade_ms * 0.001 * RATE as f32) as u32).max(CUT);
     }
 
-    // ---- Команды ----
+    // ---- Commands ----
 
     fn take_commands(&mut self) {
         while let Some(cmd) = self.cmds.pop() {
@@ -262,8 +262,8 @@ impl Mixer {
         {
             old.stop(CUT);
         }
-        // Свободного места нет, только если за 5 мс запустили десяток звуков:
-        // тогда самый старый из затихающих уходит сразу.
+        // There is no free slot only if a dozen sounds were started within 5 ms: then
+        // the oldest of the fading ones leaves at once.
         let rank = |s: &Option<Slot>| s.as_ref().map(|s| (!s.is_stopping(), s.key));
         let at = (0..SLOTS).min_by_key(|&i| rank(&self.slots[i])).unwrap_or(0);
         self.remove(at);
@@ -288,9 +288,9 @@ impl Mixer {
         }
     }
 
-    // ---- Звук ----
+    // ---- Sound ----
 
-    /// Микрофон: усиление, измерение, решение «говорит или нет».
+    /// The microphone: gain, measuring, deciding whether someone speaks.
     fn hear(&mut self, mic: Option<&[f32]>, n: usize) {
         let told = self.told > 0;
         self.told = self.told.saturating_sub(n as u32);
@@ -304,7 +304,7 @@ impl Mixer {
             return;
         };
         for (to, &x) in self.mic[..n].iter_mut().zip(mic) {
-            // Заодно отсекаем NaN и денормалы чужого драйвера.
+            // Also cuts off NaN and denormals from somebody's driver.
             let x = if x.abs() > 1e-15 && x.is_finite() { x } else { 0.0 };
             self.mic_alive |= x != 0.0;
             *to = x * self.mic_gain.tick();
@@ -328,8 +328,8 @@ impl Mixer {
     fn play_voices(&mut self, n: usize, virtual_leads: bool) {
         self.everyone[..n * 2].fill(0.0);
         self.only_me[..n * 2].fill(0.0);
-        // Наушники ещё открываются. Без ожидания начало звука услышали бы
-        // только собеседники.
+        // The headphones are still opening. Without the wait only the others would hear
+        // the start of the sound.
         let hold = virtual_leads && !self.shared.monitor_ready.load(Relaxed);
         for at in 0..SLOTS {
             let Some(slot) = &mut self.slots[at] else { continue };
@@ -358,7 +358,7 @@ impl Mixer {
         }
     }
 
-    /// Сводит шины. Порядок множителей тот же, что на схеме в docs/architecture.md.
+    /// Mixes the buses. The order of the factors is that of the diagram in docs/architecture.md.
     fn combine(&mut self, n: usize, monitor: Option<&mut [f32]>, out: Option<&mut [f32]>) {
         let mut heard = [0.0f32; CHUNK * 2];
         let mut sent = [0.0f32; CHUNK * 2];
@@ -375,8 +375,8 @@ impl Mixer {
                 let peers = self.everyone[c] * duck * out_volume;
                 let own = self.everyone[c] * own_duck;
                 let sound = (own + (peers - own) * mix + self.only_me[c]) * volume;
-                // Свой голос в опору не идёт: детектор принял бы его за эхо
-                // и перестал бы слышать речь.
+                // Your own voice does not go into the reference: the detector would take it for
+                // echo and stop hearing speech.
                 *all += sound * 0.5;
                 heard[c] = sound + mic * mix * volume;
                 sent[c] = peers + mic;
@@ -395,10 +395,10 @@ impl Mixer {
         }
     }
 
-    // ---- Индикаторы ----
+    // ---- Meters ----
 
     fn publish(&mut self, frames: usize, monitor: bool, out: bool) {
-        // 20 дБ за 0,3 с: глаз успевает за пиком.
+        // 20 dB in 0.3 s: the eye keeps up with a peak.
         let fall = (1.0 - frames as f32 * 1.6e-4).max(0.0);
         for (peak, level, on) in [
             (&mut self.peak_monitor, &self.shared.monitor_db, monitor),
@@ -417,7 +417,7 @@ impl Mixer {
     fn publish_voices(&mut self) {
         let mut sounding = 0;
         for (slot, view) in self.slots.iter().zip(&self.shared.slots) {
-            // Затихающий голос для человека уже остановлен.
+            // For the person a fading voice is already stopped.
             let Some(s) = slot.as_ref().filter(|s| !s.is_stopping()) else {
                 view.clear();
                 sounding += slot.is_some() as u32;

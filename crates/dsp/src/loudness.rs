@@ -1,16 +1,16 @@
-//! Интегральная громкость по ITU-R BS.1770-4 и истинный пик.
+//! Integrated loudness by ITU-R BS.1770-4 and the true peak.
 
 use crate::biquad::{Biquad, Coeffs};
 use crate::resample::kernel_table;
 use crate::{FLOOR_DB, RATE, gain_to_db};
 
-/// Шаг 100 мс; блок измерения 400 мс состоит из четырёх шагов.
+/// A step of 100 ms. A measuring block of 400 ms is four steps.
 const HOP: usize = RATE as usize / 10;
 const BLOCK_HOPS: usize = 4;
 const ABS_GATE: f64 = -70.0;
 const REL_GATE: f64 = -10.0;
 
-/// Полка и фильтр верхних частот из стандарта, для 48 кГц.
+/// The shelf and the high-pass filter of the standard, for 48 kHz.
 const SHELF: Coeffs = Coeffs {
     b0: 1.53512485958697,
     b1: -2.69169618940638,
@@ -22,9 +22,9 @@ const HIGH_PASS: Coeffs = Coeffs { b0: 1.0, b1: -2.0, b2: 1.0, a1: -1.9900474548
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Loudness {
-    /// Интегральная громкость, LUFS. [`FLOOR_DB`], если это тишина.
+    /// Integrated loudness, LUFS. [`FLOOR_DB`] if this is silence.
     pub lufs: f32,
-    /// Истинный пик, dBTP.
+    /// True peak, dBTP.
     pub peak_db: f32,
 }
 
@@ -36,11 +36,11 @@ impl Loudness {
     }
 }
 
-/// Копит измерение по кускам. Вход всегда 48 кГц.
+/// Collects a measurement in pieces. The input is always 48 kHz.
 pub struct Meter {
     channels: usize,
     filters: [[Biquad; 2]; 2],
-    /// Сумма квадратов незаконченного шага.
+    /// The sum of squares of the unfinished step.
     acc: f64,
     in_hop: usize,
     frames: u64,
@@ -49,8 +49,8 @@ pub struct Meter {
 }
 
 impl Meter {
-    /// `seconds`: на сколько заранее выделить память. В аудиопотоке измерять
-    /// дольше нельзя: дальше понадобится выделение.
+    /// `seconds`: how much memory to allocate up front. In the audio thread do not measure
+    /// longer than that: going further needs an allocation.
     pub fn new(channels: usize, seconds: usize) -> Self {
         assert!((1..=2).contains(&channels));
         Self {
@@ -64,7 +64,7 @@ impl Meter {
         }
     }
 
-    /// Чередующиеся кадры.
+    /// Interleaved frames.
     pub fn push(&mut self, samples: &[f32]) {
         for frame in samples.chunks_exact(self.channels) {
             for (c, &x) in frame.iter().enumerate() {
@@ -98,7 +98,7 @@ impl Meter {
         Loudness { lufs, peak_db }
     }
 
-    /// Моно играет в оба уха, поэтому считается как два одинаковых канала.
+    /// Mono plays in both ears, so it counts as two equal channels.
     fn mono_weight(&self) -> f64 {
         if self.channels == 1 { 2.0 } else { 1.0 }
     }
@@ -106,9 +106,9 @@ impl Meter {
     fn integrated(&self) -> Option<f64> {
         let w = self.mono_weight();
         if self.hops.len() < BLOCK_HOPS {
-            // Короче 400 мс: один блок, дополненный тишиной. Щелчок не
-            // получает той же громкости, что и длинный звук, и это верно:
-            // на слух он тоже тише.
+            // Shorter than 400 ms: one block padded with silence. A click does not get the
+            // same loudness as a long sound, and that is right: it sounds quieter to the
+            // ear too.
             let sum: f64 = self.hops.iter().map(|&h| h as f64 * HOP as f64).sum::<f64>() + self.acc;
             let power = sum / (HOP * BLOCK_HOPS) as f64;
             return (to_lufs(power * w) > ABS_GATE).then_some(power);
@@ -132,10 +132,10 @@ fn to_lufs(power: f64) -> f64 {
     if power <= 0.0 { f64::NEG_INFINITY } else { -0.691 + 10.0 * power.log10() }
 }
 
-/// Насколько изменить громкость, чтобы звук встал на `target` LUFS.
+/// How much to change the volume so that the sound lands on `target` LUFS.
 ///
-/// Усиление упирается в пик: лимитер на выходе срежет не больше 3 дБ,
-/// иначе короткие удары превратятся в кашу.
+/// The gain is bounded by the peak: the limiter at the output takes off no more
+/// than 3 dB, otherwise short hits turn to mush.
 pub fn normalize_gain_db(measured: Loudness, target: f32) -> f32 {
     if measured.is_silence() {
         return 0.0;
@@ -145,7 +145,7 @@ pub fn normalize_gain_db(measured: Loudness, target: f32) -> f32 {
     wanted.min(headroom.max(0.0)).clamp(-30.0, 18.0)
 }
 
-/// Четырёхкратная передискретизация для поиска пиков между отсчётами.
+/// Four times oversampling to find peaks between samples.
 struct TruePeak {
     table: Vec<f32>,
     hist: [[f32; Self::TAPS * 2]; 2],
@@ -173,8 +173,8 @@ impl TruePeak {
         line[self.at + Self::TAPS] = x;
         self.max = self.max.max(x.abs());
         let window = &line[self.at + 1..][..Self::TAPS];
-        // Ядро ищет пик между двумя средними отсчётами окна. Между тихими
-        // рекорда не будет: выброс sinc ограничен.
+        // The kernel looks for a peak between the two middle samples of the window. Between
+        // quiet ones there is no new record: the overshoot of a sinc is bounded.
         let near = window[Self::TAPS / 2 - 1].abs().max(window[Self::TAPS / 2].abs());
         if near * 2.0 < self.max {
             return;
@@ -216,7 +216,7 @@ mod tests {
         m.finish()
     }
 
-    /// EBU Tech 3341, случаи 1 и 2: 1 кГц стерео на −23 и −33 dBFS.
+    /// EBU Tech 3341, cases 1 and 2: 1 kHz stereo at −23 and −33 dBFS.
     #[test]
     fn ebu_reference_tones() {
         for db in [-23.0, -33.0] {
@@ -226,7 +226,7 @@ mod tests {
         }
     }
 
-    /// EBU Tech 3341, случай 3: −36, −23, −36 dBFS. Тихие края не считаются.
+    /// EBU Tech 3341, case 3: −36, −23, −36 dBFS. The quiet edges do not count.
     #[test]
     fn ebu_relative_gate() {
         let mut d = stereo_sine(-36.0, 1000.0, 10.0);
@@ -245,8 +245,8 @@ mod tests {
 
     #[test]
     fn finds_peak_between_samples() {
-        // 12 кГц со сдвигом 45° и 8 кГц: отсчёты не выше −3 и −1,25 dBFS,
-        // волна доходит до 0.
+        // 12 kHz shifted by 45° and 8 kHz: the samples are no higher than −3 and −1.25 dBFS,
+        // the wave reaches 0.
         for (step, shift) in [(PI / 2.0, PI / 4.0), (PI / 3.0, 0.0), (PI / 3.0, PI)] {
             let d: Vec<f32> = (0..RATE as usize).map(|i| (step * i as f64 + shift).sin() as f32).collect();
             let l = measure(&d, 1);
@@ -268,7 +268,7 @@ mod tests {
         assert_eq!(normalize_gain_db(loud, -18.0), -9.0);
         let spiky = Loudness { lufs: -30.0, peak_db: -3.0 };
         assert_eq!(normalize_gain_db(spiky, -18.0), 5.0);
-        // Перегруженный файл не усиливаем, но и лишнего не убавляем.
+        // A clipped file is not made louder, and not quieter than needed either.
         let clipped = Loudness { lufs: -18.0, peak_db: 4.0 };
         assert_eq!(normalize_gain_db(clipped, -18.0), 0.0);
         assert_eq!(normalize_gain_db(Loudness::SILENCE, -18.0), 0.0);

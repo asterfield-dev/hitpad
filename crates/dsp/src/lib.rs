@@ -1,7 +1,7 @@
-//! Звуковое ядро kvak. Без зависимостей и без обращений к ОС.
+//! The sound core of kvak. No dependencies and no calls into the OS.
 //!
-//! Всё, что вызывается из аудиопотока, не выделяет память, не блокируется
-//! и не паникует. Частота внутри приложения одна: [`RATE`].
+//! What the audio thread calls does not allocate, block or panic. The app has one
+//! sample rate inside: [`RATE`].
 
 pub mod biquad;
 pub mod bridge;
@@ -13,10 +13,10 @@ pub mod resample;
 pub mod ring;
 pub mod smooth;
 
-/// Внутренняя частота дискретизации, Гц.
+/// The sample rate inside, Hz.
 pub const RATE: u32 = 48_000;
 
-/// Самый тихий уровень, который ещё показываем и считаем, дБ.
+/// The quietest level that is still shown and counted, dB.
 pub const FLOOR_DB: f32 = -100.0;
 
 #[inline]
@@ -29,7 +29,7 @@ pub fn gain_to_db(gain: f32) -> f32 {
     if gain <= 1e-5 { FLOOR_DB } else { 20.0 * gain.log10() }
 }
 
-/// Уровень в дБ по среднему квадрату.
+/// The level in dB from the mean square.
 #[inline]
 pub fn power_to_db(power: f32) -> f32 {
     if power <= 1e-10 { FLOOR_DB } else { 10.0 * power.log10() }

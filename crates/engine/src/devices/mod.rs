@@ -1,6 +1,6 @@
-//! Устройства. Наружу одинаково для всех ОС: выход просит стерео `f32`,
-//! вход отдаёт моно `f32`, частота остаётся родной. Число каналов и формат
-//! отсчётов спрятаны внутри.
+//! Devices. Outside they are the same on every OS: an output asks for stereo `f32`, an
+//! input gives mono `f32`, the rate stays native. The number of channels and the sample
+//! format are hidden inside.
 
 use std::path::PathBuf;
 
@@ -12,8 +12,8 @@ mod imp;
 
 pub use imp::{Stream, mic_access, watch_system};
 
-/// Второе число: сколько кадров того же колбэка ещё впереди. Длинный колбэк
-/// приходит частями.
+/// The second number: how many frames of the same callback are still ahead. A long
+/// callback comes in parts.
 pub type OutFn = Box<dyn FnMut(&mut [f32], usize) + Send>;
 pub type InFn = Box<dyn FnMut(&[f32]) + Send>;
 
@@ -23,7 +23,7 @@ pub enum Dir {
     Out,
 }
 
-/// Какое устройство нужно.
+/// Which device is needed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Which {
     Default,
@@ -33,22 +33,22 @@ pub enum Which {
     Effect(Vec<PathBuf>),
 }
 
-/// Что случилось с открытым потоком.
+/// What happened to an open stream.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Trouble {
-    /// Устройство пропало: ждать и пробовать снова.
+    /// The device is gone: wait and try again.
     Gone(Loss),
-    /// Устройство на месте, но сменило частоту или формат: открыть заново.
+    /// The device is there but changed its rate or format: open it anew.
     Changed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub enum MicAccess {
-    /// Человек ещё не ответил на запрос.
+    /// The person has not answered the prompt yet.
     Unknown,
     Denied,
-    /// Разрешено, или ОС не умеет запрещать.
+    /// Allowed, or the OS cannot forbid it.
     Granted,
 }
 
@@ -64,24 +64,24 @@ impl From<Loss> for OpenError {
     }
 }
 
-/// Найденное, но ещё не открытое устройство.
+/// A device that is found but not open yet.
 pub struct Found {
     device: imp::Device,
     pub id: String,
     pub rate: u32,
-    /// Сколько кадров ждать в одном колбэке.
+    /// How many frames to expect in one callback.
     pub block: u32,
-    /// Система сама сообщит, что устройство по умолчанию сменилось. Иначе
-    /// приходится спрашивать.
+    /// The system reports a change of the default device by itself. Otherwise one has to
+    /// ask.
     pub tells_default: bool,
 }
 
-/// Просим у системы блок в 5 мс. Вдвое больший сэкономил бы доли процента
-/// процессора, но добавил бы задержку и своему звуку, и голосу.
+/// We ask the system for a block of 5 ms. Twice as large would save fractions of a percent
+/// of CPU but add delay both to the own sound and to the voice.
 pub const BLOCK: u32 = 256;
 
-/// Находит микрофон или наушники. `virt`: виртуальный выход, который нельзя
-/// брать вместо наушников.
+/// Finds a microphone or headphones. `virt`: the virtual output, which must not be
+/// taken for headphones.
 pub fn find(dir: Dir, which: &Which, block: u32, virt: Option<&Which>) -> Result<Found, OpenError> {
     let list = imp::list(dir);
     let picked = match which {
@@ -94,18 +94,18 @@ pub fn find(dir: Dir, which: &Which, block: u32, virt: Option<&Which>) -> Result
     imp::find(dir, &or_forget(picked)?, block)
 }
 
-/// Находит виртуальный выход. Он может быть скрыт от перечисления.
+/// Finds the virtual output. It may be hidden from enumeration.
 pub fn find_virtual(which: &Which, block: u32) -> Result<Found, OpenError> {
     imp::find(Dir::Out, &or_forget(resolve(&imp::list(Dir::Out), which))?, block)
 }
 
-/// Нужного в списке нет. Список мог прийти от запасной ALSA, пока PulseAudio
-/// перезапускался, поэтому в следующий раз спросим заново.
+/// The wanted one is not in the list. The list may have come from the fallback ALSA while
+/// PulseAudio was restarting, so next time we ask again.
 fn or_forget(picked: Result<String, Loss>) -> Result<String, Loss> {
     picked.inspect_err(|_| imp::forget_lost())
 }
 
-/// Устройство, которое сейчас отвечает на «как в системе».
+/// The device that answers to "system default" right now.
 pub fn default_id(dir: Dir, virt: Option<&Which>) -> Option<String> {
     pick_default(&imp::list(dir), dir, virt)
 }
@@ -116,13 +116,13 @@ fn resolve(list: &[DeviceInfo], which: &Which) -> Result<String, Loss> {
         Which::Name(name) => {
             list.iter().find(|d| matches_name(name, d)).map(|d| d.id.clone()).ok_or(Loss::NotFound)
         }
-        // Своё «по умолчанию» есть только у микрофона и наушников.
+        // Only the microphone and the headphones have a "default" of their own.
         Which::Default | Which::Effect(_) => Err(Loss::NotFound),
     }
 }
 
-/// Свой же виртуальный микрофон по умолчанию дал бы петлю, а VB-Cable при
-/// установке любит становиться выходом по умолчанию. Тогда берём первое чужое.
+/// Our own virtual microphone as the default would make a loop, and VB-Cable likes to
+/// become the default output on install. Then we take the first one that is not ours.
 fn pick_default(list: &[DeviceInfo], dir: Dir, virt: Option<&Which>) -> Option<String> {
     let mut free = list.iter().filter(|d| usable(d, dir, virt));
     let first = free.clone().next();
@@ -138,21 +138,21 @@ fn usable(d: &DeviceInfo, dir: Dir, virt: Option<&Which>) -> bool {
         }
 }
 
-/// Списки для настроек. Своих виртуальных устройств в них нет.
+/// Lists for the settings. Our own virtual devices are not in them.
 pub fn all() -> Devices {
     let visible = |dir| imp::list(dir).into_iter().filter(|d| !is_own(dir, &d.id, &d.name)).collect();
     Devices { inputs: visible(Dir::In), outputs: visible(Dir::Out) }
 }
 
-/// На Windows имя выглядит как «CABLE Input (VB-Audio Virtual Cable)», на
-/// Linux `kvak_feed` это часть id, а имя для людей другое.
+/// On Windows a name looks like "CABLE Input (VB-Audio Virtual Cable)", on Linux
+/// `kvak_feed` is a part of the id and the name for people is different.
 fn matches_name(wanted: &str, d: &DeviceInfo) -> bool {
     d.name == wanted
         || d.id.split_once(':').is_some_and(|(_, tail)| tail == wanted)
         || d.name.strip_prefix(wanted).is_some_and(|rest| rest.starts_with(" ("))
 }
 
-/// Концы виртуального микрофона kvak. Имена описаны в docs/driver.md.
+/// The ends of the virtual microphone of kvak. The names are described in docs/driver.md.
 fn is_own(dir: Dir, id: &str, name: &str) -> bool {
     match dir {
         Dir::In => {
@@ -179,11 +179,11 @@ mod tests {
     #[cfg(target_os = "macos")]
     thread_local!(pub static FORGOTTEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
 
-    /// Иначе на Linux движок остался бы на запасной ALSA навсегда.
+    /// Otherwise the engine on Linux would stay on the fallback ALSA forever.
     #[test]
     #[cfg(target_os = "macos")]
     fn missing_name_makes_the_next_search_start_anew() {
-        let absent = Which::Name("нет такого".into());
+        let absent = Which::Name("no such one".into());
         assert!(find_virtual(&absent, BLOCK).is_err_and(|e| e == Loss::NotFound.into()));
         assert!(FORGOTTEN.take());
         assert!(find(Dir::Out, &absent, BLOCK, None).is_err() && FORGOTTEN.take());
@@ -213,12 +213,12 @@ mod tests {
     fn default_never_loops_into_own_microphone() {
         let list = [
             device("coreaudio:KvakMicrophone_UID", "Kvak Microphone", true),
-            device("coreaudio:mic", "Микрофон", false),
+            device("coreaudio:mic", "Microphone", false),
         ];
         assert_eq!(pick_default(&list, Dir::In, None).as_deref(), Some("coreaudio:mic"));
         assert_eq!(pick_default(&list[..1], Dir::In, None), None);
 
-        let outs = [device("a", "CABLE Input (VB)", true), device("b", "Колонки", false)];
+        let outs = [device("a", "CABLE Input (VB)", true), device("b", "Speakers", false)];
         assert_eq!(pick_default(&outs, Dir::Out, None).as_deref(), Some("b"));
         let same = Which::Id("b".into());
         assert_eq!(pick_default(&outs, Dir::Out, Some(&same)), None);

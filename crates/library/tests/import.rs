@@ -15,43 +15,43 @@ fn leftovers(dir: &Dir) -> usize {
     fs::read_dir(dir.path("tmp")).map_or(0, |d| d.count())
 }
 
-/// На сколько кадров ошибаются старые ffmpeg: они не пишут, сколько тишины
-/// кодер добавил в конец, а для aac в mkv и в начало.
+/// By how many frames old ffmpeg versions are off: they do not record how much silence
+/// the encoder added at the end, and for aac in mkv at the start too.
 const TAIL: u64 = 2400;
 
-/// Двухсекундный тон должен остаться двухсекундным тоном на своём месте.
+/// A tone of two seconds must remain a tone of two seconds in its place.
 fn check_tone(label: &str, p: &Prepared, channels: u8, amplitude: f64) -> Result<(), String> {
     let data = read_wav(&p.wav);
     let fail = |what: String| Err(format!("{label}: {what}"));
     let channels = if channels == 0 { p.channels } else { channels };
     if p.channels != channels || data.len() != usize::from(channels) {
-        return fail(format!("каналов {}, ждали {channels}", p.channels));
+        return fail(format!("{} channels, expected {channels}", p.channels));
     }
     if data[0].len() as u64 != p.frames || p.frames.abs_diff(96_000) > TAIL {
-        return fail(format!("кадров {}", p.frames));
+        return fail(format!("{} frames", p.frames));
     }
     for ch in &data {
         let (amp, _) = tone_at(ch, 24_000, 48_000, 1000.0);
         if (amp / amplitude - 1.0).abs() > 0.06 {
-            return fail(format!("амплитуда {amp:.4}, ждали {amplitude}"));
+            return fail(format!("amplitude {amp:.4}, expected {amplitude}"));
         }
-        // Звук начинается сразу и без сдвига: фаза первых 20 мс как у источника.
+        // The sound starts at once, with no shift: the first 20 ms have the phase of the source.
         let (head, phase) = tone_at(ch, 0, 960, 1000.0);
         if label.ends_with(".mkv") && head < 0.01 && p.sound.start < TAIL {
             continue;
         }
         if (head / amplitude - 1.0).abs() > 0.2 || phase.abs() > 0.45 {
-            return fail(format!("начало: амплитуда {head:.4}, фаза {phase:.3}"));
+            return fail(format!("start: amplitude {head:.4}, phase {phase:.3}"));
         }
         let slope = amplitude * 2.0 * std::f64::consts::PI * 1000.0 / common::RATE;
         let jump = ch[..960].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f64::max);
         if jump > slope * 1.5 {
-            return fail(format!("щелчок в начале: скачок {jump:.4} при норме {slope:.4}"));
+            return fail(format!("a click at the start: jump {jump:.4}, normal is {slope:.4}"));
         }
     }
     if p.sound.start > if label.ends_with(".mkv") { TAIL } else { 480 } || p.frames - p.sound.end > TAIL + 480
     {
-        return fail(format!("границы {:?} из {}", p.sound, p.frames));
+        return fail(format!("bounds {:?} of {}", p.sound, p.frames));
     }
     Ok(())
 }
@@ -61,7 +61,7 @@ fn formats() {
     if !has_ffmpeg() {
         return;
     }
-    // (имя, частота источника, каналы, параметры кодера, ожидаемые каналы)
+    // (name, source rate, channels, encoder parameters, expected channels)
     let cases: &[(&str, u32, usize, &[&str], u8)] = &[
         ("cbr.mp3", 44_100, 1, &["-c:a", "libmp3lame", "-b:a", "128k"], 1),
         ("vbr.mp3", 44_100, 2, &["-c:a", "libmp3lame", "-q:a", "2"], 1),
@@ -143,7 +143,7 @@ fn video_takes_first_audio_track() {
             &src,
         );
         let p = import(&src, &dir).unwrap();
-        // Хвост aac в mkv не описан: до одного кадра кодера лишнего.
+        // The tail of aac in mkv is not described: up to one extra encoder frame.
         if name == "v.mkv" {
             assert!(p.frames.abs_diff(96_000) <= TAIL, "{}", p.frames);
             let (amp, phase) = tone_at(&read_wav(&p.wav)[0], 0, 960, 1000.0);
@@ -176,7 +176,7 @@ fn surround_is_downmixed() {
         return;
     }
     let dir = Dir::new();
-    // FL FR FC LFE BL BR: в каждом канале своя частота.
+    // FL FR FC LFE BL BR: each channel has its own frequency.
     let exprs: Vec<String> =
         [300, 500, 700, 90, 1100, 1300].iter().map(|f| format!("0.5*sin(2*PI*{f}*t)")).collect();
     let source = format!("aevalsrc={}:s=48000:d=2:c=5.1", exprs.join("|"));
@@ -202,7 +202,7 @@ fn surround_is_downmixed() {
             (1, 300.0, 0.0),
         ] {
             let got = level(ch, freq);
-            assert!((got - want).abs() < 0.01, "{name} канал {ch}, {freq} Гц: {got}");
+            assert!((got - want).abs() < 0.01, "{name} channel {ch}, {freq} Hz: {got}");
         }
     }
 }
@@ -249,7 +249,7 @@ fn silence_is_trimmed() {
     let expr = "aevalsrc=between(t\\,0.5\\,1.5)*0.5*sin(2*PI*1000*t):s=48000:d=3";
     ffmpeg(&["-f", "lavfi", "-i", expr], &src);
     let p = import(&src, &dir).unwrap();
-    // 10 мс запаса до, 60 мс после, плюс до 5 мс на окно и ноль.
+    // 10 ms of margin before, 60 ms after, plus up to 5 ms for the window and the zero.
     assert!(p.sound.start.abs_diff(24_000 - 480) <= 240, "{:?}", p.sound);
     assert!(p.sound.end.abs_diff(72_000 + 2880) <= 240, "{:?}", p.sound);
 
@@ -301,7 +301,7 @@ fn bad_files() {
     })
     .take(200_000)
     .collect();
-    let text = "Это просто текст, а не музыка.\n".repeat(2000);
+    let text = "This is just text and not music.\n".repeat(2000);
     for (name, bytes) in [
         ("noise.bin", noise.as_slice()),
         ("noise.mp3", noise.as_slice()),
@@ -314,22 +314,22 @@ fn bad_files() {
         fs::write(&src, bytes).unwrap();
         match import(&src, &dir) {
             Err(e) => eprintln!("{name}: {} ({e})", e.code()),
-            // Случайные байты с расширением mp3 могут сойти за кадр.
+            // Random bytes with an mp3 extension may pass for a frame.
             Ok(p) => {
-                assert_eq!(name, "noise.mp3", "{name} принят");
+                assert_eq!(name, "noise.mp3", "{name} was accepted");
                 p.discard();
             }
         }
         assert_eq!(leftovers(&dir), 0, "{name}");
     }
-    assert!(matches!(import(&dir.path("нет"), &dir), Err(ImportError::Io(_))));
+    assert!(matches!(import(&dir.path("missing"), &dir), Err(ImportError::Io(_))));
 }
 
 fn sample(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(name)
 }
 
-/// На этих файлах паникует symphonia: в mp4 испорчен один байт, в ogg словарь vorbis.
+/// symphonia panics on these files: one byte is damaged in the mp4, the vorbis codebook in the ogg.
 #[test]
 fn decoder_panic_is_a_damaged_file() {
     let dir = Dir::new();
@@ -340,7 +340,7 @@ fn decoder_panic_is_a_damaged_file() {
     }
 }
 
-/// Два отрезка по 0,1 с: раньше второй молча пропадал.
+/// Two segments of 0.1 s: the second used to be lost in silence.
 #[test]
 fn edited_m4a_keeps_every_piece() {
     let dir = Dir::new();
@@ -368,18 +368,18 @@ fn truncated_and_damaged() {
         let mut bytes = fs::read(&src).unwrap();
         bytes.truncate(bytes.len() / 2);
         fs::write(&src, &bytes).unwrap();
-        let p = import(&src, &dir).unwrap_or_else(|e| panic!("обрезанный {name}: {e:?}"));
+        let p = import(&src, &dir).unwrap_or_else(|e| panic!("truncated {name}: {e:?}"));
         assert!((48_000..150_000).contains(&p.frames), "{name}: {}", p.frames);
         assert_eq!(read_wav(&p.wav)[0].len() as u64, p.frames, "{name}");
         p.discard();
 
-        // Дыра из мусора в середине не должна ронять импорт.
+        // A hole of rubbish in the middle must not bring down the import.
         let n = bytes.len();
         bytes[n / 2..n / 2 + n / 20].fill(0xa5);
         fs::write(&src, &bytes).unwrap();
         match import(&src, &dir) {
             Ok(p) => assert!(p.frames > 24_000, "{name}: {}", p.frames),
-            Err(e) => panic!("испорченный {name}: {e:?}"),
+            Err(e) => panic!("damaged {name}: {e:?}"),
         }
     }
 }
@@ -427,7 +427,7 @@ fn loudness_matches_ffmpeg() {
         ffmpeg(&["-f", "lavfi", "-i", source, "-c:a", "pcm_s16le"], &src);
         let p = import(&src, &dir).unwrap();
         let ours = measure(&p.wav, 0..p.frames).unwrap();
-        // ffmpeg считает моно одним каналом, мы двумя (играет в оба уха).
+        // ffmpeg counts mono as one channel, we count it as two (it plays in both ears).
         let filter = if p.channels == 1 { "ebur128=dualmono=true" } else { "ebur128" };
         let log = ffmpeg(&["-i", p.wav.to_str().unwrap(), "-af", filter, "-f", "null"], Path::new("-"));
         let summary = &log[log.rfind("Integrated loudness:").unwrap()..];
@@ -436,11 +436,11 @@ fn loudness_matches_ffmpeg() {
             .find_map(|l| l.trim().strip_prefix("I:")?.trim().strip_suffix("LUFS")?.trim().parse().ok())
             .unwrap();
         eprintln!("{name}: kvak {:.2} LUFS, ffmpeg {theirs:.1} LUFS", ours.lufs);
-        assert!((ours.lufs - theirs).abs() <= 0.1 + 1e-3, "{name}: {} и {theirs}", ours.lufs);
+        assert!((ours.lufs - theirs).abs() <= 0.1 + 1e-3, "{name}: {} and {theirs}", ours.lufs);
     }
 }
 
-/// Сверка с libopus: тот же звук отсчёт в отсчёт, включая pre-skip и хвост.
+/// A check against libopus: the same sound sample for sample, pre-skip and tail included.
 #[test]
 fn opus_matches_libopus() {
     if !has_ffmpeg() {
@@ -476,7 +476,7 @@ fn opus_matches_libopus() {
         decode.extend(["-c:a", "pcm_s16le"]);
         ffmpeg(&decode, &reference);
         let (ours, theirs) = (read_wav(&p.wav), read_reference(&reference));
-        // ffmpeg не выполняет `DiscardPadding`: лишний хвост у него, не у нас.
+        // ffmpeg does not apply `DiscardPadding`: the extra tail is its own, not ours.
         let len = ours[0].len();
         let ffmpeg_len = theirs[0].len();
         let (mut noise, mut signal) = (0.0, 0.0);
@@ -487,18 +487,18 @@ fn opus_matches_libopus() {
             }
         }
         let snr = 10.0 * (signal / noise.max(1e-12)).log10();
-        eprintln!("{name}: SNR {snr:.1} дБ, кадров {len} и {ffmpeg_len}");
+        eprintln!("{name}: SNR {snr:.1} dB, {len} and {ffmpeg_len} frames");
         let source_len = if name == "surround.webm" { 96_000 } else { 144_000 };
         let length_ok = (len as u64).abs_diff(source_len) <= TAIL;
         if snr < 40.0 || !length_ok {
-            failures.push(format!("{name}: SNR {snr:.1}, кадров {len} и {ffmpeg_len}"));
+            failures.push(format!("{name}: SNR {snr:.1}, {len} and {ffmpeg_len} frames"));
         }
         p.discard();
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
-/// Каналы WAV от ffmpeg: заголовок там не в 44 байта.
+/// Channels of a WAV from ffmpeg: its header is not 44 bytes.
 fn read_reference(path: &Path) -> Vec<Vec<f64>> {
     let bytes = fs::read(path).unwrap();
     let channels = usize::from(u16::from_le_bytes([bytes[22], bytes[23]]));

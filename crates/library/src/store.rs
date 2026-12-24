@@ -1,4 +1,4 @@
-//! Библиотека на диске: `library.json`, `settings.json`, `sounds/`.
+//! The library on disk: `library.json`, `settings.json`, `sounds/`.
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -19,21 +19,21 @@ use crate::wav::{self, WavReader};
 
 const VERSION: u64 = 1;
 
-/// О чём стоит сказать человеку после открытия.
+/// What is worth telling the person after opening.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
-    /// `library.json` не читался; список восстановлен по файлам.
+    /// `library.json` could not be read. The list was restored from the files.
     LibraryBroken { backup: PathBuf, recovered: usize },
-    /// `settings.json` не читался; настройки по умолчанию.
+    /// `settings.json` could not be read. Default settings are used.
     SettingsBroken { backup: PathBuf },
-    /// Часть записей или полей испорчена; прежний файл сохранён.
+    /// Some entries or fields are damaged. The old file is kept.
     Damaged { backup: PathBuf },
 }
 
-/// Почему библиотека не открылась.
+/// Why the library did not open.
 #[derive(Debug)]
 pub enum OpenError {
-    /// С этой папкой уже работает другая копия программы.
+    /// Another copy of the program is already working with this folder.
     Busy,
     Io(io::Error),
 }
@@ -62,36 +62,36 @@ impl From<io::Error> for OpenError {
     }
 }
 
-/// Удалённый звук, который ещё можно вернуть. Когда его уничтожают, файлы
-/// стираются: «Отменить» исчезло, и место больше держать незачем.
+/// A deleted sound that can still be brought back. When it is dropped, the files are
+/// erased: "Undo" is gone and there is no reason to keep the space.
 #[derive(Debug)]
 pub struct Trash {
     pub sound: Sound,
     index: usize,
     extra: Option<Map<String, Value>>,
-    /// Что стереть. Пусто, если звук вернули.
+    /// What to erase. Empty if the sound was brought back.
     files: Vec<PathBuf>,
 }
 
 impl Drop for Trash {
     fn drop(&mut self) {
         for file in &self.files {
-            // Не вышло: уберёт следующий запуск.
+            // It did not work: the next start will clean up.
             let _ = fs::remove_file(file);
         }
     }
 }
 
 pub struct Library {
-    /// Вторая копия с той же папкой стёрла бы временные файлы первой и выдала
-    /// бы новым звукам те же номера.
+    /// A second copy on the same folder would erase the temporary files of the first and
+    /// hand out the same ids to new sounds.
     _lock: File,
     dir: PathBuf,
     sounds: Vec<Sound>,
     groups: Vec<Group>,
     next_id: SoundId,
     version: u64,
-    /// Поля из более новых версий: храним и пишем обратно.
+    /// Fields from newer versions: kept and written back.
     extra: Map<String, Value>,
     sound_extra: HashMap<SoundId, Map<String, Value>>,
     group_extra: HashMap<GroupId, Map<String, Value>>,
@@ -101,9 +101,9 @@ pub struct Library {
 }
 
 impl Library {
-    /// Открывает или создаёт библиотеку. Ошибка возвращается, только если папка
-    /// занята или диск не даёт читать или писать: испорченное содержимое чинится
-    /// и попадает в [`Library::notices`].
+    /// Opens or creates a library. An error is returned only if the folder is taken or the
+    /// disk does not let us read or write: damaged content is repaired and reported in
+    /// [`Library::notices`].
     pub fn open(dir: impl Into<PathBuf>) -> Result<Self, OpenError> {
         let dir = dir.into();
         fs::create_dir_all(&dir)?;
@@ -124,10 +124,10 @@ impl Library {
         fs::create_dir_all(library.sounds_dir())?;
         library.load_settings()?;
         library.load_library()?;
-        // Удалённое в прошлый раз и брошенные импорты больше никому не нужны. Но
-        // только после чтения списка: удаление могло оборваться на полпути, и
-        // тогда файлы из корзины уже вернулись на место. Не стёрлось, значит
-        // останется до следующего раза: мусор не повод не запускаться.
+        // What was deleted last time and abandoned imports are of no use any more. But only
+        // after the list is read: a deletion may have broken off halfway, and then files
+        // from the trash are already back in place. If something was not erased, it stays
+        // until next time: rubbish is no reason not to start.
         let _ = fs::remove_dir_all(library.trash_dir());
         let _ = fs::remove_dir_all(library.tmp_dir());
         Ok(library)
@@ -137,8 +137,8 @@ impl Library {
         &self.dir
     }
 
-    /// Куда класть временные файлы импорта: тот же том, что и библиотека.
-    /// Папку создаёт тот, кто кладёт.
+    /// Where to put temporary files of an import: the same volume as the library.
+    /// Whoever puts a file there creates the folder.
     pub fn tmp_dir(&self) -> PathBuf {
         self.dir.join("tmp")
     }
@@ -147,7 +147,7 @@ impl Library {
         self.sounds_dir().join(format!("{id}.wav"))
     }
 
-    /// Файлы звука: где лежат и куда уходят при удалении.
+    /// The files of a sound: where they are and where they go on deletion.
     fn files(&self, id: SoundId) -> [(PathBuf, PathBuf); 2] {
         [self.wav_path(id), self.peaks_path(id)].map(|path| {
             let trash = self.trash_dir().join(path.file_name().unwrap_or_default());
@@ -167,7 +167,7 @@ impl Library {
         self.dir.join("trash")
     }
 
-    /// Звуки в порядке показа.
+    /// Sounds in the order they are shown.
     pub fn sounds(&self) -> &[Sound] {
         &self.sounds
     }
@@ -180,9 +180,9 @@ impl Library {
         self.sounds.iter().position(|s| s.id == id)
     }
 
-    /// Забирает подготовленный файл в библиотеку и сразу сохраняет список.
-    /// `id`, `frames` и `channels` берутся из файла; пустое имя, конец обрезки,
-    /// громкость и дата добавления заполняются, если не заданы.
+    /// Takes a prepared file into the library and saves the list right away. `id`,
+    /// `frames` and `channels` are taken from the file. An empty name, the trim end, the
+    /// loudness and the date of adding are filled in if not given.
     pub fn add(&mut self, prepared: Prepared, sound: Sound) -> io::Result<SoundId> {
         let id = self.next_id;
         let added = self.try_add(id, prepared, sound);
@@ -225,7 +225,7 @@ impl Library {
         self.save()
     }
 
-    /// Заменяет запись с тем же `id`. На диск попадёт после [`Library::save`].
+    /// Replaces the entry with the same `id`. It reaches the disk after [`Library::save`].
     pub fn update(&mut self, sound: Sound) -> bool {
         let Some(i) = self.index(sound.id) else { return false };
         let mut sound = sound;
@@ -234,8 +234,8 @@ impl Library {
         true
     }
 
-    /// Переносит файлы в корзину и сохраняет список. При ошибке всё остаётся
-    /// как было.
+    /// Moves the files to the trash and saves the list. On error everything stays as it
+    /// was.
     pub fn remove(&mut self, id: SoundId) -> io::Result<Option<Trash>> {
         let Some(index) = self.index(id) else { return Ok(None) };
         fs::create_dir_all(self.trash_dir())?;
@@ -254,7 +254,7 @@ impl Library {
         }
     }
 
-    /// Возвращает удалённое на прежнее место.
+    /// Puts the deleted sound back where it was.
     pub fn restore(&mut self, trash: Trash) -> io::Result<()> {
         if self.index(trash.sound.id).is_some() {
             return Ok(());
@@ -263,8 +263,8 @@ impl Library {
         self.save().and(moved)
     }
 
-    /// Запись возвращается, даже если не вернулись файлы: тогда за ними в корзину
-    /// сходит следующий запуск.
+    /// The entry comes back even if the files do not: then the next start goes to the
+    /// trash for them.
     fn put_back(&mut self, mut trash: Trash) -> io::Result<()> {
         trash.files.clear();
         let mut sound = std::mem::take(&mut trash.sound);
@@ -284,7 +284,7 @@ impl Library {
     fn take_from_trash(&self, id: SoundId) -> io::Result<()> {
         let mut result = Ok(());
         for (path, trash) in self.files(id) {
-            // Файл на месте главнее копии в корзине.
+            // A file in place wins over the copy in the trash.
             if !path.exists() {
                 result = result.and(move_if_exists(&trash, &path));
             }
@@ -292,7 +292,7 @@ impl Library {
         result
     }
 
-    /// Ставит звук на место `to` в общем порядке.
+    /// Moves a sound to place `to` in the overall order.
     pub fn move_sound(&mut self, id: SoundId, to: usize) -> bool {
         let Some(from) = self.index(id) else { return false };
         let sound = self.sounds.remove(from);
@@ -320,7 +320,7 @@ impl Library {
         group.map(|g| g.name = name.into()).is_some()
     }
 
-    /// Звуки удалённой группы остаются без группы.
+    /// Sounds of a removed group are left without a group.
     pub fn remove_group(&mut self, id: GroupId) {
         self.groups.retain(|g| g.id != id);
         self.group_extra.remove(&id);
@@ -336,7 +336,7 @@ impl Library {
         true
     }
 
-    /// Пики звука; потерянный или испорченный файл строится заново из WAV.
+    /// The peaks of a sound. A lost or damaged file is built anew from the WAV.
     pub fn peaks(&self, id: SoundId) -> io::Result<Peaks> {
         let path = self.peaks_path(id);
         if let Some(peaks) = fs::read(&path).ok().and_then(|b| Peaks::from_bytes(&b)) {
@@ -358,7 +358,7 @@ impl Library {
         Ok(peaks)
     }
 
-    /// Сколько байт занимают звуки.
+    /// How many bytes the sounds take.
     pub fn disk_usage(&self) -> u64 {
         let Ok(entries) = fs::read_dir(self.sounds_dir()) else { return 0 };
         entries.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()
@@ -393,8 +393,8 @@ impl Library {
         (self.settings, self.settings_extra) = (settings, extra);
         if damaged {
             self.note_damage(&path)?;
-            // Иначе каждый запуск находил бы ту же порчу и делал новую копию. Не
-            // записалось: ошибку покажет следующее сохранение.
+            // Otherwise every start would find the same damage and make a new copy. If the
+            // write failed, the next save will show the error.
             let _ = self.save_settings();
         }
         Ok(())
@@ -416,15 +416,15 @@ impl Library {
             Some(root) => {
                 if self.parse_library(root) {
                     self.note_damage(&path)?;
-                    // См. load_settings.
+                    // See load_settings.
                     changed = true;
                 }
                 for sound in &self.sounds {
                     let _ = self.take_from_trash(sound.id);
                 }
                 self.check_files();
-                // Программа упала между записью файла и списка, или список вернули
-                // из старой копии. Стирать чужой звук молча нельзя.
+                // The program crashed between writing a file and the list, or the list was
+                // restored from an old copy. A sound must not be erased in silence.
                 changed |= self.recover() > 0;
             }
             None => {
@@ -436,7 +436,7 @@ impl Library {
                     }
                     None => None,
                 };
-                // Без списка файлы на диске остаются единственным свидетельством.
+                // Without the list the files on disk are the only evidence left.
                 let recovered = self.recover();
                 if let Some(backup) = backup {
                     self.notices.push(Notice::LibraryBroken { backup, recovered });
@@ -450,7 +450,7 @@ impl Library {
         Ok(())
     }
 
-    /// Возвращает `true`, если что-то пришлось выбросить или заменить.
+    /// Returns `true` if something had to be dropped or replaced.
     fn parse_library(&mut self, mut root: Map<String, Value>) -> bool {
         let mut damaged = false;
         self.version = root.remove("version").and_then(|v| v.as_u64()).unwrap_or(VERSION).max(VERSION);
@@ -506,7 +506,7 @@ impl Library {
         damaged
     }
 
-    /// Сверяет записи с файлами: пропавший файл помечается, а не удаляется.
+    /// Checks the entries against the files: a missing file is marked, not removed.
     fn check_files(&mut self) {
         for i in 0..self.sounds.len() {
             let path = self.wav_path(self.sounds[i].id);
@@ -529,13 +529,13 @@ impl Library {
         ids
     }
 
-    /// Возвращает в список файлы, которых в нём нет, и говорит, сколько их.
-    /// Нечитаемые остаются на диске, а их номера заново не выдаются.
+    /// Puts back into the list the files that are not in it, and says how many.
+    /// Unreadable ones stay on disk, and their ids are not handed out again.
     fn recover(&mut self) -> usize {
         let known: HashSet<SoundId> = self.sounds.iter().map(|s| s.id).collect();
         for id in self.file_ids() {
             self.next_id = self.next_id.max(id.saturating_add(1));
-            // Ноль номером не бывает: такую запись выбросил бы разбор списка.
+            // Zero is never an id: parsing the list would drop such an entry.
             if id == 0 || known.contains(&id) {
                 continue;
             }
@@ -558,7 +558,7 @@ impl Library {
         self.sounds.len() - known.len()
     }
 
-    /// Копия файла до того, как мы перезапишем его без испорченного.
+    /// A copy of a file before we overwrite it without the damaged parts.
     fn note_damage(&mut self, path: &Path) -> io::Result<()> {
         let backup = backup_name(path);
         fs::copy(path, &backup)?;
@@ -567,8 +567,8 @@ impl Library {
     }
 }
 
-/// Разбирает объект, не теряя целое из-за одного плохого поля. Возвращает
-/// значение, незнакомые поля и признак порчи.
+/// Parses an object without losing the whole for one bad field. Returns the value, the
+/// unknown fields and a sign of damage.
 fn salvage<T>(map: Map<String, Value>) -> (T, Map<String, Value>, bool)
 where
     T: Default + Serialize + DeserializeOwned,
@@ -626,7 +626,7 @@ fn write_json(path: &Path, value: &Value) -> io::Result<()> {
     write_atomic(path, &serde_json::to_vec_pretty(value)?)
 }
 
-/// Либо старое содержимое, либо новое, даже если выключили питание.
+/// Either the old content or the new, even if the power went off.
 fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".tmp");
@@ -636,7 +636,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
-        // На Windows `rename` тоже заменяет существующий файл.
+        // On Windows `rename` replaces an existing file too.
         fs::rename(&tmp, path)?;
         sync_parent(path)
     })();
@@ -646,7 +646,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     result
 }
 
-/// Без этого переименование может не пережить сбой питания.
+/// Without this a rename may not survive a power failure.
 #[cfg(unix)]
 fn sync_parent(path: &Path) -> io::Result<()> {
     match path.parent() {
@@ -660,9 +660,9 @@ fn sync_parent(_: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Переименование, а между томами копирование.
+/// A rename, or a copy between volumes.
 fn move_file(from: &Path, to: &Path) -> io::Result<()> {
-    // Windows сбрасывает на диск только открытое на запись.
+    // Windows flushes to disk only what is open for writing.
     OpenOptions::new().write(true).open(from)?.sync_all()?;
     if fs::rename(from, to).is_err() {
         let part = to.with_extension("part");
@@ -685,12 +685,12 @@ fn move_if_exists(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-/// Держится, пока жив файл; после падения программы снимается сама.
+/// Held while the file lives. Released by itself after a crash of the program.
 fn lock(dir: &Path) -> Result<File, OpenError> {
     let file = OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("library.lock"))?;
     match file.try_lock() {
         Err(TryLockError::WouldBlock) => Err(OpenError::Busy),
-        // Сетевые диски бывают без блокировок. Это не повод не работать.
+        // Some network drives have no locks. That is no reason not to work.
         _ => Ok(file),
     }
 }
@@ -703,7 +703,7 @@ fn now() -> u64 {
     unix_seconds(SystemTime::now())
 }
 
-/// Свободное имя `<файл>.broken-<время>`: прежние копии не затираем.
+/// A free name `<file>.broken-<time>`: earlier copies are not overwritten.
 fn backup_name(path: &Path) -> PathBuf {
     let base = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let time = now();

@@ -1,5 +1,5 @@
-//! Стартовые звуки из `assets/starter` (их собирает `scripts/sounds.py`)
-//! должны читаться нашим декодером.
+//! The starter sounds from `assets/starter` (built by `scripts/sounds.py`) must be read
+//! by our decoder.
 
 mod common;
 
@@ -10,7 +10,7 @@ use std::path::Path;
 use common::{Dir, ffmpeg, has_ffmpeg, read_wav};
 use kvak_library::{measure, prepare};
 
-/// Имя, длительность в секундах, каналы.
+/// Name, length in seconds, channels.
 const SOUNDS: [(&str, RangeInclusive<f64>, u8); 6] = [
     ("kvak", 0.5..=0.75, 1),
     ("airhorn", 1.5..=2.0, 2),
@@ -33,16 +33,16 @@ fn starter_sounds_import() {
         assert_eq!(p.name, name);
         assert_eq!(p.channels, channels, "{name}");
         let length = p.frames as f64 / common::RATE;
-        assert!(seconds.contains(&length), "{name}: длительность {length:.3} с");
+        assert!(seconds.contains(&length), "{name}: length {length:.3} s");
         let loud = measure(&p.wav, p.sound.clone()).unwrap();
         assert!((loud.lufs + 18.0).abs() < 1.0, "{name}: {} LUFS", loud.lufs);
-        assert!(loud.peak_db <= -1.0, "{name}: пик {} dBTP", loud.peak_db);
+        assert!(loud.peak_db <= -1.0, "{name}: peak {} dBTP", loud.peak_db);
     }
 }
 
-/// Декодер не должен терять пакеты и искажать звук: сверяем с libopus. Встроенный
-/// в ffmpeg декодер Opus для этого не годится: в гибридном режиме он сам расходится
-/// с эталоном.
+/// The decoder must not lose packets or distort the sound: compare with libopus. The Opus
+/// decoder built into ffmpeg is no good for this: in hybrid mode it differs from the
+/// reference itself.
 #[test]
 fn starter_sounds_decode_like_libopus() {
     if !has_ffmpeg() {
@@ -60,11 +60,11 @@ fn starter_sounds_decode_like_libopus() {
         let (a, b) = (read_wav(&ours.wav), read_wav(&reference));
         assert_eq!(a.len(), b.len(), "{name}");
         for (a, b) in a.iter().zip(&b) {
-            assert!(a.len().abs_diff(b.len()) <= 480, "{name}: кадров {} и {}", a.len(), b.len());
+            assert!(a.len().abs_diff(b.len()) <= 480, "{name}: {} and {} frames", a.len(), b.len());
             let signal: f64 = b.iter().map(|y| y * y).sum();
             let error: f64 = a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum();
             let snr = 10.0 * (signal / error.max(1e-12)).log10();
-            assert!(snr > 30.0, "{name}: расхождение с libopus, SNR {snr:.1} дБ");
+            assert!(snr > 30.0, "{name}: differs from libopus, SNR {snr:.1} dB");
         }
     }
 }
@@ -75,5 +75,5 @@ fn starter_sounds_fit_the_budget() {
         .iter()
         .map(|(name, _, _)| fs::metadata(starter().join(format!("{name}.opus"))).unwrap().len())
         .sum();
-    assert!(total <= 150 * 1024, "{total} байт");
+    assert!(total <= 150 * 1024, "{total} bytes");
 }

@@ -1,13 +1,13 @@
-//! Звук kvak: устройства, микшер, голоса, чтение с диска.
+//! The sound of kvak: devices, mixer, voices, reading from disk.
 //!
-//! Потоки:
-//! - `kvak-io` ([`deck`]) решает, что делает нажатие, читает файлы и убирает
-//!   отработавшее;
-//! - `kvak-control` ([`control`]) открывает и закрывает устройства;
-//! - колбэк ведущего устройства ([`pump`]) крутит [`mixer`].
+//! Threads:
+//! - `kvak-io` ([`deck`]) decides what a press does, reads files and frees what has
+//!   finished playing;
+//! - `kvak-control` ([`control`]) opens and closes devices;
+//! - the callback of the leading device ([`pump`]) runs the [`mixer`].
 //!
-//! Первые два спят, пока нечего делать. В третьем нельзя выделять память,
-//! ждать и паниковать.
+//! The first two sleep while there is nothing to do. The third must not allocate,
+//! wait or panic.
 
 mod control;
 mod deck;
@@ -27,7 +27,7 @@ use std::path::PathBuf;
 pub use engine::Engine;
 pub use kvak_dsp::ducker::DuckParams;
 
-/// Внутренности для бенчмарка. Не часть контракта.
+/// Internals for the benchmark. Not part of the contract.
 #[doc(hidden)]
 pub mod bench {
     pub use crate::deck::Deck;
@@ -45,9 +45,9 @@ pub struct EngineConfig {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DeviceChoice {
-    /// Как в системе; за сменой следим.
+    /// The system default. Changes of it are followed.
     Default,
-    /// Строка вида `coreaudio:<uid>`, `wasapi:<id>`, `pulseaudio:<имя>`.
+    /// A string like `coreaudio:<uid>`, `wasapi:<id>`, `pulseaudio:<name>`.
     Id(String),
     Off,
 }
@@ -56,7 +56,7 @@ pub enum DeviceChoice {
 pub enum VirtualOut {
     None,
     CoreAudioUid(String),
-    /// Имя устройства вывода, как его показывает система.
+    /// The name of an output device as the system shows it.
     Device(String),
     /// The files of our effect, one for each microphone of the person that has it (Windows). The
     /// voice goes to the others by itself and only the sounds are added, so the switch and the
@@ -66,16 +66,16 @@ pub enum VirtualOut {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MixParams {
-    /// Слышат ли собеседники микрофон. Речь для даккинга ищется и без этого.
+    /// Whether the others hear the microphone. Speech for ducking is detected either way.
     pub mic_on: bool,
     pub mic_gain_db: f32,
-    /// Положения ползунков, 0..=1.
+    /// Positions of the sliders, 0..=1.
     pub monitor_volume: f32,
     pub out_volume: f32,
     pub duck: DuckParams,
-    /// Приглушать ли и в своих наушниках.
+    /// Whether to duck in your own headphones too.
     pub duck_monitor: bool,
-    /// Слышать в наушниках ровно то, что слышат собеседники.
+    /// Hear in the headphones exactly what the others hear.
     pub hear_mix: bool,
     pub stop_fade_ms: f32,
 }
@@ -95,7 +95,7 @@ impl Default for MixParams {
     }
 }
 
-/// Что делает повторное нажатие.
+/// What a second press does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayMode {
     Restart,
@@ -114,7 +114,7 @@ pub enum Press {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
     Everyone,
-    /// Прослушивание: собеседники не слышат.
+    /// Listening in the editor: the others do not hear it.
     OnlyMe,
 }
 
@@ -122,8 +122,8 @@ pub enum Route {
 pub struct Voice {
     pub id: u32,
     pub path: PathBuf,
-    /// Кадры 48 кГц, играет [start, end). `end` дальше конца файла означает
-    /// «до конца».
+    /// Frames at 48 kHz, plays [start, end). An `end` past the end of the file means
+    /// "to the end".
     pub start: u64,
     pub end: u64,
     pub fade_in: u32,
@@ -131,22 +131,22 @@ pub struct Voice {
     pub gain_db: f32,
     pub mode: PlayMode,
     pub looped: bool,
-    /// Прервать остальные.
+    /// Stop the others.
     pub solo: bool,
     pub route: Route,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot {
-    /// Уровень голоса, по которому работает даккинг. Сравним с `threshold_db`.
+    /// The level of the voice that ducking works on. Compare with `threshold_db`.
     pub mic_db: f32,
     pub threshold_db: f32,
     pub speaking: bool,
-    /// Текущее приглушение, 0 или меньше.
+    /// The current gain of ducking, 0 or less.
     pub duck_db: f32,
     pub monitor_db: f32,
     pub out_db: f32,
-    /// В порядке запуска.
+    /// In the order they were started.
     pub voices: Vec<Playing>,
     pub voice_lufs: Option<f32>,
     pub health: Health,
@@ -155,7 +155,7 @@ pub struct Snapshot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Playing {
     pub id: u32,
-    /// Кадр файла, который играет сейчас.
+    /// The frame of the file that is playing now.
     pub frame: u64,
     pub paused: bool,
     pub only_me: bool,
@@ -170,29 +170,29 @@ pub struct Health {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Link {
-    /// Выключено в настройках или закрыто за ненадобностью.
+    /// Turned off in the settings or closed as not needed.
     Off,
     Starting,
     Ok,
-    /// Переподключаемся сами.
+    /// Reconnecting by ourselves.
     Lost(Loss),
-    /// Нет разрешения на микрофон.
+    /// No permission for the microphone.
     Denied,
 }
 
-/// Почему устройства нет. Слова для людей подбирает интерфейс, `Display`
-/// нужен журналу.
+/// Why there is no device. The window picks the words for people, `Display` is for
+/// the log.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Loss {
-    /// Выбранного устройства нет в системе, или нет ни одного.
+    /// The chosen device is not in the system, or there is none at all.
     NotFound,
-    /// Работало, и его отключили.
+    /// It worked, and it was unplugged.
     Unplugged,
-    /// Другая программа держит его в монопольном режиме.
+    /// Another program holds it in exclusive mode.
     Busy,
-    /// Открыто, но звук не идёт.
+    /// Open, but no sound flows.
     NotResponding,
-    /// Выбрано устройство самого kvak: получилась бы петля.
+    /// A device of kvak itself is chosen: it would make a loop.
     OwnDevice,
     Other(String),
 }
