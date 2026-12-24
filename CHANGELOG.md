@@ -28,9 +28,11 @@ The first version, to be tagged `v0.1.0-alpha.1`.
 - **Your microphone is open only while somebody listens.** On macOS and Linux kvak opens it when
   a program begins to use the virtual microphone and closes it a minute after the last one has
   left. In the tray it is closed, and a Bluetooth headset keeps its good sound.
-- **A window that installs** on macOS. Open the image, start kvak there, press the bubble: it
-  copies itself to **Applications**, or over the version before, and goes on from there. Its
-  tiles already play.
+- **A window that installs** on macOS and Windows. Start kvak from the image, or its installer,
+  and press the bubble: kvak goes to its place, or over the version before, and opens from there.
+  The tiles around it already play.
+- **One line in a terminal installs and updates kvak** on all three systems, and shows how far it
+  is. There is a cask for Homebrew and a manifest for Scoop.
 - **The first page** asks for the microphone and headphones, installs the virtual
   microphone and shows when Discord or another program listens to it. It can add six sounds
   to start with.

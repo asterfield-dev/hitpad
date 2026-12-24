@@ -21,6 +21,8 @@ What it does is in [`README.md`](README.md), how it is built in
   changes there small, mark them with `kvak` and describe them in the `KVAK.md` of each.
 - `assets/icon.*`, `assets/macos/kvak.icon`, `assets/macos/dmg`, `assets/starter` and
   `crates/app/ui/fonts` are made by scripts in `scripts/`. Change the script, not the file.
+- `scripts/install.sh` and `scripts/install.ps1` are run by people straight from `main`: what
+  is pushed there is live. `packaging/` is for Homebrew and Scoop.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
   the look and the motion of the window, `docs/themes.md` about the file of a theme,
   `docs/agents.md` about the commands.
@@ -62,7 +64,7 @@ A mistake here is a click in somebody's call.
 - Never print or commit a secret: a signing identity, a certificate, a token, `.env`, the
   content of `instance.port`. No personal data in the repository either: no names, mail
   addresses, home folders or addresses of servers, also not in tests and screenshots.
-- Never add network access: no telemetry, no check for updates, no downloads. That is a
+- Never add network access to the program: no telemetry, no check for updates, no downloads. That is a
   decision of the owner.
 - Never add a recording made by somebody else. The starter sounds are synthesized by
   `scripts/sounds.py`.
