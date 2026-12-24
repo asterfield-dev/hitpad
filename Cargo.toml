@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/dsp", "crates/library", "crates/engine", "crates/driver", "crates/platform", "crates/app"]
+default-members = ["crates/app"]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+kvak-dsp = { path = "crates/dsp" }
+kvak-library = { path = "crates/library" }
+kvak-engine = { path = "crates/engine" }
+kvak-platform = { path = "crates/platform" }
+
+# В отладке зависимости и звук собираются с оптимизацией: иначе программный
+# рендер и микшер не успевают в реальном времени.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+[profile.dev.build-override]
+opt-level = 1
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# То, что уходит людям: дольше собирается, меньше весит.
+[profile.dist]
+inherits = "release"
+lto = "fat"

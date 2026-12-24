@@ -1,0 +1,15 @@
+[package]
+name = "kvak-library"
+description = "Библиотека звуков kvak: импорт, разметка, хранение"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kvak-dsp.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+symphonia = { version = "0.6", default-features = false, features = ["aac", "adpcm", "aiff", "alac", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+opus-decoder = "0.1"

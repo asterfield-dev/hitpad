@@ -1,0 +1,10 @@
+[package]
+name = "kvak-dsp"
+description = "Звуковое ядро kvak: LUFS, ресемплер, даккинг, лимитер, очереди без блокировок"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
