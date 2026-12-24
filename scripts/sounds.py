@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Стартовые звуки kvak: всё синтезируется здесь, чужих записей и сэмплов нет.
+"""kvak starter sounds: all synthesized here, with no recordings or samples from others.
 
-    python3 scripts/sounds.py                 # все шесть в assets/starter/*.opus
-    python3 scripts/sounds.py kvak airhorn    # только названные
-    python3 scripts/sounds.py --wav ПАПКА     # заодно несжатые WAV для разбора
+    python3 scripts/sounds.py                 # all six into assets/starter/*.opus
+    python3 scripts/sounds.py kvak airhorn    # only the named ones
+    python3 scripts/sounds.py --wav DIR       # also uncompressed WAV for analysis
 
-Нужны numpy и ffmpeg с libopus. Шум берётся из генератора с фиксированным
-зерном, поэтому повторный запуск даёт те же файлы.
+Needs numpy and ffmpeg with libopus. The noise comes from a generator with a fixed seed,
+so another run gives the same files.
 """
 
 import argparse
@@ -20,12 +20,12 @@ import numpy as np
 
 SR = 48_000
 TARGET_LUFS = -18.0
-# Запас под dBFS −1: сжатие в Opus поднимает пики.
+# Headroom under −1 dBFS: Opus compression raises the peaks.
 PEAK_CEILING_DB = -2.0
 OUT = Path(__file__).resolve().parent.parent / "assets" / "starter"
 
 
-# --- кирпичи -----------------------------------------------------------------
+# --- building blocks ---------------------------------------------------------
 
 def rng(name):
     return np.random.default_rng(zlib.crc32(name.encode()))
@@ -40,7 +40,7 @@ def db(x):
 
 
 def curve(t, points):
-    """Ломаная по точкам (время, значение)."""
+    """A broken line through (time, value) points."""
     x, y = zip(*points)
     return np.interp(t, x, y)
 
@@ -52,7 +52,7 @@ def place(out, x, at, gain=1.0):
 
 
 def biquad(x, kind, freq, q=0.707, gain_db=0.0, rate=SR):
-    """Фильтр из RBJ Cookbook. freq может меняться от отсчёта к отсчёту."""
+    """A filter from the RBJ Cookbook. freq may change from sample to sample."""
     n = len(x)
     w = 2 * np.pi * np.broadcast_to(freq, n) / rate
     cw, alpha = np.cos(w), np.sin(w) / (2 * q)
@@ -90,9 +90,9 @@ def fft_convolve(x, h):
 
 
 def room(x, name, wet_db, rt60, tail):
-    """Небольшая комната: ранние отражения и затухающий шум.
+    """A small room: early reflections and decaying noise.
 
-    x — (кадры,) или (кадры, 2); у каждого канала свой отклик.
+    x is (frames,) or (frames, 2); each channel has its own response.
     """
     r = rng("room " + name)
     stereo = x.ndim == 2
@@ -116,7 +116,7 @@ def room(x, name, wet_db, rt60, tail):
 
 
 def resample_down(x, factor):
-    """Понижение частоты в factor раз через спектр: всё выше 23 кГц отрезано."""
+    """Lower the rate factor times through the spectrum: it fades from 22 kHz and ends at 23.5."""
     pad = 256 * factor
     n = (len(x) + 2 * pad + factor - 1) // factor * factor
     y = np.zeros(n)
@@ -129,25 +129,25 @@ def resample_down(x, factor):
 
 
 def saw(freq, phase=0.0, rate=SR, top=16_000, rolloff=1.0):
-    """Пила суммой гармоник: без отражений спектра."""
+    """A saw as a sum of harmonics: no aliasing."""
     ph = 2 * np.pi * np.cumsum(freq) / rate + phase
     out = np.zeros(len(ph))
     for k in range(1, int(top / np.min(freq)) + 1):
-        # Гармоники, уходящие за top, плавно гаснут.
+        # Harmonics that go past top fade out smoothly.
         level = np.clip((top - k * freq) / 1000, 0, 1) / k ** rolloff
         out += level * np.sin(k * ph)
     return out
 
 
-# --- звуки -------------------------------------------------------------------
+# --- sounds ------------------------------------------------------------------
 
 def kvak():
-    """Лягушка: импульсы через подвижные резонансы, «ква» + «а-ак»."""
+    """A frog: pulses through moving resonances, “kva” + “a-ak”."""
     r = rng("kvak")
     length = 0.64
     t = times(length)
     excite = np.zeros(len(t))
-    # Два слога: (начало, конец, темп импульсов, сила) по точкам внутри слога.
+    # Two syllables: (start, end, pulse rate, force) by points inside the syllable.
     syllables = [
         (0.012, 0.200, [(0, 34), (0.5, 50), (1, 46)], [(0, 0.55), (0.3, 1.0), (0.8, 0.85), (1, 0.4)]),
         (0.218, 0.560, [(0, 40), (0.6, 48), (1, 60)], [(0, 0.45), (0.25, 0.95), (0.75, 1.0), (1, 0.4)]),
@@ -156,7 +156,7 @@ def kvak():
         at, k = start, 0
         while at < end:
             u = (at - start) / (end - start)
-            # Импульс: полуволна 1,6 мс с шорохом, чётные чуть слабее.
+            # A pulse: a 1.6 ms half wave with a rustle, even ones a bit weaker.
             m = int(0.0009 * SR)
             grain = np.sin(np.pi * np.arange(m) / m) ** 2
             grain *= 1 + 0.45 * r.standard_normal(m)
@@ -165,7 +165,7 @@ def kvak():
             at += r.uniform(0.97, 1.03) / float(curve(u, rate))
             k += 1
 
-    # Резонансы: рот открывается («ва»), в конце высота идёт вверх.
+    # Resonances: the mouth opens (“va”), at the end the pitch goes up.
     f1 = curve(t, [(0, 360), (0.06, 720), (0.17, 690), (0.23, 560), (0.30, 700), (0.45, 730), (0.58, 960)])
     f2 = curve(t, [(0, 800), (0.07, 1380), (0.17, 1300), (0.23, 1150), (0.30, 1330), (0.45, 1420), (0.58, 1850)])
     f3 = curve(t, [(0, 2300), (0.07, 2700), (0.45, 2700), (0.58, 3300)])
@@ -174,12 +174,12 @@ def kvak():
             + 0.4 * biquad(excite, "bp", f3, q=14)
             + 0.35 * biquad(excite, "bp", f1 * 0.36, q=6))
 
-    # «К»: короткий щелчок в самом начале.
+    # “K”: a short click at the very start.
     k = r.standard_normal(int(0.014 * SR))
     k = biquad(k, "bp", 1700, q=1.4) * np.exp(-times(0.014) / 0.0035) * np.clip(times(0.014) / 0.0006, 0, 1)
     place(body, k, 0.001, 0.22 * np.max(np.abs(body)) / np.max(np.abs(k)))
 
-    # Конечное «к»: после короткой смычки тихий щелчок пониже.
+    # The final “k”: after a short stop, a quiet lower click.
     k = biquad(r.standard_normal(int(0.03 * SR)), "bp", 1400, q=2.2)
     k *= np.exp(-times(0.03) / 0.006) * np.clip(times(0.03) / 0.0008, 0, 1)
     place(body, k, 0.598, 0.2 * np.max(np.abs(body)) / np.max(np.abs(k)))
@@ -191,7 +191,7 @@ def kvak():
 
 
 def airhorn():
-    """Стадионная дудка: три коротких гудка и длинный."""
+    """A stadium air horn: three short blasts and a long one."""
     r = rng("airhorn")
     over = 4
     rate = SR * over
@@ -200,7 +200,7 @@ def airhorn():
     channels = [np.zeros(int(total * SR)), np.zeros(int(total * SR))]
     for start, dur in blasts:
         t = times(dur, rate)
-        # Подъезд снизу при атаке и просадка, когда кончается воздух.
+        # A slide up from below on the attack and a sag when the air runs out.
         bend = 1 - 0.035 * np.exp(-t / 0.014)
         bend *= curve(t, [(0, 1), (dur - min(0.16, dur * 0.35), 1), (dur, 0.945 if dur > 0.5 else 0.975)])
         wobble = 1 + 0.0025 * np.sin(2 * np.pi * 6.3 * t) + 0.0015 * np.sin(2 * np.pi * 11.7 * t + 1)
@@ -211,7 +211,7 @@ def airhorn():
             v = level * saw(freq * bend * wobble, r.uniform(0, 2 * np.pi), rate, top=14_000, rolloff=0.85)
             mix[0] += np.cos(pan * np.pi / 2) * v
             mix[1] += np.sin(pan * np.pi / 2) * v
-        # Шипение воздуха.
+        # The hiss of air.
         for ch in range(2):
             x = np.tanh(1.9 * mix[ch] / 2.6) + 0.035 * r.standard_normal(len(t))
             place(channels[ch], resample_down(x * env, over), start)
@@ -239,7 +239,7 @@ def tom(r, f0, decay):
 
 
 def cymbal(r, seconds):
-    """Тарелка: негармонические тона и шум, верх гаснет быстрее низа."""
+    """A cymbal: inharmonic tones and noise, the top dies faster than the bottom."""
     t = times(seconds)
     partials = np.exp(r.uniform(np.log(320), np.log(11_000), 90))
     out = np.zeros((len(t), 2))
@@ -260,7 +260,7 @@ def cymbal(r, seconds):
 
 
 def drums():
-    """«Ба-дум-тсс»."""
+    """“Ba-dum-tss”."""
     r = rng("drums")
     total = 1.46
     out = np.zeros((int(total * SR), 2))
@@ -274,13 +274,13 @@ def drums():
     for ch in range(2):
         place(out[:, ch], kick, hit, 0.6)
         place(out[:, ch], crash[:, ch], hit, 0.62)
-    # Удары острые: мягкое ограничение даёт набрать громкость под потолком пика.
+    # The hits are sharp: soft clipping lets the loudness grow under the peak ceiling.
     out = np.tanh(2.0 * out / np.max(np.abs(out)))
     return room(out, "drums", wet_db=-15, rt60=0.4, tail=0.14)
 
 
 def wrong():
-    """«Неверно»: два низких гудка зуммера, без комнаты."""
+    """“Wrong”: two low buzzer honks, no room."""
     total = 0.80
     out = np.zeros(int(total * SR))
     for start, dur in ((0.0, 0.27), (0.36, 0.43)):
@@ -288,7 +288,7 @@ def wrong():
         x = np.zeros(len(t))
         for f, level in ((116.0, 1.0), (123.5, 0.8), (233.0, 0.35)):
             ph = f * np.ones(len(t))
-            # Меандр: пила минус такая же, сдвинутая на полпериода.
+            # A square wave: a saw minus the same one shifted by half a period.
             x += level * (saw(ph, top=9000) - saw(ph, np.pi, top=9000))
         x = biquad(np.tanh(1.1 * x), "lp", 2600)
         x = biquad(x, "peak", 800, q=0.9, gain_db=4)
@@ -306,7 +306,7 @@ def bell(f0, seconds):
 
 
 def right():
-    """«Верно»: два звоночка вверх, квинта до — соль."""
+    """“Right”: two small bells going up, a fifth from C to G."""
     out = np.zeros(int(0.86 * SR))
     place(out, bell(1046.5, 0.60), 0.0, 0.8)
     place(out, bell(1568.0, 0.70), 0.16, 1.0)
@@ -314,17 +314,17 @@ def right():
 
 
 def trombone():
-    """Грустный тромбон: ре, до-диез, до и долгий си с оползанием вниз."""
+    """A sad trombone: D, C sharp, C and a long B that slides down."""
     r = rng("trombone")
     total = 2.78
     pitch_all = np.zeros(int(total * SR))
     out = np.zeros(len(pitch_all))
-    # (начало, длина, частота)
+    # (start, length, frequency)
     notes = [(0.00, 0.40, 293.66), (0.47, 0.40, 277.18), (0.94, 0.40, 261.63), (1.41, 1.33, 246.94)]
     for i, (start, dur, f0) in enumerate(notes):
         t = times(dur)
         last = i == 3
-        # Кулиса подъезжает к ноте снизу.
+        # The slide comes up to the note from below.
         semis = -0.7 * np.exp(-t / 0.035)
         if last:
             semis += curve(t, [(0, 0), (0.50, 0), (0.75, -0.4), (1.00, -1.7), (1.22, -3.8), (dur, -4.4)])
@@ -333,7 +333,7 @@ def trombone():
             semis += depth * vib
             env = curve(t, [(0, 0), (0.035, 0.8), (0.16, 1.0), (0.75, 0.95), (1.15, 0.75), (dur, 0)])
             env *= 1 + 0.16 * vib * np.clip((t - 0.25) / 0.2, 0, 1)
-            # «Уа»: сурдина открывается и дальше качается вместе с вибрато.
+            # “Wah”: the mute opens and then swings with the vibrato.
             mute = curve(t, [(0, 330), (0.24, 1600), (0.55, 1100), (1.0, 850), (dur, 450)])
             mute = mute * (1 + 0.28 * vib * np.clip((t - 0.25) / 0.25, 0, 1))
         else:
@@ -357,13 +357,13 @@ SOUNDS = {"kvak": kvak, "airhorn": airhorn, "drums": drums,
           "wrong": wrong, "right": right, "trombone": trombone}
 
 
-# --- уровень и запись ----------------------------------------------------------
+# --- level and writing -------------------------------------------------------
 
 def loudness(x):
-    """Интегральная громкость BS.1770, x — (кадры, каналы).
+    """Integrated loudness by BS.1770, x is (frames, channels).
 
-    Как в kvak: моно звучит в обоих ушах и считается за два одинаковых канала,
-    поэтому ffmpeg ebur128 на моно-файлах покажет на 3 LU меньше.
+    As in kvak: mono plays in both ears and counts as two equal channels, so
+    ffmpeg ebur128 shows 3 LU less on mono files.
     """
     stages = (((1.53512485958697, -2.69169618940638, 1.19839281085285), (-1.69065929318241, 0.73248077421585)),
               ((1.0, -2.0, 1.0), (-1.99004745483398, 0.99007225036621)))
@@ -388,7 +388,7 @@ def loudness(x):
 
 
 def oversampled_peaks(x):
-    """Модуль сигнала с учётом пиков между отсчётами (×4), по кадрам."""
+    """The size of the signal per frame, with the peaks between samples (×4)."""
     n = len(x) + 256
     peak = np.zeros(len(x))
     for column in x.T:
@@ -399,7 +399,7 @@ def oversampled_peaks(x):
 
 
 def limit(x, ceiling):
-    """Ограничитель с упреждением: пики выше потолка прижимаются плавно."""
+    """A look-ahead limiter: peaks above the ceiling are pressed down smoothly."""
     need = np.minimum(1.0, ceiling / (oversampled_peaks(x) + 1e-12))
     if need.min() >= 1.0:
         return x
@@ -416,21 +416,21 @@ def limit(x, ceiling):
 
 
 def master(x):
-    """Без постоянной составляющей и щелчков, −18 LUFS под потолком пика."""
+    """No DC offset and no clicks, −18 LUFS under the peak ceiling."""
     x = x[:, None] if x.ndim == 1 else x
     x = np.stack([biquad(c, "hp", 28) for c in x.T], 1)
-    # Хвост тише −60 дБ от пика не нужен.
+    # A tail quieter than −60 dB from the peak is not needed.
     loud = np.nonzero(np.max(np.abs(x), 1) > db(-60) * np.max(np.abs(x)))[0]
     x = x[:min(len(x), loud[-1] + int(0.02 * SR))]
     n_in, n_out = int(0.001 * SR), int(0.03 * SR)
     window = np.ones(len(x))
     window[:n_in] = np.sin(np.pi / 2 * np.arange(n_in) / n_in) ** 2
     window[-n_out:] = np.cos(np.pi / 2 * np.arange(1, n_out + 1) / n_out) ** 2
-    # 3 мс тишины впереди: иначе кодек размазывает резкий удар до самого первого отсчёта.
+    # 3 ms of silence in front: without it the codec smears a sharp hit back to the first sample.
     lead = int(0.003 * SR)
     x = np.pad(x * window[:, None], ((lead, 0), (0, 0)))
     window = np.pad(window, (lead, 0))
-    # Остаток постоянной составляющей снимаем той же формой окна.
+    # The rest of the DC offset is taken off with the same window shape.
     x -= window[:, None] * (x.sum(0) / window.sum())
     ceiling = db(PEAK_CEILING_DB)
     gain = db(TARGET_LUFS - loudness(x))
@@ -439,7 +439,7 @@ def master(x):
         error = TARGET_LUFS - loudness(y)
         if abs(error) < 0.1:
             break
-        # Больше 8 дБ в ограничитель не загоняем: иначе удары расплющит.
+        # No more than 8 dB into the limiter: more would flatten the hits.
         gain = min(gain * db(error), ceiling * db(8) / oversampled_peaks(x).max())
     return limit(x * gain, ceiling)
 
@@ -460,19 +460,19 @@ def encode(wav, opus, channels):
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav),
          "-c:a", "libopus", "-b:a", "64k" if channels == 2 else "48k", "-application", "audio",
-         # Без метаданных и случайного номера потока: файл повторяется байт в байт.
+         # No metadata and no random stream number: the file repeats byte for byte.
          "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(opus)],
         check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("names", nargs="*", help="какие звуки собрать: " + ", ".join(SOUNDS))
-    parser.add_argument("--wav", type=Path, help="сохранить сюда и несжатые WAV")
+    parser.add_argument("names", nargs="*", help="which sounds to make: " + ", ".join(SOUNDS))
+    parser.add_argument("--wav", type=Path, help="save uncompressed WAV here too")
     args = parser.parse_args()
     unknown = set(args.names) - set(SOUNDS)
     if unknown:
-        parser.error("нет такого звука: " + ", ".join(sorted(unknown)))
+        parser.error("no such sound: " + ", ".join(sorted(unknown)))
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav_dir = args.wav or Path(tmp)
@@ -483,8 +483,8 @@ def main():
             write_wav(wav, x, "dither " + name)
             opus = OUT / f"{name}.opus"
             encode(wav, opus, x.shape[1])
-            print(f"{name:9} {len(x) / SR:5.2f} с  {x.shape[1]} кан.  {loudness(x):6.1f} LUFS  "
-                  f"{20 * np.log10(oversampled_peaks(x).max()):5.1f} dBTP  {opus.stat().st_size / 1024:5.1f} КБ")
+            print(f"{name:9} {len(x) / SR:5.2f} s  {x.shape[1]} ch  {loudness(x):6.1f} LUFS  "
+                  f"{20 * np.log10(oversampled_peaks(x).max()):5.1f} dBTP  {opus.stat().st_size / 1024:5.1f} KB")
 
 
 if __name__ == "__main__":

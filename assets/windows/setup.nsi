@@ -1,11 +1,11 @@
-; Установщик kvak для текущего пользователя, без прав администратора.
-; Собирает scripts/bundle-windows.sh, он же передаёт:
+; The kvak installer for the current user, without administrator rights.
+; Built by scripts/bundle-windows.sh, which also passes:
 ;   VERSION  0.1.0-alpha.1
 ;   NUMBERS  0.1.0.0
-;   STAGE    папка с kvak.exe, kvak.com и LICENSES.txt
-;   STRINGS  языки и переводы, их собирает scripts/i18n.py из файлов .po
-;   OUT      куда положить установщик
-; Пути с обратной косой: makensis на Linux переводит их сам, на Windows прямую не понимает.
+;   STAGE    folder with kvak.exe, kvak.com and LICENSES.txt
+;   STRINGS  languages and translations, scripts/i18n.py makes them from the .po files
+;   OUT      where to put the installer
+; Paths use backslashes: makensis on Linux converts them, on Windows it rejects forward ones.
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -36,7 +36,7 @@ VIAddVersionKey /LANG=0 "CompanyName" "Asterfield"
 VIAddVersionKey /LANG=0 "LegalCopyright" "Copyright 2026 Asterfield"
 
 !define EXE "$INSTDIR\kvak.exe"
-; kvak для терминала, см. crates/app/src/console.rs.
+; kvak for a terminal, see crates/app/src/console.rs.
 !define COM "$INSTDIR\kvak.com"
 !define DATA "$APPDATA\kvak"
 !define LINK_MENU "$SMPROGRAMS\kvak.lnk"
@@ -44,16 +44,16 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "Copyright 2026 Asterfield"
 !define KEY_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define KEY_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\kvak"
 !define KEY_OPEN_WITH "Software\Classes\Applications\kvak.exe"
-; Слово в слово как в crates/platform/src/autostart.rs: переключатель в настройках видит ту же запись.
+; Word for word as in crates/platform/src/autostart.rs: the switch in settings sees the same entry.
 !define RUN_COMMAND '"${EXE}" --hidden'
 
-Var Upgrade     ; 1, если kvak уже стоит
-Var WasRunning  ; 1, если его пришлось закрыть
+Var Upgrade     ; 1 if kvak is already installed
+Var WasRunning  ; 1 if it had to be closed
 Var WantDesktop
 Var WantLogin
 Var WantFiles
 Var Launch
-Var Purge       ; удаление: 1, если вместе со звуками
+Var Purge       ; uninstall: 1 if the sounds go too
 Var Box1
 Var Box2
 Var Box3
@@ -67,10 +67,10 @@ Page custom DoneShow DoneLeave
 UninstPage custom un.AskShow un.AskLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 
-; Язык выбирает система; чьего языка нет, тому достаётся первый в списке, английский.
+; The system picks the language; if it is not here, the first in the list is used, English.
 !include "${STRINGS}"
 
-; Источник строк для scripts/i18n.py: одна строка, внутри без кавычек "".
+; The source of strings for scripts/i18n.py: one line each, no "" quotes inside.
 !macro TEXT id en
     LangString ${id} ${LANG_ENGLISH} "${en}"
 !macroend
@@ -102,10 +102,10 @@ UninstPage custom un.AskShow un.AskLeave
 ; i18n: Below the checkbox about sounds and settings. ${DATA} is a path
 !insertmacro TEXT UN_WHERE "They are kept in ${DATA}"
 
-; ---- Работающая программа ----
+; ---- The running program ----
 
-; Просит kvak закрыться и ждёт, пока Windows отпустит файл. Файл, который не
-; отпустили за 10 секунд, в тихом режиме прерывает установку с кодом 1.
+; Asks kvak to close and waits until Windows lets go of the file. If the file is still held
+; after 10 seconds, a silent install stops with code 1.
 !macro CLOSE_RUNNING
     StrCpy $WasRunning 0
     ${If} ${FileExists} "${EXE}"
@@ -138,7 +138,7 @@ UninstPage custom un.AskShow un.AskLeave
     ${EndIf}
 !macroend
 
-; ---- Страницы ----
+; ---- Pages ----
 
 !macro BUTTON id text
     GetDlgItem $0 $HWNDPARENT ${id}
@@ -180,7 +180,7 @@ Function DoneShow
     Pop $0
     !insertmacro CHECKBOX $Box1 0 "$(RUN_NOW)" 1
     !insertmacro BUTTON 1 "$(FINISH)"
-    ; Назад и отменять уже нечего.
+    ; There is nothing left to go back to or to cancel.
     GetDlgItem $0 $HWNDPARENT 2
     ShowWindow $0 ${SW_HIDE}
     GetDlgItem $0 $HWNDPARENT 3
@@ -214,7 +214,7 @@ Function un.AskLeave
     ${EndIf}
 FunctionEnd
 
-; ---- Установка ----
+; ---- Install ----
 
 Function .onInit
     ${IfNot} ${RunningX64}
@@ -225,8 +225,8 @@ Function .onInit
     ${EndIf}
     SetShellVarContext current
 
-    ; Галочки: при обновлении то, что есть сейчас. Впервые включено только «Открыть с
-    ; помощью»: оно ничего не показывает, пока о нём не спросят.
+    ; Checkboxes: on update they show what is set now. On a first install only “Open with”
+    ; is on: it shows nothing until someone asks for it.
     StrCpy $Upgrade 0
     StrCpy $WantDesktop 0
     StrCpy $WantLogin 0
@@ -234,7 +234,7 @@ Function .onInit
     ReadRegStr $0 HKCU "${KEY_UNINSTALL}" "InstallLocation"
     ${If} $0 != ""
         StrCpy $Upgrade 1
-        ; Папку, заданную ключом /D, не меняем.
+        ; A folder given with the /D switch is not changed.
         ${If} $INSTDIR == "$LOCALAPPDATA\Programs\kvak"
             StrCpy $INSTDIR $0
         ${EndIf}
@@ -256,7 +256,7 @@ FunctionEnd
     WriteRegStr HKCU "${KEY_OPEN_WITH}\SupportedTypes" "${extension}" ""
 !macroend
 
-; Проводник перечитывает список программ сразу, а не после следующего входа.
+; Explorer rereads the list of programs at once, not after the next sign-in.
 !macro REFRESH_OPEN_WITH
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
@@ -277,7 +277,7 @@ Section
         Delete "${LINK_DESKTOP}"
     ${EndIf}
 
-    ; Чужую запись (портативной копии) не трогаем, пока галочку не поставили.
+    ; Someone else's entry (a portable copy) is left alone until the box is checked.
     ReadRegStr $0 HKCU "${KEY_RUN}" "kvak"
     ${If} $WantLogin == 1
         WriteRegStr HKCU "${KEY_RUN}" "kvak" '${RUN_COMMAND}'
@@ -289,8 +289,8 @@ Section
     ${If} $WantFiles == 1
         WriteRegStr HKCU "${KEY_OPEN_WITH}" "FriendlyAppName" "kvak"
         WriteRegStr HKCU "${KEY_OPEN_WITH}\shell\open\command" "" '"${EXE}" "%1"'
-        ; Звуковые форматы из crates/app/src/import.rs. Видео kvak тоже понимает, но в меню
-        ; каждого ролика он был бы лишним.
+        ; Sound formats from crates/app/src/import.rs. kvak reads video too, but in the menu
+        ; of every clip it would be in the way.
         !insertmacro FILE_TYPE ".mp3"
         !insertmacro FILE_TYPE ".wav"
         !insertmacro FILE_TYPE ".ogg"
@@ -318,14 +318,14 @@ Section
     ${GetSize} "$INSTDIR" "/M=*.* /S=0K /G=0" $0 $1 $2
     WriteRegDWORD HKCU "${KEY_UNINSTALL}" "EstimatedSize" $0
 
-    ; Тихое обновление не должно оставить человека без микрофона.
+    ; A silent update must not leave the person without a microphone.
     ${If} ${Silent}
     ${AndIf} $WasRunning == 1
         Exec '"${EXE}" --hidden'
     ${EndIf}
 SectionEnd
 
-; ---- Удаление ----
+; ---- Uninstall ----
 
 Function un.onInit
     SetShellVarContext current
@@ -335,12 +335,12 @@ FunctionEnd
 Section "Uninstall"
     SetDetailsPrint none
     !insertmacro CLOSE_RUNNING
-    ; Эффект в микрофоне лежит в Program Files: Windows спросит права администратора. Откажут,
-    ; он останется, но без kvak ничего не делает.
+    ; The effect in the microphone is in Program Files: Windows asks for administrator rights.
+    ; If refused, the effect stays, but without kvak it does nothing.
     ${If} ${FileExists} "$PROGRAMFILES64\Kvak Microphone\*.*"
         ExecWait '"${EXE}" --microphone-effect remove'
     ${EndIf}
-    ; Только свои файлы: в папке могут лежать чужие, если её выбрали ключом /D.
+    ; Only our own files: the folder may hold other files if it was chosen with /D.
     Delete "${EXE}"
     Delete "${COM}"
     Delete "$INSTDIR\LICENSES.txt"
