@@ -695,6 +695,11 @@ msgstr "Reinicie o computador para concluir"
 msgid "Does not work on this system"
 msgstr "Não funciona neste sistema"
 
+#. It: adding the sounds of kvak to the microphone of the person.
+#: screens/settings/devices.slint
+msgid "Without it only you hear the sounds. Turning it on stops the sound of all programs for a moment"
+msgstr "Sem ele, só você ouve os sons. Ao ativar, o som de todos os programas para por um instante"
+
 #. It: the virtual microphone.
 #: screens/settings/devices.slint
 msgid "Without it only you hear the sounds"
@@ -1378,13 +1383,13 @@ msgstr "Primeiro mova o kvak para a pasta Aplicativos"
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is installing the Kvak Microphone virtual microphone."
-msgstr "O kvak está instalando o microfone virtual Kvak Microphone."
+msgid "kvak is installing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "O kvak está instalando o microfone virtual Kvak Microphone. O som de todos os programas vai parar por um instante."
 
 #. Text of the macOS password dialog, a request for the password follows it.
 #: strings.slint
-msgid "kvak is removing the Kvak Microphone virtual microphone."
-msgstr "O kvak está removendo o microfone virtual Kvak Microphone."
+msgid "kvak is removing the Kvak Microphone virtual microphone. The sound of all programs will stop for a moment."
+msgstr "O kvak está removendo o microfone virtual Kvak Microphone. O som de todos os programas vai parar por um instante."
 
 #. {} is a key combination, such as Ctrl+Shift+K.
 #: strings.slint

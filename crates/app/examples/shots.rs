@@ -724,6 +724,14 @@ const SCENES: &[Scene] = &[
         stage.settings(SettingsPage::Devices);
         stage.save(&png(name));
     }),
+    ("inline-settings-off", |name| {
+        let stage = full(NORMAL);
+        inline(&stage.ui);
+        stage.settings(SettingsPage::Devices);
+        stage.ui.global::<Prefs>().set_driver(DriverState::Missing);
+        stage.wait(150);
+        stage.save(&png(name));
+    }),
     ("film-setup-check", |name| {
         let stage = full(NORMAL);
         setup(&stage, |_, _| {});
