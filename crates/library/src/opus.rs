@@ -114,8 +114,8 @@ impl Opus {
     }
 }
 
-/// The decoder crate panics on some damaged packets, and in a debug build on good ones
-/// too (shift overflow). One packet must not bring down the import.
+/// The decoder crate panicked on some damaged packets. Our copy no longer does on those we
+/// know of, but one packet must not bring down the import.
 fn decode_guarded(decoder: &mut OpusDecoder, packet: &[u8], pcm: &mut [f32]) -> Option<usize> {
     guarded(|| decoder.decode_float(packet, pcm, false).ok()).flatten()
 }

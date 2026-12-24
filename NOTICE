@@ -12,6 +12,11 @@ vendor/softbuffer is softbuffer 0.4.8 (MIT OR Apache-2.0, Copyright 2022 Kirill
 Chibisov) with a new way to show a frame on macOS. Its licenses are beside it, and
 vendor/softbuffer/KVAK.md lists the changes.
 
+vendor/opus-decoder is opus-decoder 0.1.1 (MIT OR Apache-2.0, Copyright 2026 Tadeusz
+Wójcik), made faster. It follows the code of libopus (BSD-3-Clause, Copyright 2001-2023
+Xiph.Org, Skype Limited and others). The licenses of both are beside it, and
+vendor/opus-decoder/KVAK.md lists the changes.
+
 crates/app/ui/fonts holds the Sofia Sans and Sofia Sans Extra Condensed fonts (SIL
 Open Font License 1.1, Copyright 2019 The Sofia Sans Project Authors), cut to the
 letters the program needs by scripts/fonts.py, with the license beside them in

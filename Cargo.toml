@@ -27,9 +27,6 @@ opt-level = 2
 # the dylib of a macro («can't find crate for slint_macros»): the string table ends up
 # misaligned and dyld does not load such a file.
 debug = "line-tables-only"
-# The Opus decoder relies on shifts that overflow: in a debug build it panicked on good files.
-[profile.dev.package.opus-decoder]
-overflow-checks = false
 [profile.dev.build-override]
 opt-level = 1
 debug = "line-tables-only"
@@ -41,8 +38,8 @@ debug = "line-tables-only"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
-# Not abort: the Opus decoder panics on broken packets. The import catches that and shows an
-# error, and the app does not go down.
+# Not abort: if a decoder panics on a broken file, the import catches that and shows an error,
+# and the app does not go down.
 panic = "unwind"
 strip = "symbols"
 
@@ -55,3 +52,6 @@ lto = "fat"
 # Details in vendor/softbuffer/KVAK.md.
 [patch.crates-io]
 softbuffer = { path = "vendor/softbuffer" }
+# The published Opus decoder is 60 times slower on music. Details in
+# vendor/opus-decoder/KVAK.md.
+opus-decoder = { path = "vendor/opus-decoder" }

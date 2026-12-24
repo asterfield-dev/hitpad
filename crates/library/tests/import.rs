@@ -74,6 +74,14 @@ fn formats() {
         ("tg16.oga", 48_000, 1, &["-c:a", "libopus", "-b:a", "16k"], 1),
         ("stereo.opus", 48_000, 2, &["-c:a", "libopus", "-b:a", "96k"], 0),
         ("long_frames.ogg", 48_000, 1, &["-c:a", "libopus", "-frame_duration", "60"], 1),
+        // 3840 bytes in a packet.
+        (
+            "large_packets.opus",
+            48_000,
+            2,
+            &["-c:a", "libopus", "-b:a", "256k", "-vbr", "off", "-frame_duration", "120"],
+            0,
+        ),
         ("opus.webm", 48_000, 1, &["-c:a", "libopus", "-b:a", "32k"], 1),
         ("opus.mkv", 48_000, 2, &["-c:a", "libopus"], 0),
         ("aac.mkv", 44_100, 1, &["-c:a", "aac"], 1),
