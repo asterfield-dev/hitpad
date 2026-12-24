@@ -162,11 +162,12 @@ A change works at once, there is no "Save". A changed value goes back with a dou
    "Lower them in my headphones too".
 4. **Playback**, 5. **Hotkeys**, 6. **Look**, 7. **App**.
 
-## The window that installs (macOS)
+## The window that installs (macOS, Windows)
 
-560 × 560 px, shown when kvak is started from the disk image or from the downloads. It is the
-mark of the program made large: four tiles in two rows and the bubble in place of the fifth and
-the sixth. It is always in the violet of the mark, also in a dark system.
+Shown when kvak is started from the disk image or from the downloads, on Windows by its installer.
+560 × 560 px, on Windows 24 less in height: the frame there has a line of its own for the buttons.
+It is the mark of the program made large: four tiles in two rows and the bubble in place of the
+fifth and the sixth. It is always in the violet of the mark, also in a dark system.
 
 - **A tile plays** its sound and fills as in the main window. A ring runs from it over the dots
   behind and throws the tiles it meets up by some pixels.
@@ -174,6 +175,10 @@ the sixth. It is always in the violet of the mark, also in a dark system.
   and kvak starts from **Applications**. When a version is there already, the word on it is
   "Update".
 - What went wrong is said under the tiles, and the bubble tries again.
+
+On Windows the window calls its installer again without pages (`/S`), and that does the work. If it
+cannot open, the installer shows plain pages. `scripts/install.sh` and `scripts/install.ps1` draw
+the same mark in a terminal, with the word "Done" on the bubble at the end.
 
 The image itself shows the same picture without words (`scripts/dmg.py`), for those who drag the
 program to the folder.

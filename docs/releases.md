@@ -141,6 +141,24 @@ they are not there:
 | `MACOS_NOTARY_KEY` | A key of App Store Connect with the role Developer, the text of the `.p8` |
 | `MACOS_NOTARY_KEY_ID`, `MACOS_NOTARY_ISSUER` | Its Key ID and the Issuer ID, from the page where the key was made |
 
+**Ways to install.** `scripts/install.sh` and `scripts/install.ps1` are read from `main`, ask
+GitHub for the newest stable release (or the newest pre-release while there is no stable one) and
+need nothing from a release but its files and `SHA256SUMS`. To try them on files of your own, serve
+a folder with `download/v<version>/` in it and set `KVAK_RELEASES` to its address and
+`KVAK_VERSION`.
+
+The other ways are made from `packaging/` by `scripts/packages.sh`:
+
+| Way | What the workflow does | Needs |
+|:--|:--|:--|
+| Homebrew | Installs the cask from the tap `asterfield-dev/homebrew-tap`, then pushes it there. It leaves the tap alone when the image is not notarized, or for a pre-release once the tap has a stable version | The secret `TAP_DEPLOY_KEY`: the private half of a deploy key of the tap with write access |
+| Scoop | Puts `kvak.json` into the release. `scoop update` reads it again from the same address, which knows only stable releases | Nothing |
+
+winget is done by hand from the first stable version on: `wingetcreate new` with the address of
+the installer, then `wingetcreate update` for each release. A moderator of Microsoft looks at
+every request. The common catalog of Homebrew takes a program from its own author when it has 225
+stars, and only a notarized one.
+
 **Pictures.** The icon, the disk image and the starter sounds are in the repository, a build
 does not draw them. After a change run `scripts/icon.py`, `scripts/dmg.py` or
 `scripts/sounds.py` and commit what they write.

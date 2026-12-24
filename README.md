@@ -53,8 +53,32 @@ the window open, and about 0.2% of the CPU when idle.
 
 ## Install
 
-There is no release yet. Until the first one, [build it from source](#build-it). These
-are the files a release will have:
+There is no release yet. Until the first one, [build it from source](#build-it). After it, one
+line installs kvak, and the same line updates it.
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/asterfield-dev/kvak/main/scripts/install.ps1 | iex
+```
+
+The script takes the newest release from GitHub, compares it with its checksums and puts kvak
+into your own user folder, on macOS into **Applications**. It asks for no administrator rights.
+
+With a package manager:
+
+| | Install | Update |
+|:--|:--|:--|
+| Homebrew, macOS | `brew install --cask asterfield-dev/tap/kvak` | `brew upgrade` |
+| Scoop, Windows | `scoop install https://github.com/asterfield-dev/kvak/releases/latest/download/kvak.json` | `scoop update kvak` |
+
+Or take a file from the [releases](https://github.com/asterfield-dev/kvak/releases):
 
 | System | File | Needs |
 |:--|:--|:--|
@@ -63,11 +87,12 @@ are the files a release will have:
 | Linux | `kvak-<version>-linux-x86_64.tar.gz`, unpack and run `./install.sh` | glibc 2.35 or later, PipeWire or PulseAudio, `pactl` |
 
 On macOS open the image and double-click kvak: its window puts the program into
-**Applications** and starts it from there. Dragging it to the folder works too. The Windows
-and Linux installers put kvak in your own user folder and need no administrator rights.
+**Applications** and starts it from there. Dragging it to the folder works too. The installer for
+Windows opens the same window. On Windows and Linux kvak goes into your own user folder and needs
+no administrator rights.
 
-The files are not signed with a paid certificate, so the system warns about them once. On
-macOS allow the app in **System Settings → Privacy & Security → Open Anyway**. On Windows
+The files are not signed with a paid certificate, so the system warns once about those that a
+browser downloaded. On macOS allow the app in **System Settings → Privacy & Security → Open Anyway**. On Windows
 press **More info → Run anyway**.
 
 ---
@@ -128,8 +153,8 @@ and a stream of events, see [`docs/agents.md`](docs/agents.md).
 
 | System | Where `kvak` is |
 |:--|:--|
-| macOS | `/Applications/kvak.app/Contents/MacOS/kvak` |
-| Windows | `%LOCALAPPDATA%\Programs\kvak\kvak.exe` |
+| macOS | `/Applications/kvak.app/Contents/MacOS/kvak`; as `kvak` with Homebrew, or with the script if `~/.local/bin` is in `PATH` |
+| Windows | `%LOCALAPPDATA%\Programs\kvak\kvak.exe`; as `kvak` with Scoop |
 | Linux | `~/.local/bin/kvak` |
 
 ---
