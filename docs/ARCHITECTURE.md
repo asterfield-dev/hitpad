@@ -131,3 +131,34 @@ pub mod paths { data_dir(); переменная KVAK_HOME переопреде�
 macOS: драйвер даёт видимое устройство `KvakMicrophone_UID` (только вход) и скрытое
 `KvakFeed_UID` (только выход, 48 кГц, стерео, f32); всё записанное в Feed читается из Microphone.
 Linux: `module-null-sink sink_name=kvak_feed` и `module-remap-source source_name=kvak_microphone master=kvak_feed.monitor`.
+
+## Оболочка: окна и системы
+
+`crates/app/src/shell/` знает про каждую систему, остальному приложению видно только это:
+
+```rust
+/// Крючок winit перед созданием окна. Главное окно и мини-панель различаются по заголовку.
+pub fn attributes(attrs: WindowAttributes) -> WindowAttributes;
+/// Окно создано и показано впервые: светофор, цвет рамки, уровень, пространства.
+pub fn dress_main(window: &winit::window::Window);
+pub fn dress_mini(window: &winit::window::Window);
+/// Где системе мешать нельзя: отступ слева в верхней строке, логические px (0 вне macOS).
+pub fn lead(window: &winit::window::Window) -> f32;
+/// Что делает двойной щелчок по шапке (macOS: настройка системы).
+pub fn title_double_click(window: &winit::window::Window);
+/// Запомнить, где щёлкнули по значку; зовётся первым делом из Tray.clicked.
+pub fn tray_clicked() -> Anchor;
+/// Левый верхний угол панели размера `size` у якоря, в границах рабочей области экрана.
+/// None: система не даёт ставить окна (Wayland).
+pub fn place(anchor: &Anchor, size: PhysicalSize<u32>) -> Option<PhysicalPosition<i32>>;
+/// Вызывается после Tray::show: на macOS учит значок правой кнопке.
+pub fn dress_tray();
+/// Есть ли где показать значок (Linux: org.kde.StatusNotifierWatcher).
+pub fn has_tray() -> bool;
+```
+
+`kvak_platform::virtual_mic::listeners() -> Listeners { count: usize, names: Vec<String> }`:
+кто сейчас читает виртуальный микрофон, кроме нас самих.
+
+**Портативная версия.** Если рядом с программой есть папка `kvak-data`, данные лежат в ней.
+Порядок: `KVAK_HOME`, `kvak-data` рядом, обычное место.

@@ -16,8 +16,12 @@ pub fn render(peaks: &Peaks, frames: u64, width: u32, height: u32, scale: f32) -
     // Сверху и снизу поле под ручки фейдов.
     let reach = half - 12.0 * scale;
 
-    let bars = stride.div_ceil(pitch);
-    for (i, (low, high)) in peaks.columns(0..frames, frames, bars).into_iter().enumerate() {
+    let columns = peaks.columns(0..frames, frames, stride.div_ceil(pitch));
+    // Волна во всю высоту: у тихой записи начало и конец должны быть видны так
+    // же, как у громкой. Почти тишину не раздуваем.
+    let loudest = columns.iter().fold(0.0f32, |max, (low, high)| max.max(high.abs()).max(low.abs()));
+    let reach = reach / loudest.clamp(0.03, 1.0);
+    for (i, (low, high)) in columns.into_iter().enumerate() {
         // Тишина тоже видна: волосяная линия посередине.
         let up = (high.max(0.0) * reach).max(scale / 2.0);
         let down = (-low.min(0.0) * reach).max(scale / 2.0);
