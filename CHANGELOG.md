@@ -16,7 +16,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ### Changed
 
-- **Ba-dum-tss is played on real drums now.** It used to be computed.
+- **The starter sounds are real recordings now.** The air horn, the croak, ba-dum-tss, right, wrong and the sad trombone used to be computed. A library you already have keeps its old ones.
 
 ## v0.1.0 - 2026-12-25
 

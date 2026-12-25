@@ -13,12 +13,12 @@ use hitpad_library::{measure, prepare};
 
 /// Name, length in seconds, channels.
 const SOUNDS: [(&str, RangeInclusive<f64>, u8); 6] = [
-    ("croak", 0.5..=0.75, 1),
-    ("airhorn", 1.5..=2.0, 2),
+    ("croak", 0.6..=0.8, 1),
+    ("airhorn", 1.8..=2.1, 2),
     ("drums", 1.6..=1.9, 2),
-    ("wrong", 0.7..=0.9, 1),
-    ("right", 0.8..=1.0, 1),
-    ("trombone", 2.5..=3.2, 1),
+    ("wrong", 0.85..=1.0, 1),
+    ("right", 1.2..=1.4, 1),
+    ("trombone", 4.5..=4.9, 1),
 ];
 
 fn starter() -> std::path::PathBuf {
