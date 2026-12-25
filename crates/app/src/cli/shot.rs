@@ -326,6 +326,7 @@ impl App {
                         prefs.set_data_mb(self.lib.disk_usage() as f32 / 1e6);
                         prefs.set_memory_mb(system::memory_bytes().unwrap_or(0) as f32 / 1e6);
                         prefs.set_autostart(autostart::is_enabled());
+                        prefs.set_agents(super::skill::is_installed());
                     }
                     _ => {}
                 }

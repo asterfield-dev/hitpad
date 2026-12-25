@@ -490,7 +490,10 @@ export global Prefs {
     in property <float> data-mb;
     in property <float> memory-mb;
     in property <string> version;
+    // The AI agents have the skill of this version.
+    in property <bool> agents;
     callback open-data-dir();
+    callback connect-agents();
     callback open-licenses();
 }
 

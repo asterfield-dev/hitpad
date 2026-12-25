@@ -61,7 +61,7 @@ The first version, to be tagged `v0.1.0-alpha.1`.
   themes, a picture of the window. Text for a person, JSON and exit codes for a script or an AI
   agent, and `hitpad watch` for programs that show hitpad in their own way. A command starts
   hitpad in the tray when it is not running.
-- **A skill for AI agents**: `hitpad skill install`.
+- **A skill for AI agents**: `hitpad skill install`, or **Connect** in the settings.
 - **Themes.** Dark, light and color, as in the system by default. A small file gives the window
   other colors, sizes, fonts and icons and hides what you do not need; the window changes as you
   save it.

@@ -64,6 +64,17 @@ export component AppPage inherits VerticalLayout {
     VerticalLayout {
         spacing: Theme.gap;
         Row {
+            title: @tr("AI agents");
+            // i18n: Claude Code and Codex are programs. The commands are those of a terminal.
+            hint: @tr("Claude Code, Codex and others learn the commands and can control hitpad");
+            Button {
+                text: Prefs.agents ? @tr("AI agents" => "Connected")
+                    : @tr("button, lets AI agents control hitpad" => "Connect");
+                enabled: !Prefs.agents;
+                clicked => { Prefs.connect-agents(); }
+            }
+        }
+        Row {
             title: @tr("Data folder");
             hint: Prefs.data-dir;
             Fact { text: Fmt.size(Prefs.data-mb); }

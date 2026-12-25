@@ -145,7 +145,8 @@ in `hitpad status`, the form of a request in `crates/platform/src/instance/proto
 
 `skill/hitpad/SKILL.md` is built into the program. `hitpad skill install` writes it to
 `~/.agents/skills/hitpad`, and to `~/.claude/skills/hitpad` where `~/.claude` exists. A file
-hitpad did not write stays as it is without `--force`.
+hitpad did not write stays as it is without `--force`. **Connect** in the settings does the same, and
+an update brings the files that are there to its version.
 
 What it teaches above the commands:
 

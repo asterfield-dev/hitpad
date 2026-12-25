@@ -618,6 +618,25 @@ msgid "Open"
 msgstr "Otwórz"
 
 #: screens/settings/app.slint
+msgid "AI agents"
+msgstr "Agenci AI"
+
+#. Claude Code and Codex are programs. The commands are those of a terminal.
+#: screens/settings/app.slint
+msgid "Claude Code, Codex and others learn the commands and can control hitpad"
+msgstr "Claude Code, Codex i inne poznają polecenia i mogą sterować hitpad"
+
+#: screens/settings/app.slint
+msgctxt "AI agents"
+msgid "Connected"
+msgstr "Połączono"
+
+#: screens/settings/app.slint
+msgctxt "button, lets AI agents control hitpad"
+msgid "Connect"
+msgstr "Połącz"
+
+#: screens/settings/app.slint
 msgid "Data folder"
 msgstr "Folder z danymi"
 

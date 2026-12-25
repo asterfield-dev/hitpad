@@ -11,6 +11,8 @@ hitpad plays sounds to the people in a call through a virtual microphone. `hitpa
 
 You get JSON: `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message", "hint"}}`. A command starts hitpad in the tray when it is not running and opens no window. Only `open`, `show` and `mini` do.
 
+If the terminal does not know `hitpad`, use the full path: `/Applications/hitpad.app/Contents/MacOS/hitpad` on macOS, `%LOCALAPPDATA%\Programs\hitpad\hitpad.exe` on Windows.
+
 ## Before you act
 
 - The person may be in a call right now. `hitpad play SOUND` is heard by everybody there: use `hitpad play SOUND --me` unless the person asked you to play it to others. `hitpad status` says in `listeners` which programs listen.

@@ -8,7 +8,7 @@ pub mod client;
 mod fields;
 pub mod serve;
 mod shot;
-mod skill;
+pub mod skill;
 mod text;
 mod themes;
 pub mod watch;
