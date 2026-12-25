@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# A release is built by the compiler that everything was checked with, and a new clippy does not fail
+# a build by itself. The oldest one that works is `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.95.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
