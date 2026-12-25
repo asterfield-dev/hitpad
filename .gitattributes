@@ -1,0 +1,3 @@
+# The same bytes on every system. The program carries some of these files inside (the changelog, the
+# skill for AI agents), and git on Windows would give them other line ends.
+* text=auto eol=lf
