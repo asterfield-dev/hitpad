@@ -26,9 +26,11 @@ The macOS driver in crates/driver follows the behavior of Apple's sample "Creati
 an Audio Server Driver Plug-in" (Copyright 2024 Apple Inc.). The license of the
 sample is in crates/driver/THIRD-PARTY.md.
 
-The starter sounds in assets/starter are synthesized by scripts/sounds.py and hold
-no recordings of others. The icon is drawn by scripts/icon.py. Both come under the
-license of hitpad.
+The starter sounds in assets/starter are made by scripts/sounds.py. drums.opus is put
+together from recordings of the Versilian Community Sample Library by Versilian
+Studios (https://github.com/sgossner/VCSL), which are in the public domain under CC0
+1.0. The other sounds are synthesized and hold no recordings of others. They and the
+icon, drawn by scripts/icon.py, come under the license of hitpad.
 
 A packaged hitpad carries LICENSES.txt with the license of every library built into
 it. scripts/licenses.py puts that file together.

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""hitpad starter sounds: all synthesized here, with no recordings or samples from others.
+"""hitpad starter sounds: cut from CC0 recordings or synthesized here.
 
-    python3 scripts/sounds.py                 # all six into assets/starter/*.opus
-    python3 scripts/sounds.py croak airhorn   # only the named ones
-    python3 scripts/sounds.py --wav DIR       # also uncompressed WAV for analysis
+    python3 scripts/sounds.py --originals DIR   # all six into assets/starter/*.opus
+    python3 scripts/sounds.py croak airhorn     # only the named ones
+    python3 scripts/sounds.py --wav DIR         # also uncompressed WAV for analysis
 
-Needs numpy and ffmpeg with libopus. The noise comes from a generator with a fixed seed,
-so another run gives the same files.
+Needs numpy and ffmpeg with libopus. The recordings are not in the repository: RECORDINGS says
+where each one comes from. Put them into DIR under the names given there, and their checksums are
+compared before use. The noise comes from a generator with a fixed seed, so another run gives the
+same files.
 """
 
 import argparse
+import hashlib
 import subprocess
+import sys
 import tempfile
 import wave
 import zlib
@@ -24,6 +28,24 @@ TARGET_LUFS = -18.0
 # Headroom under −1 dBFS: Opus compression raises the peaks.
 PEAK_CEILING_DB = -2.0
 OUT = Path(__file__).resolve().parent.parent / "assets" / "starter"
+
+VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/"
+# Name of the file in --originals: (where it is, SHA-256). All of them are CC0 1.0, see NOTICE.
+RECORDINGS = {
+    "Snare2_HitSN_v9_rr1_Mid.wav": (
+        VCSL + "Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%201/Snare2_HitSN_v9_rr1_Mid.wav",
+        "ea0adea05227c09002fb7305613cb2877003dc3ba3467d3b2d60c20f5664d59a"),
+    "TomL_HitS_v4_rr1_Mid.wav": (
+        VCSL + "Membranophones/Struck%20Membranophones/Tom%202/Stick/TomL_HitS_v4_rr1_Mid.wav",
+        "d1cb91ccf2817e4c6f2e839530980554f63c232a3fa98f84a383a6cb1c4a98bd"),
+    "BDrumNew_hit_v7_rr1_Sum.wav": (
+        VCSL + "Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v7_rr1_Sum.wav",
+        "7024054e68261d2cca0ee58fdf9d6f23b54370792d04aa2c1ccf41acc090bd2b"),
+    "susCymb1_hit_fff1.wav": (
+        VCSL + "Idiophones/Struck%20Idiophones/Suspended%20Cymbal%201/susCymb1_hit_fff1.wav",
+        "993ceb041adaad19c88042e9d6e66707c30eda6e44a5a263d68bb4a3cdb2ca02"),
+}
+originals = None  # --originals
 
 
 # --- building blocks ---------------------------------------------------------
@@ -114,6 +136,38 @@ def room(x, name, wet_db, rt60, tail):
         else:
             out += wet
     return out
+
+
+def recording(name, channels):
+    """An original at 48 kHz, (frames,) or (frames, 2), after a look at its checksum."""
+    where, digest = RECORDINGS[name]
+    path = originals / name if originals else None
+    if path is None or not path.is_file():
+        sys.exit(f"sounds.py: put {name} into the folder of --originals, it is at {where}")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        sys.exit(f"sounds.py: {path} is not the file this sound was made from")
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", str(channels), "-ar", str(SR),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    return x.reshape(-1, channels) if channels > 1 else x
+
+
+def from_hit(x, below_peak_db=-20):
+    """The sound from its first hit on, with the peak at 1."""
+    level = np.abs(x if x.ndim == 1 else x.max(1))
+    first = np.nonzero(level > level.max() * db(below_peak_db))[0][0]
+    x = x[max(0, first - int(0.002 * SR)):]
+    return x / np.abs(x).max()
+
+
+def cut(x, seconds, fade_in, fade_out):
+    """The first seconds with a straight fade in and a round fade out."""
+    x = x[:int(seconds * SR)].copy()
+    n_in, n_out = int(fade_in * SR), int(fade_out * SR)
+    window = np.ones(len(x))
+    window[:n_in] = np.linspace(0, 1, n_in)
+    window[-n_out:] *= np.cos(np.linspace(0, np.pi / 2, n_out)) ** 2
+    return x * (window[:, None] if x.ndim == 2 else window)
 
 
 def resample_down(x, factor):
@@ -226,58 +280,21 @@ def airhorn():
     return room(np.stack(out, 1), "airhorn", wet_db=-11, rt60=0.42, tail=0.32)
 
 
-def tom(r, f0, decay):
-    t = times(decay * 6)
-    freq = f0 * (1 + 0.45 * np.exp(-t / 0.028))
-    ph = 2 * np.pi * np.cumsum(freq) / SR
-    x = np.sin(ph) * np.exp(-t / decay)
-    x += 0.35 * np.sin(1.593 * ph) * np.exp(-t / (decay * 0.45))
-    x += 0.18 * np.sin(2.136 * ph) * np.exp(-t / (decay * 0.3))
-    stick = biquad(r.standard_normal(len(t)), "bp", 1800, q=0.8) * np.exp(-t / 0.006)
-    skin = biquad(r.standard_normal(len(t)), "bp", f0 * 3, q=1.5) * np.exp(-t / 0.03)
-    x = np.tanh(1.5 * x) + 0.9 * stick + 0.8 * skin
-    return x * np.clip(t / 0.0012, 0, 1)
-
-
-def cymbal(r, seconds):
-    """A cymbal: inharmonic tones and noise, the top dies faster than the bottom."""
-    t = times(seconds)
-    partials = np.exp(r.uniform(np.log(320), np.log(11_000), 90))
-    out = np.zeros((len(t), 2))
-    for f in partials:
-        decay = 0.42 * (2500 / (f + 900)) ** 0.35 * r.uniform(0.7, 1.25)
-        x = np.sin(2 * np.pi * f * t + r.uniform(0, 2 * np.pi)) * np.exp(-t / decay)
-        pan = r.uniform(0.05, 0.95)
-        level = r.uniform(0.3, 1.0) * min(1.0, f / 2500)
-        out[:, 0] += level * np.cos(pan * np.pi / 2) * x
-        out[:, 1] += level * np.sin(pan * np.pi / 2) * x
-    out /= np.sqrt(len(partials))
-    for ch in range(2):
-        noise = biquad(r.standard_normal(len(t)), "hp", 3500)
-        sizzle = biquad(noise, "peak", 8000, q=0.8, gain_db=5)
-        out[:, ch] = 0.55 * out[:, ch] + sizzle * (0.55 * np.exp(-t / 0.28) + 0.6 * np.exp(-t / 0.035))
-        out[:, ch] = biquad(biquad(out[:, ch], "hp", 600), "lp", 13_500)
-    return out * (np.clip(t / 0.0015, 0, 1) * curve(t, [(0, 1), (seconds - 0.3, 1), (seconds, 0)]))[:, None]
-
-
 def drums():
-    """“Ba-dum-tss”."""
-    r = rng("drums")
-    total = 1.46
-    out = np.zeros((int(total * SR), 2))
-    for at, f0, decay, level, pan in ((0.0, 196, 0.095, 0.95, 0.42), (0.19, 132, 0.13, 1.0, 0.58)):
-        x = tom(r, f0, decay)
-        place(out[:, 0], x, at, level * np.cos(pan * np.pi / 2))
-        place(out[:, 1], x, at, level * np.sin(pan * np.pi / 2))
+    """“Ba-dum-tss”: four hits of a real kit put together."""
+    out = np.zeros((int(1.75 * SR), 2))
     hit = 0.46
-    kick = tom(r, 62, 0.085)
-    crash = cymbal(r, total - hit)
-    for ch in range(2):
-        place(out[:, ch], kick, hit, 0.6)
-        place(out[:, ch], crash[:, ch], hit, 0.62)
-    # The hits are sharp: soft clipping lets the loudness grow under the peak ceiling.
-    out = np.tanh(2.0 * out / np.max(np.abs(out)))
-    return room(out, "drums", wet_db=-15, rt60=0.4, tail=0.14)
+    # (file, start, length, fade at the end, level)
+    for name, at, seconds, fade, level in (("Snare2_HitSN_v9_rr1_Mid.wav", 0.0, 0.35, 0.10, 0.85),
+                                           ("TomL_HitS_v4_rr1_Mid.wav", 0.19, 0.40, 0.12, 0.95),
+                                           ("BDrumNew_hit_v7_rr1_Sum.wav", hit, 0.50, 0.20, 0.60),
+                                           ("susCymb1_hit_fff1.wav", hit, 1.28, 0.90, 0.80)):
+        x = recording(name, 2)
+        if name.startswith("susCymb"):
+            # The rumble of the room under the cymbal.
+            x = np.stack([biquad(c, "hp", 350) for c in x.T], 1)
+        place(out, cut(from_hit(x), seconds, 0.001, fade), at, level)
+    return out
 
 
 def wrong():
@@ -470,7 +487,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", help="which sounds to make: " + ", ".join(SOUNDS))
     parser.add_argument("--wav", type=Path, help="save uncompressed WAV here too")
+    parser.add_argument("--originals", type=Path, help="the folder with the recordings")
     args = parser.parse_args()
+    global originals
+    originals = args.originals
     unknown = set(args.names) - set(SOUNDS)
     if unknown:
         parser.error("no such sound: " + ", ".join(sorted(unknown)))

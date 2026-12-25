@@ -15,7 +15,7 @@ use hitpad_library::{measure, prepare};
 const SOUNDS: [(&str, RangeInclusive<f64>, u8); 6] = [
     ("croak", 0.5..=0.75, 1),
     ("airhorn", 1.5..=2.0, 2),
-    ("drums", 1.3..=1.6, 2),
+    ("drums", 1.6..=1.9, 2),
     ("wrong", 0.7..=0.9, 1),
     ("right", 0.8..=1.0, 1),
     ("trombone", 2.5..=3.2, 1),

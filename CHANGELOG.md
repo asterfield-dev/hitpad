@@ -14,6 +14,10 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ## Unreleased
 
+### Changed
+
+- **Ba-dum-tss is played on real drums now.** It used to be computed.
+
 ## v0.1.0 - 2026-12-25
 
 The first release. Press a tile, and the people in your call hear the sound together with your voice.
