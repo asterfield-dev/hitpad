@@ -51,8 +51,8 @@ There is no account and no telemetry. hitpad goes online for one thing: once a d
 for the number of the newest version. A new one installs itself while nobody hears hitpad, and
 **Settings → App → Updates** turns that off.
 
-On an Apple Silicon Mac the release build takes 15 MB of memory in the tray, 31 MB with
-the window open, and about 0.2% of the CPU when idle.
+On an Apple Silicon Mac hitpad takes about 30 MB of memory in the tray and less than 0.1% of the
+CPU while nothing plays.
 
 ---
 
@@ -91,7 +91,8 @@ no administrator rights.
 
 The files are not signed with a paid certificate, so the system warns once about those that a
 browser downloaded. On macOS allow the app in **System Settings → Privacy & Security → Open
-Anyway**. On Windows press **More info → Run anyway**.
+Anyway**. On Windows press **More info → Run anyway**. For the same reason a new version on macOS
+waits until you press **Update now**, and macOS may ask for the microphone again after it.
 
 ---
 
