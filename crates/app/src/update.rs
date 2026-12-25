@@ -190,11 +190,12 @@ impl App {
 
     // ---- Bringing it here ----
 
+    fn loads_by_itself(&self) -> bool {
+        self.lib.settings.updates == Wish::Auto && !self.update.has_failed() && update::can_replace_itself()
+    }
+
     fn load_by_itself(&mut self) {
-        if self.lib.settings.updates == Wish::Auto
-            && !self.update.has_failed()
-            && update::can_replace_itself()
-        {
+        if self.loads_by_itself() {
             self.load_update(true);
         }
     }
@@ -263,6 +264,7 @@ impl App {
                 self.update.stage = stage;
                 self.update.wanted = true;
                 self.load_update(false);
+                self.show_update();
             }
         }
     }
@@ -356,10 +358,17 @@ impl App {
         }
     }
 
-    /// Whether the banner has something to say about it.
+    /// Whether the banner has something to say about it. It pushes the sounds down, so it does not
+    /// come for work that nobody waits for.
     pub fn update_is_news(&self) -> bool {
-        self.lib.settings.updates != Wish::Off
-            && !matches!(self.update.stage, Stage::None | Stage::Checking)
+        let is_time = match &self.update.stage {
+            Stage::None | Stage::Checking => false,
+            Stage::Found => !self.loads_by_itself(),
+            Stage::Loading => self.update.wanted,
+            Stage::Ready(_) | Stage::Failed(_) => true,
+        };
+        is_time
+            && self.lib.settings.updates != Wish::Off
             && self.update.newer().is_some_and(|newer| self.update.memory.dismissed != Some(newer))
     }
 
