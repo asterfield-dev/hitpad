@@ -12,6 +12,7 @@ use hitpad_platform::{autostart, system};
 use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecModel};
 
 use crate::app::{App, mode_from_ui, mode_to_ui};
+use crate::cli::skill;
 use crate::lang::LANGUAGES;
 use crate::{post, ui, with};
 
@@ -89,6 +90,16 @@ impl App {
             with(|a| {
                 let result = system::reveal(a.lib.dir());
                 a.report(result);
+            });
+        });
+        p.on_connect_agents(|| {
+            with(|a| {
+                if let Err(why) = skill::install_for_all() {
+                    a.toast_error(|tr| tr.invoke_save_failed(why.into()));
+                }
+                if let Some(ui) = &a.ui {
+                    ui.global::<ui::Prefs>().set_agents(skill::is_installed());
+                }
             });
         });
         // The cards show the same numbers that a press on them sets.
@@ -203,6 +214,7 @@ impl App {
                 p.set_data_mb(self.lib.disk_usage() as f32 / 1e6);
                 p.set_memory_mb(system::memory_bytes().unwrap_or(0) as f32 / 1e6);
                 p.set_autostart(autostart::is_enabled());
+                p.set_agents(skill::is_installed());
             }
             None if self.hear_mix => {
                 // People forget to turn off hearing the mix, and then they hear themselves.

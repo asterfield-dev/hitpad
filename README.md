@@ -146,8 +146,9 @@ hitpad shot window.png     # a picture of the window
 hitpad help                # the rest
 ```
 
-`hitpad skill install` teaches your AI agents to use it. For programs of your own there is JSON
-and a stream of events, see [`docs/commands.md`](docs/commands.md).
+**Settings → App → AI agents** teaches Claude Code, Codex and others to use it, as does
+`hitpad skill install`. For programs of your own there is JSON and a stream of events, see
+[`docs/commands.md`](docs/commands.md).
 
 | System | Where `hitpad` is |
 |:--|:--|

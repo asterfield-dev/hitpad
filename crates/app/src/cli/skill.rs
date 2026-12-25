@@ -44,6 +44,32 @@ pub fn run(skill: &Skill) -> Answer {
     }
 }
 
+/// Whether the agents have the skill of this version.
+pub fn is_installed() -> bool {
+    let text = text();
+    places(None)
+        .is_ok_and(|places| places.iter().all(|path| fs::read_to_string(path).is_ok_and(|old| old == text)))
+}
+
+/// The button in the settings. The error is for a person to read.
+pub fn install_for_all() -> Result<(), String> {
+    let answer = run(&Skill::Install { dir: None, force: false }).map_err(|failure| failure.message)?;
+    let places = answer["places"].as_array().into_iter().flatten();
+    match places.into_iter().find(|place| place["action"] == "skipped") {
+        Some(place) => Err(format!("{}: {}", text_of(&place["path"]), text_of(&place["why"]))),
+        None => Ok(()),
+    }
+}
+
+/// After an update: the files that hitpad has put there before are of the old version.
+pub fn refresh() {
+    for path in places(None).unwrap_or_default() {
+        if path.exists() {
+            let _ = write(&path, false);
+        }
+    }
+}
+
 fn text_of(value: &Value) -> &str {
     value.as_str().unwrap_or_default()
 }

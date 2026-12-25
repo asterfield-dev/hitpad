@@ -14,6 +14,7 @@ use hitpad_platform::{system, virtual_mic};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 use crate::app::App;
+use crate::cli::skill;
 use crate::{post, ui, with};
 
 /// The start is not the time to go online: at login there may be no network yet.
@@ -102,7 +103,13 @@ impl App {
             self.update.stage = Stage::Found;
         }
         let newer = self.update.newer();
-        thread::spawn(move || update::clean(&update::dir(), newer));
+        let fresh = self.update.fresh;
+        thread::spawn(move || {
+            update::clean(&update::dir(), newer);
+            if fresh {
+                skill::refresh();
+            }
+        });
         self.follow_updates();
     }
 
