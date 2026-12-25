@@ -66,6 +66,11 @@ everything, the microphone, the ducking, the window and the mini panel are in
 **Settings → Hotkeys**. They work while another program is in front. Letters and digits
 need Ctrl, Alt or ⌘ (Win); F1 to F24 and the numpad work alone.
 
+The two buttons at the side of the mouse work too, alone or with Ctrl, Alt, Shift or ⌘ (Win): press
+one while the field waits for a key. They are called Mouse 4 and Mouse 5. A key that is a hotkey
+comes to hitpad alone, but a button also reaches the program under the pointer: a browser goes back
+a page as it always does.
+
 In the window, start typing to search and press Enter to play what was found. The arrows
 move between tiles, F2 edits a sound, Delete removes it.
 

@@ -65,8 +65,9 @@ made from it, and a field of the model that is not there fails a test.
   the beginning of the file, which itself stays whole.
 - `gain` and the like are in decibels, the three volumes of the settings in percent, 100 is as it
   is.
-- A key is written as in the window: `Ctrl+Shift+K`. One that hitpad uses already is refused. `none`
-  takes it away, and a sound out of its group too.
+- A key is written as in the window: `Ctrl+Shift+K`. `Mouse4` and `Mouse5` are the buttons at the side
+  of the mouse. One that is in use in hitpad already is refused. `none` takes it away, and a sound out
+  of its group too.
 - `play --me` is a sound of its own: it plays beside the one others hear, whatever the `mode`,
   and stops nothing. Without it a second `play` does what `mode` says, as a key does.
 - `add` answers with the id and the name of each new sound, `hitpad sound` has the rest.

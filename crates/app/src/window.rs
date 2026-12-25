@@ -231,6 +231,11 @@ fn handle(event: &WindowEvent) -> bool {
             });
             return taken;
         }
+        WindowEvent::MouseInput { button, state, .. } => {
+            let mut taken = false;
+            crate::with_now(|a| taken = a.mouse_event(*button, *state));
+            return taken;
+        }
         _ => {}
     }
     false

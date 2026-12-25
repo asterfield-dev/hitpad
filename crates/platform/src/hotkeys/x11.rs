@@ -5,7 +5,8 @@
 //! waits for the next look. Here a thread sleeps in the connection until the server has
 //! something to say.
 
-use super::{Backend, Combo, Error, Events, lock};
+use super::mouse::{Buttons, Mods};
+use super::{Backend, Combo, Error, Events, Key, lock};
 use global_hotkey::hotkey::Code;
 use std::fmt::Display;
 use std::net::Shutdown;
@@ -16,6 +17,7 @@ use std::thread::{self, JoinHandle};
 use x11rb::CURRENT_TIME;
 use x11rb::connection::{Connection, SequenceNumber};
 use x11rb::errors::{ConnectionError, ReplyError};
+use x11rb::protocol::xinput::{self, ConnectionExt as _};
 use x11rb::protocol::xkb::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{
     ConnectionExt as _, GrabMode, GrabStatus, KeyPressEvent, KeyReleaseEvent, Keycode, ModMask, Window,
@@ -80,6 +82,15 @@ fn chosen() -> ModMask {
     ModMask::CONTROL | ModMask::SHIFT | ModMask::M1 | ModMask::M4
 }
 
+/// The side buttons of X11. 4 to 7 are the wheel here.
+fn side_button(detail: u32) -> Option<u8> {
+    match detail {
+        8 => Some(4),
+        9 => Some(5),
+        _ => None,
+    }
+}
+
 fn modifiers(combo: Combo) -> ModMask {
     [
         (combo.ctrl, ModMask::CONTROL),
@@ -116,6 +127,8 @@ struct Table {
     /// server compares modifiers exactly, so a shortcut takes a grab for each.
     locks: Vec<ModMask>,
     grabs: Vec<Grab>,
+    /// How many shortcuts are on the mouse. While there is none the server does not tell of it.
+    on_mouse: usize,
 }
 
 struct Grab {
@@ -131,7 +144,8 @@ pub(super) fn connect(events: Arc<Events>) -> Result<Keys, Error> {
     // Before the locks are read: a change after that will be reported.
     let whole_repeats = set_up_xkb(&conn).unwrap_or(false);
     let locks = read_locks(&conn).map_err(os)?;
-    let link = Arc::new(Link { conn, root, table: Mutex::new(Table { locks, grabs: Vec::new() }) });
+    let link =
+        Arc::new(Link { conn, root, table: Mutex::new(Table { locks, grabs: Vec::new(), on_mouse: 0 }) });
     let thread = {
         let link = link.clone();
         let body = move || Watch::new(&link, &events, !whole_repeats).run();
@@ -152,10 +166,17 @@ impl Drop for Keys {
 
 impl Backend for Keys {
     fn register(&self, combo: Combo) -> Result<(), Error> {
-        let keycode = keycode(combo.code)
-            .ok_or_else(|| Error::Os(format!("X11 has no number for the key {}", combo.code)))?;
-        let mods = modifiers(combo);
         let mut table = lock(&self.link.table);
+        let Key::Board(code) = combo.key else {
+            if table.on_mouse == 0 {
+                self.link.hear_mouse(true).map_err(os)?;
+            }
+            table.on_mouse += 1;
+            return Ok(());
+        };
+        let keycode =
+            keycode(code).ok_or_else(|| Error::Os(format!("X11 has no number for the key {code}")))?;
+        let mods = modifiers(combo);
         if let Err(error) = self.link.grab(keycode, mods, &table.locks) {
             self.link.ungrab(keycode, mods, &table.locks);
             return Err(match error {
@@ -163,13 +184,20 @@ impl Backend for Keys {
                 other => os(other),
             });
         }
-        table.grabs.push(Grab { id: combo.hotkey().id(), keycode, mods });
+        table.grabs.push(Grab { id: combo.id(), keycode, mods });
         Ok(())
     }
 
     fn unregister(&self, combo: Combo) {
-        let id = combo.hotkey().id();
+        let id = combo.id();
         let mut table = lock(&self.link.table);
+        if let Key::Mouse(_) = combo.key {
+            table.on_mouse = table.on_mouse.saturating_sub(1);
+            if table.on_mouse == 0 {
+                // It fails only without a connection, and then there is nothing to hear.
+                let _ = self.link.hear_mouse(false);
+            }
+        }
         if let Some(at) = table.grabs.iter().position(|grab| grab.id == id) {
             let grab = table.grabs.swap_remove(at);
             self.link.ungrab(grab.keycode, grab.mods, &table.locks);
@@ -249,6 +277,29 @@ impl Link {
         let _ = self.conn.sync();
     }
 
+    /// Raw events are a copy: a grab of a button would take it from all other programs, and only the
+    /// first one to ask would get it.
+    fn hear_mouse(&self, on: bool) -> Result<(), ReplyError> {
+        // The server gives raw events during a grab only to those who know of version 2.1.
+        self.conn.xinput_xi_query_version(2, 2)?.reply()?;
+        let presses = xinput::XIEventMask::RAW_BUTTON_PRESS | xinput::XIEventMask::RAW_BUTTON_RELEASE;
+        let mask = if on { presses } else { xinput::XIEventMask::default() };
+        let masks = [xinput::EventMask { deviceid: xinput::Device::ALL_MASTER.into(), mask: vec![mask] }];
+        self.conn.xinput_xi_select_events(self.root, &masks)?.check()
+    }
+
+    /// The modifiers now: a raw event does not have them.
+    fn mods(&self) -> Mods {
+        let pointer = self.conn.query_pointer(self.root).ok().and_then(|request| request.reply().ok());
+        let state = pointer.map_or_else(ModMask::default, |pointer| u16::from(pointer.mask).into());
+        Mods {
+            ctrl: state.contains(ModMask::CONTROL),
+            alt: state.contains(ModMask::M1),
+            shift: state.contains(ModMask::SHIFT),
+            super_key: state.contains(ModMask::M4),
+        }
+    }
+
     fn find(&self, press: &KeyPressEvent) -> Option<u32> {
         let mods = ModMask::from(u16::from(press.state)) & chosen();
         let table = lock(&self.table);
@@ -282,6 +333,7 @@ struct Watch<'a> {
     split_repeats: bool,
     /// Keys of ours that are down and the ids of their shortcuts.
     held: Vec<(Keycode, u32)>,
+    buttons: Buttons,
     /// We hold the keyboard by request, see `make_sure`.
     kept: bool,
     /// The number of the last request that took the keyboard or gave it back.
@@ -290,7 +342,15 @@ struct Watch<'a> {
 
 impl<'a> Watch<'a> {
     fn new(link: &'a Link, events: &'a Events, split_repeats: bool) -> Self {
-        Watch { link, events, split_repeats, held: Vec::new(), kept: false, turn: 0 }
+        Watch {
+            link,
+            events,
+            split_repeats,
+            held: Vec::new(),
+            buttons: Buttons::default(),
+            kept: false,
+            turn: 0,
+        }
     }
 
     fn run(mut self) {
@@ -329,6 +389,8 @@ impl<'a> Watch<'a> {
                         let _ = self.make_sure();
                     }
                 }
+                Event::XinputRawButtonPress(press) => self.button(press.detail, true),
+                Event::XinputRawButtonRelease(release) => self.button(release.detail, false),
                 Event::MappingNotify(_) | Event::XkbMapNotify(_) | Event::XkbNewKeyboardNotify(_) => {
                     let _ = self.link.renew_locks();
                 }
@@ -336,8 +398,15 @@ impl<'a> Watch<'a> {
             }
         }
         // No release will come any more, and a sound played while held has to end.
-        for (_, id) in self.held {
+        for id in self.held.iter().map(|(_, id)| *id).chain(self.buttons.held()) {
             self.events.handle(id, false);
+        }
+    }
+
+    fn button(&mut self, detail: u32, down: bool) {
+        let Some(button) = side_button(detail) else { return };
+        if let Some((id, down)) = self.buttons.turn(button, down, || self.link.mods()) {
+            self.events.handle(id, down);
         }
     }
 

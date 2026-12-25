@@ -310,7 +310,7 @@ impl Field {
             }
             (_, Some(_)) => "seconds, from 0 to the end of the file".into(),
             (Kind::Name, _) => "text".into(),
-            (Kind::Hotkey, _) => "Ctrl+Shift+K, none".into(),
+            (Kind::Hotkey, _) => "Ctrl+Shift+K, Mouse4, none".into(),
             (Kind::Group, _) if around.groups.is_empty() => "the name of a group, none".into(),
             (Kind::Device { .. }, _) if around.devices.is_none() => "default, a name, off".into(),
             (Kind::Elsewhere(command), _) => format!("see {command}"),

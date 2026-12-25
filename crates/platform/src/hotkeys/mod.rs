@@ -2,6 +2,7 @@
 //! Global hotkeys.
 
 mod combo;
+mod mouse;
 #[cfg(any(target_os = "macos", windows))]
 #[path = "native.rs"]
 mod system;
@@ -9,7 +10,7 @@ mod system;
 #[path = "x11.rs"]
 mod system;
 
-pub use combo::{Combo, ComboError};
+pub use combo::{Combo, ComboError, Key, SIDE_BUTTONS};
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -96,7 +97,8 @@ impl Events {
     }
 }
 
-/// What the manager needs from the system. Apart, for the sake of tests without real keys.
+/// What the manager needs from the system. A key that is taken comes to nobody else, while a press of
+/// a button of the mouse still reaches the program under the pointer as well. Apart, for the sake of tests without real keys.
 trait Backend {
     fn register(&self, combo: Combo) -> Result<(), Error>;
     fn unregister(&self, combo: Combo);
@@ -139,7 +141,7 @@ impl<B: Backend> Core<B> {
             let keep = target.iter().any(|(_, c)| c == combo);
             if !keep {
                 self.backend.unregister(*combo);
-                released.push(combo.hotkey().id());
+                released.push(combo.id());
             }
             keep
         });
@@ -157,7 +159,7 @@ impl<B: Backend> Core<B> {
         *lock(&self.events.bound) = target
             .iter()
             .filter(|(_, combo)| self.registered.contains(combo))
-            .map(|(action, combo)| (combo.hotkey().id(), *action))
+            .map(|(action, combo)| (combo.id(), *action))
             .collect();
         // A key taken off will not report its release: a sound played while held would stick.
         for id in released {
@@ -176,8 +178,8 @@ pub struct Manager {
 }
 
 impl Manager {
-    /// `callback(action, pressed)` is called without auto-repeats, with X11 in a thread of its
-    /// own. There is to be only one manager at a time.
+    /// `callback(action, pressed)` is called without auto-repeats, with X11 and for the mouse on
+    /// Windows in a thread of its own. There is to be only one manager at a time.
     pub fn new(callback: impl Fn(Action, bool) + Send + Sync + 'static) -> Result<Manager, Error> {
         let no_display = cfg!(all(unix, not(target_os = "macos"))) && std::env::var_os("DISPLAY").is_none();
         if support() != Support::Full || no_display {
@@ -295,7 +297,7 @@ mod tests {
     fn repeat_is_swallowed_and_release_follows_press() {
         let (mut core, seen) = core(None);
         core.set(vec![(Action::PlaySound(7), c("F13"))]);
-        let id = c("F13").hotkey().id();
+        let id = c("F13").id();
         core.events.handle(id, true);
         core.events.handle(id, true);
         core.set(vec![(Action::StopAll, c("F13"))]);
@@ -308,7 +310,7 @@ mod tests {
     fn suspend_releases_and_resume_restores() {
         let (mut core, seen) = core(None);
         core.set(vec![(Action::PlaySound(1), c("F13"))]);
-        core.events.handle(c("F13").hotkey().id(), true);
+        core.events.handle(c("F13").id(), true);
         take(&core);
         core.suspended = true;
         core.apply();
