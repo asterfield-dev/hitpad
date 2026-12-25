@@ -42,6 +42,14 @@ pub fn page(version: Version) -> String {
 /// The newest version for a program of version `current`. A pre-release hears of pre-releases too, a
 /// stable version only of stable ones. `None`: there is no release.
 pub(super) fn newest(current: Version) -> Result<Option<Version>, Error> {
+    match look(current) {
+        // The site has answered: nothing is published there.
+        Err(Error::Unreachable(why)) if is_missing(&why) => Ok(None),
+        answer => answer,
+    }
+}
+
+fn look(current: Version) -> Result<Option<Version>, Error> {
     let site = Site::new();
     if current.is_stable() {
         // The page leads to the last stable release. Unlike the API it does not count who asks.
@@ -50,6 +58,11 @@ pub(super) fn newest(current: Version) -> Result<Option<Version>, Error> {
     }
     let list = text(&["--location"], &format!("{}?per_page=10", site.api))?;
     named(&list).ok_or_else(|| Error::Unreachable("GitHub gave an unexpected answer".into()))
+}
+
+/// The complaint of curl about a page that does not exist.
+fn is_missing(why: &str) -> bool {
+    why.contains("returned error: 404")
 }
 
 /// The version in the last `Location:` of an answer.
@@ -145,6 +158,14 @@ mod tests {
         // There is no stable release yet.
         assert_eq!(led_to(&head("https://github.com/asterfield-dev/hitpad/releases")), None);
         assert_eq!(led_to("HTTP/2 200 \r\n\r\n"), None);
+    }
+
+    #[test]
+    fn a_page_that_is_missing() {
+        assert!(is_missing("(22) The requested URL returned error: 404"));
+        assert!(is_missing("(22) The requested URL returned error: 404 Not Found"));
+        assert!(!is_missing("(22) The requested URL returned error: 403"));
+        assert!(!is_missing("(6) Could not resolve host: api.github.com"));
     }
 
     #[test]
