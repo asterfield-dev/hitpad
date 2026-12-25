@@ -73,6 +73,7 @@ impl App {
     pub fn make_mini(&mut self, anchor: Option<Anchor>) -> Result<(), slint::PlatformError> {
         let window = shell::mini(ui::MiniWindow::new)?;
         window.set_corner(shell::MINI_CORNER);
+        window.set_edge(shell::MINI_EDGE);
         let list = PadList::default();
         let pads = window.global::<ui::Pads>();
         list.bind(&pads);

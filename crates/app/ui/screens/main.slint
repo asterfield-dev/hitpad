@@ -223,6 +223,7 @@ export component ToastHost inherits VerticalLayout {
             leaving: toast.leaving;
             act => { Toasts.act(toast.id); }
             dismiss => { Toasts.dismiss(toast.id); }
+            held(on) => { Toasts.held(toast.id, on); }
         }
     }
 }

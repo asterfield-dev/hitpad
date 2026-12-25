@@ -14,6 +14,9 @@ use crate::{ui, with};
 /// How long a card goes out of sight, a little more than its motion in the window.
 const LEAVE: Duration = Duration::from_millis(200);
 
+/// How long a message stays after the pointer has left it.
+const LINGER: Duration = Duration::from_secs(2);
+
 /// A person does not read more than three messages.
 const MAX: usize = 3;
 
@@ -39,6 +42,8 @@ pub struct ToastList {
 struct Meta {
     id: i32,
     until: Instant,
+    /// The pointer is over it: it waits.
+    held: bool,
     act: Option<Act>,
 }
 
@@ -48,6 +53,7 @@ impl App {
         toasts.set_items(self.toasts.items.clone().into());
         toasts.on_act(|id| with(move |a| a.toast_acted(id)));
         toasts.on_dismiss(|id| with(move |a| drop(a.toasts.take(id))));
+        toasts.on_held(|id, on| with(move |a| a.toasts.hold(id, on)));
     }
 
     pub fn toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString) {
@@ -87,7 +93,12 @@ impl App {
         let id = self.toasts.next_id;
         self.toasts.next_id += 1;
         let seconds = if act.is_some() || error { 7 } else { 4 };
-        self.toasts.meta.push(Meta { id, until: Instant::now() + Duration::from_secs(seconds), act });
+        self.toasts.meta.push(Meta {
+            id,
+            until: Instant::now() + Duration::from_secs(seconds),
+            held: false,
+            act,
+        });
         self.toasts.items.push(ui::Toast { id, text, action, error, leaving: false });
         self.wake_live();
     }
@@ -109,8 +120,16 @@ impl ToastList {
 
     pub fn expire(&mut self) {
         let now = Instant::now();
-        while let Some(id) = self.meta.iter().find(|m| m.until <= now).map(|m| m.id) {
+        while let Some(id) = self.meta.iter().find(|m| m.until <= now && !m.held).map(|m| m.id) {
             self.take(id);
+        }
+    }
+
+    /// Nobody can press a button that has just gone from under the pointer.
+    fn hold(&mut self, id: i32, on: bool) {
+        if let Some(meta) = self.meta.iter_mut().find(|m| m.id == id) {
+            meta.held = on;
+            meta.until = meta.until.max(Instant::now() + LINGER);
         }
     }
 
@@ -132,5 +151,33 @@ impl ToastList {
             }
         });
         Some(self.meta.remove(at))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::editor::tests::{Home, app};
+
+    #[test]
+    fn a_message_under_the_pointer_waits() {
+        let home = Home::new();
+        let mut a = app(&home);
+        a.toast(|_| "read me".into());
+        a.toast(|_| "gone".into());
+        let (read, now) = (a.toasts.meta[0].id, Instant::now());
+        a.toasts.hold(read, true);
+        for meta in &mut a.toasts.meta {
+            meta.until = now;
+        }
+        a.toasts.expire();
+        assert_eq!(a.toasts.meta.iter().map(|m| m.id).collect::<Vec<_>>(), [read]);
+        // The pointer has left: there is still a moment to come back.
+        a.toasts.hold(read, false);
+        a.toasts.expire();
+        assert!(!a.toasts.is_empty());
+        a.toasts.meta[0].until = now;
+        a.toasts.expire();
+        assert!(a.toasts.is_empty());
     }
 }

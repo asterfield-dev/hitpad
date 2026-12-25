@@ -116,6 +116,7 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
         on_trim_released "trim-released" ();
         on_fades_changed "fades-changed" ();
         on_edited "edited" ();
+        on_reset "reset" ();
         on_play_toggled "play" ();
         on_seek "seek" (at);
         on_cancel "cancel" ();
@@ -612,15 +613,15 @@ const CHECKS: &[Check] = &[
         stage.editor();
         for _ in 0..60 {
             stage.key(Key::Tab);
-            stage.key(" ");
-            // Close the list if the space opened it. The sheet itself only calls cancel.
+            stage.key(Key::Return);
+            // Close the list if Enter opened it. The sheet itself only calls cancel.
             stage.key(Key::Escape);
         }
         let calls = log.take();
         for outside in ["add", "view", "mic", "stop-all", "search", "group-picked", "monitor-changed"] {
             assert!(!calls.contains(&outside.to_string()), "{outside}: {calls:?}");
         }
-        assert!(calls.iter().filter(|c| *c == "accept").count() >= 2, "Tab has not come round: {calls:?}");
+        assert!(calls.iter().filter(|c| *c == "reset").count() >= 2, "Tab has not come round: {calls:?}");
         assert!(!stage.ui.global::<Prefs>().get_open());
     }),
     ("settings: Esc closes them, also after another page", || {

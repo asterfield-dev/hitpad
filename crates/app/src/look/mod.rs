@@ -47,6 +47,7 @@ macro_rules! icons {
             stop get_stop set_stop,
             star get_star set_star,
             chevron_down get_chevron_down set_chevron_down,
+            chevron_up get_chevron_up set_chevron_up,
             chevron_right get_chevron_right set_chevron_right,
             check get_check set_check,
             warning get_warning set_warning,

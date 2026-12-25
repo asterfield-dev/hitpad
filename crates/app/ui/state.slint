@@ -249,6 +249,8 @@ export global Toasts {
     in property <[Toast]> items;
     callback act(id: int);
     callback dismiss(id: int);
+    // The pointer is over the message: it does not go while somebody reads it or reaches for it.
+    callback held(id: int, on: bool);
 }
 
 // Recording a shortcut. A field asks to start, Rust catches the physical keys.
