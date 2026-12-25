@@ -116,6 +116,10 @@ In OBS, a game or another call, choose the same microphone. Keep hitpad running:
 goes through it, so without it the others hear silence. On Windows only the sounds come from
 hitpad, and your voice is there without it too.
 
+Voice messages in Telegram for macOS do not follow the microphone chosen in its settings, that one is
+for calls. They record the input of the system: for them choose **Hitpad Microphone** in **System
+Settings → Sound → Input**, and your own microphone again when you close hitpad.
+
 If Windows does not take the effect, hitpad offers [VB-CABLE](https://vb-audio.com/Cable/), a free
 program by VB-Audio. Then the input device in Discord is **CABLE Output**.
 
