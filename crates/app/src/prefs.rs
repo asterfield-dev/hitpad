@@ -216,6 +216,7 @@ impl App {
                 p.set_autostart(autostart::is_enabled());
                 p.set_agents(skill::is_installed());
             }
+            Some(ui::SettingsPage::News) => p.set_news(crate::news::model()),
             None if self.hear_mix => {
                 // People forget to turn off hearing the mix, and then they hear themselves.
                 self.hear_mix = false;

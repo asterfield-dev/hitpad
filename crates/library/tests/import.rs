@@ -57,6 +57,19 @@ fn check_tone(label: &str, p: &Prepared, channels: u8, amplitude: f64) -> Result
     Ok(())
 }
 
+/// ffmpeg 9.1 writes a wrong encoder delay into an mp3 of a low rate, 47 in place of 576, and
+/// then starts 24 ms late itself. The delay of LAME is always the same, so put it there.
+fn mend_mp3_delay(path: &Path) {
+    let mut data = fs::read(path).unwrap();
+    // The delay is 12 bits, 21 bytes after the start of the name of the encoder in the tag.
+    let tag = data.windows(4).position(|w| w == b"Info" || w == b"Xing").unwrap();
+    let name = tag + data[tag..].windows(4).position(|w| w == b"Lavc" || w == b"LAME").unwrap();
+    let field = &mut data[name + 21..name + 23];
+    field[0] = (576 >> 4) as u8;
+    field[1] = (field[1] & 0x0f) | ((576 & 0x0f) << 4) as u8;
+    fs::write(path, data).unwrap();
+}
+
 #[test]
 fn formats() {
     if !has_ffmpeg() {
@@ -103,6 +116,9 @@ fn formats() {
         let src = dir.path(name);
         let source = tone(rate, 2.0, channels);
         ffmpeg(&[&["-f", "lavfi", "-i", source.as_str()], args].concat(), &src);
+        if name.ends_with(".mp3") {
+            mend_mp3_delay(&src);
+        }
         match import(&src, &dir) {
             Ok(p) => {
                 failures.extend(check_tone(name, &p, expected, 0.5).err());

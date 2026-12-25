@@ -49,7 +49,8 @@ static const struct Prop props[] = {
     { kAudioDevicePropertyAvailableNominalSampleRates, LIST, sizeof(AudioValueRange) }, { kAudioDevicePropertyIcon, STRING, 8 },
     { kAudioDevicePropertyIsHidden, FIXED, 4 }, { kAudioDevicePropertyPreferredChannelsForStereo, FIXED, 8 },
     { kAudioDevicePropertyPreferredChannelLayout, FIXED, offsetof(AudioChannelLayout, mChannelDescriptions) + 2 * sizeof(AudioChannelDescription) },
-    { kAudioDevicePropertyWantsControlsRestored, FIXED, 4 }, { kAudioDevicePropertyWantsStreamFormatsRestored, FIXED, 4 },
+    // WantsControlsRestored and WantsStreamFormatsRestored. The SDK of macOS 15 has no names for them.
+    { 'resc', FIXED, 4 }, { 'resf', FIXED, 4 },
     { kAudioDevicePropertyZeroTimeStampPeriod, FIXED, 4 }, { kAudioDevicePropertyClockAlgorithm, FIXED, 4 }, { kAudioDevicePropertyClockIsStable, FIXED, 4 },
     { kAudioStreamPropertyIsActive, FIXED, 4 }, { kAudioStreamPropertyDirection, FIXED, 4 }, { kAudioStreamPropertyTerminalType, FIXED, 4 },
     { kAudioStreamPropertyStartingChannel, FIXED, 4 }, { kAudioStreamPropertyVirtualFormat, FIXED, sizeof(AudioStreamBasicDescription) },

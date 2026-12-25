@@ -9,8 +9,8 @@ pre-releases are tagged on `dev` and stable versions on `main`.
 
 ## hitpad today
 
-There is no release yet and no `dev` branch. `.github/workflows/release.yml` follows the
-process below, but no tag has run it so far: the first one is also its test.
+`v0.1.0` is the first release. `UPDATE_KEY` is in the environment `release`, which takes only tags
+`v*` and waits for the owner to approve. The secrets for signing on macOS are not there yet.
 
 ## The changelog is the release notes
 

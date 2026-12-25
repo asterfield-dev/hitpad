@@ -67,7 +67,7 @@ export global Tr {
         if kind == 2 { return @tr("the installer did not finish"); }
         return detail;
     }
-    public pure function whats-new() -> string { return @tr("button, opens the page about a new version" => "What's new"); }
+    public pure function whats-new() -> string { return @tr("button, shows what a new version has brought" => "What's new"); }
     // i18n: A sound was deleted, {} is its name.
     public pure function sound-removed(name: string) -> string { return @tr("“{}” deleted", name); }
     // i18n: {} is the name of the group.

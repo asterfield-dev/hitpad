@@ -153,7 +153,7 @@ pub fn fill(ui: &AppWindow, list: Vec<Pad>) -> Data {
     prefs.set_data_dir("~/Library/Application Support/hitpad".into());
     prefs.set_data_mb(212.0);
     prefs.set_memory_mb(38.0);
-    prefs.set_version("0.1.0-alpha.1".into());
+    prefs.set_version(env!("CARGO_PKG_VERSION").into());
     ui.global::<Update>().set_checked(true);
     prefs.set_key_stop_all(hotkey("⌘⇧.", ""));
     prefs.set_key_mic(hotkey("⌘⇧M", ""));

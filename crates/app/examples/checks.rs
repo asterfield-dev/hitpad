@@ -652,7 +652,7 @@ const CHECKS: &[Check] = &[
         stage.key(Key::UpArrow);
         assert!(prefs.get_page() == SettingsPage::Devices, "the first page has nothing above it");
         stage.key(Key::End);
-        assert!(prefs.get_page() == SettingsPage::App);
+        assert!(prefs.get_page() == SettingsPage::News);
         // Back from the column is the last thing of the sheet, its cross.
         stage.key(Key::Backtab);
         stage.key(" ");

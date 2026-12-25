@@ -20,6 +20,7 @@ mod look;
 mod mac;
 mod mic;
 mod mini;
+mod news;
 mod pads;
 mod prefs;
 mod rings;

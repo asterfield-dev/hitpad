@@ -42,7 +42,7 @@ enum Page {
     Settings(SettingsPage),
 }
 
-const PAGES: [(&str, Page); 11] = [
+const PAGES: [(&str, Page); 12] = [
     ("main", Page::Main),
     ("editor", Page::Editor),
     ("mini", Page::Mini),
@@ -54,6 +54,7 @@ const PAGES: [(&str, Page); 11] = [
     ("hotkeys", Page::Settings(SettingsPage::Hotkeys)),
     ("look", Page::Settings(SettingsPage::Look)),
     ("app", Page::Settings(SettingsPage::App)),
+    ("news", Page::Settings(SettingsPage::News)),
 ];
 
 type Pixels = SharedPixelBuffer<Rgba8Pixel>;
@@ -328,6 +329,7 @@ impl App {
                         prefs.set_autostart(autostart::is_enabled());
                         prefs.set_agents(super::skill::is_installed());
                     }
+                    SettingsPage::News => prefs.set_news(crate::news::model()),
                     _ => {}
                 }
             }

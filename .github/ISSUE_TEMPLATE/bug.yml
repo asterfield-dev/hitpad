@@ -23,7 +23,7 @@ body:
     id: system
     attributes:
       label: System and version
-      description: For example "macOS 15.2, Apple Silicon, hitpad 0.1.0-alpha.1". On Linux also the desktop, X11 or Wayland, PipeWire or PulseAudio.
+      description: For example "macOS 15.2, Apple Silicon, hitpad 0.1.0". On Linux also the desktop, X11 or Wayland, PipeWire or PulseAudio.
     validations:
       required: true
   - type: textarea

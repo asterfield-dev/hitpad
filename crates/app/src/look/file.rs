@@ -32,7 +32,7 @@ pub const PARTS: [&str; 15] = [
 ];
 
 /// The global `Icons` in icons.slint.
-pub const ICONS: [&str; 33] = [
+pub const ICONS: [&str; 34] = [
     "search",
     "close",
     "plus",
@@ -61,6 +61,7 @@ pub const ICONS: [&str; 33] = [
     "keyboard",
     "palette",
     "app",
+    "news",
     "drop",
     "mini",
     "pin",

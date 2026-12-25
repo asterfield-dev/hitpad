@@ -72,7 +72,7 @@ made from it, and a field of the model that is not there fails a test.
 - `add` answers with the id and the name of each new sound, `hitpad sound` has the rest.
 - `play` answers `ok` when the sound has started. When nobody can hear it, `warnings` says why.
 - The pages of `shot`: `main`, `editor`, `mini`, `setup`, and those of the settings: `devices`,
-  `loudness`, `ducking`, `playback`, `hotkeys`, `look`, `app`.
+  `loudness`, `ducking`, `playback`, `hotkeys`, `look`, `app`, `news`.
 - `update` answers with `version`, `newest` and `update`: `none`, `available`, `installing`, or
   `by_hand` for a copy that cannot replace itself. Then `page` is where the files are. It takes the
   sounds out of a call for a moment, so an agent asks the person first.

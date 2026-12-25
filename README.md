@@ -4,7 +4,7 @@
 
 <p align="center">A free soundboard that plays through your microphone: in Discord, in games, on streams.<br/>No account, no telemetry, about 30 MB of memory in the tray.</p>
 
-<p align="center"><a href="https://github.com/asterfield-dev/hitpad/releases"><img src="docs/img/macos.svg" width="33.3%" alt="macOS 11 or later"></a><a href="https://github.com/asterfield-dev/hitpad/releases"><img src="docs/img/windows.svg" width="33.3%" alt="Windows 10 or later"></a><a href="https://github.com/asterfield-dev/hitpad/releases"><img src="docs/img/linux.svg" width="33.3%" alt="Linux with PipeWire or PulseAudio"></a></p>
+<p align="center"><a href="https://github.com/asterfield-dev/hitpad/releases/latest"><img src="docs/img/macos.svg" width="33.3%" alt="macOS 11 or later"></a><a href="https://github.com/asterfield-dev/hitpad/releases/latest"><img src="docs/img/windows.svg" width="33.3%" alt="Windows 10 or later"></a><a href="https://github.com/asterfield-dev/hitpad/releases/latest"><img src="docs/img/linux.svg" width="33.3%" alt="Linux with PipeWire or PulseAudio"></a></p>
 
 ## Install
 
@@ -23,11 +23,8 @@ irm https://raw.githubusercontent.com/asterfield-dev/hitpad/main/scripts/install
 Then open hitpad. Its first page finds your microphone and sets up the rest, and six sounds are ready
 to play. A Mac asks for your password once, for the virtual microphone.
 
-Rather take a file? They are in the [releases](https://github.com/asterfield-dev/hitpad/releases), and
+Rather take a file? They are in the [releases](https://github.com/asterfield-dev/hitpad/releases/latest), and
 [here](docs/install.md) is what your system will say about them.
-
-> [!NOTE]
-> The first release is not out yet. Until then, [build it](docs/building.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-dark.png">
@@ -87,6 +84,7 @@ Claude Code, Codex and others, and then you can just ask: "cut the silence off t
 </p>
 
 <p align="center">
+  <a href="https://github.com/asterfield-dev/hitpad/releases/latest"><img src="https://img.shields.io/github/v/release/asterfield-dev/hitpad?style=for-the-badge&label=release&labelColor=312B7F&color=443CB0" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-443CB0?style=for-the-badge&labelColor=312B7F" alt="license: Apache 2.0"></a>
   <a href="docs/building.md"><img src="https://img.shields.io/badge/rust-1.92-443CB0?style=for-the-badge&labelColor=312B7F&logo=rust&logoColor=white" alt="rust 1.92"></a>
   <a href="docs/translating.md"><img src="https://img.shields.io/badge/languages-16-443CB0?style=for-the-badge&labelColor=312B7F" alt="16 languages"></a>

@@ -11,11 +11,13 @@ cd "$(dirname "$0")/.."
 if command -v cygpath >/dev/null; then
     win() { "$@"; }
     unix() { cygpath -u "$1"; }
+    native() { cygpath -m "$1"; }
     # Otherwise Git Bash takes the /S and /v switches for paths.
     export MSYS_NO_PATHCONV=1
 else
     win() { wine "$@"; }
     unix() { winepath -u "$1"; }
+    native() { echo "$1"; }
 fi
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
@@ -51,7 +53,8 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Portable version"
-unzip -q "${zip[0]}" -d "$tmp"
+# Git Bash has no unzip. Python is here anyway: bundle-windows.sh needs it.
+"$(command -v python3 || command -v python)" -m zipfile -e "${zip[0]}" "$(native "$tmp")"
 exe=$tmp/hitpad/hitpad.exe
 ! grep -aqiE 'vcruntime140|msvcp140|libgcc_s|libstdc|libwinpthread' "$exe" || fail "the program needs DLLs it does not bring"
 win "$exe" --hidden &
