@@ -20,18 +20,18 @@ hitpad-dsp.workspace = true
 
 # The same version as in winit and global-hotkey, so nothing new gets built.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-x11rb = { version = "0.13.2", default-features = false, features = ["xkb"] }
+x11rb = { version = "0.14.0", default-features = false, features = ["xkb"] }
 
 [dev-dependencies]
 hitpad-dsp.workspace = true
 
 # The tests press keys with it.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dev-dependencies]
-x11rb = { version = "0.13.2", default-features = false, features = ["xkb", "xtest"] }
+x11rb = { version = "0.14.0", default-features = false, features = ["xkb", "xtest"] }
 
 # The same version as in cpal: a second copy of `windows` in the build is not needed.
 [target.'cfg(windows)'.dependencies.windows]
-version = "0.62"
+version = "0.101"
 features = [
     "Win32_Devices_FunctionDiscovery",
     "Win32_Foundation",
