@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """hitpad starter sounds, cut from CC0 recordings.
 
-    python3 scripts/sounds.py --originals DIR   # all six into assets/starter/*.opus
-    python3 scripts/sounds.py croak airhorn     # only the named ones
-    python3 scripts/sounds.py --wav DIR         # also uncompressed WAV for analysis
+    python3 scripts/sounds.py --originals DIR                 # all six into assets/starter/*.opus
+    python3 scripts/sounds.py --originals DIR croak airhorn   # only the named ones
+    python3 scripts/sounds.py --originals DIR --wav OUT       # also uncompressed WAV for analysis
 
 Needs numpy and ffmpeg with libopus. The recordings are not in the repository: RECORDINGS says
 where each one comes from. Freesound gives an original only to people who are signed in. Put the
