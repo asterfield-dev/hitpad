@@ -128,8 +128,8 @@ A mistake here is a click in somebody's call.
 
 - Other agents may work in the same checkout. Stage files by name; never `git add -A` or
   `git add .`.
-- Commit messages and pull request descriptions carry only a `Co-Authored-By` line for
-  attribution. No session links.
+- Commit messages and pull request descriptions do not name the agent or the model that helped:
+  no `Co-Authored-By`, no session links.
 
 ## Verification
 
