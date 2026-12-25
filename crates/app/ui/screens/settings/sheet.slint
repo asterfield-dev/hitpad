@@ -11,6 +11,7 @@ import { PlaybackPage } from "playback.slint";
 import { HotkeysPage } from "hotkeys.slint";
 import { LookPage } from "look.slint";
 import { AppPage } from "app.slint";
+import { NewsPage } from "news.slint";
 
 struct Tab { page: SettingsPage, title: string, icon: string }
 
@@ -108,10 +109,13 @@ export component SettingsSheet inherits Sheet {
         { page: SettingsPage.hotkeys, title: @tr("settings page" => "Hotkeys"), icon: Icons.keyboard },
         { page: SettingsPage.look, title: @tr("settings page" => "Look"), icon: Icons.palette },
         { page: SettingsPage.app, title: @tr("settings page" => "App"), icon: Icons.app },
+        // i18n: The list of what each version has brought.
+        { page: SettingsPage.news, title: @tr("settings page" => "What's new"), icon: Icons.news },
     ];
     property <int> current: Prefs.page == SettingsPage.devices ? 0 : Prefs.page == SettingsPage.loudness ? 1
         : Prefs.page == SettingsPage.ducking ? 2 : Prefs.page == SettingsPage.playback ? 3
-        : Prefs.page == SettingsPage.hotkeys ? 4 : Prefs.page == SettingsPage.look ? 5 : 6;
+        : Prefs.page == SettingsPage.hotkeys ? 4 : Prefs.page == SettingsPage.look ? 5
+        : Prefs.page == SettingsPage.app ? 6 : 7;
 
     function close() {
         Prefs.open = false;
@@ -165,7 +169,7 @@ export component SettingsSheet inherits Sheet {
         x: Theme.edge;
         y: Chrome.header;
         width: root.left;
-        // Seven rows of the usual height just fit the lowest window; higher ones of a theme give way.
+        // Seven rows of the usual height would just fit the lowest window; higher ones of a theme give way.
         line: min(Theme.bar, Theme.snap((root.height - Chrome.header - Theme.edge + Theme.gap) / root.tabs.length - Theme.gap));
         tabs: root.tabs;
         current: root.current;
@@ -196,6 +200,7 @@ export component SettingsSheet inherits Sheet {
             if Prefs.page == SettingsPage.hotkeys: Arrive { dy: root.from; span: Theme.m; HotkeysPage { } }
             if Prefs.page == SettingsPage.look: Arrive { dy: root.from; span: Theme.m; LookPage { } }
             if Prefs.page == SettingsPage.app: Arrive { dy: root.from; span: Theme.m; AppPage { } }
+            if Prefs.page == SettingsPage.news: Arrive { dy: root.from; span: Theme.m; NewsPage { } }
         }
     }
 

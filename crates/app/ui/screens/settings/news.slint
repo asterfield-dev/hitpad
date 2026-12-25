@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Theme, Display, Hint, Row, Section } from "../../kit/kit.slint";
+import { Prefs } from "../../state.slint";
+
+// CHANGELOG.md of this very version, in English as it is written: it needs no network.
+export component NewsPage inherits VerticalLayout {
+    // Between two versions there is more room than between two sections.
+    spacing: 2 * Theme.group;
+    for release in Prefs.news: VerticalLayout {
+        spacing: Theme.group;
+        VerticalLayout {
+            spacing: Theme.near;
+            HorizontalLayout {
+                spacing: Theme.near;
+                Display { text: release.version; horizontal-stretch: 0; }
+                Hint { text: release.date; vertical-alignment: center; horizontal-stretch: 1; }
+            }
+            if release.lead != "": Hint { text: release.lead; }
+        }
+        for part in release.parts: Section {
+            title: part.title;
+            for item in part.items: Row { title: item.title; hint: item.text; }
+        }
+    }
+}

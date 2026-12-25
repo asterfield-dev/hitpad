@@ -388,7 +388,7 @@ impl App {
     pub fn tell_updated(&mut self) {
         if std::mem::take(&mut self.update.fresh) {
             let version = Version::current();
-            self.toast_link(|tr| tr.invoke_updated(version.to_string().into()), update::page(version));
+            self.toast_news(|tr| tr.invoke_updated(version.to_string().into()));
         }
     }
 

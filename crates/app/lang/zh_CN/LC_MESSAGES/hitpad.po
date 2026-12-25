@@ -1197,6 +1197,12 @@ msgctxt "settings page"
 msgid "App"
 msgstr "应用"
 
+#. The list of what each version has brought.
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "What's new"
+msgstr "新功能"
+
 #: screens/setup.slint
 msgid "A program is already listening"
 msgstr "已经有应用在收听这个麦克风"
@@ -1357,7 +1363,7 @@ msgid "the installer did not finish"
 msgstr "安装中断"
 
 #: strings.slint
-msgctxt "button, opens the page about a new version"
+msgctxt "button, shows what a new version has brought"
 msgid "What's new"
 msgstr "新功能"
 

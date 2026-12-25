@@ -1197,6 +1197,12 @@ msgctxt "settings page"
 msgid "App"
 msgstr "Uygulama"
 
+#. The list of what each version has brought.
+#: screens/settings/sheet.slint
+msgctxt "settings page"
+msgid "What's new"
+msgstr "Yenilikler"
+
 #: screens/setup.slint
 msgid "A program is already listening"
 msgstr "Mikrofon zaten kullanımda"
@@ -1357,7 +1363,7 @@ msgid "the installer did not finish"
 msgstr "yükleme yarıda kaldı"
 
 #: strings.slint
-msgctxt "button, opens the page about a new version"
+msgctxt "button, shows what a new version has brought"
 msgid "What's new"
 msgstr "Yenilikler"
 

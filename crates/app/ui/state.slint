@@ -354,7 +354,13 @@ export global Editor {
     callback accept-all();
 }
 
-export enum SettingsPage { devices, loudness, ducking, playback, hotkeys, look, app }
+export enum SettingsPage { devices, loudness, ducking, playback, hotkeys, look, app, news }
+
+// CHANGELOG.md, as the page "What's new" shows it.
+export struct NewsItem { title: string, text: string }
+// "Added", "Fixed" and so on.
+export struct NewsPart { title: string, items: [NewsItem] }
+export struct NewsRelease { version: string, date: string, lead: string, parts: [NewsPart] }
 
 export enum DriverState { missing, installing, ready, restart, unsupported }
 
@@ -490,6 +496,8 @@ export global Prefs {
     in property <float> data-mb;
     in property <float> memory-mb;
     in property <string> version;
+    // The newest first. Empty until the page is opened.
+    in property <[NewsRelease]> news;
     // The AI agents have the skill of this version.
     in property <bool> agents;
     callback open-data-dir();

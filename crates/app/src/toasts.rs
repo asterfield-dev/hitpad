@@ -25,8 +25,8 @@ pub enum Act {
         at: usize,
         members: Vec<SoundId>,
     },
-    /// "What's new": a page in the browser.
-    Page(String),
+    /// "What's new": a page of the settings.
+    News,
 }
 
 #[derive(Default)]
@@ -63,8 +63,8 @@ impl App {
     }
 
     /// About a new version, with the page that tells what is in it.
-    pub fn toast_link(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, url: String) {
-        self.push_toast(text, Some(Act::Page(url)), false);
+    pub fn toast_news(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString) {
+        self.push_toast(text, Some(Act::News), false);
     }
 
     fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, act: Option<Act>, error: bool) {
@@ -77,7 +77,7 @@ impl App {
         }
         let action = match &act {
             Some(Act::Sound(_) | Act::Group { .. }) => tr.invoke_undo(),
-            Some(Act::Page(_)) => tr.invoke_whats_new(),
+            Some(Act::News) => tr.invoke_whats_new(),
             None => SharedString::default(),
         };
         while self.toasts.meta.len() >= MAX {
@@ -96,7 +96,7 @@ impl App {
         match self.toasts.take(id).and_then(|m| m.act) {
             Some(Act::Sound(trash)) => self.restore_sound(*trash),
             Some(Act::Group { group, at, members }) => self.restore_group(group, at, members),
-            Some(Act::Page(url)) => self.open_page(&url),
+            Some(Act::News) => self.open_prefs(ui::SettingsPage::News),
             None => {}
         }
     }

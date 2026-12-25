@@ -17,6 +17,12 @@ use std::path::PathBuf;
 
 slint::include_modules!();
 
+#[path = "../src/news.rs"]
+mod news;
+mod ui {
+    pub use crate::{NewsItem, NewsPart, NewsRelease};
+}
+
 thread_local!(static OUT: RefCell<PathBuf> = const { RefCell::new(PathBuf::new()) });
 
 fn png(name: &str) -> PathBuf {
@@ -625,6 +631,12 @@ const SCENES: &[Scene] = &[
         film(name, &stage, |stage| click_now(stage, 440.0, 212.0));
     }),
     ("settings-app", |name| settings(name, SettingsPage::App, NORMAL)),
+    ("settings-news", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Prefs>().set_news(news::model());
+        stage.settings(SettingsPage::News);
+        stage.save(&png(name));
+    }),
     ("settings-app-update", |name| {
         let stage = full(SMALL);
         update(&stage.ui, UpdateStage::Found, "");
