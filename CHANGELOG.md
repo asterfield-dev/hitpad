@@ -14,6 +14,24 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ## Unreleased
 
+### Added
+
+- **Several sounds at once.** Hold Shift, press the tiles you want, and they start together when you let go.
+- **Sounds in your own order.** Take a tile by the handle in its upper right corner and put it between two others, or into a group in the header. A press anywhere else on the tile still plays at once.
+- **A new key right on the tile.** Press the key shown on it, then the new one.
+- **Unbind the others.** When a hotkey is used more than once, one press leaves it only to the sound or action you are looking at, and Undo gives it back.
+- **Fades by wheel and by mouse.** Roll the wheel over the number or pull it to the side. A click is still for typing.
+
+### Changed
+
+- **Space always plays in the editor of a sound**, whatever you pressed last. Only in the name it is still a space.
+- **A message at the bottom waits** while the pointer is over it.
+
+### Fixed
+
+- **No more line around the mini panel** on macOS and Windows.
+- **The arrow of a row that opens** points down while it is closed and up while it is open.
+
 ## v0.1.0 - 2026-12-25
 
 The first release. Press a tile, and the people in your call hear the sound together with your voice.

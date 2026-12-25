@@ -108,8 +108,14 @@ All in `ui/kit`. Screens are put together from them and hold no colours or numbe
 - **Toggle**: a square knob in a rectangle, 36 × 20; on is solid.
 - **Meter**: bars of 4 px, 2 px apart.
 - **Field**, **drop-down**, **hotkey**: cells with a text; the one in focus has a 2 px edge of ink.
-- **Row** of the settings: a cell with a name, a second line and a control on the right.
-- **Notice**: a solid strip with one action. **Toast**: a solid cell at the bottom.
+  Under a hotkey that something else has too stands its name and a **link**, "Unbind the others".
+- **Number**: a field for typing after a click, and a handle before it: a pull to the right or up and
+  the wheel change it by a step. The wheel is for the number only when the pointer was moved onto it.
+  One that a scrolling page has brought under the pointer lets the page go on.
+- **Row** of the settings: a cell with a name, a second line and a control on the right. One that
+  opens has an arrow: down while it is closed, up while it is open.
+- **Notice**: a solid strip with one action. **Toast**: a solid cell at the bottom. It waits while the
+  pointer is over it, and two seconds more.
 
 ## Main screen (900 × 600, at least 640 × 420)
 
@@ -122,6 +128,17 @@ All in `ui/kit`. Screens are put together from them and hold no colours or numbe
   has "Play only to me", "Edit", "Add to favorites", "Move to group", "Show file", "Delete"; a
   deleted sound comes back with "Undo" in the toast. In the list a row is 44 px high and also
   shows the volume and the mode.
+- **With Shift** a press does not play but chooses: the tile gets an edge and a check mark in
+  solid. When Shift goes up, all that was chosen starts in the same moment. When the window loses
+  the keyboard first, nothing plays.
+- **To another place or group** a sound is carried by a handle, which comes into the upper right
+  corner of the tile under the pointer. Only by the handle: anywhere else a press plays at once and
+  cannot wait to see where the hand goes, and a mere click on the handle plays too. A bar of ink
+  shows the gap it would go to, an edge the group. "Favorites" adds it there, "All" takes it out of
+  the group shown. Esc gives it up. While a search is on there is no handle: found sounds have an
+  order of their own.
+- **A press on the key** of a tile asks for another one, right there. When something else has the
+  new one too, a toast says so and offers "Unbind the others".
 - **Bottom bar**: the microphone with its meter, the ducking with its depth, "Me", "Others",
   "Stop". "Stop" is solid while something plays and faint otherwise.
 - **Empty**: a field of dots, "Drop a sound or a video here" and "Add".
@@ -138,8 +155,8 @@ A sheet over the main screen, open at once while the file is still being prepare
   parts faint. The part that was played is a solid block, the bars in it take the colour of the
   field. The handles of the start and the end are blocks of ink. Two handles above draw the
   fades. A click plays from there, and a handle let go plays what it changed. Below: "Play"
-  (only you hear it; the space key), the time, "Remove silence" with what it did ("1.2 s of
-  silence removed"), "Reset".
+  (only you hear it; the space key, whatever was pressed last, but not while the name is typed),
+  the time, "Remove silence" with what it did ("1.2 s of silence removed"), "Reset".
 - **Left**: name, group, hotkey. **Right**: the volume from −24 to +12 dB, "Even out the
   volume" with "Was −9.3 LUFS, will be −18", the fades in ms, tied to the handles on the wave.
 - **Under both**, the whole width: what a second press does, with one line on what the chosen
@@ -196,7 +213,8 @@ Windows and Linux: the frame of the system. Windows 11 paints it in the colour o
 ## Mini panel
 
 Opens with a click on the tray icon, a hotkey, `hitpad mini` or the button in the window. 320 px
-wide, as high as it needs to be, up to 460. No frame, above other windows.
+wide, as high as it needs to be, up to 460. No frame and no line round it, above other windows: its
+shadow parts it from what is under it. Only on Linux, where there may be no shadow, it has a line.
 
 - **Header**: the group shown, a pin, the main window, a menu with the window, the settings and
   "Quit".
