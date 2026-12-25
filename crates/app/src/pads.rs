@@ -281,12 +281,20 @@ impl PadList {
             self.mark(row, Some(voice));
             let length = sound.end.saturating_sub(sound.start).max(1) as f32;
             let part = (voice.frame.saturating_sub(sound.start) as f32 / length).clamp(0.0, 1.0);
-            // Less than a pixel of a tile is not worth drawing.
-            if self.progress.row_data(row).is_some_and(|old| (old - part).abs() > 0.002) {
+            // Less than a pixel of a tile is not worth drawing, unless it is the last one.
+            let far = |old: f32| (old - part).abs() > 0.002 || part == 1.0 && old < 1.0;
+            if self.progress.row_data(row).is_some_and(far) {
                 self.progress.set_row_data(row, part);
             }
         }
         self.active = last.into_keys().collect();
+    }
+
+    /// Whether it plays and how full its tile is.
+    #[cfg(test)]
+    pub fn shown(&self, id: SoundId) -> (bool, f32) {
+        let row = self.rows[&id];
+        (self.items.row_data(row).unwrap().playing, self.progress.row_data(row).unwrap())
     }
 
     fn mark(&self, row: usize, voice: Option<&Playing>) {

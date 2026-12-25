@@ -31,6 +31,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 - **No more line around the mini panel** on macOS and Windows.
 - **The arrow of a row that opens** points down while it is closed and up while it is open.
+- **A tile fills to the very edge** when its sound ends. The last piece used to be missing, most of all on short sounds.
 
 ## v0.1.0 - 2026-12-25
 

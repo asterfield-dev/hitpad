@@ -430,6 +430,11 @@ impl App {
         }
     }
 
+    /// The sound of the open sheet, if this is the number it plays under.
+    pub fn draft_played(&self, id: u32) -> Option<&Sound> {
+        self.editing.draft.as_ref().filter(|_| id == PREVIEW).map(|draft| &draft.sound)
+    }
+
     pub fn show_draft_playing(&self, voices: &[Playing]) {
         let (Some(ui), Some(draft)) = (&self.ui, &self.editing.draft) else { return };
         let e = ui.global::<ui::Editor>();

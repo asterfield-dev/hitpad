@@ -78,7 +78,8 @@ no other number.
   exactly at the edge of the block. Tabs, groups, modes, themes and pages of the settings all
   choose this way.
 - **A playing tile fills** from left to right with a solid block, and its text turns the same
-  way. When the sound ends or stops, the block goes in `xs`.
+  way. When the sound ends, the block comes to the very edge and then goes in `xs`. When somebody
+  stops it, the block goes from where it was. The wave in the editor does the same.
 - **A number rolls** digit by digit in `m`: percents, decibels, durations in the editor.
 - **Cells rise** when a list appears or changes: 6 px up and from transparent in `s`, each 12 ms
   after the one before, none later than 72 ms.

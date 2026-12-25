@@ -353,6 +353,23 @@ const CHECKS: &[Check] = &[
         stage.click(300.0, 90.0);
         assert_eq!(log.take(), ["capture sound:1", "capture-cancel", "down 2", "up 2"]);
     }),
+    ("tile at the end of its sound: full to the edge, and then it fades", || {
+        let (stage, _log) = stage();
+        let (left, right) = (|| stage.pixel(20.0, 100.0), || stage.pixel(184.0, 100.0));
+        let empty = right();
+        stage.play(0, 0.9, |_| {});
+        stage.wait(100);
+        let solid = left();
+        assert!(right() == empty && solid != empty);
+        stage.data.progress.set_row_data(0, 1.0);
+        stage.step(33);
+        assert_eq!(right(), solid, "the last piece");
+        stage.play(0, 0.0, |pad| pad.playing = false);
+        stage.step(33);
+        assert!(right() == left() && right() != empty, "all of it fades, and not only a part");
+        stage.wait(300);
+        assert_eq!((left(), right()), (empty, empty));
+    }),
     ("tile by the keyboard: Enter holds, the repeat of the key does nothing", || {
         let (stage, log) = stage();
         stage.key(Key::DownArrow);
