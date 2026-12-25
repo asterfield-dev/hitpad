@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Theme, Fmt, Section, Row } from "../../kit/kit.slint";
+import { Theme, Fmt, Fold, Section, Row } from "../../kit/kit.slint";
 import { Prefs } from "../../state.slint";
 import { Columns, SliderRow, SwitchRow } from "parts.slint";
 import { Card, Cards } from "cards.slint";
@@ -47,77 +47,82 @@ export component DuckingPage inherits VerticalLayout {
             enabled: Prefs.duck;
             checked <=> Prefs.duck-monitor;
         }
-        Row {
-            title: @tr("Fine tuning");
-            // i18n: Depth in dB, then attack / hold / release.
-            hint: @tr("{0}, {1} / {2} / {3} ms", Fmt.db(-Prefs.duck-depth-db),
-                round(Prefs.duck-attack-ms), round(Prefs.duck-hold-ms), round(Prefs.duck-release-ms));
-            pressable: true;
-            expanded: root.details;
-            clicked => { root.details = !root.details; }
-        }
-        if root.details: VerticalLayout {
-            spacing: Theme.gap;
-            SliderRow {
-                title: @tr("ducking" => "Depth");
-                hint: @tr("How much quieter the sounds get");
-                enabled: Prefs.duck;
-                value <=> Prefs.duck-depth-db;
-                minimum: 0;
-                maximum: 40;
-                step: 1;
-                initial: Prefs.duck-presets[1].depth-db;
-                shown: -Prefs.duck-depth-db;
-                unit: @tr("unit" => "dB");
+        VerticalLayout {
+            Row {
+                title: @tr("Fine tuning");
+                // i18n: Depth in dB, then attack / hold / release.
+                hint: @tr("{0}, {1} / {2} / {3} ms", Fmt.db(-Prefs.duck-depth-db),
+                    round(Prefs.duck-attack-ms), round(Prefs.duck-hold-ms), round(Prefs.duck-release-ms));
+                pressable: true;
+                expanded: root.details;
+                clicked => { root.details = !root.details; }
             }
-            SliderRow {
-                title: @tr("ducking" => "Sensitivity");
-                // i18n: Hint under the Sensitivity slider.
-                hint: @tr("The higher, the quieter a voice can be");
-                enabled: Prefs.duck;
-                value <=> Prefs.duck-sensitivity;
-                minimum: 0;
-                maximum: 1;
-                step: 0.01;
-                initial: 0.5;
-                shown: Prefs.duck-sensitivity * 100;
-            }
-            SliderRow {
-                // i18n: How fast sounds go quiet when the voice starts.
-                title: @tr("ducking" => "Attack");
-                hint: @tr("How fast the sounds go down");
-                enabled: Prefs.duck;
-                value <=> Prefs.duck-attack-ms;
-                minimum: 5;
-                maximum: 500;
-                step: 5;
-                initial: Prefs.duck-presets[1].attack-ms;
-                unit: @tr("unit, milliseconds" => "ms");
-            }
-            SliderRow {
-                title: @tr("ducking" => "Hold");
-                // i18n: They: the sounds. A pause between words.
-                hint: @tr("How long they stay quiet in a pause");
-                enabled: Prefs.duck;
-                value <=> Prefs.duck-hold-ms;
-                minimum: 0;
-                maximum: 2000;
-                step: 10;
-                initial: Prefs.duck-presets[1].hold-ms;
-                unit: @tr("unit, milliseconds" => "ms");
-            }
-            SliderRow {
-                // i18n: How fast sounds come back after the voice.
-                title: @tr("ducking" => "Release");
-                // i18n: They: the sounds. How fast their volume returns.
-                hint: @tr("How fast they come back");
-                enabled: Prefs.duck;
-                value <=> Prefs.duck-release-ms;
-                minimum: 50;
-                maximum: 3000;
-                step: 10;
-                initial: Prefs.duck-presets[1].release-ms;
-                unit: @tr("unit, milliseconds" => "ms");
+            fold := Fold {
+                open: root.details;
+                if fold.there: VerticalLayout {
+                    spacing: Theme.gap;
+                    SliderRow {
+                        title: @tr("ducking" => "Depth");
+                        hint: @tr("How much quieter the sounds get");
+                        enabled: Prefs.duck;
+                        value <=> Prefs.duck-depth-db;
+                        minimum: 0;
+                        maximum: 40;
+                        step: 1;
+                        initial: Prefs.duck-presets[1].depth-db;
+                        shown: -Prefs.duck-depth-db;
+                        unit: @tr("unit" => "dB");
+                    }
+                    SliderRow {
+                        title: @tr("ducking" => "Sensitivity");
+                        // i18n: Hint under the Sensitivity slider.
+                        hint: @tr("The higher, the quieter a voice can be");
+                        enabled: Prefs.duck;
+                        value <=> Prefs.duck-sensitivity;
+                        minimum: 0;
+                        maximum: 1;
+                        step: 0.01;
+                        initial: 0.5;
+                        shown: Prefs.duck-sensitivity * 100;
+                    }
+                    SliderRow {
+                        // i18n: How fast sounds go quiet when the voice starts.
+                        title: @tr("ducking" => "Attack");
+                        hint: @tr("How fast the sounds go down");
+                        enabled: Prefs.duck;
+                        value <=> Prefs.duck-attack-ms;
+                        minimum: 5;
+                        maximum: 500;
+                        step: 5;
+                        initial: Prefs.duck-presets[1].attack-ms;
+                        unit: @tr("unit, milliseconds" => "ms");
+                    }
+                    SliderRow {
+                        title: @tr("ducking" => "Hold");
+                        // i18n: They: the sounds. A pause between words.
+                        hint: @tr("How long they stay quiet in a pause");
+                        enabled: Prefs.duck;
+                        value <=> Prefs.duck-hold-ms;
+                        minimum: 0;
+                        maximum: 2000;
+                        step: 10;
+                        initial: Prefs.duck-presets[1].hold-ms;
+                        unit: @tr("unit, milliseconds" => "ms");
+                    }
+                    SliderRow {
+                        // i18n: How fast sounds come back after the voice.
+                        title: @tr("ducking" => "Release");
+                        // i18n: They: the sounds. How fast their volume returns.
+                        hint: @tr("How fast they come back");
+                        enabled: Prefs.duck;
+                        value <=> Prefs.duck-release-ms;
+                        minimum: 50;
+                        maximum: 3000;
+                        step: 10;
+                        initial: Prefs.duck-presets[1].release-ms;
+                        unit: @tr("unit, milliseconds" => "ms");
+                    }
+                }
             }
         }
     }

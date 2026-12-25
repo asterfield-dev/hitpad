@@ -934,6 +934,43 @@ const CHECKS: &[Check] = &[
         assert_eq!(prefs.get_output(), 1);
         assert_eq!(log.take(), [""; 0]);
     }),
+    ("settings: the details of a row unfold and fold", || {
+        let (stage, _log) = stage();
+        let prefs = stage.ui.global::<Prefs>();
+        stage.settings(SettingsPage::Ducking);
+        let press = |x, y| {
+            let (position, button) = (point(x, y), PointerEventButton::Left);
+            stage.send(WindowEvent::PointerMoved { position });
+            stage.send(WindowEvent::PointerPressed { position, button });
+            stage.send(WindowEvent::PointerReleased { position, button });
+        };
+        // The row, and the depth that comes right under it.
+        let (row, depth) = ((500.0, 501.0), (800.0, 551.0));
+        let usual = prefs.get_duck_depth_db();
+        press(row.0, row.1);
+        stage.step(0);
+        press(depth.0, depth.1);
+        stage.wait(300);
+        assert_eq!(prefs.get_duck_depth_db(), usual, "the details came without motion");
+        assert_eq!(stage.step(16), 0, "unfolded details stand still");
+        stage.click(depth.0, depth.1);
+        assert!(prefs.get_duck_depth_db() > usual);
+
+        // At the end of the page the row stands higher. Folded, the page is short again and comes back.
+        prefs.set_duck_depth_db(usual);
+        let position = point(row.0, row.1);
+        stage.send(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -2000.0 });
+        stage.wait(300);
+        stage.click(row.0, 314.0);
+        stage.wait(100);
+        assert_eq!(stage.step(16), 0, "no frames at rest");
+        stage.click(depth.0, depth.1);
+        assert_eq!(prefs.get_duck_depth_db(), usual, "folded details are not pressed");
+        stage.click(row.0, row.1);
+        stage.wait(100);
+        stage.click(depth.0, depth.1);
+        assert!(prefs.get_duck_depth_db() > usual, "the row is not in its place");
+    }),
     ("first setup from the settings: it takes the keyboard", || {
         let (stage, log) = stage();
         let weak = stage.ui.as_weak();

@@ -16,7 +16,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ### Changed
 
-- **Lists show whole names.** A list of devices grows as wide as its longest name, opens and closes in motion, and starts at the chosen row.
+- **Lists show whole names.** A list of devices grows as wide as its longest name, opens and closes in motion, and starts at the chosen row. Fine tuning of the ducking unfolds the same way.
 
 ## v0.1.0 - 2026-12-25
 

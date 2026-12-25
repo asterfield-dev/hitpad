@@ -628,6 +628,17 @@ const SCENES: &[Scene] = &[
         stage.click(500.0, 501.0);
         stage.save(&png(name));
     }),
+    ("film-details-open", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
+    ("film-details-close", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        stage.click(500.0, 501.0);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
     ("settings-playback", |name| settings(name, SettingsPage::Playback, NORMAL)),
     ("settings-hotkeys", |name| settings(name, SettingsPage::Hotkeys, NORMAL)),
     ("settings-look", |name| settings(name, SettingsPage::Look, NORMAL)),
