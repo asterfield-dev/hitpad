@@ -72,6 +72,7 @@ msgid "Clear"
 msgstr "クリア"
 
 #: kit/hotkey.slint
+#: screens/pads.slint
 msgid "Press the keys…"
 msgstr "キーを入力…"
 
@@ -90,8 +91,16 @@ msgstr "キャンセル"
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
+#: strings.slint
 msgid "Also used by “{}”"
 msgstr "「{}」と重複しています"
+
+#. Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Unbind the others"
+msgstr "ほかの割り当てを解除"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
@@ -539,6 +548,14 @@ msgstr "ファイルの場所を開く"
 msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "削除"
+
+#: screens/pads.slint
+msgid "Change the hotkey"
+msgstr "ショートカットキーを変更"
+
+#: screens/pads.slint
+msgid "Drag to another place or group"
+msgstr "ドラッグして場所やグループを変更"
 
 #: screens/settings/app.slint
 msgid "Looking for a new version…"
@@ -1528,6 +1545,11 @@ msgstr "hitpadが仮想マイク「Hitpad Microphone」をアンインストー�
 #: strings.slint
 msgid "{} is taken by another app"
 msgstr "{}は別のアプリが使っています"
+
+#. The hotkey was taken away from all other sounds and actions. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "Nothing else uses {} now"
+msgstr "{}はほかでは使われなくなりました"
 
 #. Names given to the six sounds hitpad can add at the start.
 #: strings.slint

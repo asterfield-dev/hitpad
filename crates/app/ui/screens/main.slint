@@ -4,6 +4,7 @@ import { Banner, BannerKind, Dots, MicSetup, Pads, Parts, Prefs, Setup, Toasts, 
 import { TopBar } from "topbar.slint";
 import { BottomBar } from "bottombar.slint";
 import { PadsView } from "pads.slint";
+import { Carry, CarryCard } from "carry.slint";
 import { News } from "settings/app.slint";
 import { Way } from "settings/devices.slint";
 
@@ -199,11 +200,13 @@ export component MainScreen inherits Rectangle {
             clip: true;
             pads := PadsView {
                 leave-up => { top.focus-search(); }
+                closed => { root.closed(); }
             }
             if Pads.items.length == 0: Empty { }
         }
         bar := BottomBar { room: root.room; }
     }
+    if Carry.id >= 0: CarryCard { parent-at: root.absolute-position; }
 }
 
 export component ToastHost inherits VerticalLayout {

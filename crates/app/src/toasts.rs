@@ -6,9 +6,11 @@ use std::time::{Duration, Instant};
 
 use hitpad_library::Trash;
 use hitpad_library::model::{Group, SoundId};
+use hitpad_platform::hotkeys::Action;
 use slint::{ComponentHandle, Model, SharedString, Timer, VecModel};
 
 use crate::app::App;
+use crate::keys::Target;
 use crate::{ui, with};
 
 /// How long a card goes out of sight, a little more than its motion in the window.
@@ -28,6 +30,10 @@ pub enum Act {
         at: usize,
         members: Vec<SoundId>,
     },
+    /// "Undo" for hotkeys taken away: whose they were.
+    Keys(Vec<(Action, String)>),
+    /// "Unbind the others": this sound keeps its hotkey.
+    Unbind(SoundId),
     /// "What's new": a page of the settings.
     News,
 }
@@ -73,6 +79,11 @@ impl App {
         self.push_toast(text, Some(Act::News), false);
     }
 
+    /// Something was done that a button of the message can take further.
+    pub fn toast_act(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, act: Act) {
+        self.push_toast(text, Some(act), false);
+    }
+
     fn push_toast(&mut self, text: impl FnOnce(&ui::Tr) -> SharedString, act: Option<Act>, error: bool) {
         // No window: nowhere to show it, and we do not bother the tray with small things.
         let Some(window) = &self.ui else { return };
@@ -82,7 +93,8 @@ impl App {
             return;
         }
         let action = match &act {
-            Some(Act::Sound(_) | Act::Group { .. }) => tr.invoke_undo(),
+            Some(Act::Sound(_) | Act::Group { .. } | Act::Keys(_)) => tr.invoke_undo(),
+            Some(Act::Unbind(_)) => tr.invoke_unbind_others(),
             Some(Act::News) => tr.invoke_whats_new(),
             None => SharedString::default(),
         };
@@ -107,6 +119,8 @@ impl App {
         match self.toasts.take(id).and_then(|m| m.act) {
             Some(Act::Sound(trash)) => self.restore_sound(*trash),
             Some(Act::Group { group, at, members }) => self.restore_group(group, at, members),
+            Some(Act::Keys(list)) => self.rebind(list),
+            Some(Act::Unbind(id)) => self.unbind_others(Target::Sound(id)),
             Some(Act::News) => self.open_prefs(ui::SettingsPage::News),
             None => {}
         }

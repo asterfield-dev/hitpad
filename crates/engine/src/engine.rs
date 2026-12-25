@@ -80,6 +80,12 @@ impl Engine {
         let _ = self.deck.send(deck::Msg::Press(Box::new(voice), press));
     }
 
+    /// Starts several sounds in the same moment. One that plays already starts over.
+    pub fn together(&self, voices: Vec<Voice>) {
+        let _ = self.control.send(control::Msg::Wake);
+        let _ = self.deck.send(deck::Msg::Together(voices));
+    }
+
     /// Changes volume, fades, trim and looping of the voices with the same `id` and
     /// `route`.
     pub fn update(&self, voice: Voice) {

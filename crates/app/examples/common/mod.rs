@@ -81,6 +81,7 @@ pub fn pad(id: i32, name: &str, seconds: f32, hotkey: &str) -> Pad {
         playing: false,
         paused: false,
         preview: false,
+        picked: false,
     }
 }
 

@@ -65,6 +65,7 @@ macro_rules! icons {
             app get_app set_app,
             drop get_drop set_drop,
             mini get_mini set_mini,
+            grip get_grip set_grip,
             pin get_pin set_pin,
             expand get_expand set_expand,
             more get_more set_more,

@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+// A sound on its way to another place or to a group. The tile it was taken from, the groups in the
+// header and the card at the pointer are far from each other, so what they share is here.
+import { Theme, Display } from "../kit/kit.slint";
+
+export global Carry {
+    // Not a group: -1 and -2 are "All" and "Favorites", as in Pads.group.
+    out property <int> nowhere: -3;
+
+    // The sound that is carried, -1: none.
+    in-out property <int> id: -1;
+    in-out property <string> name;
+    in-out property <bool> favorite;
+    // The pointer, from the corner of the window.
+    in-out property <length> x;
+    in-out property <length> y;
+    // The group under the pointer that would take the sound.
+    in-out property <int> group: nowhere;
+
+    public pure function over(at: Point, width: length, height: length) -> bool {
+        return id >= 0 && x >= at.x && x < at.x + width && y >= at.y && y < at.y + height;
+    }
+    public function begin(sound: int, called: string, loved: bool) {
+        group = nowhere;
+        name = called;
+        favorite = loved;
+        id = sound;
+    }
+    public function end() {
+        id = -1;
+        group = nowhere;
+    }
+}
+
+// The name beside the pointer, where it hides neither the group nor the gap it points at.
+export component CarryCard inherits Rectangle {
+    x: Carry.x - self.parent-at.x + Theme.group;
+    y: Carry.y - self.parent-at.y + Theme.group;
+    width: min(word.preferred-width + 2 * Theme.tile-pad, 220px);
+    height: Theme.row;
+    border-radius: Theme.radius;
+    background: Theme.solid;
+    // Where the screen it lies on begins.
+    in property <Point> parent-at;
+    word := Display {
+        x: Theme.tile-pad;
+        width: root.width - 2 * Theme.tile-pad;
+        height: 100%;
+        text: Carry.name;
+        color: Theme.on-solid;
+        font-size: Theme.name-compact;
+        accessible-role: none;
+    }
+}

@@ -242,6 +242,27 @@ const SCENES: &[Scene] = &[
         stage.hover(300.0, 240.0);
         stage.save(&png(name));
     }),
+    // Three chosen with Shift, one of them plays from before.
+    ("main-picked", |name| {
+        let stage = full(NORMAL);
+        stage.play(1, 0.4, |_| {});
+        for row in [1, 2, 6] {
+            let mut pad = stage.data.pads.row_data(row).unwrap();
+            pad.picked = true;
+            stage.data.pads.set_row_data(row, pad);
+        }
+        stage.wait(200);
+        stage.save(&png(name));
+    }),
+    ("main-carry", |name| carried(name, false, (500.0, 185.0))),
+    ("main-carry-group", |name| carried(name, false, (330.0, 32.0))),
+    ("list-carry", |name| carried(name, true, (300.0, 200.0))),
+    ("main-key", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Hotkeys>().set_capturing("sound:1".into());
+        stage.hover(520.0, 143.0);
+        stage.save(&png(name));
+    }),
     ("main-focus", |name| {
         let stage = full(NORMAL);
         stage.key(Key::DownArrow);
@@ -925,6 +946,19 @@ const SCENES: &[Scene] = &[
         stage.save(&png(name));
     }),
 ];
+
+/// A sound taken by its handle and not let go.
+fn carried(name: &str, list: bool, to: (f32, f32)) {
+    let stage = full(NORMAL);
+    stage.ui.global::<Pads>().set_as_list(list);
+    stage.wait(300);
+    let (x, y) = if list { (830.0, 80.0) } else { (172.0, 74.0) };
+    stage.press(x, y, PointerEventButton::Left);
+    stage.hover(x - 20.0, y + 10.0);
+    stage.hover(to.0, to.1);
+    stage.wait(100);
+    stage.save(&png(name));
+}
 
 /// The longest notice: the list of sounds is restored, the previous file is set aside.
 fn banner_error(name: &str, size: (u32, u32)) {

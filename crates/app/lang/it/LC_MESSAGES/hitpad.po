@@ -72,6 +72,7 @@ msgid "Clear"
 msgstr "Cancella"
 
 #: kit/hotkey.slint
+#: screens/pads.slint
 msgid "Press the keys…"
 msgstr "Premi i tasti…"
 
@@ -90,8 +91,16 @@ msgstr "Annulla"
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
+#: strings.slint
 msgid "Also used by “{}”"
 msgstr "Usata anche da “{}”"
+
+#. Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Unbind the others"
+msgstr "Togli agli altri"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
@@ -539,6 +548,14 @@ msgstr "Mostra file"
 msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "Elimina"
+
+#: screens/pads.slint
+msgid "Change the hotkey"
+msgstr "Cambia scorciatoia"
+
+#: screens/pads.slint
+msgid "Drag to another place or group"
+msgstr "Trascina in un altro posto o gruppo"
 
 #: screens/settings/app.slint
 msgid "Looking for a new version…"
@@ -1530,6 +1547,11 @@ msgstr "hitpad sta rimuovendo il microfono virtuale Hitpad Microphone. L’audio
 #: strings.slint
 msgid "{} is taken by another app"
 msgstr "{} è già usata da un'altra app"
+
+#. The hotkey was taken away from all other sounds and actions. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "Nothing else uses {} now"
+msgstr "{} non è più usata altrove"
 
 #. Names given to the six sounds hitpad can add at the start.
 #: strings.slint
