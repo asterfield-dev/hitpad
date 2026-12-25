@@ -137,12 +137,11 @@ ever be true of either.
 
 ## hitpad today
 
-hitpad has no release yet. The line starts at `v0.1.0-alpha.1`.
+The line starts at `v0.1.0`, without a pre-release: a decision of the owner, and the changelog says so.
 
 ```text
-v0.1.0-alpha.N  works on the machines of the people who make it
-v0.1.0-beta.N   tried in real calls on macOS, Windows and Linux
 v0.1.0          the first public release
+v0.N.0-beta.N   tried in real calls on macOS, Windows and Linux
 v1.0.0          the first stable contract
 ```
 

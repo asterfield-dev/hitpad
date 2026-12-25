@@ -103,7 +103,7 @@ A mistake here is a click in somebody's call.
 
 - Work on `dev`. Pre-releases (`-alpha.N`, `-beta.N`, `-rc.N`) are tagged on `dev`; stable
   versions are tagged on `main`, on the merge commit from `dev`.
-- Follow `docs/versioning.md`. The line starts at `v0.1.0-alpha.1`.
+- Follow `docs/versioning.md`. The line starts at `v0.1.0`.
 - Treat the surface listed there under "Breaking-sensitive surface" as breaking before
   `v1.0.0` too.
 - The first part of `docs/versioning.md` and of `docs/releases.md` is the same text in every

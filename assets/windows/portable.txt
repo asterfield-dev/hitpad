@@ -7,12 +7,3 @@ After moving, turn on "Start at login" in the settings again.
 To update, close hitpad and replace hitpad.exe and hitpad.com.
 
 Without the hitpad-data folder hitpad stores its data in %APPDATA%\hitpad.
-
-
-Пока эта папка лежит рядом с hitpad.exe, звуки и настройки хранятся в ней.
-Переносить можно всю папку hitpad целиком: на флешку или на другой компьютер.
-После переноса включите «Запускать при входе» в настройках заново.
-
-Обновление: закройте hitpad и замените hitpad.exe и hitpad.com.
-
-Без папки hitpad-data программа хранит данные в %APPDATA%\hitpad.
