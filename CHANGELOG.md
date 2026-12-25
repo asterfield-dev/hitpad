@@ -14,6 +14,10 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ## Unreleased
 
+### Changed
+
+- **Lists show whole names.** A list of devices grows as wide as its longest name, opens and closes in motion, and starts at the chosen row.
+
 ## v0.1.0 - 2026-12-25
 
 The first release. Press a tile, and the people in your call hear the sound together with your voice.

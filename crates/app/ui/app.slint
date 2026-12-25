@@ -92,7 +92,11 @@ export component AppWindow inherits Window {
     init => {
         Theme.system-dark = self.system-dark;
         Theme.scale = self.scale;
+        Chrome.window-width = self.width;
+        Chrome.window-height = self.height;
     }
+    changed width => { Chrome.window-width = self.width; }
+    changed height => { Chrome.window-height = self.height; }
     changed scale => { Theme.scale = self.scale; }
     changed system-dark => { Theme.system-dark = self.system-dark; }
 
