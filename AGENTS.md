@@ -19,8 +19,9 @@ What it does is in [`README.md`](README.md), how it is built in
   `app`.
 - `vendor/softbuffer` and `vendor/opus-decoder` are changed copies of other projects. Keep
   changes there small, mark them with `hitpad` and describe them in the `HITPAD.md` of each.
-- `assets/icon.*`, `assets/macos/hitpad.icon`, `assets/macos/dmg`, `assets/starter` and
-  `crates/app/ui/fonts` are made by scripts in `scripts/`. Change the script, not the file.
+- `assets/icon.*`, `assets/macos/hitpad.icon`, `assets/macos/dmg`, `assets/starter`,
+  `docs/img/*.svg` and `crates/app/ui/fonts` are made by scripts in `scripts/`. Change the
+  script, not the file.
 - `scripts/install.sh` and `scripts/install.ps1` are run by people straight from `main`: what
   is pushed there is live.
 - `docs/driver.md` is about the virtual microphone on each system, `docs/design.md` about
