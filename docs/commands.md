@@ -59,7 +59,7 @@ made from it, and a field of the model that is not there fails a test.
 | What | Fields |
 |:--|:--|
 | A sound | `name`, `group`, `favorite`, `hotkey`, `start`, `end`, `fade_in`, `fade_out`, `mode`, `loop`, `solo`, `gain`, `normalize` |
-| The settings | `mic`, `mic_on`, `mic_gain`, `headphones`, `headphones_volume`, `others_volume`, `normalize`, `target_lufs`, `duck`, `duck_depth`, `duck_sensitivity`, `duck_attack`, `duck_hold`, `duck_release`, `duck_headphones`, `stop_fade`, `new_mode`, `new_trim_silence`, `new_fade_in`, `new_fade_out`, `hotkeys`, `hotkey_stop_all`, `hotkey_mic`, `hotkey_show`, `hotkey_duck`, `hotkey_mini`, `theme`, `custom_theme`, `language`, `view`, `compact`, `reduce_motion`, `close_to_tray`, `updates`, `mini_pinned`, `start_at_login`, `hear_mix` |
+| The settings | `mic`, `mic_on`, `mic_gain`, `headphones`, `headphones_volume`, `others_volume`, `normalize`, `target_lufs`, `duck`, `duck_depth`, `duck_sensitivity`, `duck_attack`, `duck_hold`, `duck_release`, `duck_headphones`, `stop_fade`, `new_mode`, `new_trim_silence`, `new_fade_in`, `new_fade_out`, `hotkeys`, `hotkey_stop_all`, `hotkey_mic`, `hotkey_show`, `hotkey_duck`, `hotkey_mini`, `theme`, `custom_theme`, `language`, `view`, `compact`, `reduce_motion`, `close_to_tray`, `updates`, `betas`, `mini_pinned`, `start_at_login`, `hear_mix` |
 
 - Times are in seconds with a fraction (`start=0.35`), or `350ms`. `start` and `end` count from
   the beginning of the file, which itself stays whole.

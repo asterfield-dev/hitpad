@@ -9,6 +9,7 @@ use hitpad_engine::{DeviceInfo, Devices};
 use hitpad_library::model::{Group, Settings, Sound};
 use hitpad_platform::hotkeys::Combo;
 use hitpad_platform::instance::{Failure, Pair, closest};
+use hitpad_platform::update::Version;
 use serde_json::{Map, Value, json};
 
 mod languages {
@@ -29,6 +30,8 @@ pub struct Field {
 
 enum Kind {
     Switch,
+    /// A switch that is not stored until somebody sets it. Until then it is on in a beta.
+    Betas,
     Number {
         min: f64,
         max: f64,
@@ -165,6 +168,12 @@ pub const SETTINGS: &[Field] = &[
         Kind::Choice(&["auto", "tell", "off"]),
         "A newer hitpad: auto installs it when nobody hears hitpad, tell only says so, off never asks GitHub",
     ),
+    field(
+        "betas",
+        "betas",
+        Kind::Betas,
+        "Betas count as newer versions; until set, on in a beta and off in a release",
+    ),
     field("mini_pinned", "mini_pinned", Kind::Switch, "The mini panel stays over other windows"),
     field("start_at_login", "start_at_login", Kind::Switch, "Start hitpad in the tray at login"),
     field(
@@ -226,6 +235,7 @@ impl Field {
         let scaled = |by: f64| stored.as_f64().map_or(Value::Null, |x| number(x * by));
         match &self.kind {
             Kind::Switch | Kind::Choice(_) | Kind::Name => stored.clone(),
+            Kind::Betas => stored.as_bool().unwrap_or(!Version::current().is_stable()).into(),
             Kind::Number { .. } => scaled(1.0),
             Kind::Percent => scaled(100.0),
             Kind::Time { .. } => scaled(0.001),
@@ -254,7 +264,7 @@ impl Field {
     fn allowed(&self, around: &Around) -> Vec<String> {
         let words = |list: &[&str]| list.iter().map(|word| (*word).to_owned()).collect();
         match &self.kind {
-            Kind::Switch => words(&["on", "off"]),
+            Kind::Switch | Kind::Betas => words(&["on", "off"]),
             Kind::Choice(list) => words(list),
             Kind::Group => {
                 let names = around.groups.iter().map(|g| g.name.clone());
@@ -377,7 +387,7 @@ impl Field {
             });
         }
         Ok(match &self.kind {
-            Kind::Switch => match text.to_ascii_lowercase().as_str() {
+            Kind::Switch | Kind::Betas => match text.to_ascii_lowercase().as_str() {
                 "on" | "true" | "yes" | "1" => true.into(),
                 "off" | "false" | "no" | "0" => false.into(),
                 _ => return Err(not_listed()),
@@ -747,6 +757,8 @@ mod tests {
         let other = |field: &Field, now: &Value| -> String {
             match &field.kind {
                 Kind::Switch => if now == true { "off" } else { "on" }.into(),
+                // Not stored yet, it is on or off by the version.
+                Kind::Betas => if field.shown(now, &around) == true { "off" } else { "on" }.into(),
                 Kind::Number { min, .. } => min.to_string(),
                 Kind::Percent => "35".into(),
                 Kind::Time { .. } => "123ms".into(),

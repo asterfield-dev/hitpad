@@ -203,6 +203,9 @@ pub struct Settings {
 
     pub close_to_tray: bool,
     pub updates: Updates,
+    /// Betas count as newer versions too. `None`: as the version that runs, so a beta takes betas
+    /// and a stable version does not.
+    pub betas: Option<bool>,
     /// Banners the person has already closed.
     pub dismissed_mic_banner: bool,
     pub seen_discord_hint: bool,
@@ -251,6 +254,7 @@ impl Default for Settings {
             reduce_motion: false,
             close_to_tray: true,
             updates: Updates::Auto,
+            betas: None,
             dismissed_mic_banner: false,
             seen_discord_hint: false,
             window: None,

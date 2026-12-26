@@ -14,6 +14,7 @@ use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecMode
 use crate::app::{App, mode_from_ui, mode_to_ui};
 use crate::cli::skill;
 use crate::lang::LANGUAGES;
+use crate::update::wants_betas;
 use crate::{post, ui, with};
 
 const LEVELS: [f32; 3] = [-23.0, -18.0, -14.0];
@@ -258,6 +259,7 @@ impl App {
         p.set_reduce_motion(s.reduce_motion);
         p.set_close_to_tray(s.close_to_tray);
         p.set_updates(UPDATES.iter().position(|wish| *wish == s.updates).unwrap_or(0) as i32);
+        p.set_betas(wants_betas(s));
         p.set_data_dir(self.lib.dir().display().to_string().into());
         p.set_version(env!("CARGO_PKG_VERSION").into());
         self.show_languages();
@@ -376,6 +378,10 @@ impl App {
         s.reduce_motion = p.get_reduce_motion();
         s.close_to_tray = p.get_close_to_tray();
         s.updates = UPDATES.get(p.get_updates() as usize).copied().unwrap_or_default();
+        // Written down only once the person has chosen, so that until then it follows the version.
+        if p.get_betas() != wants_betas(s) {
+            s.betas = Some(p.get_betas());
+        }
         s.language = match p.get_language() {
             0 => String::new(),
             i => LANGUAGES.get(i as usize - 1).map_or(String::new(), |(code, _)| (*code).into()),
@@ -432,6 +438,9 @@ impl App {
         }
         if s.updates != old.updates {
             self.follow_updates();
+        }
+        if wants_betas(&s) != wants_betas(old) {
+            self.follow_betas();
         }
         if s.language != old.language {
             self.apply_language();
@@ -649,6 +658,23 @@ mod tests {
         // The page was never opened, and its rows are not ours.
         pick_device(&ModelRc::default(), 0, &mut mic);
         assert_eq!(mic, device("b"));
+    }
+
+    #[test]
+    fn betas_are_written_down_only_when_chosen() {
+        let home = crate::editor::tests::Home::new();
+        let mut a = crate::editor::tests::app(&home);
+        let window = a.ui.as_ref().unwrap().clone_strong();
+        let prefs = window.global::<ui::Prefs>();
+        a.show_prefs();
+        let by_version = prefs.get_betas();
+        prefs.set_close_to_tray(false);
+        a.prefs_edited();
+        assert_eq!(a.lib.settings.betas, None, "another setting leaves it to the version");
+        prefs.set_betas(!by_version);
+        a.prefs_edited();
+        assert_eq!(a.lib.settings.betas, Some(!by_version));
+        assert_eq!(a.update.newer(), None);
     }
 
     #[test]

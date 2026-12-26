@@ -22,6 +22,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 - **Unbind the others.** When a hotkey is used more than once, one press leaves it only to the sound or action you are looking at, and Undo gives it back.
 - **The side buttons of the mouse as hotkeys.** Press button 4 or 5 where hitpad waits for a key, also with Ctrl, Alt or Shift. The program under the pointer still gets the press.
 - **Fades by wheel and by mouse.** Roll the wheel over the number or pull it to the side. A click is still for typing.
+- **Betas, if you want them.** Settings → App → Betas lets hitpad update to betas too, not only to releases. It is on in a beta and off in a release until you choose.
 
 ### Changed
 

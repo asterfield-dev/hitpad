@@ -39,19 +39,19 @@ pub fn page(version: Version) -> String {
     format!("{PAGES}/tag/v{version}")
 }
 
-/// The newest version for a program of version `current`. A pre-release hears of pre-releases too, a
-/// stable version only of stable ones. `None`: there is no release.
-pub(super) fn newest(current: Version) -> Result<Option<Version>, Error> {
-    match look(current) {
+/// The newest version. `betas`: of all releases, else of the stable ones. `None`: there is no
+/// release.
+pub(super) fn newest(betas: bool) -> Result<Option<Version>, Error> {
+    match look(betas) {
         // The site has answered: nothing is published there.
         Err(Error::Unreachable(why)) if is_missing(&why) => Ok(None),
         answer => answer,
     }
 }
 
-fn look(current: Version) -> Result<Option<Version>, Error> {
+fn look(betas: bool) -> Result<Option<Version>, Error> {
     let site = Site::new();
-    if current.is_stable() {
+    if !betas {
         // The page leads to the last stable release. Unlike the API it does not count who asks.
         let head = text(&["--head"], &format!("{}/latest", site.pages))?;
         return Ok(led_to(&head));

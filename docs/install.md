@@ -26,6 +26,10 @@ browser downloaded. On macOS allow the app in **System Settings → Privacy & Se
 Anyway**. On Windows press **More info → Run anyway**. For the same reason a new version on macOS
 waits until you press **Update now**, and macOS may ask for the microphone again after it.
 
+hitpad updates itself to releases. To try what is new earlier, turn on **Settings → App → Betas**,
+or install a beta from its page: a beta then takes the next betas by itself, until you turn the
+switch off.
+
 ## The command
 
 A command starts hitpad in the tray when it is not running. All of them are in

@@ -692,6 +692,15 @@ msgctxt "updates"
 msgid "Never check"
 msgstr "확인 안 함"
 
+#. A beta is a version before the release, for those who want to try what is new.
+#: screens/settings/app.slint
+msgid "Betas"
+msgstr "베타 버전"
+
+#: screens/settings/app.slint
+msgid "Get the newest betas too, not only releases"
+msgstr "정식 버전뿐 아니라 최신 베타도 받기"
+
 #: screens/settings/app.slint
 msgid "Licenses"
 msgstr "라이선스"

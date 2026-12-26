@@ -167,7 +167,8 @@ fn quit(peer: &mut Peer) {
 /// Asks GitHub now, whatever the setting says: somebody wants to know. Returns the newer version
 /// too, if this copy can replace itself with it.
 fn look_for_update() -> Result<(Value, Option<Version>), Failure> {
-    let newer = update::newer()
+    let betas = ask(|a| crate::update::wants_betas(&a.lib.settings))?;
+    let newer = update::newer(betas)
         .map_err(|error| Failure::new("failed", format!("cannot look for a new version: {error}")))?;
     ask(move |a| a.update_found(newer))?;
     let current = Version::current();
