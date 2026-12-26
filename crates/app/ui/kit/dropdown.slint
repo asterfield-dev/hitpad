@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Theme } from "../theme.slint";
-import { Icon, Icons } from "../icons.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Chrome } from "../state.slint";
+import { Chevron, Icon, Icons } from "../icons.slint";
 import { FocusRing } from "press.slint";
 import { ScrollArea } from "scroll.slint";
 import { Label } from "label.slint";
@@ -20,12 +21,22 @@ export component Dropdown inherits Rectangle {
     // The row under the pointer or the arrows while the list is open.
     property <int> marked;
 
+    // The list goes back under the field and only then closes.
+    property <bool> leaving;
+    property <bool> opened: list.is-open && !root.leaving;
+    property <float> turn: root.opened ? 1 : 0;
+    animate turn { duration: Theme.s; easing: Curve.ease; }
+
     function open() {
+        root.leaving = false;
         root.marked = root.current;
         list.show();
     }
+    function hide() {
+        if Theme.xs > 0ms { root.leaving = true; } else { list.close(); }
+    }
     function pick(index: int) {
-        list.close();
+        root.hide();
         if index >= 0 && index < root.options.length && index != root.current {
             root.current = index;
             root.picked();
@@ -39,14 +50,14 @@ export component Dropdown inherits Rectangle {
     min-height: Theme.row;
     preferred-height: Theme.row;
     border-radius: Theme.radius;
-    background: !root.enabled ? Theme.deep : touch.pressed || list.is-open ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+    background: !root.enabled ? Theme.deep : touch.pressed || root.opened ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
     animate background { duration: Theme.xs; }
     forward-focus: scope;
     accessible-role: combobox;
     accessible-label: root.label;
     accessible-value: root.shown;
     accessible-expandable: true;
-    accessible-expanded: list.is-open;
+    accessible-expanded: root.opened;
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.open(); } }
     accessible-action-expand => { if root.enabled { root.open(); } }
@@ -62,10 +73,9 @@ export component Dropdown inherits Rectangle {
             text: root.shown;
             color: root.enabled ? Theme.ink : Theme.faint;
         }
-        Icon {
-            path: Icons.chevron-down;
-            size: Theme.icon-small;
-            color: root.enabled ? Theme.muted : Theme.faint;
+        Chevron {
+            part: root.turn;
+            ink: root.enabled ? Theme.muted : Theme.faint;
         }
     }
 
@@ -88,15 +98,34 @@ export component Dropdown inherits Rectangle {
 
     if scope.has-focus: FocusRing { }
 
+    Timer {
+        interval: Theme.xs;
+        running: root.leaving;
+        triggered => {
+            root.leaving = false;
+            list.close();
+        }
+    }
+
+    // As large as the window: a press beside the list has to come here, so that the list can leave
+    // in motion. With a close-policy of its own Slint takes it away at once.
     list := PopupWindow {
-        y: root.height + Theme.gap;
-        width: max(root.width, 180px);
-        height: root.visible-rows * root.pitch + Theme.rim * 2 - Theme.gap;
-        close-policy: close-on-click-outside;
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Chrome.window-width;
+        height: Chrome.window-height;
+        close-policy: no-auto-close;
         forward-focus: keys;
 
+        TouchArea {
+            pointer-event(event) => { if event.kind == PointerEventKind.down { root.hide(); } }
+            scroll-event(event) => { return accept; }
+        }
+
         keys := FocusScope {
+            focus-on-click: false;
             key-pressed(event) => {
+                if root.leaving { return accept; }
                 if event.text == Key.DownArrow {
                     root.marked = min(root.options.length - 1, root.marked + 1);
                     area.reveal(root.marked * root.pitch, Theme.row);
@@ -108,54 +137,95 @@ export component Dropdown inherits Rectangle {
                     return accept;
                 }
                 if event.text == Key.Return || event.text == " " { root.pick(root.marked); return accept; }
-                if event.text == Key.Escape || event.text == Key.Tab { list.close(); return accept; }
+                if event.text == Key.Escape || event.text == Key.Tab { root.hide(); return accept; }
                 return accept;
             }
 
-            // The strip of the field round the cells parts the list from the cells under it.
-            Rectangle {
-                border-radius: Theme.radius;
-                background: Theme.field;
+            // The curtain: it comes from under the field and grows to the width of the list. The rows
+            // stand in their places from the first frame, so one can be aimed at before the end.
+            curtain := Rectangle {
+                property <length> from: root.absolute-position.x;
+                property <length> room: Chrome.window-width - 2 * Theme.edge;
+                // As wide as the longest row. What does not fit on the right goes to the left.
+                property <length> wide: max(root.width, 180px, min(self.room, Theme.hold(rows.preferred-width) + 2 * Theme.rim));
+                property <length> tall: root.visible-rows * root.pitch + Theme.rim * 2 - Theme.gap;
+                property <length> left: self.wide <= root.width ? self.from
+                    : Theme.snap(min(self.from, Chrome.window-width - Theme.edge - self.wide));
+                // Set and not bound: a binding has no value to start from in the first frame.
+                property <float> come: 0;
+                property <float> stay: root.leaving ? 0 : 1;
+                property <float> part: self.come * self.stay;
+                animate come { duration: Theme.m; easing: Curve.ease; }
+                animate stay { duration: Theme.xs; easing: Curve.out; }
+                init => {
+                    self.come = 1;
+                    area.reveal(root.marked * root.pitch, Theme.row);
+                }
 
-                area := ScrollArea {
-                    x: Theme.rim;
-                    y: Theme.rim;
-                    width: parent.width - 2 * Theme.rim;
-                    height: parent.height - 2 * Theme.rim;
-                    body-height: root.options.length * root.pitch - Theme.gap;
+                x: Theme.snap(self.from + (self.left - self.from) * self.part);
+                y: max(0px, min(root.absolute-position.y + root.height + Theme.gap, Chrome.window-height - self.tall));
+                width: Theme.snap(root.width + (self.wide - root.width) * self.part);
+                height: Theme.snap(self.tall * self.part);
+                clip: true;
 
-                    for option[index] in root.options: entry := Rectangle {
-                        property <bool> lit: index == root.marked;
-                        y: index * root.pitch;
-                        height: Theme.row;
-                        border-radius: Theme.radius;
-                        background: self.lit ? Theme.solid : Theme.lift;
-                        accessible-role: list-item;
-                        accessible-label: option;
-                        accessible-item-selectable: true;
-                        accessible-item-selected: index == root.current;
-                        accessible-action-default => { root.pick(index); }
-                        HorizontalLayout {
-                            padding-left: Theme.pad - Theme.rim;
-                            padding-right: Theme.pad - Theme.rim;
-                            spacing: Theme.near;
-                            cross-axis-alignment: center;
-                            Label {
-                                horizontal-stretch: 1;
-                                min-width: 0px;
-                                text: option;
-                                color: entry.lit ? Theme.on-solid : Theme.ink;
+                // The strip of the field round the cells parts the list from the cells under it.
+                Rectangle {
+                    x: curtain.left - curtain.x;
+                    y: 0;
+                    width: curtain.wide;
+                    height: curtain.tall;
+                    border-radius: Theme.radius;
+                    background: Theme.field;
+
+                    // A press in the gap between two rows must not reach the window and close the list.
+                    TouchArea { }
+
+                    area := ScrollArea {
+                        x: Theme.rim;
+                        y: Theme.rim;
+                        width: parent.width - 2 * Theme.rim;
+                        height: parent.height - 2 * Theme.rim;
+                        body-height: root.options.length * root.pitch - Theme.gap;
+
+                        rows := VerticalLayout {
+                            x: 0;
+                            y: 0;
+                            width: area.width;
+                            height: area.body-height;
+                            spacing: Theme.gap;
+                            for option[index] in root.options: entry := Rectangle {
+                                property <bool> lit: index == root.marked;
+                                height: Theme.row;
+                                border-radius: Theme.radius;
+                                background: self.lit ? Theme.solid : Theme.lift;
+                                accessible-role: list-item;
+                                accessible-label: option;
+                                accessible-item-selectable: true;
+                                accessible-item-selected: index == root.current;
+                                accessible-action-default => { root.pick(index); }
+                                HorizontalLayout {
+                                    padding-left: Theme.pad - Theme.rim;
+                                    padding-right: Theme.pad - Theme.rim;
+                                    spacing: Theme.near;
+                                    cross-axis-alignment: center;
+                                    Label {
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        text: option;
+                                        color: entry.lit ? Theme.on-solid : Theme.ink;
+                                    }
+                                    Icon {
+                                        path: Icons.check;
+                                        size: Theme.icon-small;
+                                        color: entry.lit ? Theme.on-solid : Theme.ink;
+                                        visible: index == root.current;
+                                    }
+                                }
+                                TouchArea {
+                                    changed has-hover => { if self.has-hover { root.marked = index; } }
+                                    clicked => { if !root.leaving { root.pick(index); } }
+                                }
                             }
-                            Icon {
-                                path: Icons.check;
-                                size: Theme.icon-small;
-                                color: entry.lit ? Theme.on-solid : Theme.ink;
-                                visible: index == root.current;
-                            }
-                        }
-                        TouchArea {
-                            changed has-hover => { if self.has-hover { root.marked = index; } }
-                            clicked => { root.pick(index); }
                         }
                     }
                 }

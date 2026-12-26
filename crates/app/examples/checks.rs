@@ -1096,6 +1096,125 @@ const CHECKS: &[Check] = &[
         stage.key("ж");
         assert_eq!(stage.ui.global::<Pads>().get_query(), "ж", "the window has the keyboard again");
     }),
+    ("a list: as wide as its names, and it leaves in motion", || {
+        let (stage, log) = stage();
+        let prefs = stage.ui.global::<Prefs>();
+        let names = ["Off", "A pair of headphones with a name that is far too long", "Speakers"];
+        prefs.set_outputs(common::strings(&names));
+        prefs.set_mics(common::strings(&names));
+        prefs.set_output(0);
+        prefs.set_mic(0);
+        stage.ui.global::<Setup>().set_open(true);
+        stage.wait(300);
+        assert_eq!(stage.draw(), 0, "no frames at rest");
+
+        // Beside the field, over "Test": the list has grown to the right.
+        let (headphones, second_row) = ((700.0, 216.0), 327.0);
+        stage.click(headphones.0, headphones.1);
+        stage.wait(100);
+        assert_eq!(stage.step(16), 0, "an open list stands still");
+        stage.click(870.0, second_row);
+        assert_eq!(prefs.get_output(), 1);
+        assert_eq!(log.take(), ["committed"]);
+
+        // The microphone ends at the edge of the page: there the list grows to the left.
+        stage.click(700.0, 88.0);
+        stage.click(555.0, 175.0);
+        assert_eq!(prefs.get_mic(), 1);
+        assert_eq!(log.take(), ["committed"]);
+
+        // A press beside the list only closes it, whatever lies there.
+        stage.click(headphones.0, headphones.1);
+        stage.click(750.0, 564.0);
+        assert_eq!(log.take(), [""; 0]);
+        assert_eq!(stage.draw(), 0, "no frames at rest");
+        stage.click(750.0, 564.0);
+        assert_eq!(log.take(), ["finish"], "the window hears the mouse again");
+
+        // In the first frame the list is not down yet: a press where its second row will be is beside it.
+        let press = |x, y| {
+            let (position, button) = (point(x, y), PointerEventButton::Left);
+            stage.send(WindowEvent::PointerMoved { position });
+            stage.send(WindowEvent::PointerPressed { position, button });
+            stage.send(WindowEvent::PointerReleased { position, button });
+        };
+        prefs.set_output(0);
+        press(headphones.0, headphones.1);
+        stage.step(16);
+        press(headphones.0, second_row);
+        stage.wait(200);
+        assert_eq!(prefs.get_output(), 0, "the list opened without motion");
+        // A little later the row is there, before the motion ends.
+        press(headphones.0, headphones.1);
+        stage.wait(112);
+        press(headphones.0, second_row);
+        stage.wait(200);
+        assert_eq!(prefs.get_output(), 1);
+        assert_eq!(log.take(), ["committed"]);
+
+        // A long list opens at the chosen row: it is the last of the eight in sight.
+        let many: Vec<String> = (0..12).map(|index| format!("Device {index}")).collect();
+        prefs.set_outputs(common::strings(&many.iter().map(String::as_str).collect::<Vec<_>>()));
+        prefs.set_output(10);
+        stage.click(headphones.0, headphones.1);
+        stage.click(headphones.0, second_row);
+        assert_eq!(prefs.get_output(), 4);
+        assert_eq!(log.take(), ["committed"]);
+
+        // A press in the gap between two rows does nothing: the list still stands for the next one.
+        prefs.set_output(0);
+        stage.click(headphones.0, headphones.1);
+        stage.click(headphones.0, second_row + 20.0);
+        stage.click(headphones.0, second_row);
+        assert_eq!(prefs.get_output(), 1);
+        assert_eq!(log.take(), ["committed"]);
+
+        // While the list leaves, its rows and keys are silent.
+        stage.click(headphones.0, headphones.1);
+        for text in [slint::SharedString::from(Key::Escape), Key::DownArrow.into(), Key::Return.into()] {
+            stage.send(WindowEvent::KeyPressed { text });
+        }
+        stage.wait(200);
+        assert_eq!(prefs.get_output(), 1);
+        assert_eq!(log.take(), [""; 0]);
+    }),
+    ("settings: the details of a row unfold and fold", || {
+        let (stage, _log) = stage();
+        let prefs = stage.ui.global::<Prefs>();
+        stage.settings(SettingsPage::Ducking);
+        let press = |x, y| {
+            let (position, button) = (point(x, y), PointerEventButton::Left);
+            stage.send(WindowEvent::PointerMoved { position });
+            stage.send(WindowEvent::PointerPressed { position, button });
+            stage.send(WindowEvent::PointerReleased { position, button });
+        };
+        // The row, and the depth that comes right under it.
+        let (row, depth) = ((500.0, 501.0), (800.0, 551.0));
+        let usual = prefs.get_duck_depth_db();
+        press(row.0, row.1);
+        stage.step(0);
+        press(depth.0, depth.1);
+        stage.wait(300);
+        assert_eq!(prefs.get_duck_depth_db(), usual, "the details came without motion");
+        assert_eq!(stage.step(16), 0, "unfolded details stand still");
+        stage.click(depth.0, depth.1);
+        assert!(prefs.get_duck_depth_db() > usual);
+
+        // At the end of the page the row stands higher. Folded, the page is short again and comes back.
+        prefs.set_duck_depth_db(usual);
+        let position = point(row.0, row.1);
+        stage.send(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -2000.0 });
+        stage.wait(300);
+        stage.click(row.0, 314.0);
+        stage.wait(100);
+        assert_eq!(stage.step(16), 0, "no frames at rest");
+        stage.click(depth.0, depth.1);
+        assert_eq!(prefs.get_duck_depth_db(), usual, "folded details are not pressed");
+        stage.click(row.0, row.1);
+        stage.wait(100);
+        stage.click(depth.0, depth.1);
+        assert!(prefs.get_duck_depth_db() > usual, "the row is not in its place");
+    }),
     ("first setup from the settings: it takes the keyboard", || {
         let (stage, log) = stage();
         let weak = stage.ui.as_weak();

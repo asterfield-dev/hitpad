@@ -27,6 +27,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 - **Space always plays in the editor of a sound**, whatever you pressed last. Only in the name it is still a space.
 - **The starter sounds are real recordings now.** The air horn, the croak, ba-dum-tss, right, wrong and the sad trombone used to be computed. A library you already have keeps its old ones.
 - **A message at the bottom waits** while the pointer is over it.
+- **Lists show whole names.** A list of devices grows as wide as its longest name, opens and closes in motion, and starts at the chosen row. Fine tuning of the ducking unfolds the same way.
 
 ### Fixed
 

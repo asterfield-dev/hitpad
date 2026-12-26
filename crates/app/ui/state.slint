@@ -148,6 +148,9 @@ export global Chrome {
     // stand 26 px from the top and cannot be moved, so the row goes up to them.
     out property <length> row-y: lead > 0px ? Theme.snap(26px - Theme.row / 2) : Theme.snap((Theme.header - Theme.row) / 2);
     out property <length> header: row-y + Theme.row + Theme.snap((Theme.header - Theme.row) / 2);
+    // How large the window is: a list that opens over it has to fit. Set by app.slint.
+    in-out property <length> window-width;
+    in-out property <length> window-height;
     // The empty part of the row was dragged: move the window. Comes with the first move and not with
     // the press, else the system would take the double click too.
     callback drag();

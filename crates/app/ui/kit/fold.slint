@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Theme, Curve } from "../theme.slint";
+
+// The details of a row: they come from under it like a curtain and push down what is below. The
+// rows stand in their places from the first frame. Goes right after its row, with no spacing: the
+// gap is a part of it, or a closed one would leave a gap of its own.
+//     fold := Fold { open: root.details; if fold.there: SliderRow { } }
+export component Fold inherits Rectangle {
+    in property <bool> open;
+    // What is folded does not have to exist: Tab would go through it.
+    out property <bool> there: root.open || root.part > 0;
+
+    property <float> part: root.open ? 1 : 0;
+    animate part {
+        duration: root.open ? Theme.m : Theme.s;
+        easing: root.open ? Curve.ease : Curve.out;
+    }
+
+    vertical-stretch: 0;
+    min-height: Theme.snap(body.preferred-height * root.part);
+    max-height: self.min-height;
+    clip: root.part < 1;
+
+    body := VerticalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: self.preferred-height;
+        padding-top: root.there ? Theme.gap : 0px;
+        spacing: Theme.gap;
+        @children
+    }
+}

@@ -159,6 +159,25 @@ fn click_now(stage: &Stage, x: f32, y: f32) {
     stage.send(WindowEvent::PointerReleased { position, button });
 }
 
+/// The first setup with names of devices that do not fit into the fields.
+fn long_devices() -> Stage {
+    let stage = full(NORMAL);
+    setup(&stage, |_, prefs| {
+        prefs.set_mics(common::strings(&[
+            "Как в системе (Микрофон (Conference Room Podcast Microphone))",
+            "Микрофон (Conference Room Podcast Microphone)",
+            "Выключено",
+        ]));
+        prefs.set_outputs(common::strings(&[
+            "Как в системе (Наушники (Wireless Buds Pro))",
+            "Наушники (Wireless Buds Pro)",
+            "Динамики (High Definition Audio)",
+            "Выключено",
+        ]));
+    });
+    stage
+}
+
 type Scene = (&'static str, fn(&str));
 
 const SCENES: &[Scene] = &[
@@ -630,6 +649,17 @@ const SCENES: &[Scene] = &[
         stage.click(500.0, 501.0);
         stage.save(&png(name));
     }),
+    ("film-details-open", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
+    ("film-details-close", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        stage.click(500.0, 501.0);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
     ("settings-playback", |name| settings(name, SettingsPage::Playback, NORMAL)),
     ("settings-hotkeys", |name| settings(name, SettingsPage::Hotkeys, NORMAL)),
     ("settings-look", |name| settings(name, SettingsPage::Look, NORMAL)),
@@ -851,6 +881,19 @@ const SCENES: &[Scene] = &[
             stage.ui.global::<Setup>().set_voice_heard(true);
             stage.ui.global::<Prefs>().set_driver(DriverState::Ready);
         });
+    }),
+    ("film-list-opens", |name| film(name, &long_devices(), |stage| click_now(stage, 700.0, 216.0))),
+    ("film-list-leaves", |name| {
+        let stage = long_devices();
+        stage.click(700.0, 216.0);
+        film(name, &stage, |stage| click_now(stage, 300.0, 560.0));
+    }),
+    // The field ends at the edge of the page: the list has only the left to grow to.
+    ("setup-list-left", |name| {
+        let stage = long_devices();
+        stage.click(700.0, 88.0);
+        stage.wait(100);
+        stage.save(&png(name));
     }),
     ("setup-linux", |name| {
         let stage = full(LARGE);

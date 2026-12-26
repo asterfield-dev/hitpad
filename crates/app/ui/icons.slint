@@ -17,7 +17,8 @@ export global Icons {
     in property <string> pause: "M4 3H8V17H4ZM12 3H16V17H12Z";
     in property <string> stop: "M3 3H17V17H3Z";
     in property <string> star: "M10 1L12.5 7.5H19L14 11.8L16 19L10 15L4 19L6 11.8L1 7.5H7.5Z";
-    in property <string> chevron-down: "M3 7L10 14L17 7L15 5L10 10L5 5Z";
+    property <string> chevron: "M3 7L10 14L17 7L15 5L10 10L5 5Z";
+    in property <string> chevron-down: root.chevron;
     in property <string> chevron-up: "M3 13L10 6L17 13L15 15L10 10L5 15Z";
     in property <string> chevron-right: "M7 3L14 10L7 17L5 15L10 10L5 5Z";
     in property <string> check: "M8 16.5L1.5 10L3.6 7.9L8 12.3L16.4 3.9L18.5 6Z";
@@ -41,6 +42,8 @@ export global Icons {
     in property <string> pin: "M5 1H15V3H14V10H17V12H11V19H9V12H3V10H6V3H5Z";
     in property <string> expand: "M10 1H19V10H17V4.5L9.5 12L8 10.5L15.5 3H10ZM1 5H8V7H3V17H13V12H15V19H1Z";
     in property <string> more: "M2 8H6V12H2ZM8 8H12V12H8ZM14 8H18V12H14Z";
+    // Not replaced by a theme.
+    out property <bool> own-chevron: root.chevron-down == root.chevron;
 }
 
 // `Icon { path: Icons.play; }`
@@ -56,4 +59,31 @@ export component Icon inherits Path {
     commands: root.path;
     fill: root.color;
     fill-rule: evenodd;
+}
+
+// The chevron of what opens: down at 0, up at 1. Its arms bend, because the software renderer cannot
+// rotate. Points and not a string of commands: Slint writes a fraction as the language does, and
+// a comma breaks the path. An icon of a theme stays as it is.
+export component Chevron inherits Rectangle {
+    in property <float> part;
+    in property <color> ink: Theme.ink;
+    in property <length> size: Theme.icon-small;
+
+    width: root.size;
+    height: root.size;
+    if !Icons.own-chevron: Icon { path: root.part > 0.5 ? Icons.chevron-up : Icons.chevron-down; color: root.ink; size: root.size; }
+    if Icons.own-chevron: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: root.ink;
+        MoveTo { x: 3 + 2 * root.part; y: 7 + 7 * root.part; }
+        LineTo { x: 10; y: 14 - 5 * root.part; }
+        LineTo { x: 17 - 2 * root.part; y: 7 + 7 * root.part; }
+        LineTo { x: 15 + 2 * root.part; y: 5 + 7 * root.part; }
+        LineTo { x: 10; y: 10 - 5 * root.part; }
+        LineTo { x: 5 - 2 * root.part; y: 5 + 7 * root.part; }
+        Close { }
+    }
 }

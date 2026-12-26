@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Theme } from "../theme.slint";
-import { Icon, Icons } from "../icons.slint";
+import { Theme, Curve } from "../theme.slint";
+import { Chevron } from "../icons.slint";
 import { Label, Hint, Caps } from "label.slint";
 import { Cell } from "cell.slint";
 import { Press } from "press.slint";
@@ -88,10 +88,10 @@ export component Row inherits HorizontalLayout {
             if root.pressable: HorizontalLayout {
                 padding-right: Theme.pad;
                 cross-axis-alignment: center;
-                Icon {
-                    path: root.expanded ? Icons.chevron-up : Icons.chevron-down;
-                    size: Theme.icon-small;
-                    color: Theme.muted;
+                Chevron {
+                    part: root.expanded ? 1 : 0;
+                    ink: Theme.muted;
+                    animate part { duration: Theme.s; easing: Curve.ease; }
                 }
             }
         }

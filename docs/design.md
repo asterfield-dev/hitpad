@@ -86,6 +86,11 @@ no other number.
 - **A page of the settings** comes from below or from above, from where its name stands in the
   list, 14 px in `m`. **A sheet** rises
   16 px in `m`. **A toast** 12 px in `m`, and leaves in `s`. **A tip** 4 px in `xs`.
+- **A list comes from under its field** like a curtain in `m`, and grows to the width of its longest
+  name on the way: to the right, and to the left with what does not fit there. The rows stand in
+  their places from the first frame. It goes back in `xs`. The chevron turns over in `s`.
+- **The details of a row** come from under it the same way in `m` and push down what is below. They
+  go back in `s`. The chevron turns over, as in a list.
 - **The bars of a wave grow** from the middle line when the file is ready, one after another
   from left to right within `m`.
 - **A refused press shakes** the cell: 4 px left, right and back in `s`.
