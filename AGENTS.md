@@ -70,8 +70,10 @@ A mistake here is a click in somebody's call.
   computer in a request, no other address. That is a decision of the owner.
 - Never let an update in without the signature, or while somebody may hear hitpad. The private key is a
   secret like the others.
-- Never add a recording made by somebody else. The starter sounds are synthesized by
-  `scripts/sounds.py`.
+- Never add a recording made by somebody else unless it is CC0 on the page of its author and the
+  owner chose it. Read that page, not a list of somebody else. A CC0 label on a piece of a film,
+  a game or a song is worth nothing. Name the recording in `NOTICE`, and its address and checksum
+  in `scripts/sounds.py`, which makes the starter sounds.
 - Do not put the installer of VB-CABLE into a release without a decision of the owner. Its
   author allows it as it is and with his site named, but it is closed code of somebody else.
 - Never take the Slint badge out of `README.md`. The license of Slint asks for it.

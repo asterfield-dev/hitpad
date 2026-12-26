@@ -21,7 +21,7 @@ const TEST: u32 = u32::MAX - 1;
 const VOICE_DB: f32 = -42.0;
 const EVERY: Duration = Duration::from_secs(1);
 
-/// The starter sounds. Our own: scripts/sounds.py makes them.
+/// The starter sounds. scripts/sounds.py makes them, NOTICE says from what.
 pub const STARTER: [(&str, &[u8]); 6] = [
     ("croak", include_bytes!("../../../assets/starter/croak.opus")),
     ("airhorn", include_bytes!("../../../assets/starter/airhorn.opus")),

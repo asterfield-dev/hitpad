@@ -4,6 +4,10 @@
 #
 # Slint comes by itself: vendor/softbuffer and the feature unstable-winit-030
 # depend on its version, so an update of it needs a person to look at the window.
+#
+# windows, windows-core and x11rb keep the versions that Slint, winit and cpal
+# use: a newer one here would put a second copy into the build. Move them
+# together with Slint. Patches and security updates still come.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -25,6 +29,13 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: deps
+    ignore:
+      - dependency-name: windows
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: windows-core
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: x11rb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       slint:
         patterns: ["slint*", "i-slint*"]
