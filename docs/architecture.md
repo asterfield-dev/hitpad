@@ -57,7 +57,8 @@ sounds/<id>.wav --hitpad-io--> queue of a voice --> bus
 
 A file is never read whole. `hitpad-io` keeps a queue of 0.34 s for each voice and refills
 it every 75 ms. The first 85 ms are read before the voice starts, so a sound begins in the
-next callback of the device. 32 voices can sound at once.
+next callback of the device. Of sounds that start together all are read before the first one starts.
+32 voices can sound at once.
 
 ## Threads
 

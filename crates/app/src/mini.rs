@@ -21,7 +21,7 @@ const TRAY_SOUNDS: usize = 8;
 
 pub struct Mini {
     pub window: ui::MiniWindow,
-    list: PadList,
+    pub list: PadList,
     /// Where it opens when it is not pinned.
     anchor: Anchor,
     /// The panel has had focus already. Until then the system may send "lost".
@@ -73,6 +73,7 @@ impl App {
     pub fn make_mini(&mut self, anchor: Option<Anchor>) -> Result<(), slint::PlatformError> {
         let window = shell::mini(ui::MiniWindow::new)?;
         window.set_corner(shell::MINI_CORNER);
+        window.set_edge(shell::MINI_EDGE);
         let list = PadList::default();
         let pads = window.global::<ui::Pads>();
         list.bind(&pads);
@@ -99,8 +100,19 @@ impl App {
             CloseRequestResponse::KeepWindowShown
         });
         window.window().on_winit_window_event(|_, event| {
-            if let WindowEvent::Focused(focused) = *event {
-                with(move |a| a.mini_focused(focused));
+            match event {
+                WindowEvent::Focused(focused) => {
+                    let focused = *focused;
+                    with(move |a| a.mini_focused(focused));
+                }
+                WindowEvent::ModifiersChanged(mods) => {
+                    let mods = mods.state();
+                    with(move |a| a.modifiers_changed(mods));
+                }
+                WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
+                    crate::with_now(|a| a.shift_event(event, !is_synthetic));
+                }
+                _ => {}
             }
             EventResult::Propagate
         });
@@ -154,6 +166,9 @@ impl App {
     }
 
     fn mini_focused(&mut self, focused: bool) {
+        if !focused {
+            self.unpick();
+        }
         let Some(mini) = &mut self.mini else { return };
         let had = std::mem::replace(&mut mini.focused, focused);
         if had && !focused && !self.lib.settings.mini_pinned {
@@ -183,6 +198,7 @@ impl App {
         let Some(mini) = &mut self.mini else { return };
         mini.list.fill(favorites_first(self.lib.sounds()));
         mini.list.play(&self.lib, &self.engine.snapshot().voices);
+        mini.list.pick(&self.picked);
         mini.window.global::<ui::Pads>().set_total(self.lib.sounds().len() as i32);
     }
 

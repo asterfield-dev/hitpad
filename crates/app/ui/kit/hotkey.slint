@@ -6,6 +6,7 @@ import { FocusRing } from "press.slint";
 import { Label, Hint } from "label.slint";
 import { Wipe } from "field.slint";
 import { Tip } from "tip.slint";
+import { Link } from "link.slint";
 
 // It knows nothing about the codes of keys: it asks Rust to catch them and waits for the answer.
 // Solid while it waits.
@@ -115,6 +116,13 @@ export component HotkeyField inherits VerticalLayout {
             // i18n: Another sound or action has the same hotkey, {} is its name.
             text: @tr("Also used by “{}”", root.hotkey.conflict);
             color: Theme.ink;
+            wrap: no-wrap;
+            overflow: elide;
+        }
+        Link {
+            // i18n: Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+            text: @tr("Unbind the others");
+            clicked => { Hotkeys.unbind-others(root.target); }
         }
     }
 }

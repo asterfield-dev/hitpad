@@ -155,6 +155,7 @@ impl App {
         } else {
             // We will not see keys released in the window of another program.
             self.modifiers_changed(Default::default());
+            self.unpick();
             self.release_keys();
             self.end_capture();
         }
@@ -222,9 +223,12 @@ fn handle(event: &WindowEvent) -> bool {
             let mods = mods.state();
             with(move |a| a.modifiers_changed(mods));
         }
-        WindowEvent::KeyboardInput { event, .. } => {
+        WindowEvent::KeyboardInput { event, is_synthetic, .. } => {
             let mut taken = false;
-            crate::with_now(|a| taken = a.key_event(event));
+            crate::with_now(|a| {
+                a.shift_event(event, !is_synthetic);
+                taken = a.key_event(event);
+            });
             return taken;
         }
         _ => {}

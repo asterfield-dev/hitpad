@@ -3,15 +3,19 @@
 // scrolls they get other sounds, so 500 sounds cost as much as 40. The mini panel shows the same
 // with `mini: true`.
 import {
-    Theme, Arrive, Block, Display, Fmt, Hint, Icon, Icons, Label, ScrollArea
+    Theme, Arrive, Block, Display, Fmt, Hint, Icon, Icons, Label, ScrollArea, Tip, Tips
 } from "../kit/kit.slint";
-import { Pad, Pads, Parts } from "../state.slint";
+import { Hotkeys, Pad, Pads, Parts } from "../state.slint";
+import { Carry } from "carry.slint";
 import { Modes } from "modes.slint";
 
 enum Look { tile, compact, mini, line }
 
 // The colours of what stands in a cell: they are other ones on the block that fills it.
 struct Inks { ink: color, second: color, key: color, on-key: color }
+
+// Where the key stands in a cell. Without a key it has no width and stands at the right edge.
+struct KeyBox { x: length, y: length, width: length, height: length }
 
 component Mark inherits HorizontalLayout {
     in property <string> path;
@@ -63,6 +67,11 @@ component TileFace inherits Rectangle {
     in property <Pad> pad;
     in property <Look> look;
     in property <Inks> inks;
+    callback key-stands(at: KeyBox);
+    property <KeyBox> box: root.keyed ? { x: key.x, y: key.y, width: key.width, height: key.height }
+        : { x: root.width, y: 0px, width: 0px, height: 0px };
+    init => { root.key-stands(root.box); }
+    changed box => { root.key-stands(root.box); }
     // In a low tile a long key would leave nothing of the name, and half a key says nothing.
     property <bool> keyed: root.pad.hotkey != "" && Parts.keys && (!root.low || key.wanted <= root.width / 2);
     property <length> side: root.look == Look.mini ? Theme.tile-pad - 2px : Theme.tile-pad;
@@ -132,6 +141,7 @@ component LineFace inherits HorizontalLayout {
     in property <Inks> inks;
     // Room for the mode too.
     in property <bool> wide;
+    callback key-stands(at: KeyBox);
     property <float> letters: Theme.small / 12.5px;
 
     padding-left: Theme.tile-pad;
@@ -170,7 +180,11 @@ component LineFace inherits HorizontalLayout {
         wrap: no-wrap;
         accessible-role: none;
     }
-    if Parts.keys: Rectangle {
+    if Parts.keys: column := Rectangle {
+        property <KeyBox> box: root.pad.hotkey != "" ? { x: column.x + key.x, y: 0px, width: key.width, height: root.height }
+            : { x: root.width, y: 0px, width: 0px, height: 0px };
+        init => { root.key-stands(self.box); }
+        changed box => { root.key-stands(self.box); }
         width: 116px;
         height: root.height;
         key := Key {
@@ -182,7 +196,10 @@ component LineFace inherits HorizontalLayout {
             inks: root.inks;
         }
     }
-    if !Parts.keys: Rectangle { width: 0px; }
+    if !Parts.keys: Rectangle {
+        init => { root.key-stands({ x: root.width, y: 0px, width: 0px, height: 0px }); }
+        width: 0px;
+    }
 }
 
 component PadFace inherits Rectangle {
@@ -191,8 +208,19 @@ component PadFace inherits Rectangle {
     in property <bool> wide;
     in property <bool> ring;
     in property <Inks> inks;
-    if root.look != Look.line: TileFace { pad: root.pad; look: root.look; inks: root.inks; }
-    if root.look == Look.line: LineFace { pad: root.pad; wide: root.wide; inks: root.inks; }
+    callback key-stands(at: KeyBox);
+    if root.look != Look.line: TileFace {
+        pad: root.pad;
+        look: root.look;
+        inks: root.inks;
+        key-stands(at) => { root.key-stands(at); }
+    }
+    if root.look == Look.line: LineFace {
+        pad: root.pad;
+        wide: root.wide;
+        inks: root.inks;
+        key-stands(at) => { root.key-stands(at); }
+    }
     if root.ring: Rectangle {
         border-radius: Theme.radius;
         border-width: Theme.rim;
@@ -270,6 +298,19 @@ component Played inherits Rectangle {
     }
 }
 
+// Over the key of a tile while it waits for another one: as wide as the tile, the words are long.
+component Rebinding inherits Rectangle {
+    background: Theme.solid;
+    Label {
+        x: Theme.tile-pad;
+        width: root.width - 2 * Theme.tile-pad;
+        text: Hotkeys.pending != "" ? Hotkeys.pending : @tr("Press the keys…");
+        color: Theme.on-solid;
+        font-size: Theme.key;
+        font-weight: Theme.bold;
+    }
+}
+
 // A place in the grid: which sound it shows, the presses and the menu.
 component PadCell inherits Rectangle {
     in property <int> slot;
@@ -277,10 +318,15 @@ component PadCell inherits Rectangle {
     in property <int> first-row;
     in property <int> window-rows: 1;
     in property <int> menu-at;
-    in property <bool> has-menu: true;
+    // In the window a sound also has a menu, can be carried to another place, and its key changed.
+    in property <bool> editable: true;
     in property <bool> ring;
     in property <Look> look;
     in property <bool> wide;
+    // The key was pressed: a new one is wanted.
+    callback rebind;
+    // The sound that was carried is let go.
+    callback dropped;
 
     // A row stays with its place while it is in sight: otherwise the hover and the press would
     // jump to the next sound as the list scrolls.
@@ -318,7 +364,15 @@ component PadCell inherits Rectangle {
     changed look => { body.again(); }
 
     property <int> held: -1;
-    property <color> ground: touch.pressed ? Theme.line : touch.has-hover ? Theme.lift : Theme.deep;
+    // The key and the handle lie over the cell, and the pointer on them is still on the cell.
+    property <bool> hovered: touch.has-hover || key.has-hover || grip.has-hover;
+    property <color> ground: touch.pressed ? Theme.line : root.hovered ? Theme.lift : Theme.deep;
+    property <KeyBox> key-box;
+    property <bool> rebinding: root.editable && Hotkeys.capturing != "" && Hotkeys.capturing == "sound:" + root.pad.id;
+    // Found sounds stand in the order of the search, so there is no place between them to put one.
+    property <bool> movable: root.editable && Pads.query == "";
+    // Lies on the right, in a row beside the key.
+    property <length> grip-x: (root.key-box.y < Theme.least ? root.key-box.x : root.width) - Theme.least;
     animate ground { duration: Theme.xs; }
 
     property <bool> menu-wanted: root.menu-at == root.index;
@@ -333,7 +387,8 @@ component PadCell inherits Rectangle {
         }
     }
 
-    visible: root.used;
+    // The place may run out of the list while the list scrolls under a sound that is carried.
+    visible: root.used || grip.pressed;
     accessible-role: button;
     accessible-label: root.pad.name;
     accessible-description: root.pad.hotkey;
@@ -346,6 +401,8 @@ component PadCell inherits Rectangle {
         width: root.width;
         height: root.height;
         Rectangle {
+            visible: root.used;
+            opacity: Carry.id >= 0 && Carry.id == root.pad.id ? 0.35 : 1;
             border-radius: Theme.radius;
             clip: Theme.radius > 0px;
             background: root.ground;
@@ -358,9 +415,10 @@ component PadCell inherits Rectangle {
                     ink: Theme.ink,
                     second: touch.pressed ? Theme.ink : Theme.muted,
                     // The key stays a step away from the cell under it.
-                    key: touch.pressed ? Theme.deep : touch.has-hover ? Theme.line : Theme.lift,
-                    on-key: Theme.ink,
+                    key: key.has-hover ? Theme.muted : touch.pressed ? Theme.deep : root.hovered ? Theme.line : Theme.lift,
+                    on-key: key.has-hover ? Theme.field : Theme.ink,
                 };
+                key-stands(at) => { root.key-box = at; }
             }
             if root.lit > 0: Played {
                 index: root.index;
@@ -371,11 +429,43 @@ component PadCell inherits Rectangle {
                 ground: root.ground;
                 lit: root.lit;
             }
+            if root.pad.picked: Rectangle {
+                border-radius: Theme.radius;
+                border-width: Theme.rim;
+                border-color: Theme.solid;
+                Rectangle {
+                    x: parent.width - self.width;
+                    y: 0;
+                    width: Theme.snap(22px);
+                    height: self.width;
+                    background: Theme.solid;
+                    Icon { path: Icons.check; size: Theme.icon-small; color: Theme.on-solid; }
+                }
+            }
+            if root.movable && root.hovered && !touch.pressed && !root.pad.picked: Rectangle {
+                x: root.grip-x;
+                y: 0;
+                width: Theme.least;
+                height: root.look == Look.line ? root.height : Theme.least;
+                background: root.ground;
+                Icon {
+                    path: Icons.grip;
+                    size: Theme.icon-small;
+                    color: grip.has-hover ? Theme.ink : Theme.muted;
+                }
+            }
+            if root.rebinding: Rebinding {
+                x: 0;
+                // The duration behind it would be cut in half.
+                y: min(root.key-box.y, root.height - Theme.least);
+                width: root.width;
+                height: root.height - self.y;
+            }
         }
     }
 
     menu := ContextMenuArea {
-        enabled: root.has-menu;
+        enabled: root.editable;
         Menu {
             MenuItem {
                 title: @tr("menu, plays a sound only to yourself" => "Play only to me");
@@ -416,16 +506,80 @@ component PadCell inherits Rectangle {
             pointer-event(event) => {
                 if event.button != PointerEventButton.left { return; }
                 if event.kind == PointerEventKind.down {
+                    if Hotkeys.capturing != "" {
+                        // Pressed once more: the key stays as it was.
+                        let same = root.rebinding;
+                        Hotkeys.cancel();
+                        if same { return; }
+                    }
                     root.release();
-                    root.held = root.pad.id;
                     Pads.current = root.index;
+                    if event.modifiers.shift {
+                        Pads.pick(root.pad.id);
+                        return;
+                    }
+                    root.held = root.pad.id;
                     Pads.down(root.held);
                 } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
                     root.release();
                 }
             }
         }
+
+        key := TouchArea {
+            enabled: root.editable && root.key-box.width > 0px && !root.rebinding;
+            x: root.key-box.x;
+            y: root.key-box.y;
+            width: root.key-box.width;
+            height: root.key-box.height;
+            clicked => { root.rebind(); }
+            if self.enabled && Tips.on: Tooltip { Tip { text: @tr("Change the hotkey"); } }
+        }
+
+        // Only from here a sound is carried: anywhere else a press plays it at once and cannot wait to
+        // see where the hand goes. Pressed and let go in place the handle plays too.
+        grip := TouchArea {
+            property <bool> gone;
+            enabled: root.movable && !root.rebinding;
+            x: root.grip-x;
+            y: 0;
+            width: Theme.least;
+            height: root.look == Look.line ? root.height : Theme.least;
+            mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+            if self.enabled && Tips.on && !grip.pressed: Tooltip { Tip { text: @tr("Drag to another place or group"); } }
+            moved => {
+                if !self.pressed { return; }
+                if !self.gone && abs((self.mouse-x - self.pressed-x) / 1px) + abs((self.mouse-y - self.pressed-y) / 1px) > 3 {
+                    self.gone = true;
+                    Carry.begin(root.pad.id, root.pad.name, root.pad.favorite);
+                }
+                if self.gone {
+                    Carry.x = self.absolute-position.x + self.mouse-x;
+                    Carry.y = self.absolute-position.y + self.mouse-y;
+                }
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    self.gone = false;
+                } else if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                    if !self.gone {
+                        if event.modifiers.shift { Pads.pick(root.pad.id); } else { Pads.tap(root.pad.id); }
+                    } else if Carry.id >= 0 {
+                        root.dropped();
+                    }
+                    self.gone = false;
+                } else if event.kind == PointerEventKind.cancel {
+                    self.gone = false;
+                    Carry.end();
+                }
+            }
+        }
     }
+}
+
+// Where the sound that is carried would come to stand: a bar of ink in the gap between two cells.
+component Gap inherits Rectangle {
+    background: Theme.ink;
 }
 
 export component PadsView inherits Rectangle {
@@ -452,6 +606,61 @@ export component PadsView inherits Rectangle {
     property <int> held: -1;
 
     callback leave-up;
+    // The tiles are done with the keyboard.
+    callback closed;
+
+    // ---- A sound that is carried ----
+
+    property <bool> carrying: !root.mini && Carry.id >= 0 && root.count > 0;
+    property <length> hand-x: Carry.x - root.absolute-position.x - Theme.edge;
+    property <length> hand-y: Carry.y - root.absolute-position.y;
+    property <bool> aiming: root.carrying && root.hand-y >= 0px && root.hand-y < root.height;
+    property <int> aim-row: floor((root.hand-y - area.offset) / root.pitch).clamp(0, root.rows - 1);
+    property <int> aim-column: floor(root.hand-x / root.stride).clamp(0, root.columns - 1);
+    // Beyond the last sound is behind it.
+    property <int> aim-cell: min(root.aim-row * root.columns + root.aim-column, root.count - 1);
+    property <bool> aim-behind: root.aim-row * root.columns + root.aim-column >= root.count
+        || (root.columns == 1 ? root.hand-y - area.offset > (root.aim-row + 0.5) * root.pitch
+            : root.hand-x > (root.aim-column + 0.5) * root.stride);
+    // Near an edge the list scrolls to what is behind it.
+    property <length> pull: !root.aiming ? 0px : root.hand-y < 28px ? 7px : root.hand-y > root.height - 28px ? -7px : 0px;
+    Timer {
+        interval: 16ms;
+        running: root.pull != 0px;
+        triggered => { area.roll(root.pull); }
+    }
+
+    function drop() {
+        if Carry.group == -2 {
+            if !Carry.favorite { Pads.favorite-toggled(Carry.id); }
+        } else if Carry.group != Carry.nowhere {
+            Pads.moved(Carry.id, Carry.group);
+        } else if root.aiming {
+            Pads.placed(Carry.id, root.aim-cell + (root.aim-behind ? 1 : 0));
+        }
+        Carry.end();
+    }
+
+    // ---- A new key right on a tile ----
+
+    function rebind(id: int) {
+        catcher.focus();
+        Hotkeys.capture("sound:" + id);
+    }
+    catcher := FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        property <bool> waiting: self.has-focus && Hotkeys.capturing != "";
+        // Caught or given up: the window takes the keyboard back.
+        changed waiting => { if !self.waiting && self.has-focus { root.closed(); } }
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape { Hotkeys.cancel(); }
+            return event.text == Key.Tab ? reject : accept;
+        }
+        focus-lost => { if Hotkeys.capturing != "" { Hotkeys.cancel(); } }
+    }
 
     // Fewer sounds than before: Enter must not press what is not there any more.
     changed count => { Pads.current = Pads.current.clamp(0, max(0, root.count - 1)); }
@@ -486,6 +695,10 @@ export component PadsView inherits Rectangle {
             if event.text == Key.Home { root.go(0); return accept; }
             if event.text == Key.End { root.go(root.count - 1); return accept; }
             if event.text == Key.Return {
+                if event.modifiers.shift {
+                    if !event.repeat { Pads.pick(Pads.items[Pads.current].id); }
+                    return accept;
+                }
                 if !event.repeat && root.held < 0 {
                     root.held = Pads.items[Pads.current].id;
                     Pads.down(root.held);
@@ -531,10 +744,24 @@ export component PadsView inherits Rectangle {
                 first-row: root.first-row;
                 window-rows: root.window-rows;
                 menu-at: root.menu-at;
-                has-menu: !root.mini;
+                editable: !root.mini;
+                rebind => { root.rebind(self.pad.id); }
+                dropped => { root.drop(); }
                 look: root.look;
                 wide: root.width >= 760px;
                 ring: keys.has-focus && Pads.current == self.index;
+            }
+
+            if root.aiming && Carry.group == Carry.nowhere: Gap {
+                property <bool> line: root.columns == 1;
+                property <int> column: mod(root.aim-cell, root.columns);
+                property <length> top: Theme.snap(floor(root.aim-cell / root.columns) * root.pitch);
+                property <length> thick: Theme.gap + 2 * Theme.snap(1px);
+                x: Theme.edge + (self.line ? 0px
+                    : Theme.snap((self.column + (root.aim-behind ? 1 : 0)) * root.stride) - Theme.gap - Theme.snap(1px));
+                y: self.top + (self.line ? (root.aim-behind ? Theme.snap(root.pitch) : 0px) - Theme.gap - Theme.snap(1px) : 0px);
+                width: self.line ? root.inner : self.thick;
+                height: self.line ? self.thick : Theme.snap(root.pitch) - Theme.gap;
             }
         }
     }

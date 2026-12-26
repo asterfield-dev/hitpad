@@ -245,6 +245,13 @@ impl<T: ComponentHandle + 'static> Stage<T> {
         self.draw()
     }
 
+    /// The colour on the screen here, in logical px.
+    #[allow(dead_code)]
+    pub fn pixel(&self, x: f32, y: f32) -> Rgb8Pixel {
+        let at = |v: f32| (v * self.scale) as usize;
+        self.pixels.borrow()[at(y) * self.size.0 as usize + at(x)]
+    }
+
     /// Draws if there is something to draw; returns how many pixels were redrawn.
     pub fn draw(&self) -> u32 {
         let mut painted = 0;

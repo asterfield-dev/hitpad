@@ -59,6 +59,7 @@ impl App {
         pads.on_moved(move |s, group| {
             with(move |a| a.change(id(s), move |x| x.group = (group >= 0).then_some(group as GroupId)));
         });
+        pads.on_placed(move |s, at| with(move |a| a.place_sound(id(s), at.max(0) as usize)));
         pads.on_reveal(move |s| {
             with(move |a| {
                 let result = system::reveal(&a.lib.wav_path(id(s)));
@@ -75,6 +76,25 @@ impl App {
         self.lib.update(sound);
         self.save();
         self.refresh_pads();
+    }
+
+    /// A tile was carried in front of row `at` of what is shown. The sounds that are not shown keep
+    /// their places.
+    fn place_sound(&mut self, id: SoundId, at: usize) {
+        let all: Vec<SoundId> = self.lib.sounds().iter().map(|s| s.id).collect();
+        let shown: Vec<SoundId> = self.pads.items.iter().map(|p| p.id as SoundId).collect();
+        if let Some(to) = place(&all, &shown, id, at) {
+            self.lib.move_sound(id, to);
+            self.save();
+            self.refresh_pads();
+        }
+    }
+
+    pub fn show_picked(&self) {
+        self.pads.pick(&self.picked);
+        if let Some(mini) = &self.mini {
+            mini.list.pick(&self.picked);
+        }
     }
 
     fn view_changed(&mut self) {
@@ -120,6 +140,7 @@ impl App {
             pads.set_current(0);
         }
         self.pads.play(&self.lib, &self.engine.snapshot().voices);
+        self.pads.pick(&self.picked);
     }
 
     // ---- Groups ----
@@ -234,6 +255,16 @@ impl PadList {
         self.items.set_vec(list);
     }
 
+    pub fn pick(&self, picked: &[SoundId]) {
+        for (row, mut pad) in self.items.iter().enumerate() {
+            let on = picked.contains(&(pad.id as SoundId));
+            if pad.picked != on {
+                pad.picked = on;
+                self.items.set_row_data(row, pad);
+            }
+        }
+    }
+
     /// Updates what is playing and how far. Called up to 30 times a second, so it touches only
     /// the rows where something has changed.
     pub fn play(&mut self, lib: &Library, voices: &[Playing]) {
@@ -250,12 +281,20 @@ impl PadList {
             self.mark(row, Some(voice));
             let length = sound.end.saturating_sub(sound.start).max(1) as f32;
             let part = (voice.frame.saturating_sub(sound.start) as f32 / length).clamp(0.0, 1.0);
-            // Less than a pixel of a tile is not worth drawing.
-            if self.progress.row_data(row).is_some_and(|old| (old - part).abs() > 0.002) {
+            // Less than a pixel of a tile is not worth drawing, unless it is the last one.
+            let far = |old: f32| (old - part).abs() > 0.002 || part == 1.0 && old < 1.0;
+            if self.progress.row_data(row).is_some_and(far) {
                 self.progress.set_row_data(row, part);
             }
         }
         self.active = last.into_keys().collect();
+    }
+
+    /// Whether it plays and how full its tile is.
+    #[cfg(test)]
+    pub fn shown(&self, id: SoundId) -> (bool, f32) {
+        let row = self.rows[&id];
+        (self.items.row_data(row).unwrap().playing, self.progress.row_data(row).unwrap())
     }
 
     fn mark(&self, row: usize, voice: Option<&Playing>) {
@@ -273,6 +312,21 @@ pub fn bind_presses(pads: &ui::Pads) {
     pads.on_down(|id| with(move |a| a.press(id as SoundId, Press::Down)));
     pads.on_up(|id| with(move |a| a.press(id as SoundId, Press::Up)));
     pads.on_tap(|id| with(move |a| a.tap(id as SoundId)));
+    pads.on_pick(|id| with(move |a| a.pick(id as SoundId)));
+}
+
+/// Where in `all` the sound goes, counted without it, to stand in front of `shown[at]` or behind the
+/// last of them. `None`: it stands there already.
+fn place(all: &[SoundId], shown: &[SoundId], id: SoundId, at: usize) -> Option<usize> {
+    let from = shown.iter().position(|&s| s == id)?;
+    if at == from || at == from + 1 {
+        return None;
+    }
+    let index = |other| all.iter().filter(|&&s| s != id).position(|&s| s == other);
+    match shown.get(at) {
+        Some(&next) => index(next),
+        None => shown.iter().rfind(|&&s| s != id).and_then(|&last| Some(index(last)? + 1)),
+    }
 }
 
 fn pad(s: &Sound) -> ui::Pad {
@@ -288,5 +342,57 @@ fn pad(s: &Sound) -> ui::Pad {
         playing: false,
         paused: false,
         preview: false,
+        picked: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::editor::tests::{Home, app, tone};
+    use slint::winit_030::winit::keyboard::ModifiersState;
+
+    #[test]
+    fn a_carried_sound_passes_those_that_are_not_shown() {
+        let all = [1, 2, 3, 4, 5, 6];
+        let moved = |shown: &[SoundId], id, at| {
+            let to = place(&all, shown, id, at)?;
+            let mut all: Vec<_> = all.into_iter().filter(|&s| s != id).collect();
+            all.insert(to, id);
+            Some(all)
+        };
+        assert_eq!(moved(&all, 5, 1), Some(vec![1, 5, 2, 3, 4, 6]));
+        assert_eq!(moved(&all, 2, 4), Some(vec![1, 3, 4, 2, 5, 6]));
+        assert_eq!(moved(&all, 1, 6), Some(vec![2, 3, 4, 5, 6, 1]));
+        // Only a group is on the screen.
+        assert_eq!(moved(&[2, 4, 5], 5, 1), Some(vec![1, 2, 3, 5, 4, 6]));
+        assert_eq!(moved(&[2, 4, 5], 2, 3), Some(vec![1, 3, 4, 5, 2, 6]));
+        assert_eq!((moved(&all, 3, 2), moved(&all, 3, 3)), (None, None), "it stands there already");
+        assert_eq!(moved(&[2, 4], 5, 0), None);
+    }
+
+    #[test]
+    fn sounds_chosen_with_shift_wait_for_it() {
+        let home = Home::new();
+        let mut a = app(&home);
+        let mut add = |name| a.lib.add(tone(&home, name), Sound::default()).unwrap();
+        let (horn, drums) = (add("horn"), add("drums"));
+        a.refresh_pads();
+        let shown = |a: &App| a.pads.items.iter().map(|p| p.picked).collect::<Vec<_>>();
+
+        a.modifiers_changed(ModifiersState::SHIFT);
+        a.pick(horn);
+        a.pick(drums);
+        a.pick(horn);
+        assert_eq!((a.picked.as_slice(), shown(&a)), (&[drums][..], vec![false, true]));
+        a.refresh_pads();
+        assert_eq!(shown(&a), [false, true], "the list was built anew");
+        a.play_picked();
+        assert_eq!((a.picked.len(), shown(&a)), (0, vec![false, false]));
+
+        // Shift went up while another program had the keyboard.
+        a.modifiers_changed(ModifiersState::empty());
+        a.pick(horn);
+        assert!(a.picked.is_empty());
     }
 }

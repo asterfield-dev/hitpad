@@ -143,6 +143,12 @@ export global Tr {
     public pure function uninstall-prompt() -> string { return @tr("hitpad is removing the Hitpad Microphone virtual microphone. The sound of all programs will stop for a moment."); }
     // i18n: {} is a key combination, such as Ctrl+Shift+K.
     public pure function hotkey-taken(combo: string) -> string { return @tr("{} is taken by another app", combo); }
+    // i18n: Another sound or action has the same hotkey, {} is its name.
+    public pure function hotkey-shared(name: string) -> string { return @tr("Also used by “{}”", name); }
+    // i18n: Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+    public pure function unbind-others() -> string { return @tr("Unbind the others"); }
+    // i18n: The hotkey was taken away from all other sounds and actions. {} is a key combination, such as Ctrl+Shift+K.
+    public pure function hotkey-freed(combo: string) -> string { return @tr("Nothing else uses {} now", combo); }
     // Names of the starter sounds, the keys are those of STARTER in setup.rs.
     public pure function starter-name(key: string) -> string {
         // i18n: Names given to the six sounds hitpad can add at the start.

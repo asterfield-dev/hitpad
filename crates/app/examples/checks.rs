@@ -97,6 +97,10 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
         on_down "down" (id);
         on_up "up" (id);
         on_tap "tap" (id);
+        on_pick "pick" (id);
+        on_placed "placed" (id, at);
+        on_moved "moved" (id, group);
+        on_favorite_toggled "favorite" (id);
         on_edit "edit" (id);
         on_remove "remove" (id);
         on_add "add" ();
@@ -116,6 +120,7 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
         on_trim_released "trim-released" ();
         on_fades_changed "fades-changed" ();
         on_edited "edited" ();
+        on_reset "reset" ();
         on_play_toggled "play" ();
         on_seek "seek" (at);
         on_cancel "cancel" ();
@@ -126,8 +131,44 @@ fn with(pads: Vec<Pad>) -> (Stage, Log) {
     record!(stage log Hotkeys:
         on_capture "capture" (target);
         on_cancel "capture-cancel" ();
+        on_unbind_others "unbind-others" (target);
+    );
+    record!(stage log Toasts:
+        on_act "act" (id);
+        on_held "held" (id, on);
     );
     (stage, log)
+}
+
+/// The handle of the first tile, and of the first row of the list.
+const GRIP: (f32, f32) = (172.0, 74.0);
+
+/// Takes the sound by its handle and leads it there in steps, as a hand does.
+fn carry(stage: &Stage, from: (f32, f32), to: (f32, f32)) {
+    stage.press(from.0, from.1, PointerEventButton::Left);
+    for step in 1..=5 {
+        let part = step as f32 / 5.0;
+        stage.hover(from.0 + (to.0 - from.0) * part, from.1 + (to.1 - from.1) * part);
+    }
+}
+
+fn wheel(stage: &Stage, x: f32, y: f32, by: f32) {
+    stage.send(WindowEvent::PointerScrolled { position: point(x, y), delta_x: 0.0, delta_y: by });
+    stage.wait(50);
+}
+
+/// The field answers a capture as Rust does.
+fn answer_capture(stage: &Stage, log: &Log) {
+    let (weak, l) = (stage.ui.as_weak(), log.clone());
+    stage.ui.global::<Hotkeys>().on_capture(move |target| {
+        l.add(format!("capture {target}"));
+        weak.unwrap().global::<Hotkeys>().set_capturing(target);
+    });
+    let (weak, l) = (stage.ui.as_weak(), log.clone());
+    stage.ui.global::<Hotkeys>().on_cancel(move || {
+        l.add("capture-cancel");
+        weak.unwrap().global::<Hotkeys>().set_capturing("".into());
+    });
 }
 
 /// Where a part of the file is on the wave of the editor: 274 bars, one in 3 px.
@@ -222,6 +263,112 @@ const CHECKS: &[Check] = &[
         assert_eq!(log.take(), [""; 0]);
         stage.release(500.0, 560.0, PointerEventButton::Left);
         assert_eq!(log.take(), ["up 1"]);
+    }),
+    ("tile with Shift: chosen and not played, with the mouse and with Enter", || {
+        let (stage, log) = stage();
+        stage.send(WindowEvent::KeyPressed { text: Key::Shift.into() });
+        stage.click(100.0, 90.0);
+        stage.click(300.0, 90.0);
+        stage.key(Key::DownArrow);
+        stage.key(Key::Return);
+        assert_eq!(log.take(), ["pick 1", "pick 2", "pick 2"]);
+        stage.send(WindowEvent::KeyReleased { text: Key::Shift.into() });
+        stage.click(100.0, 90.0);
+        assert_eq!(log.take(), ["down 1", "up 1"]);
+    }),
+    ("tile carried by its handle: to another place, to a group, given up", || {
+        let (stage, log) = stage();
+        let drop = |to: (f32, f32)| {
+            carry(&stage, GRIP, to);
+            stage.release(to.0, to.1, PointerEventButton::Left);
+            log.take()
+        };
+        assert_eq!(drop((400.0, 90.0)), ["placed 1 2"], "the left half of the third tile");
+        assert_eq!(drop((500.0, 90.0)), ["placed 1 3"], "the right half of it");
+        assert_eq!(drop((850.0, 510.0)), ["placed 1 24"], "beyond the last one");
+        assert_eq!(drop((260.0, 30.0)), ["moved 1 0"]);
+        assert_eq!(drop((150.0, 30.0)), ["favorite 1"]);
+        assert_eq!(drop((40.0, 30.0)), [""; 0], "all sounds are shown, there is nothing to leave");
+        assert_eq!(drop((600.0, 564.0)), [""; 0], "the bottom bar takes nothing");
+        stage.ui.global::<Pads>().set_group(0);
+        assert_eq!(drop((260.0, 30.0)), [""; 0], "it is in this group already");
+        assert_eq!(drop((40.0, 30.0)), ["moved 1 -1"], "out of the group");
+
+        carry(&stage, GRIP, (500.0, 90.0));
+        stage.key(Key::Escape);
+        stage.release(500.0, 90.0, PointerEventButton::Left);
+        assert_eq!(log.take(), [""; 0]);
+        // A mere click plays, and the rest of the tile plays at the press.
+        stage.click(GRIP.0, GRIP.1);
+        assert_eq!(log.take(), ["tap 1"]);
+        carry(&stage, (100.0, 110.0), (500.0, 110.0));
+        assert_eq!(log.take(), ["down 1"]);
+        stage.release(500.0, 110.0, PointerEventButton::Left);
+        log.take();
+        // Found sounds have an order of their own: there is no handle.
+        stage.ui.global::<Pads>().set_query("a".into());
+        stage.click(GRIP.0, GRIP.1);
+        assert_eq!(log.take(), ["down 1", "up 1"]);
+    }),
+    ("row carried by its handle, the list scrolls at its edge", || {
+        let (stage, log) = stage();
+        stage.ui.global::<Pads>().set_as_list(true);
+        stage.wait(300);
+        // The first row has a key of its own, and the handle stands before it.
+        stage.hover(300.0, 80.0);
+        let grip = (830.0, 80.0);
+        carry(&stage, grip, (300.0, 160.0));
+        stage.release(300.0, 160.0, PointerEventButton::Left);
+        let calls = log.take();
+        assert!(calls == ["placed 1 2"] || calls == ["placed 1 3"], "{calls:?}");
+        carry(&stage, grip, (300.0, 520.0));
+        stage.wait(3000);
+        stage.release(300.0, 520.0, PointerEventButton::Left);
+        assert_eq!(log.take(), ["placed 1 24"], "the last row has come up");
+    }),
+    ("key of a tile: a press asks for a new one, any other gives up", || {
+        let (stage, log) = stage();
+        answer_capture(&stage, &log);
+        let key = (178.0, 143.0);
+        stage.click(key.0, key.1);
+        assert_eq!(log.take(), ["capture sound:1"]);
+        stage.click(key.0, key.1);
+        assert_eq!(log.take(), ["capture-cancel"], "once more on the same key");
+        stage.click(key.0, key.1);
+        stage.key(Key::Escape);
+        assert_eq!(log.take(), ["capture sound:1", "capture-cancel"]);
+        // The window has the keyboard again.
+        stage.key("ж");
+        assert_eq!(stage.ui.global::<Pads>().get_query(), "ж");
+        stage.ui.global::<Pads>().set_query("".into());
+        log.take();
+        // Rust has caught a key.
+        stage.click(key.0, key.1);
+        stage.ui.global::<Hotkeys>().set_capturing("".into());
+        stage.wait(50);
+        stage.key("ж");
+        assert_eq!(log.take(), ["capture sound:1", "search"]);
+        // Another tile plays and ends the waiting.
+        stage.click(key.0, key.1);
+        stage.click(300.0, 90.0);
+        assert_eq!(log.take(), ["capture sound:1", "capture-cancel", "down 2", "up 2"]);
+    }),
+    ("tile at the end of its sound: full to the edge, and then it fades", || {
+        let (stage, _log) = stage();
+        let (left, right) = (|| stage.pixel(20.0, 100.0), || stage.pixel(184.0, 100.0));
+        let empty = right();
+        stage.play(0, 0.9, |_| {});
+        stage.wait(100);
+        let solid = left();
+        assert!(right() == empty && solid != empty);
+        stage.data.progress.set_row_data(0, 1.0);
+        stage.step(33);
+        assert_eq!(right(), solid, "the last piece");
+        stage.play(0, 0.0, |pad| pad.playing = false);
+        stage.step(33);
+        assert!(right() == left() && right() != empty, "all of it fades, and not only a part");
+        stage.wait(300);
+        assert_eq!((left(), right()), (empty, empty));
     }),
     ("tile by the keyboard: Enter holds, the repeat of the key does nothing", || {
         let (stage, log) = stage();
@@ -328,6 +475,103 @@ const CHECKS: &[Check] = &[
         assert!(stage.ui.global::<Editor>().get_name().contains(' '));
         stage.key(Key::Return);
         assert_eq!(log.take(), ["accept"]);
+    }),
+    ("editor: space plays wherever the focus is", || {
+        let (stage, log) = stage();
+        let editor = stage.editor();
+        let (looped, solo) = (editor.get_looped(), editor.get_solo());
+        for _ in 0..60 {
+            stage.key(Key::Tab);
+            stage.key(" ");
+        }
+        let calls = log.take();
+        let plays = calls.iter().filter(|c| *c == "play").count();
+        // Only the name takes it, once in every round.
+        assert!(plays >= 54 && calls.iter().all(|c| c == "play" || c == "edited"), "{plays}: {calls:?}");
+        assert_eq!((editor.get_looped(), editor.get_solo()), (looped, solo));
+    }),
+    ("a number: the wheel and a pull change it, a click is for typing", || {
+        let (stage, log) = stage();
+        let editor = stage.editor();
+        let (x, y) = (640.0, 391.0);
+        stage.hover(x, y);
+        wheel(&stage, x, y, 60.0);
+        assert_eq!(editor.get_fade_in_ms(), 25);
+        wheel(&stage, x, y, -30.0);
+        assert_eq!(editor.get_fade_in_ms(), 15);
+        for _ in 0..3 {
+            wheel(&stage, x, y, -60.0);
+        }
+        assert_eq!(editor.get_fade_in_ms(), 0, "the limits hold");
+        log.take();
+        stage.press(x, y, PointerEventButton::Left);
+        for (dx, dy, value) in
+            [(2.0, 0.0, 0), (20.0, 0.0, 50), (20.0, -20.0, 100), (-30.0, 0.0, 0), (8.0, 0.0, 20)]
+        {
+            stage.hover(x + dx, y + dy);
+            assert_eq!(editor.get_fade_in_ms(), value);
+        }
+        stage.release(x + 8.0, y, PointerEventButton::Left);
+        assert_eq!(log.take(), ["fades-changed"; 4]);
+        // The pull has not left the field open for typing, and a click does.
+        stage.key("7");
+        assert_eq!(editor.get_fade_in_ms(), 20);
+        stage.click(x, y);
+        stage.key("7");
+        assert_eq!(editor.get_fade_in_ms(), 7);
+        wheel(&stage, x, y, 60.0);
+        assert_eq!(editor.get_fade_in_ms(), 27, "the wheel works while it is typed too");
+        editor.set_open(false);
+        log.take();
+
+        let prefs = stage.ui.global::<Prefs>();
+        stage.settings(SettingsPage::Playback);
+        stage.press(770.0, 366.0, PointerEventButton::Left);
+        stage.hover(790.0, 366.0);
+        stage.hover(810.0, 366.0);
+        assert_eq!(prefs.get_new_fade_out_ms(), 130);
+        assert_eq!(log.take(), [""; 0], "nothing is written while it is pulled");
+        stage.release(810.0, 366.0, PointerEventButton::Left);
+        assert_eq!(log.take(), ["committed"]);
+    }),
+    ("a page that scrolls does not turn the numbers it brings under the pointer", || {
+        // The numbers of the fades stand below what is seen, and go up through the pointer.
+        let stage = Stage::new((640, 420), common::pads());
+        let editor = stage.editor();
+        let (x, y) = (275.0, 300.0);
+        stage.hover(x, y);
+        for pause in [16, 400].repeat(20) {
+            stage.send(WindowEvent::PointerScrolled { position: point(x, y), delta_x: 0.0, delta_y: -10.0 });
+            stage.wait(pause);
+            assert_eq!((editor.get_fade_in_ms(), editor.get_fade_out_ms()), (5, 420));
+        }
+    }),
+    ("a message at the bottom knows that the pointer is over it, also over its button", || {
+        let (stage, log) = stage();
+        let toast = Toast { id: 5, text: "Text".into(), action: "Undo".into(), error: false, leaving: false };
+        stage.ui.global::<Toasts>().set_items(Rc::new(slint::VecModel::from(vec![toast])).into());
+        stage.wait(300);
+        stage.hover(400.0, 500.0);
+        assert_eq!(log.take(), ["held 5 true"]);
+        stage.hover(455.0, 500.0);
+        assert_eq!(log.take(), [""; 0], "over the button it is still over the message");
+        stage.click(455.0, 500.0);
+        assert_eq!(log.take(), ["act 5"]);
+        stage.hover(400.0, 300.0);
+        assert_eq!(log.take(), ["held 5 false"]);
+    }),
+    ("a hotkey used twice: the link in the sheet and the button in the settings", || {
+        let (stage, log) = stage();
+        let editor = stage.editor();
+        editor.set_hotkey(Hotkey { text: "F9".into(), conflict: "Airhorn".into() });
+        stage.wait(50);
+        stage.click(395.0, 412.0);
+        assert_eq!(log.take(), ["unbind-others editor"]);
+        editor.set_open(false);
+        stage.settings(SettingsPage::Hotkeys);
+        // The ducking and a sound share F9 here.
+        stage.click(540.0, 381.0);
+        assert_eq!(log.take(), ["unbind-others duck"]);
     }),
     ("editor: the handles of the trim and of the fades", || {
         let (stage, log) = stage();
@@ -612,15 +856,15 @@ const CHECKS: &[Check] = &[
         stage.editor();
         for _ in 0..60 {
             stage.key(Key::Tab);
-            stage.key(" ");
-            // Close the list if the space opened it. The sheet itself only calls cancel.
+            stage.key(Key::Return);
+            // Close the list if Enter opened it. The sheet itself only calls cancel.
             stage.key(Key::Escape);
         }
         let calls = log.take();
         for outside in ["add", "view", "mic", "stop-all", "search", "group-picked", "monitor-changed"] {
             assert!(!calls.contains(&outside.to_string()), "{outside}: {calls:?}");
         }
-        assert!(calls.iter().filter(|c| *c == "accept").count() >= 2, "Tab has not come round: {calls:?}");
+        assert!(calls.iter().filter(|c| *c == "reset").count() >= 2, "Tab has not come round: {calls:?}");
         assert!(!stage.ui.global::<Prefs>().get_open());
     }),
     ("settings: Esc closes them, also after another page", || {

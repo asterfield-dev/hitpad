@@ -22,10 +22,14 @@ mod tray;
 /// The gap between the panel and the icon or the edge of the screen, logical px.
 const GAP: f64 = 8.0;
 
-/// The corner radius of the mini panel, logical px: draw its border with it, and pour the
+/// The corner radius of the mini panel, logical px: pour the
 /// background to the very corners. The system cuts the corners. Where it cannot (Windows 10,
 /// X11), or cuts in its own way (Windows 11), the panel is drawn square.
 pub const MINI_CORNER: f32 = if cfg!(target_os = "macos") { 12.0 } else { 0.0 };
+
+/// Whether the panel needs a line round it. On macOS and Windows its shadow parts it from what is
+/// under it, and with a line of ours there would be two. On Linux nobody promises a shadow.
+pub const MINI_EDGE: bool = cfg!(all(unix, not(target_os = "macos")));
 
 thread_local! {
     static MINI: Cell<bool> = const { Cell::new(false) };

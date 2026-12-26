@@ -88,6 +88,15 @@ impl Editing {
         }
     }
 
+    pub fn hotkey(&self) -> Option<&str> {
+        self.sound()?.hotkey.as_deref()
+    }
+
+    /// Zero while the sound is not in the library yet.
+    pub fn id(&self) -> SoundId {
+        self.sound().map_or(0, |sound| sound.id)
+    }
+
     /// The sound on the sheet, ready or not.
     fn sound(&self) -> Option<&Sound> {
         let draft = self.draft.as_ref().map(|d| &d.sound);
@@ -419,6 +428,11 @@ impl App {
         if let Some(voice) = self.draft_voice() {
             self.engine.update(voice);
         }
+    }
+
+    /// The sound of the open sheet, if this is the number it plays under.
+    pub fn draft_played(&self, id: u32) -> Option<&Sound> {
+        self.editing.draft.as_ref().filter(|_| id == PREVIEW).map(|draft| &draft.sound)
     }
 
     pub fn show_draft_playing(&self, voices: &[Playing]) {
