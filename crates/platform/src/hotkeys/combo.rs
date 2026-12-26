@@ -5,7 +5,28 @@ use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use std::fmt;
 use std::str::FromStr;
 
-/// Modifiers and one key with its W3C code (`KeyboardEvent.code`).
+/// What a shortcut ends with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Key {
+    /// A key with its W3C code (`KeyboardEvent.code`).
+    Board(Code),
+    /// A button at the side of the mouse, one of [`SIDE_BUTTONS`]. The others click and scroll.
+    Mouse(u8),
+}
+
+/// The numbers people and games know them by: 4 goes back in a browser, 5 forward.
+pub const SIDE_BUTTONS: [u8; 2] = [4, 5];
+
+impl fmt::Display for Key {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Key::Board(code) => code.fmt(f),
+            Key::Mouse(button) => write!(f, "Mouse{button}"),
+        }
+    }
+}
+
+/// Modifiers and one key or button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Combo {
     pub ctrl: bool,
@@ -13,7 +34,7 @@ pub struct Combo {
     pub shift: bool,
     /// Command on macOS, Win on Windows.
     pub super_key: bool,
-    pub code: Code,
+    pub key: Key,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -65,13 +86,13 @@ impl Combo {
         shift: bool,
         super_key: bool,
     ) -> Result<Combo, ComboError> {
-        Ok(Combo { ctrl, alt, shift, super_key, code: parse_code(key)? })
+        Ok(Combo { ctrl, alt, shift, super_key, key: parse_key(key)? })
     }
 
     /// Whether the system can have this shortcut all to itself. Shift does not count:
     /// Shift+A is a plain capital letter.
     pub fn check(&self) -> Result<(), ComboError> {
-        if self.ctrl || self.alt || self.super_key || works_alone(self.code) {
+        if self.ctrl || self.alt || self.super_key || works_alone(self.key) {
             Ok(())
         } else {
             Err(ComboError::NeedsModifier)
@@ -95,7 +116,7 @@ impl Combo {
             .filter(|(on, ..)| *on)
             .map(|(_, symbol, word)| if os == Os::Mac { symbol } else { word }.to_string())
             .collect();
-        parts.push(key_label(self.code));
+        parts.push(key_label(self.key));
         parts.join(if os == Os::Mac { "" } else { " + " })
     }
 
@@ -107,7 +128,7 @@ impl Combo {
             words = words.replace(symbol, name);
         }
         parse(&words, |word| {
-            parse_code(&code_name(word)).map_err(|e| match e {
+            parse_key(&key_name(word)).map_err(|e| match e {
                 ComboError::UnknownKey(_) => ComboError::UnknownKey(word.into()),
                 e => e,
             })
@@ -120,7 +141,7 @@ impl Combo {
         let modifiers =
             [(self.ctrl, "Ctrl"), (self.alt, "Alt"), (self.shift, "Shift"), (self.super_key, command)];
         let mut words: Vec<&str> = modifiers.iter().filter(|(on, _)| *on).map(|(_, name)| *name).collect();
-        let name = self.code.to_string();
+        let name = self.key.to_string();
         let numpad = name.strip_prefix("Numpad").map(|rest| format!("Num{rest}"));
         let known = WORDS.iter().find(|(_, code)| *code == name).map(|(word, _)| *word);
         let plain = name.strip_prefix("Key").or_else(|| name.strip_prefix("Digit"));
@@ -128,13 +149,22 @@ impl Combo {
         words.join("+")
     }
 
-    pub(crate) fn hotkey(&self) -> HotKey {
+    pub(super) fn modifiers(&self) -> Modifiers {
         let mut mods = Modifiers::empty();
         mods.set(Modifiers::CONTROL, self.ctrl);
         mods.set(Modifiers::ALT, self.alt);
         mods.set(Modifiers::SHIFT, self.shift);
         mods.set(Modifiers::META, self.super_key);
-        HotKey::new(Some(mods), self.code)
+        mods
+    }
+
+    /// The number under which its presses come.
+    pub(super) fn id(&self) -> u32 {
+        match self.key {
+            Key::Board(code) => HotKey::new(Some(self.modifiers()), code).id(),
+            // Those of the keys never reach the highest bit.
+            Key::Mouse(button) => 1 << 31 | self.modifiers().bits() << 16 | u32::from(button),
+        }
     }
 }
 
@@ -159,8 +189,8 @@ const WORDS: &[(&str, &str)] = &[
     ("/", "Slash"),
 ];
 
-/// The name in W3C of a key typed as a word.
-fn code_name(word: &str) -> String {
+/// Our name of a key typed as a word: that of W3C, or `Mouse4`.
+fn key_name(word: &str) -> String {
     if let Some((_, code)) = WORDS.iter().find(|(known, _)| known.eq_ignore_ascii_case(word)) {
         return (*code).into();
     }
@@ -171,6 +201,9 @@ fn code_name(word: &str) -> String {
     }
     let lower = word.to_ascii_lowercase();
     let number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    if let Some(button) = lower.strip_prefix("mouse").map(str::trim_start).filter(|rest| number(rest)) {
+        return format!("Mouse{button}");
+    }
     if let Some(digit) = lower.strip_prefix("num").filter(|rest| number(rest)) {
         return format!("Numpad{digit}");
     }
@@ -189,7 +222,10 @@ fn code_name(word: &str) -> String {
     }
 }
 
-fn parse_code(name: &str) -> Result<Code, ComboError> {
+fn parse_key(name: &str) -> Result<Key, ComboError> {
+    if let Some(button) = SIDE_BUTTONS.into_iter().map(Key::Mouse).find(|button| button.to_string() == name) {
+        return Ok(button);
+    }
     let code = Code::from_str(name).map_err(|_| ComboError::UnknownKey(name.into()))?;
     let text = code.to_string();
     if ["Control", "Alt", "Shift", "Meta", "Super", "Fn"].iter().any(|m| text.starts_with(m)) {
@@ -198,11 +234,12 @@ fn parse_code(name: &str) -> Result<Code, ComboError> {
     if code == Code::Unidentified {
         return Err(ComboError::UnknownKey(name.into()));
     }
-    Ok(code)
+    Ok(Key::Board(code))
 }
 
 /// Keys nobody types text with: they can be taken without modifiers.
-fn works_alone(code: Code) -> bool {
+fn works_alone(key: Key) -> bool {
+    let Key::Board(code) = key else { return true };
     let name = code.to_string();
     let function = name.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
     let numpad = name.starts_with("Numpad");
@@ -213,7 +250,11 @@ fn works_alone(code: Code) -> bool {
         || matches!(code, Code::Pause | Code::ScrollLock | Code::PrintScreen)
 }
 
-fn key_label(code: Code) -> String {
+fn key_label(key: Key) -> String {
+    let code = match key {
+        Key::Board(code) => code,
+        Key::Mouse(button) => return format!("Mouse {button}"),
+    };
     let name = code.to_string();
     if let Some(rest) = name.strip_prefix("Key").or_else(|| name.strip_prefix("Digit")) {
         return rest.into();
@@ -260,12 +301,12 @@ impl FromStr for Combo {
 
     /// "Ctrl+Shift+KeyA". Modifiers are read in any order and written in one.
     fn from_str(text: &str) -> Result<Self, ComboError> {
-        parse(text, parse_code)
+        parse(text, parse_key)
     }
 }
 
-fn parse(text: &str, key: impl Fn(&str) -> Result<Code, ComboError>) -> Result<Combo, ComboError> {
-    let (mut ctrl, mut alt, mut shift, mut super_key, mut code) = (false, false, false, false, None);
+fn parse(text: &str, read: impl Fn(&str) -> Result<Key, ComboError>) -> Result<Combo, ComboError> {
+    let (mut ctrl, mut alt, mut shift, mut super_key, mut key) = (false, false, false, false, None);
     for part in text.split('+').map(str::trim) {
         match part.to_ascii_lowercase().as_str() {
             "ctrl" | "control" => ctrl = true,
@@ -273,12 +314,12 @@ fn parse(text: &str, key: impl Fn(&str) -> Result<Code, ComboError>) -> Result<C
             "shift" => shift = true,
             "super" | "cmd" | "command" | "meta" | "win" => super_key = true,
             "" => return Err(ComboError::NoKey),
-            _ if code.is_some() => return Err(ComboError::TwoKeys),
-            _ => code = Some(key(part)?),
+            _ if key.is_some() => return Err(ComboError::TwoKeys),
+            _ => key = Some(read(part)?),
         }
     }
-    let code = code.ok_or(ComboError::NoKey)?;
-    Ok(Combo { ctrl, alt, shift, super_key, code })
+    let key = key.ok_or(ComboError::NoKey)?;
+    Ok(Combo { ctrl, alt, shift, super_key, key })
 }
 
 /// The spelling in the settings file.
@@ -291,7 +332,7 @@ impl fmt::Display for Combo {
                 write!(f, "{name}+")?;
             }
         }
-        write!(f, "{}", self.code)
+        write!(f, "{}", self.key)
     }
 }
 
@@ -305,7 +346,9 @@ mod tests {
 
     #[test]
     fn roundtrip_is_canonical() {
-        for text in ["Ctrl+Shift+KeyA", "Alt+Numpad1", "F13", "Ctrl+Alt+Shift+Super+Digit0"] {
+        for text in
+            ["Ctrl+Shift+KeyA", "Alt+Numpad1", "F13", "Mouse4", "Shift+Mouse5", "Ctrl+Alt+Shift+Super+Digit0"]
+        {
             assert_eq!(combo(text).to_string(), text);
         }
         assert_eq!(combo("shift + cmd+control+KeyA").to_string(), "Ctrl+Shift+Super+KeyA");
@@ -325,6 +368,8 @@ mod tests {
             ("ctrl+space", "Ctrl+Space"),
             ("ctrl+PageUp", "Ctrl+PageUp"),
             ("Ctrl+KeyA", "Ctrl+KeyA"),
+            ("mouse4", "Mouse4"),
+            ("Ctrl + Mouse 5", "Ctrl+Mouse5"),
         ] {
             let combo = Combo::from_words(typed).unwrap_or_else(|e| panic!("{typed}: {e}"));
             assert_eq!(combo.to_string(), stored, "{typed}");
@@ -334,6 +379,7 @@ mod tests {
         assert_eq!(Combo::from_words("Ctrl+hello"), Err(ComboError::UnknownKey("hello".into())));
         assert_eq!(Combo::from_words("Ctrl+я"), Err(ComboError::UnknownKey("я".into())));
         assert_eq!(Combo::from_words("Ctrl+"), Err(ComboError::NoKey));
+        assert_eq!(Combo::from_words("Mouse1"), Err(ComboError::UnknownKey("Mouse1".into())));
     }
 
     #[test]
@@ -351,7 +397,17 @@ mod tests {
         for bad in ["KeyA", "Digit1", "Comma", "Space", "Enter", "ArrowUp", "Shift+KeyA", "Backspace"] {
             assert_eq!(combo(bad).check(), Err(ComboError::NeedsModifier), "{bad}");
         }
-        for good in ["F1", "F24", "Numpad0", "NumpadAdd", "Ctrl+KeyA", "Alt+Space", "Super+Comma"] {
+        for good in [
+            "Mouse4",
+            "Shift+Mouse5",
+            "F1",
+            "F24",
+            "Numpad0",
+            "NumpadAdd",
+            "Ctrl+KeyA",
+            "Alt+Space",
+            "Super+Comma",
+        ] {
             assert_eq!(combo(good).check(), Ok(()), "{good}");
         }
         assert_eq!(combo("Fn+F5".trim_start_matches("Fn+")).check(), Ok(()));
@@ -369,6 +425,16 @@ mod tests {
         assert_eq!(label("ArrowLeft"), "←");
         assert_eq!(label("Space"), "Space");
         assert_eq!(label("F13"), "F13");
+        assert_eq!(label("Ctrl+Mouse4"), "Ctrl + Mouse 4");
+    }
+
+    #[test]
+    fn every_shortcut_has_a_number_of_its_own() {
+        let list = ["F4", "Ctrl+F4", "Mouse4", "Mouse5", "Ctrl+Mouse4", "Super+Mouse4", "Ctrl+Super+Mouse4"];
+        let mut ids = list.map(|text| combo(text).id()).to_vec();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), list.len());
     }
 
     #[test]

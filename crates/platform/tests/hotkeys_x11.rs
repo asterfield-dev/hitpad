@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 use x11rb::connection::Connection;
 use x11rb::protocol::xkb::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{
-    AutoRepeatMode, ChangeKeyboardControlAux, ConnectionExt as _, CreateWindowAux, EventMask, GrabMode,
-    GrabStatus, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT, ModMask, Window, WindowClass,
+    AutoRepeatMode, BUTTON_PRESS_EVENT, BUTTON_RELEASE_EVENT, ChangeKeyboardControlAux, ConnectionExt as _,
+    CreateWindowAux, EventMask, GrabMode, GrabStatus, InputFocus, KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
+    ModMask, Window, WindowClass,
 };
 use x11rb::protocol::xtest::ConnectionExt as _;
 use x11rb::protocol::{ErrorKind, Event};
@@ -36,6 +37,11 @@ const NUM_LOCK: u8 = 77;
 const F13: u8 = 191;
 const F14: u8 = 192;
 const F15: u8 = 193;
+
+/// The side buttons of the mouse are called 4 and 5 by people, and 4 is the wheel here.
+const BACK: u8 = 8;
+const FORWARD: u8 = 9;
+const WHEEL: u8 = 4;
 
 struct Server(Child);
 
@@ -116,6 +122,21 @@ impl Keyboard {
     fn tap(&self, key: u8) {
         self.down(key);
         self.up(key);
+    }
+
+    fn click(&self, button: u8) {
+        self.send(BUTTON_PRESS_EVENT, button);
+        self.send(BUTTON_RELEASE_EVENT, button);
+    }
+
+    /// A window under the pointer that hears its buttons.
+    fn window_with_buttons(&self) -> Window {
+        let window = self.conn.generate_id().unwrap();
+        let events = CreateWindowAux::new().event_mask(EventMask::BUTTON_PRESS).override_redirect(1);
+        let class = WindowClass::INPUT_OUTPUT;
+        self.conn.create_window(0, window, self.root, 0, 0, 64, 64, 0, class, 0, &events).unwrap();
+        self.conn.map_window(window).unwrap().check().unwrap();
+        window
     }
 
     /// The modifiers that are on now, as the server sees them.
@@ -472,6 +493,84 @@ fn a_second_held_key_reports_its_release() {
             expect(&seen, sound as u32, true);
             expect(&seen, sound as u32, false);
         }
+    });
+}
+
+#[test]
+fn side_buttons_play_and_still_reach_the_window() {
+    on_a_server("side_buttons_play_and_still_reach_the_window", |keyboard| {
+        keyboard.window_with_buttons();
+        let (mut manager, seen) = with(&["Mouse4", "Ctrl+Mouse5", "F13"]);
+        keyboard.send(BUTTON_PRESS_EVENT, BACK);
+        expect(&seen, 0, true);
+        expect_nothing(&seen);
+        keyboard.send(BUTTON_RELEASE_EVENT, BACK);
+        expect(&seen, 0, false);
+        // A click under the pointer still goes to the program there.
+        let got = keyboard.conn.wait_for_event().unwrap();
+        assert!(matches!(&got, Event::ButtonPress(press) if press.detail == BACK), "{got:?}");
+
+        // Ctrl goes up first.
+        keyboard.down(CTRL);
+        keyboard.send(BUTTON_PRESS_EVENT, FORWARD);
+        expect(&seen, 1, true);
+        keyboard.up(CTRL);
+        keyboard.send(BUTTON_RELEASE_EVENT, FORWARD);
+        expect(&seen, 1, false);
+        // Without Ctrl it is another shortcut, and the rest of the mouse is none at all.
+        for button in [FORWARD, 1, 2, 3, WHEEL, WHEEL + 1] {
+            keyboard.click(button);
+        }
+        expect_nothing(&seen);
+
+        // A game keeps the pointer to itself.
+        let mask = EventMask::BUTTON_PRESS;
+        let free = GrabMode::ASYNC;
+        let grab =
+            keyboard.conn.grab_pointer(false, keyboard.root, mask, free, free, NONE, NONE, CURRENT_TIME);
+        assert_eq!(grab.unwrap().reply().unwrap().status, GrabStatus::SUCCESS);
+        keyboard.click(BACK);
+        expect(&seen, 0, true);
+        expect(&seen, 0, false);
+
+        // Taken off while it is down: the sound ends. Then nobody listens, and it can come again.
+        keyboard.send(BUTTON_PRESS_EVENT, BACK);
+        expect(&seen, 0, true);
+        assert_eq!(manager.set(sounds(&["F14", "F15"])), []);
+        expect(&seen, 0, false);
+        keyboard.send(BUTTON_RELEASE_EVENT, BACK);
+        keyboard.click(BACK);
+        expect_nothing(&seen);
+        assert_eq!(manager.set(sounds(&["Mouse4", "F13"])), []);
+        keyboard.click(BACK);
+        expect(&seen, 0, true);
+        expect(&seen, 0, false);
+        keyboard.tap(F13);
+        expect(&seen, 1, true);
+        expect(&seen, 1, false);
+    });
+}
+
+#[test]
+fn the_mouse_wakes_nobody_without_a_shortcut_on_it() {
+    on_a_server("the_mouse_wakes_nobody_without_a_shortcut_on_it", |keyboard| {
+        let (mut manager, seen) = with(&["Mouse4"]);
+        keyboard.click(BACK);
+        expect(&seen, 0, true);
+        expect(&seen, 0, false);
+        assert_eq!(manager.set(sounds(&["F13"])), []);
+        keyboard.tap(F13);
+        expect(&seen, 0, true);
+        expect(&seen, 0, false);
+        let naps = || threads().iter().filter(|(_, name, _)| name == "hitpad-keys").map(|t| t.2).sum::<u64>();
+        std::thread::sleep(Duration::from_millis(50));
+        let before = naps();
+        for _ in 0..20 {
+            keyboard.click(BACK);
+            keyboard.click(1);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(naps(), before);
     });
 }
 

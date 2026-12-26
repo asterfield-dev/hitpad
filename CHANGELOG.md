@@ -20,6 +20,7 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 - **Sounds in your own order.** Take a tile by the handle in its upper right corner and put it between two others, or into a group in the header. A press anywhere else on the tile still plays at once.
 - **A new key right on the tile.** Press the key shown on it, then the new one.
 - **Unbind the others.** When a hotkey is used more than once, one press leaves it only to the sound or action you are looking at, and Undo gives it back.
+- **The side buttons of the mouse as hotkeys.** Press button 4 or 5 where hitpad waits for a key, also with Ctrl, Alt or Shift. The program under the pointer still gets the press.
 - **Fades by wheel and by mouse.** Roll the wheel over the number or pull it to the side. A click is still for typing.
 
 ### Changed
