@@ -14,6 +14,10 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ## Unreleased
 
+## v0.1.1-beta.1 - 2026-12-26
+
+A beta of what comes next: sounds played together, tiles you sort and bind right where they are, the side buttons of the mouse, and real recordings for the starter sounds. Few people and few calls have tried it so far.
+
 ### Added
 
 - **Several sounds at once.** Hold Shift, press the tiles you want, and they start together when you let go.
@@ -36,6 +40,11 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 - **No more line around the mini panel** on macOS and Windows.
 - **The arrow of a row that opens** points down while it is closed and up while it is open.
 - **A tile fills to the very edge** when its sound ends. The last piece used to be missing, most of all on short sounds.
+
+### Known Limitations
+
+- **hitpad 0.1.0 does not offer this beta.** A release looks for releases only. Install the beta from this page by hand; after that the next betas come by themselves, and Settings → App → Betas can stop them.
+- **The side buttons of the mouse are new on Windows and macOS.** They were built for both but tried only on Linux so far. If macOS asks for a permission for them, tell us.
 
 ## v0.1.0 - 2026-12-25
 

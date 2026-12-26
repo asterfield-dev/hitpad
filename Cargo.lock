@@ -1726,7 +1726,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hitpad"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 dependencies = [
  "hitpad-dsp",
  "hitpad-engine",
@@ -1749,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "hitpad-apo"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 dependencies = [
  "hitpad-dsp",
  "windows",
@@ -1758,15 +1758,15 @@ dependencies = [
 
 [[package]]
 name = "hitpad-driver"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 
 [[package]]
 name = "hitpad-dsp"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 
 [[package]]
 name = "hitpad-engine"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 dependencies = [
  "cpal",
  "hitpad-dsp",
@@ -1776,7 +1776,7 @@ dependencies = [
 
 [[package]]
 name = "hitpad-library"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 dependencies = [
  "hitpad-dsp",
  "opus-decoder",
@@ -1787,7 +1787,7 @@ dependencies = [
 
 [[package]]
 name = "hitpad-platform"
-version = "0.1.0"
+version = "0.1.1-beta.1"
 dependencies = [
  "block2 0.6.2",
  "ed25519-compact",
