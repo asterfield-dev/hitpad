@@ -14,6 +14,38 @@ See [`docs/versioning.md`](docs/versioning.md) for what the numbers mean and
 
 ## Unreleased
 
+## v0.1.1 - 2026-12-27
+
+Sounds played together, tiles you sort and bind right where they are, the side buttons of the mouse as hotkeys, and real recordings for the starter sounds.
+
+### Added
+
+- **Several sounds at once.** Hold Shift, press the tiles you want, and they start together when you let go.
+- **Sounds in your own order.** Take a tile by the handle in its upper right corner and put it between two others, or into a group in the header. A press anywhere else on the tile still plays at once.
+- **A new key right on the tile.** Press the key shown on it, then the new one.
+- **Unbind the others.** When a hotkey is used more than once, one press leaves it only to the sound or action you are looking at, and Undo gives it back.
+- **The side buttons of the mouse as hotkeys.** Press button 4 or 5 where hitpad waits for a key, also with Ctrl, Alt or Shift. The program under the pointer still gets the press.
+- **Fades by wheel and by mouse.** Roll the wheel over the number or pull it to the side. A click is still for typing.
+- **Betas, if you want them.** Settings → App → Betas lets hitpad update to betas too, not only to releases. It is on in a beta and off in a release until you choose.
+
+### Changed
+
+- **Space always plays in the editor of a sound**, whatever you pressed last. Only in the name it is still a space.
+- **The starter sounds are real recordings now.** The air horn, the croak, ba-dum-tss, right, wrong and the sad trombone used to be computed. A library you already have keeps its old ones.
+- **A message at the bottom waits** while the pointer is over it.
+- **Lists show whole names.** A list of devices grows as wide as its longest name, opens and closes in motion, and starts at the chosen row. Fine tuning of the ducking unfolds the same way.
+
+### Fixed
+
+- **No more line around the mini panel** on macOS and Windows.
+- **The arrow of a row that opens** points down while it is closed and up while it is open.
+- **A tile fills to the very edge** when its sound ends. The last piece used to be missing, most of all on short sounds.
+
+### Known Limitations
+
+- **A short beta.** v0.1.1-beta.1 was out for one day, so few people and few calls have tried this version yet. If something breaks, [tell us](https://github.com/asterfield-dev/hitpad/issues/new/choose).
+- **The side buttons of the mouse are new on Windows and macOS.** They were built for both but so far tried only on Linux. If macOS asks for a permission for them, tell us.
+
 ## v0.1.1-beta.1 - 2026-12-26
 
 A beta of what comes next: sounds played together, tiles you sort and bind right where they are, the side buttons of the mouse, and real recordings for the starter sounds. Few people and few calls have tried it so far.
