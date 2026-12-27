@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Read by `cargo audit` in CI. Every advisory left out here says why and when it comes back.
+
+[advisories]
+ignore = [
+    # zbus before 6.9 stops reading D-Bus when a message carries a header field it does not know. On
+    # Linux another program of the same person can then cut hitpad off from the bus: the icon in the
+    # tray stops answering until hitpad starts again. Slint, accesskit and ksni are on zbus 5, so
+    # the fix waits for them. Take this line out when hitpad moves to zbus 6.9 or later.
+    "RUSTSEC-2026-0724",
+]

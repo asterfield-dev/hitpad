@@ -45,6 +45,7 @@ Sounds played together, tiles you sort and bind right where they are, the side b
 
 - **A short beta.** v0.1.1-beta.1 was out for one day, so few people and few calls have tried this version yet. If something breaks, [tell us](https://github.com/asterfield-dev/hitpad/issues/new/choose).
 - **The side buttons of the mouse are new on Windows and macOS.** They were built for both but so far tried only on Linux. If macOS asks for a permission for them, tell us.
+- **On Linux another program can cut hitpad off from D-Bus.** A flaw in zbus, a library under the window and the icon in the tray ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)), lets a program of the same user stop the icon from answering until hitpad starts again. 0.1.0 has it too. The fix comes when Slint moves to the fixed zbus.
 
 ## v0.1.1-beta.1 - 2026-12-26
 
