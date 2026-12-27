@@ -113,6 +113,13 @@ export component AppPage inherits VerticalLayout {
             ];
             current <=> Prefs.updates;
         }
+        SwitchRow {
+            // i18n: A beta is a version before the release, for those who want to try what is new.
+            title: @tr("Betas");
+            hint: @tr("Get the newest betas too, not only releases");
+            enabled: Prefs.updates != 2;
+            checked <=> Prefs.betas;
+        }
         Row {
             title: @tr("Licenses");
             hint: @tr("hitpad is free software under the Apache License 2.0");

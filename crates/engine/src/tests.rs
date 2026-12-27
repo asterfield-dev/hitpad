@@ -464,6 +464,29 @@ fn solo_stops_the_rest() {
 }
 
 #[test]
+fn sounds_start_together() {
+    let mut rig = Rig::new(plain());
+    let long = counting(19_000);
+    let v = |id, mode| Voice { mode, ..voice(id, long.clone()) };
+    rig.down(&v(1, PlayMode::Restart));
+    rig.down(&v(2, PlayMode::Toggle));
+    rig.down(&v(9, PlayMode::Restart));
+    rig.run(960);
+    // A second press would stop the second one. Here all of them start, also those that play.
+    let mut all = vec![v(1, PlayMode::Restart), v(2, PlayMode::Toggle), v(3, PlayMode::Hold)];
+    all.push(voice(4, PathBuf::from("/nowhere.wav")));
+    rig.deck.together(all.clone());
+    rig.run(960);
+    let state = |rig: &Rig| rig.voices().iter().map(|v| (v.id, v.frame)).collect::<Vec<_>>();
+    assert_eq!(state(&rig), [(9, 1920), (1, 960), (2, 960), (3, 960)]);
+    // One of them stops the others, but not its company.
+    all[1].solo = true;
+    rig.deck.together(all);
+    rig.run(960);
+    assert_eq!(state(&rig), [(1, 960), (2, 960), (3, 960)]);
+}
+
+#[test]
 fn stop_works_without_devices() {
     let mut rig = Rig::new(plain());
     let v = Voice { mode: PlayMode::Pause, ..voice(1, counting(19_000)) };

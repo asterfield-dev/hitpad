@@ -155,7 +155,8 @@ What differs from the rules above:
 - **A published build cannot be taken back.** A bot is rolled back in a minute; an
   installed program stays where it is until a newer version replaces it. hitpad does that by
   itself, so a published version reaches most people within a day or two, and a pre-release reaches
-  those who run a pre-release.
+  those who run a pre-release or have turned on **Settings → App → Betas**. Somebody on a stable
+  version gets the first pre-release by hand from its page.
 - The version is in one place, `[workspace.package]` of `Cargo.toml`, and is the tag
   without the `v`. `hitpad version` prints it.
 

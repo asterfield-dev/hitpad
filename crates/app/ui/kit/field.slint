@@ -3,6 +3,7 @@ import { Theme } from "../theme.slint";
 import { Icon, Icons } from "../icons.slint";
 import { FocusRing } from "press.slint";
 import { Label } from "label.slint";
+import { Paging } from "scroll.slint";
 
 // The cross at the end of a field.
 export component Wipe inherits Rectangle {
@@ -150,9 +151,10 @@ export component TextField inherits Rectangle {
     if input.has-focus: FocusRing { }
 }
 
-// A whole number with a unit. Arrows up and down change it by a step. What is typed applies at
-// once, within the limits: a button takes no focus, so the field may never hear that the person is
-// done. The text stays as typed until Enter or until the field is left.
+// A whole number with a unit. Arrows up and down, the wheel and a pull to the side or up change it by
+// a step; a click is for typing. What is typed applies at once, within the limits: a button takes no
+// focus, so the field may never hear that the person is done. The text stays as typed until Enter or
+// until the field is left.
 export component NumberField inherits Rectangle {
     in-out property <int> value;
     in property <int> minimum: 0;
@@ -162,8 +164,33 @@ export component NumberField inherits Rectangle {
     in property <string> label;
     in property <bool> enabled: true;
     out property <bool> focused: input.has-focus;
+    // It is being pulled: `edited` comes at every step, and `released` once at the end.
+    out property <bool> pulled: handle.gone;
     callback edited;
+    callback released;
     callback accepted;
+
+    property <length> roll;
+    // The pointer was moved here by hand. A page that scrolls brings its numbers under a pointer that
+    // stands still, and then the wheel goes on with the page.
+    property <bool> aimed;
+
+    function wheel(event: PointerScrollEvent) -> EventResult {
+        if !root.enabled || !(root.aimed || input.has-focus) || Paging.on { return reject; }
+        root.roll += abs(event.delta-x / 1px) > abs(event.delta-y / 1px) ? event.delta-x : event.delta-y;
+        // A notch of a wheel is 60 px: two steps.
+        let steps = root.roll > 0px ? floor(root.roll / 30px) : ceil(root.roll / 30px);
+        if steps != 0 {
+            root.roll -= steps * 30px;
+            root.assign(root.value + steps * root.step);
+        }
+        return accept;
+    }
+
+    function leave() {
+        root.aimed = false;
+        root.roll = 0px;
+    }
 
     pure function reading() -> int { return input.text.to-float().clamp(root.minimum, root.maximum); }
 
@@ -195,7 +222,7 @@ export component NumberField inherits Rectangle {
     horizontal-stretch: 0;
     vertical-stretch: 0;
     border-radius: Theme.radius;
-    background: hover.has-hover && !input.has-focus ? Theme.lift : Theme.deep;
+    background: root.pulled ? Theme.line : (hover.has-hover || handle.has-hover) && !input.has-focus ? Theme.lift : Theme.deep;
     animate background { duration: Theme.xs; }
     forward-focus: input;
     accessible-role: spinbox;
@@ -218,6 +245,9 @@ export component NumberField inherits Rectangle {
         mouse-cursor: MouseCursor.text;
         clicked => { input.focus(); }
         double-clicked => { input.focus(); input.select-all(); }
+        pointer-event(event) => { if event.kind == PointerEventKind.move { root.aimed = true; } }
+        scroll-event(event) => { return root.wheel(event); }
+        changed has-hover => { if !self.has-hover { root.leave(); } }
     }
 
     HorizontalLayout {
@@ -265,6 +295,33 @@ export component NumberField inherits Rectangle {
             color: root.enabled ? Theme.muted : Theme.faint;
             overflow: clip;
             accessible-role: none;
+        }
+    }
+
+    // Over the letters until somebody types: then the mouse belongs to the text.
+    handle := TouchArea {
+        property <int> from;
+        property <bool> gone;
+        enabled: root.enabled && !input.has-focus;
+        mouse-cursor: MouseCursor.ew-resize;
+        changed has-hover => { if !self.has-hover { root.leave(); } }
+        clicked => { if !self.gone { input.focus(); } }
+        scroll-event(event) => { return root.wheel(event); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move { root.aimed = true; }
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { self.from = root.value; }
+            if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                if self.gone {
+                    self.gone = false;
+                    root.released();
+                }
+            }
+        }
+        moved => {
+            if !self.pressed { return; }
+            let way = (self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y);
+            if abs(way / 1px) > 3 { self.gone = true; }
+            if self.gone { root.assign(self.from + round(way / 4px) * root.step); }
         }
     }
 

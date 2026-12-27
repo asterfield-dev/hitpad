@@ -31,6 +31,8 @@ export struct Pad {
     paused: bool,
     // Plays only for yourself (a preview): headphones instead of the usual icon.
     preview: bool,
+    // Chosen with Shift: it plays together with the others when Shift is let go.
+    picked: bool,
 }
 
 export struct Group {
@@ -80,12 +82,16 @@ export global Pads {
     callback up(id: int);
     // Played from where nothing can be held: Enter in the search, a screen reader.
     callback tap(id: int);
+    // Pressed with Shift: chosen, or not any more. Rust hears Shift let go and plays all of them at once.
+    callback pick(id: int);
     // The context menu of a tile.
     callback preview(id: int);
     callback edit(id: int);
     callback favorite-toggled(id: int);
     // group: Group.id or -1 for "No group".
     callback moved(id: int, group: int);
+    // A tile was carried to another place: in front of items[at], or behind the last one.
+    callback placed(id: int, at: int);
     callback reveal(id: int);
     // Delete at once and show a toast with "Undo".
     callback remove(id: int);
@@ -142,6 +148,9 @@ export global Chrome {
     // stand 26 px from the top and cannot be moved, so the row goes up to them.
     out property <length> row-y: lead > 0px ? Theme.snap(26px - Theme.row / 2) : Theme.snap((Theme.header - Theme.row) / 2);
     out property <length> header: row-y + Theme.row + Theme.snap((Theme.header - Theme.row) / 2);
+    // How large the window is: a list that opens over it has to fit. Set by app.slint.
+    in-out property <length> window-width;
+    in-out property <length> window-height;
     // The empty part of the row was dragged: move the window. Comes with the first move and not with
     // the press, else the system would take the double click too.
     callback drag();
@@ -249,6 +258,8 @@ export global Toasts {
     in property <[Toast]> items;
     callback act(id: int);
     callback dismiss(id: int);
+    // The pointer is over the message: it does not go while somebody reads it or reaches for it.
+    callback held(id: int, on: bool);
 }
 
 // Recording a shortcut. A field asks to start, Rust catches the physical keys.
@@ -264,6 +275,8 @@ export global Hotkeys {
     // The field has lost the focus or Esc was pressed.
     callback cancel();
     callback clear(target: string);
+    // Leave the shortcut of this field only to it.
+    callback unbind-others(target: string);
 }
 
 export struct Hotkey {
@@ -491,6 +504,8 @@ export global Prefs {
     in-out property <bool> close-to-tray: true;
     // 0 by itself, 1 only tell, 2 do not ask.
     in-out property <int> updates;
+    // Betas count as newer versions.
+    in-out property <bool> betas;
     in-out property <bool> autostart;
     in property <string> data-dir;
     in property <float> data-mb;

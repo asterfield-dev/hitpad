@@ -11,6 +11,8 @@ export component ToastCard inherits Rectangle {
     in property <bool> leaving;
     callback act <=> strip.act;
     callback dismiss <=> strip.dismiss;
+    // The pointer has come over the card or has left it.
+    callback held(on: bool);
 
     // Set and not bound: a binding is first asked after `init`, and would begin at the end.
     property <float> part: 0;
@@ -22,15 +24,20 @@ export component ToastCard inherits Rectangle {
     max-width: 520px;
     preferred-height: strip.preferred-height;
 
-    // Solid cells one beside another, so nothing shows through while they fade.
-    strip := Strip {
-        y: Theme.rise-toast * (1 - root.part);
-        width: root.width;
-        height: root.height;
-        opacity: root.part;
-        icon: root.error ? Icons.warning : "";
-        text: root.text;
-        action: root.action;
-        error: root.error;
+    // Around the strip and not under it: over a button the pointer is still over the card.
+    TouchArea {
+        changed has-hover => { root.held(self.has-hover); }
+
+        // Solid cells one beside another, so nothing shows through while they fade.
+        strip := Strip {
+            y: Theme.rise-toast * (1 - root.part);
+            width: root.width;
+            height: root.height;
+            opacity: root.part;
+            icon: root.error ? Icons.warning : "";
+            text: root.text;
+            action: root.action;
+            error: root.error;
+        }
     }
 }

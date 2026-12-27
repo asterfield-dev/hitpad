@@ -4,14 +4,19 @@
 //! There is one timer, and it runs only while the window is seen and has something to update. In the
 //! tray the app does not wake at all.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use hitpad_engine::{Link, Snapshot};
+use hitpad_dsp::RATE;
+use hitpad_engine::{Link, Playing, Snapshot};
+use hitpad_library::model::SoundId;
 use hitpad_platform::system;
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::app::{App, link_to_ui};
 use crate::{ui, with};
+
+/// The place of a sound is known only to a block of the engine, so it may be this much further.
+const SLACK: Duration = Duration::from_millis(50);
 
 pub struct Live {
     timer: Timer,
@@ -19,11 +24,21 @@ pub struct Live {
     pub visible: bool,
     pub focused: bool,
     ticks: u32,
+    /// What played at the last look, and when that was.
+    seen: Vec<Playing>,
+    seen_at: Instant,
 }
 
 impl Default for Live {
     fn default() -> Self {
-        Self { timer: Timer::default(), visible: true, focused: true, ticks: 0 }
+        Self {
+            timer: Timer::default(),
+            visible: true,
+            focused: true,
+            ticks: 0,
+            seen: Vec::new(),
+            seen_at: Instant::now(),
+        }
     }
 }
 
@@ -67,7 +82,8 @@ impl App {
             return self.sleep_live();
         }
         self.live.ticks = self.live.ticks.wrapping_add(1);
-        let snapshot = self.engine.snapshot();
+        let mut snapshot = self.engine.snapshot();
+        self.show_ends(&mut snapshot.voices, Instant::now());
         self.toasts.expire();
         self.pads.play(&self.lib, &snapshot.voices);
         self.show_mini_playing(&snapshot.voices);
@@ -78,6 +94,29 @@ impl App {
         self.show_health(&snapshot);
         self.calibrate_tick(&snapshot);
         self.set_interval(self.next_interval(&snapshot));
+    }
+
+    /// The window looks only from time to time, so the last piece of a sound is over before it is seen.
+    /// A sound that has come to its end stays for one more look, at the very end. One that a person has
+    /// stopped goes at once.
+    fn show_ends(&mut self, voices: &mut Vec<Playing>, now: Instant) {
+        let since = now - self.live.seen_at;
+        self.live.seen_at = now;
+        let gone = std::mem::replace(&mut self.live.seen, voices.clone());
+        for last in gone {
+            if !voices.iter().any(|v| v.id == last.id)
+                && let Some(end) = self.end_of(last.id)
+                && ran_out(&last, since, end)
+            {
+                voices.push(Playing { frame: end, ..last });
+            }
+        }
+    }
+
+    /// The frame where the sound ends by itself, if it does.
+    fn end_of(&self, id: SoundId) -> Option<u64> {
+        let sound = self.draft_played(id).or_else(|| self.lib.get(id))?;
+        (!sound.looped).then_some(sound.end)
     }
 
     /// 30 frames a second, only while something moves on screen.
@@ -136,6 +175,12 @@ impl App {
     }
 }
 
+/// It could have played to its end since the last look.
+fn ran_out(last: &Playing, since: Duration, end: u64) -> bool {
+    let further = (since + SLACK).as_secs_f64() * RATE as f64;
+    !last.paused && last.frame + further as u64 >= end
+}
+
 /// −60…0 dB into 0..1: a person in a conversation is never quieter.
 fn scale(db: f32) -> f32 {
     ((db + 60.0) / 60.0).clamp(0.0, 1.0)
@@ -143,7 +188,46 @@ fn scale(db: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use hitpad_library::model::Sound;
+
     use super::*;
+    use crate::editor::tests::{Home, app, tone};
+
+    #[test]
+    fn a_sound_is_seen_at_its_end() {
+        let home = Home::new();
+        let mut a = app(&home);
+        let id = a.lib.add(tone(&home, "horn"), Sound { name: "horn".into(), ..Sound::default() }).unwrap();
+        a.refresh_pads();
+        let end = a.lib.get(id).unwrap().end;
+        let near = end - RATE as u64 / 50;
+        let mut now = Instant::now();
+        // One look after another: what the engine says, and what the windows are told.
+        let mut look = |a: &mut App, voices: &[(u64, bool)]| {
+            now += Duration::from_millis(33);
+            let voice = |&(frame, paused): &_| Playing { id, frame, paused, only_me: false };
+            let mut voices: Vec<Playing> = voices.iter().map(voice).collect();
+            a.show_ends(&mut voices, now);
+            a.pads.play(&a.lib, &voices);
+            voices.iter().map(|v| v.frame).collect::<Vec<_>>()
+        };
+
+        assert_eq!(look(&mut a, &[(near, false)]), [near]);
+        assert_eq!(look(&mut a, &[]), [end], "it has played to its end");
+        assert_eq!(a.pads.shown(id), (true, 1.0), "and the tile is full");
+        assert_eq!(look(&mut a, &[]), [0; 0], "once");
+        assert!(!a.pads.shown(id).0);
+
+        look(&mut a, &[(0, false)]);
+        assert_eq!(look(&mut a, &[]), [0; 0], "stopped by a person");
+        look(&mut a, &[(near, true)]);
+        assert_eq!(look(&mut a, &[]), [0; 0], "paused, and then stopped");
+        look(&mut a, &[(near, false)]);
+        assert_eq!(look(&mut a, &[(10, false)]), [10], "begun again");
+        look(&mut a, &[(near, false)]);
+        a.lib.update(Sound { looped: true, ..a.lib.get(id).unwrap().clone() });
+        assert_eq!(look(&mut a, &[]), [0; 0], "a loop has no end");
+    }
 
     #[test]
     fn scale_is_clamped() {

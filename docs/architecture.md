@@ -57,7 +57,8 @@ sounds/<id>.wav --hitpad-io--> queue of a voice --> bus
 
 A file is never read whole. `hitpad-io` keeps a queue of 0.34 s for each voice and refills
 it every 75 ms. The first 85 ms are read before the voice starts, so a sound begins in the
-next callback of the device. 32 voices can sound at once.
+next callback of the device. Of sounds that start together all are read before the first one starts.
+32 voices can sound at once.
 
 ## Threads
 
@@ -185,8 +186,11 @@ What the commands are is in [commands.md](commands.md), how they are done in `cr
 `crates/platform/src/update` knows how, `crates/app/src/update.rs` decides when.
 
 1. Once a day hitpad asks GitHub for the newest version. It runs the `curl` of the system for that:
-   there is no code for the network in the program, and in the tray none of it takes memory. A
-   stable version hears of stable ones only, a pre-release of all.
+   there is no code for the network in the program, and in the tray none of it takes memory. With
+   **Betas** off it hears of stable versions only, through the page that leads to the latest one;
+   with it on it reads the list of releases and takes the newest of all. Until the person chooses,
+   the switch is on in a pre-release and off in a stable version. A beta with it off waits for a
+   stable version newer than itself and never goes back to an older one.
 2. The file is downloaded slowly, so that a call on the same line does not suffer, and checked
    against the key in `assets/update.pub`. The name with the version in it is signed too, so an old
    file does not pass for a new one. Then it is unpacked beside the data.

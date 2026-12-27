@@ -26,9 +26,24 @@ The macOS driver in crates/driver follows the behavior of Apple's sample "Creati
 an Audio Server Driver Plug-in" (Copyright 2024 Apple Inc.). The license of the
 sample is in crates/driver/THIRD-PARTY.md.
 
-The starter sounds in assets/starter are synthesized by scripts/sounds.py and hold
-no recordings of others. The icon is drawn by scripts/icon.py. Both come under the
-license of hitpad.
+The starter sounds in assets/starter are cut by scripts/sounds.py from recordings that
+their authors gave to the public domain under CC0 1.0:
+
+- airhorn.opus: "Industrial Air Horn" by mcpable,
+  https://freesound.org/people/mcpable/sounds/131930/
+- croak.opus: "frog_quak.mp3" by katzlbt,
+  https://freesound.org/people/katzlbt/sounds/361117/, made from "Frog.mp3" by
+  leitzordner, https://freesound.org/people/leitzordner/sounds/275845/, CC0 1.0 too
+- drums.opus: the Versilian Community Sample Library by Versilian Studios,
+  https://github.com/sgossner/VCSL
+- right.opus: "bell ding 1.wav" by 5ro4,
+  https://freesound.org/people/5ro4/sounds/611113/
+- trombone.opus: "wah wah sad trombone.wav" by kirbydx,
+  https://freesound.org/people/kirbydx/sounds/175409/
+- wrong.opus: "Operation (game) #5" by Joseph Sardin, BigSoundBank,
+  https://bigsoundbank.com/operation-game-5-s1686.html
+
+The icon, drawn by scripts/icon.py, comes under the license of hitpad.
 
 A packaged hitpad carries LICENSES.txt with the license of every library built into
 it. scripts/licenses.py puts that file together.

@@ -29,6 +29,7 @@ const QUIET_ROUNDS: u32 = 5;
 
 pub enum Msg {
     Press(Box<Voice>, Press),
+    Together(Vec<Voice>),
     Update(Box<Voice>),
     Seek(u32, u64),
     Stop(u32),
@@ -183,6 +184,33 @@ impl Deck {
         self.tracks.push(Track { key, voice, reader, paused: false, stopping: false });
     }
 
+    /// Starts all of them at once, whatever their second press does. The files are opened and the
+    /// first pieces read before the first of them starts: a slow disk must not pull them apart.
+    pub fn together(&mut self, voices: Vec<Voice>) {
+        self.collect();
+        let mut ready = Vec::with_capacity(voices.len());
+        for voice in voices {
+            let Ok((mut reader, tune)) = open(&voice) else { continue };
+            let feed = reader.feed(reader.start);
+            reader.fill(FIRST, &mut self.buf);
+            ready.push((voice, reader, feed, tune));
+        }
+        for (voice, ..) in ready.iter().filter(|(voice, ..)| voice.mode != PlayMode::Overlap) {
+            self.stop_where(Some(CUT), |t| t.same(voice));
+        }
+        // It stops the others, but not those it was chosen with.
+        if ready.iter().any(|(voice, ..)| voice.solo) {
+            self.stop_all();
+        }
+        for (voice, reader, feed, tune) in ready {
+            let key = self.next_key;
+            self.next_key = key.wrapping_add(1);
+            self.backlog.push_back(Cmd::Start { key, id: voice.id, feed, tune });
+            self.tracks.push(Track { key, voice, reader, paused: false, stopping: false });
+        }
+        self.flush();
+    }
+
     fn toggle_pause(&mut self, at: usize) {
         let t = &mut self.tracks[at];
         t.paused = !t.paused;
@@ -319,6 +347,7 @@ impl Deck {
     fn handle(&mut self, msg: Msg) {
         match msg {
             Msg::Press(v, p) => self.press(*v, p),
+            Msg::Together(list) => self.together(list),
             Msg::Update(v) => self.update(*v),
             Msg::Seek(id, frame) => self.seek(id, frame),
             Msg::Stop(id) => self.stop(id),

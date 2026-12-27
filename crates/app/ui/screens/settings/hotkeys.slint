@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Theme, HotkeyField, Section, Row } from "../../kit/kit.slint";
-import { Hotkey, Mixer, Prefs } from "../../state.slint";
+import { Theme, Button, HotkeyField, Section, Row } from "../../kit/kit.slint";
+import { Hotkey, Hotkeys, Mixer, Prefs } from "../../state.slint";
 import { Columns, SwitchRow } from "parts.slint";
 
 component KeyRow inherits Row {
@@ -9,6 +9,11 @@ component KeyRow inherits Row {
     // i18n: Another sound or action has the same hotkey, {} is its name.
     hint: root.hotkey.conflict != "" ? @tr("Also used by “{}”", root.hotkey.conflict) : "";
     bad: root.hotkey.conflict != "";
+    if root.hotkey.conflict != "": Button {
+        // i18n: Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+        text: @tr("Unbind the others");
+        clicked => { Hotkeys.unbind-others(root.target); }
+    }
     HotkeyField {
         width: Columns.side;
         target: root.target;

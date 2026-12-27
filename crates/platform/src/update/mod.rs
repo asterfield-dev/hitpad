@@ -73,10 +73,11 @@ pub fn can_replace_itself() -> bool {
     os::place().is_some()
 }
 
-/// Asks GitHub for the newest version. `None`: this one is.
-pub fn newer() -> Result<Option<Version>, Error> {
+/// Asks GitHub for the newest version. `None`: this one is. `betas`: a beta counts too. Without
+/// them a beta waits for a stable version newer than itself and never goes back to an older one.
+pub fn newer(betas: bool) -> Result<Option<Version>, Error> {
     let current = Version::current();
-    Ok(net::newest(current)?.filter(|newest| *newest > current))
+    Ok(net::newest(betas)?.filter(|newest| *newest > current))
 }
 
 /// Brings `version` here, unless it is here already. `gentle`: nobody waits for it, and somebody may

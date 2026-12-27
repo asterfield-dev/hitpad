@@ -30,6 +30,8 @@ export component Sheet inherits Rectangle {
     callback confirmed;
     // The space key, if nothing inside took it.
     callback spaced;
+    // The space key is `spaced` wherever the focus is, also on a button or a switch.
+    in property <bool> space-first;
     // Any other key while nothing inside has the focus.
     callback key(event: KeyEvent) -> EventResult;
     key(event) => { return reject; }
@@ -67,6 +69,11 @@ export component Sheet inherits Rectangle {
 
     keys := FocusScope {
         focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if !root.space-first || event.text != " " { return reject; }
+            if !event.repeat { root.spaced(); }
+            return accept;
+        }
         key-pressed(event) => {
             if event.text == Key.Escape { root.dismissed(); return accept; }
             if event.text == Key.Return { root.confirmed(); return accept; }

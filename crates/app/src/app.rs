@@ -41,6 +41,8 @@ pub struct App {
     pub tray: ui::Tray,
     pub keys: Keys,
     pub pads: PadList,
+    /// Pressed with Shift, in that order: they play together when it is let go.
+    pub picked: Vec<SoundId>,
     pub toasts: ToastList,
     pub editing: Editing,
     pub mic: VirtualMic,
@@ -86,6 +88,7 @@ impl App {
             tray,
             keys: Keys::default(),
             pads: PadList::default(),
+            picked: Vec::new(),
             toasts: ToastList::default(),
             editing: Editing::default(),
             mic,
@@ -200,6 +203,51 @@ impl App {
         }
         self.engine.trigger(voice, press);
         self.wake_live();
+    }
+
+    /// A tile was pressed with Shift.
+    pub fn pick(&mut self, id: SoundId) {
+        // The window may have missed that Shift went up, and nobody would ever play the chosen one.
+        if !self.keys.mods.shift_key() {
+            return self.tap(id);
+        }
+        match self.picked.iter().position(|&other| other == id) {
+            Some(at) => _ = self.picked.remove(at),
+            None => self.picked.push(id),
+        }
+        self.show_picked();
+    }
+
+    /// Shift was let go: all that was chosen starts in the same moment.
+    pub fn play_picked(&mut self) {
+        let mut voices = Vec::new();
+        for id in self.unpick() {
+            let Some(sound) = self.lib.get(id) else { continue };
+            let mut voice = self.voice(sound, Route::Everyone);
+            // Nothing is held down any more: the next press ends it, as after a tap.
+            if voice.mode == engine::PlayMode::Hold {
+                voice.mode = engine::PlayMode::Toggle;
+            }
+            if voice.path.is_file() {
+                voices.push(voice);
+            } else {
+                let name = sound.name.clone();
+                self.toast_error(|tr| tr.invoke_file_missing(name.into()));
+            }
+        }
+        if !voices.is_empty() {
+            self.engine.together(voices);
+            self.wake_live();
+        }
+    }
+
+    /// Forgets the choice and gives it back.
+    pub fn unpick(&mut self) -> Vec<SoundId> {
+        let picked = std::mem::take(&mut self.picked);
+        if !picked.is_empty() {
+            self.show_picked();
+        }
+        picked
     }
 
     /// "Play for yourself": the others do not hear it, a second press stops it.

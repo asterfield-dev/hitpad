@@ -36,7 +36,8 @@ pub fn attributes(attrs: WindowAttributes, mini: bool) -> WindowAttributes {
         return attrs;
     }
     // Windows 11 rounds by itself, together with the shadow. On Windows 10 the corners are square.
-    attrs.with_skip_taskbar(true).with_corner_preference(CornerPreference::Round)
+    // Its thin frame would stand round the panel like a line of ours: `None` leaves only the shadow.
+    attrs.with_skip_taskbar(true).with_corner_preference(CornerPreference::Round).with_border_color(None)
 }
 
 /// Windows puts each new window a step lower than the last one, and on a small screen the bottom

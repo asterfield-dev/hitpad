@@ -18,16 +18,22 @@ thiserror = "2"
 [target.'cfg(windows)'.dependencies]
 hitpad-dsp.workspace = true
 
+# The same versions as in the app and in global-hotkey, so nothing new gets built.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "block2"] }
+
 # The same version as in winit and global-hotkey, so nothing new gets built.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-x11rb = { version = "0.13.2", default-features = false, features = ["xkb"] }
+x11rb = { version = "0.13.2", default-features = false, features = ["xinput", "xkb"] }
 
 [dev-dependencies]
 hitpad-dsp.workspace = true
 
 # The tests press keys with it.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dev-dependencies]
-x11rb = { version = "0.13.2", default-features = false, features = ["xkb", "xtest"] }
+x11rb = { version = "0.13.2", default-features = false, features = ["xinput", "xkb", "xtest"] }
 
 # The same version as in cpal: a second copy of `windows` in the build is not needed.
 [target.'cfg(windows)'.dependencies.windows]
@@ -51,6 +57,8 @@ features = [
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_Variant",
+    "Win32_UI_Input",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",

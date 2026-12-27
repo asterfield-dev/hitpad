@@ -72,6 +72,7 @@ msgid "Clear"
 msgstr "지우기"
 
 #: kit/hotkey.slint
+#: screens/pads.slint
 msgid "Press the keys…"
 msgstr "키를 누르세요…"
 
@@ -90,8 +91,16 @@ msgstr "취소"
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
+#: strings.slint
 msgid "Also used by “{}”"
 msgstr "“{}”에서도 쓰고 있어요"
+
+#. Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Unbind the others"
+msgstr "나머지 해제"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
@@ -540,6 +549,14 @@ msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "삭제"
 
+#: screens/pads.slint
+msgid "Change the hotkey"
+msgstr "단축키 바꾸기"
+
+#: screens/pads.slint
+msgid "Drag to another place or group"
+msgstr "끌어서 자리나 그룹을 바꾸세요"
+
 #: screens/settings/app.slint
 msgid "Looking for a new version…"
 msgstr "새 버전을 찾는 중…"
@@ -674,6 +691,15 @@ msgstr "알리기만"
 msgctxt "updates"
 msgid "Never check"
 msgstr "확인 안 함"
+
+#. A beta is a version before the release, for those who want to try what is new.
+#: screens/settings/app.slint
+msgid "Betas"
+msgstr "베타 버전"
+
+#: screens/settings/app.slint
+msgid "Get the newest betas too, not only releases"
+msgstr "정식 버전뿐 아니라 최신 베타도 받기"
 
 #: screens/settings/app.slint
 msgid "Licenses"
@@ -1528,6 +1554,11 @@ msgstr "hitpad에서 Hitpad Microphone 가상 마이크를 제거하려고 해�
 #: strings.slint
 msgid "{} is taken by another app"
 msgstr "{} 키는 다른 앱에서 쓰고 있어요"
+
+#. The hotkey was taken away from all other sounds and actions. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "Nothing else uses {} now"
+msgstr "이제 {} 키는 다른 데서 쓰지 않아요"
 
 #. Names given to the six sounds hitpad can add at the start.
 #: strings.slint

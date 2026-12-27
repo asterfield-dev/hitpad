@@ -141,6 +141,8 @@ export component MiniWindow inherits Window {
 
     // The system cuts the corners, and not every system does: the shell sets the number.
     in property <length> corner: 12px;
+    // The shell also knows whether the system draws a shadow.
+    in property <bool> edge;
     // What stands around the tiles, and the largest whole number of their rows in 460 px.
     property <length> around: header.height + controls.height + Theme.group + Theme.edge;
     property <length> pitch: Theme.tile-height-mini + Theme.gap;
@@ -214,7 +216,7 @@ export component MiniWindow inherits Window {
     }
 
     // The window under the panel may be of the same colour.
-    Rectangle {
+    if root.edge: Rectangle {
         border-radius: root.corner;
         border-width: 1px;
         border-color: Theme.line;

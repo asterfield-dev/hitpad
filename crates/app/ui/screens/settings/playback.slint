@@ -10,7 +10,12 @@ component FadeRow inherits Row {
         width: Theme.snap((Columns.side - Theme.gap) / 2);
         unit: @tr("unit, milliseconds" => "ms");
         label: root.title;
-        edited => { Prefs.edited(); Prefs.committed(); }
+        edited => {
+            Prefs.edited();
+            // While it is pulled only the last value goes to the disk.
+            if !self.pulled { Prefs.committed(); }
+        }
+        released => { Prefs.committed(); }
     }
 }
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-    Theme, Curve, Button, DragZone, IconButton, Icons, OptionCell, OptionFace, Probe, TextField, Traveller
+    Theme, Curve, Button, DragZone, FocusRing, IconButton, Icons, OptionCell, OptionFace, Probe, TextField, Traveller
 } from "../kit/kit.slint";
+import { Carry } from "carry.slint";
 import { Chrome, Pads, Parts, Prefs } from "../state.slint";
 
 global Sizes {
@@ -12,6 +13,20 @@ global Sizes {
     out property <length> search-wide: 280px;
     // Groups narrower than this take the word from the button "Add".
     out property <length> groups: 260px;
+}
+
+// Says that a sound carried over this group would go into it.
+component Taker inherits Rectangle {
+    in property <int> group;
+    // It is there already.
+    in property <bool> enabled: true;
+    // What of the row is seen: a group may stand behind its edge.
+    in property <bool> seen;
+    property <bool> under: root.enabled && root.seen && Carry.over(root.absolute-position, root.width, root.height);
+    changed under => {
+        if root.under { Carry.group = root.group; } else if Carry.group == root.group { Carry.group = Carry.nowhere; }
+    }
+    if root.under: FocusRing { }
 }
 
 // The name of a group right in the row: Enter keeps it, Esc and leaving the field drop it.
@@ -49,6 +64,9 @@ component OwnGroup inherits HorizontalLayout {
     in property <int> count;
     in property <bool> chosen;
     in property <bool> renaming;
+    // A sound can be carried into it: its id, and whether the pointer is over the row.
+    in property <int> group;
+    in property <bool> over;
     callback picked;
     callback rename-started;
     callback renamed(name: string);
@@ -72,6 +90,7 @@ component OwnGroup inherits HorizontalLayout {
             centered: true;
             picked => { root.picked(); }
             stands(glide) => { root.stands(glide); }
+            Taker { group: root.group; seen: root.over; enabled: !root.chosen; }
         }
         Menu {
             MenuItem {
@@ -138,6 +157,8 @@ component GroupRow inherits Rectangle {
     changed width => { root.reveal(false); }
     changed wanted => { root.reveal(false); }
 
+    property <bool> over: Carry.over(root.absolute-position, root.width, root.height);
+
     clip: true;
     accessible-role: radio-group;
 
@@ -167,6 +188,8 @@ component GroupRow inherits Rectangle {
                     centered: true;
                     picked => { root.pick(-1); }
                     stands(glide) => { if self.chosen { root.stand(self.x, self.width, glide); } }
+                    // Out of the group that is shown.
+                    Taker { group: -1; seen: root.over; enabled: Pads.group >= 0; }
                 }
                 favorites := OptionCell {
                     text: @tr("filter, favorite sounds" => "Favorites");
@@ -176,10 +199,13 @@ component GroupRow inherits Rectangle {
                     centered: true;
                     picked => { root.pick(-2); }
                     stands(glide) => { if self.chosen { root.stand(self.x, self.width, glide); } }
+                    Taker { group: -2; seen: root.over; enabled: Pads.group != -2; }
                 }
                 for group in Pads.groups: own := OwnGroup {
                     name: group.name;
                     count: group.count;
+                    group: group.id;
+                    over: root.over;
                     chosen: Pads.group == group.id;
                     renaming: root.editing >= 0 && root.editing == group.id;
                     picked => { root.pick(group.id); }

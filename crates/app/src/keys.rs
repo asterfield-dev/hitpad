@@ -7,12 +7,13 @@ use std::collections::HashMap;
 use std::str::FromStr;
 
 use hitpad_library::model::SoundId;
-use hitpad_platform::hotkeys::{self, Action, Combo, ComboError, Manager, Support};
-use slint::winit_030::winit::event::{ElementState, KeyEvent};
+use hitpad_platform::hotkeys::{self, Action, Combo, ComboError, Key, Manager, Support};
+use slint::winit_030::winit::event::{ElementState, KeyEvent, MouseButton};
 use slint::winit_030::winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::app::App;
+use crate::toasts::Act;
 use crate::{post, ui, with};
 
 #[derive(Default)]
@@ -22,12 +23,22 @@ pub struct Keys {
     capturing: Option<Target>,
     pub mods: ModifiersState,
     /// Keys of our own window that are down, with what they have begun.
-    held: HashMap<KeyCode, Action>,
+    held: HashMap<Pressed, Action>,
+    /// A button of the mouse that was pressed for a field, and what the field will get.
+    clicked: Option<(u8, Target, Combo)>,
+}
+
+/// What of our own window is down.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Pressed {
+    Key(KeyCode),
+    /// By the number that [`Key::Mouse`] has.
+    Mouse(u8),
 }
 
 /// Whose key it is. As text it is the same as in `Hotkeys.capture(target)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Target {
+pub enum Target {
     Editor,
     Sound(SoundId),
     StopAll,
@@ -68,6 +79,17 @@ impl Keys {
         let name = layout::name(code).unwrap_or_default();
         Combo::from_winit(&name, m.control_key(), m.alt_key(), m.shift_key(), m.super_key())
     }
+
+    fn mouse_combo(&self, button: u8) -> Combo {
+        let m = self.mods;
+        Combo {
+            ctrl: m.control_key(),
+            alt: m.alt_key(),
+            shift: m.shift_key(),
+            super_key: m.super_key(),
+            key: Key::Mouse(button),
+        }
+    }
 }
 
 /// The shortcut to show. Empty if there is none.
@@ -79,7 +101,7 @@ pub fn shown(combo: Option<&str>) -> SharedString {
 fn label(combo: Combo) -> String {
     let text = combo.display();
     let key = Combo { ctrl: false, alt: false, shift: false, super_key: false, ..combo }.display();
-    match (layout::letter(&combo.code.to_string()), text.strip_suffix(&key)) {
+    match (layout::letter(&combo.key.to_string()), text.strip_suffix(&key)) {
         (Some(letter), Some(modifiers)) => format!("{modifiers}{letter}"),
         _ => text,
     }
@@ -101,6 +123,13 @@ impl App {
                 a.end_capture();
                 if let Some(target) = Target::parse(&target) {
                     a.assign(target, None);
+                }
+            });
+        });
+        keys.on_unbind_others(|target| {
+            with(move |a| {
+                if let Some(target) = Target::parse(&target) {
+                    a.unbind_others(target);
                 }
             });
         });
@@ -186,6 +215,15 @@ impl App {
         }
     }
 
+    /// Every key of both windows. `real`: a person did it, and not the system that tidies up after a
+    /// window that loses the keyboard.
+    pub fn shift_event(&mut self, event: &KeyEvent, real: bool) {
+        let shift = matches!(event.physical_key, PhysicalKey::Code(KeyCode::ShiftLeft | KeyCode::ShiftRight));
+        if shift && real && event.state == ElementState::Released {
+            self.play_picked();
+        }
+    }
+
     /// A key in the window. Returns true if it must not be passed on.
     pub fn key_event(&mut self, event: &KeyEvent) -> bool {
         let PhysicalKey::Code(code) = event.physical_key else { return self.keys.capturing.is_some() };
@@ -194,15 +232,19 @@ impl App {
 
     fn key(&mut self, code: KeyCode, down: bool, repeat: bool) -> bool {
         // The modifiers may be up before the key is: it alone tells whose release this is.
-        if !down && let Some(action) = self.keys.held.remove(&code) {
+        let key = Pressed::Key(code);
+        if !down && let Some(action) = self.keys.held.remove(&key) {
             self.act(action, false);
             return true;
         }
-        if repeat && self.keys.held.contains_key(&code) {
+        if repeat && self.keys.held.contains_key(&key) {
             return true;
         }
         let pressed = down && !repeat;
-        let Some(target) = self.keys.capturing else { return pressed && self.local_hotkey(code) };
+        let Some(target) = self.keys.capturing else {
+            let combo = self.keys.combo(code).ok();
+            return pressed && combo.is_some_and(|combo| self.local_hotkey(key, combo));
+        };
         if !pressed {
             return true;
         }
@@ -223,10 +265,7 @@ impl App {
             _ => {}
         }
         match self.keys.combo(code).and_then(|c| c.check().map(|()| c)) {
-            Ok(combo) => {
-                self.end_capture();
-                self.assign(target, Some(combo.to_string()));
-            }
+            Ok(combo) => self.caught(target, combo),
             // The field goes on waiting: the person will just add a modifier.
             Err(ComboError::NeedsModifier) => self.toast_error(|tr| tr.invoke_hotkey_needs_modifier()),
             Err(_) => {}
@@ -234,14 +273,57 @@ impl App {
         true
     }
 
+    /// The field has got what it waited for.
+    fn caught(&mut self, target: Target, combo: Combo) {
+        self.end_capture();
+        self.assign(target, Some(combo.to_string()));
+        if let Target::Sound(id) = target {
+            self.tell_shared(id);
+        }
+    }
+
+    /// A button of the mouse in the window. Returns true if it must not be passed on.
+    pub fn mouse_event(&mut self, button: MouseButton, state: ElementState) -> bool {
+        let button = match button {
+            MouseButton::Back => 4,
+            MouseButton::Forward => 5,
+            _ => return false,
+        };
+        let key = Pressed::Mouse(button);
+        let combo = self.keys.mouse_combo(button);
+        if state == ElementState::Pressed {
+            // Its release may have gone to another window, so nothing is left of the press before.
+            self.keys.clicked = self.keys.capturing.map(|target| (button, target, combo));
+            if self.keys.clicked.is_none() {
+                return self.local_hotkey(key, combo);
+            }
+            if let Some(ui) = &self.ui {
+                ui.global::<ui::Hotkeys>().set_pending(label(combo).into());
+            }
+            return true;
+        }
+        if let Some(action) = self.keys.held.remove(&key) {
+            self.act(action, false);
+            return true;
+        }
+        // Only now: the system tells the listener of this very press apart from us, and a sound that has
+        // got the button already would begin to play.
+        let Some((_, target, combo)) = self.keys.clicked.take_if(|(clicked, ..)| *clicked == button) else {
+            return false;
+        };
+        if self.keys.capturing == Some(target) {
+            self.caught(target, combo);
+        }
+        true
+    }
+
     /// Wayland has no global keys: at least they work in our own window.
-    fn local_hotkey(&mut self, code: KeyCode) -> bool {
+    fn local_hotkey(&mut self, key: Pressed, combo: Combo) -> bool {
         if self.keys.manager.is_some() || !self.lib.settings.hotkeys_on {
             return false;
         }
-        let Ok(combo) = self.keys.combo(code) else { return false };
         let Some((action, _)) = self.bindings().into_iter().find(|(_, c)| *c == combo) else { return false };
-        self.keys.held.insert(code, action);
+        self.keys.held.insert(key, action);
         self.act(action, true);
         true
     }
@@ -254,29 +336,111 @@ impl App {
     }
 
     fn assign(&mut self, target: Target, combo: Option<String>) {
+        if target == Target::Editor {
+            self.editing.set_hotkey(combo);
+            return self.show_editor_hotkey();
+        }
+        self.bind(self.owner(target), combo);
+        self.hotkeys_changed();
+    }
+
+    /// Whose shortcut the field sets.
+    fn owner(&self, target: Target) -> Action {
         match target {
-            Target::Editor => {
-                self.editing.set_hotkey(combo);
-                self.show_editor_hotkey();
-                return;
-            }
-            Target::Sound(id) => {
+            Target::Editor => Action::PlaySound(self.editing.id()),
+            Target::Sound(id) => Action::PlaySound(id),
+            Target::StopAll => Action::StopAll,
+            Target::Mic => Action::ToggleMic,
+            Target::Show => Action::ShowWindow,
+            Target::Duck => Action::ToggleDuck,
+            Target::Mini => Action::ToggleMini,
+        }
+    }
+
+    fn bound(&self, action: Action) -> Option<&str> {
+        let s = &self.lib.settings;
+        let combo = match action {
+            Action::PlaySound(id) => &self.lib.get(id)?.hotkey,
+            Action::StopAll => &s.hotkey_stop_all,
+            Action::ToggleMic => &s.hotkey_mic,
+            Action::ShowWindow => &s.hotkey_show,
+            Action::ToggleDuck => &s.hotkey_duck,
+            Action::ToggleMini => &s.hotkey_mini,
+        };
+        combo.as_deref()
+    }
+
+    /// Only writes it down. After the last one call `hotkeys_changed`.
+    fn bind(&mut self, action: Action, combo: Option<String>) {
+        let s = &mut self.lib.settings;
+        match action {
+            Action::PlaySound(id) => {
+                // The sheet of this sound writes all of it when it is saved.
+                if self.editing.edits(id) {
+                    self.editing.set_hotkey(combo.clone());
+                }
                 if let Some(mut sound) = self.lib.get(id).cloned() {
                     sound.hotkey = combo;
                     self.lib.update(sound);
-                    self.save();
                 }
             }
-            Target::StopAll => self.lib.settings.hotkey_stop_all = combo,
-            Target::Mic => self.lib.settings.hotkey_mic = combo,
-            Target::Show => self.lib.settings.hotkey_show = combo,
-            Target::Duck => self.lib.settings.hotkey_duck = combo,
-            Target::Mini => self.lib.settings.hotkey_mini = combo,
+            Action::StopAll => s.hotkey_stop_all = combo,
+            Action::ToggleMic => s.hotkey_mic = combo,
+            Action::ShowWindow => s.hotkey_show = combo,
+            Action::ToggleDuck => s.hotkey_duck = combo,
+            Action::ToggleMini => s.hotkey_mini = combo,
         }
+    }
+
+    fn hotkeys_changed(&mut self) {
+        self.save();
         self.save_settings();
         self.apply_hotkeys(true);
         self.refresh_pads();
         self.show_hotkeys();
+        self.show_editor_hotkey();
+    }
+
+    /// Whoever else has the shortcut of this field loses it. "Undo" gives it back.
+    pub fn unbind_others(&mut self, target: Target) {
+        let own = self.owner(target);
+        let combo = match target {
+            Target::Editor => self.editing.hotkey(),
+            _ => self.bound(own),
+        };
+        let Some(combo) = combo.and_then(|c| Combo::from_str(c).ok()) else { return };
+        let others = self.bindings().into_iter().filter(|(action, c)| *c == combo && *action != own);
+        let lost: Vec<(Action, String)> =
+            others.filter_map(|(action, _)| Some((action, self.bound(action)?.to_owned()))).collect();
+        if lost.is_empty() {
+            return;
+        }
+        for (action, _) in &lost {
+            self.bind(*action, None);
+        }
+        self.hotkeys_changed();
+        self.toast_act(|tr| tr.invoke_hotkey_freed(label(combo).into()), Act::Keys(lost));
+    }
+
+    /// Gives back what [`Self::unbind_others`] took, but not to those who have got another one since.
+    pub fn rebind(&mut self, lost: Vec<(Action, String)>) {
+        for (action, combo) in lost {
+            if self.bound(action).is_none() {
+                self.bind(action, Some(combo));
+            }
+        }
+        self.hotkeys_changed();
+    }
+
+    /// A tile has no room to say that its new shortcut is used elsewhere too, and a field says it itself.
+    fn tell_shared(&mut self, id: SoundId) {
+        if self.ui.as_ref().is_some_and(|ui| ui.global::<ui::Prefs>().get_open()) {
+            return;
+        }
+        let name = self.conflict(self.bound(Action::PlaySound(id)), Action::PlaySound(id));
+        if !name.is_empty() {
+            self.toast_act(move |tr| tr.invoke_hotkey_shared(name), Act::Unbind(id));
+        }
     }
 
     // ---- Showing ----
@@ -372,7 +536,7 @@ mod tests {
         let mut a = app(&home);
         let sound = Sound { hotkey: Some("Ctrl+KeyH".into()), mode: PlayMode::Hold, ..Sound::default() };
         let id = a.lib.add(tone(&home, "horn"), sound).unwrap();
-        let down = |a: &App| a.keys.held.get(&KeyCode::KeyH).copied();
+        let down = |a: &App| a.keys.held.get(&Pressed::Key(KeyCode::KeyH)).copied();
 
         a.modifiers_changed(ModifiersState::CONTROL);
         assert!(a.key(KeyCode::KeyH, true, false));
@@ -403,5 +567,75 @@ mod tests {
         assert_eq!(refused(Some("Ctrl+KeyH"), Some("Ctrl+KeyH"), &taken), None, "that was known before");
         assert_eq!(refused(Some("Ctrl+KeyK"), None, &taken), None);
         assert_eq!(refused(None, Some("Ctrl+KeyH"), &taken), None);
+    }
+
+    #[test]
+    fn a_side_button_is_caught_when_it_goes_up() {
+        let home = Home::new();
+        let mut a = app(&home);
+        let id = a.lib.add(tone(&home, "horn"), Sound { name: "horn".into(), ..Sound::default() }).unwrap();
+        let hotkey = |a: &App| a.lib.get(id).unwrap().hotkey.clone();
+        let (down, up) = (ElementState::Pressed, ElementState::Released);
+
+        assert!(!a.mouse_event(MouseButton::Back, down), "it goes to the window as before");
+        assert!(!a.mouse_event(MouseButton::Back, up));
+
+        let field = format!("sound:{id}");
+        a.start_capture(&field);
+        a.modifiers_changed(ModifiersState::CONTROL);
+        assert!(!a.mouse_event(MouseButton::Left, down), "the others click");
+        assert!(a.mouse_event(MouseButton::Back, down));
+        assert_eq!(hotkey(&a), None);
+        a.modifiers_changed(ModifiersState::empty());
+        assert!(a.mouse_event(MouseButton::Back, up));
+        assert_eq!(hotkey(&a).as_deref(), Some("Ctrl+Mouse4"));
+        assert_eq!(a.keys.capturing, None);
+
+        // Given up while the button was down.
+        a.start_capture(&field);
+        assert!(a.mouse_event(MouseButton::Forward, down));
+        a.end_capture();
+        assert!(a.mouse_event(MouseButton::Forward, up));
+        assert_eq!(hotkey(&a).as_deref(), Some("Ctrl+Mouse4"));
+
+        // Without global keys it plays in our own window.
+        a.modifiers_changed(ModifiersState::CONTROL);
+        assert!(a.mouse_event(MouseButton::Back, down));
+        assert_eq!(a.keys.held.get(&Pressed::Mouse(4)), Some(&Action::PlaySound(id)));
+        a.modifiers_changed(ModifiersState::empty());
+        assert!(a.mouse_event(MouseButton::Back, up));
+        assert!(a.keys.held.is_empty());
+    }
+
+    #[test]
+    fn the_others_lose_the_key_and_get_it_back() {
+        let home = Home::new();
+        let mut a = app(&home);
+        let mut add = |name: &str, key: &str| {
+            let sound = Sound { name: name.into(), hotkey: Some(key.into()), ..Sound::default() };
+            a.lib.add(tone(&home, name), sound).unwrap()
+        };
+        let (horn, drums, frog) = (add("horn", "F9"), add("drums", "F9"), add("frog", "F8"));
+        a.lib.settings.hotkey_duck = Some("F9".into());
+        a.refresh_pads();
+        let keys = |a: &App| {
+            let sound = |id| a.lib.get(id).unwrap().hotkey.clone().unwrap_or_default();
+            [sound(horn), sound(drums), sound(frog), a.lib.settings.hotkey_duck.clone().unwrap_or_default()]
+        };
+
+        a.unbind_others(Target::Sound(horn));
+        assert_eq!(keys(&a), ["F9", "", "F8", ""]);
+        assert!(a.conflict(Some("F9"), Action::PlaySound(horn)).is_empty());
+        // The ducking has got another one meanwhile: "Undo" leaves it.
+        a.assign(Target::Duck, Some("F7".into()));
+        a.rebind(vec![(Action::PlaySound(drums), "F9".into()), (Action::ToggleDuck, "F9".into())]);
+        assert_eq!(keys(&a), ["F9", "F9", "F8", "F7"]);
+
+        // On the sheet the key is not in the library yet.
+        a.edit_sound(frog);
+        a.assign(Target::Editor, Some("F9".into()));
+        a.unbind_others(Target::Editor);
+        assert_eq!(keys(&a), ["", "", "F8", "F7"]);
+        assert_eq!(a.editing.hotkey(), Some("F9"));
     }
 }

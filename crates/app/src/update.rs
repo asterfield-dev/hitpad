@@ -40,6 +40,8 @@ pub struct Updates {
     fresh: bool,
     /// The last thing hitpad does, when all else is closed.
     pub then: Option<(Ready, Start)>,
+    /// A beta counts as newer. Kept from the settings, see [`wants_betas`].
+    betas: bool,
 }
 
 /// `Memory::newest` says which version it is about.
@@ -63,11 +65,13 @@ impl Updates {
             wanted: false,
             fresh: false,
             then: None,
+            betas: false,
         }
     }
 
+    /// A beta that GitHub named before betas were turned off is no longer newer.
     pub fn newer(&self) -> Option<Version> {
-        self.memory.newest.filter(|newest| *newest > Version::current())
+        self.memory.newest.filter(|newest| *newest > Version::current() && (self.betas || newest.is_stable()))
     }
 
     /// What was tried once and went wrong is left to the person.
@@ -79,12 +83,24 @@ impl Updates {
     fn comes_by_itself(&self, settings: &Settings) -> bool {
         settings.updates == Wish::Auto
             && !self.has_failed()
-            && matches!(&self.stage, Stage::Ready(ready) if ready.same_author)
+            && matches!(&self.stage, Stage::Ready(ready) if ready.same_author && Some(ready.version) == self.newer())
     }
+}
+
+/// A build of a developer has nothing to update to.
+fn is_official() -> bool {
+    !cfg!(debug_assertions) || std::env::var_os("HITPAD_RELEASES").is_some()
+}
+
+/// Whether a beta counts as a newer version. Unless the person has chosen, a beta takes betas and a
+/// stable version does not.
+pub fn wants_betas(settings: &Settings) -> bool {
+    settings.betas.unwrap_or(!Version::current().is_stable())
 }
 
 impl App {
     pub fn start_updates(&mut self) {
+        self.update.betas = wants_betas(&self.lib.settings);
         let current = Version::current();
         let memory = &mut self.update.memory;
         self.update.fresh = memory.ran.is_some_and(|ran| ran < current);
@@ -115,9 +131,7 @@ impl App {
 
     /// The program has started, or the setting is another one.
     pub fn follow_updates(&mut self) {
-        // A build of a developer has nothing to update to.
-        let official = !cfg!(debug_assertions) || std::env::var_os("HITPAD_RELEASES").is_some();
-        if self.lib.settings.updates == Wish::Off || !official {
+        if self.lib.settings.updates == Wish::Off || !is_official() {
             self.update.timer.stop();
         } else {
             self.update.timer.start(TimerMode::Repeated, FIRST, || with(|a| a.update_tick()));
@@ -138,6 +152,19 @@ impl App {
         }
     }
 
+    /// Betas have been turned on or off. What GitHub named before may not count any more, and there
+    /// may be something else to find.
+    pub fn follow_betas(&mut self) {
+        self.update.betas = wants_betas(&self.lib.settings);
+        if matches!(self.update.stage, Stage::Found | Stage::Ready(_) | Stage::Failed(_)) {
+            self.update.stage = if self.update.newer().is_some() { Stage::Found } else { Stage::None };
+        }
+        if self.lib.settings.updates != Wish::Off && is_official() {
+            self.check_updates(false);
+        }
+        self.show_update();
+    }
+
     // ---- Asking ----
 
     /// `person`: they wait for the answer and want to know when there is none.
@@ -150,8 +177,9 @@ impl App {
             self.update.stage = Stage::Checking;
             self.show_update();
         }
+        let betas = self.update.betas;
         thread::spawn(move || {
-            let found = update::newer();
+            let found = update::newer(betas);
             post(move |a| a.update_checked(found, person));
         });
     }
@@ -225,6 +253,10 @@ impl App {
         self.update.busy = false;
         let wanted = std::mem::take(&mut self.update.wanted);
         match result {
+            // Betas were turned off while it came.
+            Ok(_) if self.update.newer() != Some(version) => {
+                self.update.stage = if self.update.newer().is_some() { Stage::Found } else { Stage::None };
+            }
             Ok(ready) if wanted => return self.install_update(ready),
             Ok(ready) => {
                 self.update.stage = Stage::Ready(ready);
@@ -266,7 +298,7 @@ impl App {
             return self.open_page(&update::page(version));
         }
         match std::mem::replace(&mut self.update.stage, Stage::Found) {
-            Stage::Ready(ready) => self.install_update(ready),
+            Stage::Ready(ready) if ready.version == version => self.install_update(ready),
             stage => {
                 self.update.stage = stage;
                 self.update.wanted = true;
@@ -420,5 +452,27 @@ mod tests {
         assert!(updates.has_failed());
         updates.memory.newest = Version::parse("0.0.1");
         assert!(updates.newer().is_none() && !updates.has_failed());
+    }
+
+    #[test]
+    fn a_beta_is_newer_only_with_betas() {
+        let mut updates = updates("betas");
+        updates.memory.newest = Version::parse("99.0.0-beta.1");
+        assert_eq!(updates.newer(), None);
+        updates.betas = true;
+        assert_eq!(updates.newer(), Version::parse("99.0.0-beta.1"));
+        updates.betas = false;
+        updates.memory.newest = Version::parse("99.0.0");
+        assert_eq!(updates.newer(), Version::parse("99.0.0"), "a release is newer either way");
+    }
+
+    #[test]
+    fn betas_follow_the_version_until_chosen() {
+        let mut settings = Settings::default();
+        assert_eq!(wants_betas(&settings), !Version::current().is_stable());
+        settings.betas = Some(true);
+        assert!(wants_betas(&settings));
+        settings.betas = Some(false);
+        assert!(!wants_betas(&settings));
     }
 }

@@ -159,6 +159,25 @@ fn click_now(stage: &Stage, x: f32, y: f32) {
     stage.send(WindowEvent::PointerReleased { position, button });
 }
 
+/// The first setup with names of devices that do not fit into the fields.
+fn long_devices() -> Stage {
+    let stage = full(NORMAL);
+    setup(&stage, |_, prefs| {
+        prefs.set_mics(common::strings(&[
+            "Как в системе (Микрофон (Conference Room Podcast Microphone))",
+            "Микрофон (Conference Room Podcast Microphone)",
+            "Выключено",
+        ]));
+        prefs.set_outputs(common::strings(&[
+            "Как в системе (Наушники (Wireless Buds Pro))",
+            "Наушники (Wireless Buds Pro)",
+            "Динамики (High Definition Audio)",
+            "Выключено",
+        ]));
+    });
+    stage
+}
+
 type Scene = (&'static str, fn(&str));
 
 const SCENES: &[Scene] = &[
@@ -240,6 +259,27 @@ const SCENES: &[Scene] = &[
     ("main-hover", |name| {
         let stage = full(NORMAL);
         stage.hover(300.0, 240.0);
+        stage.save(&png(name));
+    }),
+    // Three chosen with Shift, one of them plays from before.
+    ("main-picked", |name| {
+        let stage = full(NORMAL);
+        stage.play(1, 0.4, |_| {});
+        for row in [1, 2, 6] {
+            let mut pad = stage.data.pads.row_data(row).unwrap();
+            pad.picked = true;
+            stage.data.pads.set_row_data(row, pad);
+        }
+        stage.wait(200);
+        stage.save(&png(name));
+    }),
+    ("main-carry", |name| carried(name, false, (500.0, 185.0))),
+    ("main-carry-group", |name| carried(name, false, (330.0, 32.0))),
+    ("list-carry", |name| carried(name, true, (300.0, 200.0))),
+    ("main-key", |name| {
+        let stage = full(NORMAL);
+        stage.ui.global::<Hotkeys>().set_capturing("sound:1".into());
+        stage.hover(520.0, 143.0);
         stage.save(&png(name));
     }),
     ("main-focus", |name| {
@@ -609,6 +649,17 @@ const SCENES: &[Scene] = &[
         stage.click(500.0, 501.0);
         stage.save(&png(name));
     }),
+    ("film-details-open", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
+    ("film-details-close", |name| {
+        let stage = Stage::new(LARGE, common::pads());
+        stage.settings(SettingsPage::Ducking);
+        stage.click(500.0, 501.0);
+        film(name, &stage, |stage| click_now(stage, 500.0, 501.0));
+    }),
     ("settings-playback", |name| settings(name, SettingsPage::Playback, NORMAL)),
     ("settings-hotkeys", |name| settings(name, SettingsPage::Hotkeys, NORMAL)),
     ("settings-look", |name| settings(name, SettingsPage::Look, NORMAL)),
@@ -831,6 +882,19 @@ const SCENES: &[Scene] = &[
             stage.ui.global::<Prefs>().set_driver(DriverState::Ready);
         });
     }),
+    ("film-list-opens", |name| film(name, &long_devices(), |stage| click_now(stage, 700.0, 216.0))),
+    ("film-list-leaves", |name| {
+        let stage = long_devices();
+        stage.click(700.0, 216.0);
+        film(name, &stage, |stage| click_now(stage, 300.0, 560.0));
+    }),
+    // The field ends at the edge of the page: the list has only the left to grow to.
+    ("setup-list-left", |name| {
+        let stage = long_devices();
+        stage.click(700.0, 88.0);
+        stage.wait(100);
+        stage.save(&png(name));
+    }),
     ("setup-linux", |name| {
         let stage = full(LARGE);
         setup(&stage, |setup, _| {
@@ -925,6 +989,19 @@ const SCENES: &[Scene] = &[
         stage.save(&png(name));
     }),
 ];
+
+/// A sound taken by its handle and not let go.
+fn carried(name: &str, list: bool, to: (f32, f32)) {
+    let stage = full(NORMAL);
+    stage.ui.global::<Pads>().set_as_list(list);
+    stage.wait(300);
+    let (x, y) = if list { (830.0, 80.0) } else { (172.0, 74.0) };
+    stage.press(x, y, PointerEventButton::Left);
+    stage.hover(x - 20.0, y + 10.0);
+    stage.hover(to.0, to.1);
+    stage.wait(100);
+    stage.save(&png(name));
+}
 
 /// The longest notice: the list of sounds is restored, the previous file is set aside.
 fn banner_error(name: &str, size: (u32, u32)) {

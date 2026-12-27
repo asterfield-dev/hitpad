@@ -72,6 +72,7 @@ msgid "Clear"
 msgstr "Hapus"
 
 #: kit/hotkey.slint
+#: screens/pads.slint
 msgid "Press the keys…"
 msgstr "Tekan tombolnya…"
 
@@ -90,8 +91,16 @@ msgstr "Batal"
 #. Another sound or action has the same hotkey, {} is its name.
 #: kit/hotkey.slint
 #: screens/settings/hotkeys.slint
+#: strings.slint
 msgid "Also used by “{}”"
 msgstr "Dipakai juga oleh “{}”"
+
+#. Button beside "Also used by …": takes the hotkey away from all other sounds and actions.
+#: kit/hotkey.slint
+#: screens/settings/hotkeys.slint
+#: strings.slint
+msgid "Unbind the others"
+msgstr "Lepas dari yang lain"
 
 #: kit/notice.slint
 msgctxt "button, hides a message"
@@ -540,6 +549,14 @@ msgctxt "menu, deletes a sound"
 msgid "Delete"
 msgstr "Hapus"
 
+#: screens/pads.slint
+msgid "Change the hotkey"
+msgstr "Ubah pintasan"
+
+#: screens/pads.slint
+msgid "Drag to another place or group"
+msgstr "Seret ke tempat atau grup lain"
+
 #: screens/settings/app.slint
 msgid "Looking for a new version…"
 msgstr "Mencari versi baru…"
@@ -674,6 +691,15 @@ msgstr "Beri tahu saja"
 msgctxt "updates"
 msgid "Never check"
 msgstr "Jangan periksa"
+
+#. A beta is a version before the release, for those who want to try what is new.
+#: screens/settings/app.slint
+msgid "Betas"
+msgstr "Versi beta"
+
+#: screens/settings/app.slint
+msgid "Get the newest betas too, not only releases"
+msgstr "Dapatkan juga beta terbaru, bukan hanya rilis"
 
 #: screens/settings/app.slint
 msgid "Licenses"
@@ -1528,6 +1554,11 @@ msgstr "hitpad sedang mencopot mikrofon virtual Hitpad Microphone. Suara semua p
 #: strings.slint
 msgid "{} is taken by another app"
 msgstr "{} sudah dipakai aplikasi lain"
+
+#. The hotkey was taken away from all other sounds and actions. {} is a key combination, such as Ctrl+Shift+K.
+#: strings.slint
+msgid "Nothing else uses {} now"
+msgstr "{} tidak lagi dipakai yang lain"
 
 #. Names given to the six sounds hitpad can add at the start.
 #: strings.slint

@@ -3,7 +3,7 @@ import {
     Theme, Button, Choice, Clock, Digits, Display, Dropdown, Fmt, Hint, HotkeyField, Icon, IconButton, Icons,
     Label, Level, NumberField, Probe, Row, ScrollArea, Sheet, SwitchRow, TextField
 } from "../kit/kit.slint";
-import { Chrome, Editor, EditorStage, Pads, Prefs, Setup, Silence } from "../state.slint";
+import { Chrome, Editor, EditorStage, Hotkeys, Pads, Prefs, Setup, Silence } from "../state.slint";
 import { Modes } from "modes.slint";
 import { Wave } from "wave.slint";
 
@@ -154,6 +154,8 @@ component Form inherits Rectangle {
     in property <bool> wide;
     // The page scrolls: the wheel is for the page.
     in property <bool> scrolls;
+    // Letters go into the name, and a space is one of them.
+    out property <bool> typing: title.has-focus;
     // A control got the focus: where it stands.
     callback seen(y: length, height: length);
 
@@ -201,7 +203,7 @@ component Form inherits Rectangle {
                 width: root.wide ? root.half : root.room;
                 title: @tr("field, name of a sound" => "Name");
                 titles: root.titles;
-                TextField {
+                title := TextField {
                     horizontal-stretch: 1;
                     text <=> Editor.name;
                     label: @tr("field, name of a sound" => "Name");
@@ -428,6 +430,9 @@ export component EditorSheet inherits Sheet {
 
     dismissed => { Editor.cancel(); }
     confirmed => { if root.ready { Editor.accept(); } else if root.failed { Pads.add(); } }
+    // A sound is listened to again and again while it is set up, so the key does not depend on what
+    // was pressed last.
+    space-first: !form.typing && Hotkeys.capturing == "";
     spaced => { if root.ready { Editor.play-toggled(); } }
     focus-first => { shut.focus(); }
     focus-last => { if accept.enabled { accept.focus(); } else { cancel.focus(); } }

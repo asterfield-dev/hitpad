@@ -34,6 +34,11 @@ export component ScrollBar inherits Rectangle {
     }
 }
 
+// Somebody scrolls a page right now, and the wheel is not for the number that came under the pointer.
+export global Paging {
+    in-out property <bool> on;
+}
+
 // A place that scrolls. The owner sets the height of what is inside: `body-height`. The bar
 // stands in the last `Theme.edge` of the width: leave that strip empty.
 export component ScrollArea inherits Rectangle {
@@ -50,11 +55,26 @@ export component ScrollArea inherits Rectangle {
         }
     }
 
+    // By so much, and not past the ends.
+    public function roll(by: length) {
+        flick.content-y = (flick.content-y + by).clamp(min(0px, flick.height - flick.content-height), 0px);
+    }
+
     flick := Flickable {
         mouse-drag-pan-enabled: false;
         content-width: self.width;
         content-height: max(self.height, root.body-height);
+        changed content-y => {
+            Paging.on = true;
+            rest.restart();
+        }
         @children
+    }
+
+    rest := Timer {
+        interval: 300ms;
+        running: Paging.on;
+        triggered => { Paging.on = false; }
     }
 
     ScrollBar {

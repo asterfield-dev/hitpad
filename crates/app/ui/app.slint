@@ -10,6 +10,7 @@ import {
     MicSetup, Mini, Mixer, NewsItem, NewsPart, NewsRelease, Pad, Pads, Parts, PlayMode, Prefs, SettingsPage, Setup, Silence,
     SoundHotkey, Toast, Toasts, Update, UpdateStage
 } from "state.slint";
+import { Carry } from "screens/carry.slint";
 import { DropHint, MainScreen, ToastHost } from "screens/main.slint";
 import { EditorSheet } from "screens/editor.slint";
 import { SettingsSheet } from "screens/settings/sheet.slint";
@@ -52,6 +53,10 @@ export component AppWindow inherits Window {
                 Prefs.page-shown();
                 return accept;
             }
+            if event.text == Key.Escape && Carry.id >= 0 {
+                Carry.end();
+                return accept;
+            }
             if event.modifiers.control || event.modifiers.meta || event.modifiers.alt { return reject; }
             if event.text == Key.DownArrow {
                 main.enter-pads();
@@ -92,7 +97,11 @@ export component AppWindow inherits Window {
     init => {
         Theme.system-dark = self.system-dark;
         Theme.scale = self.scale;
+        Chrome.window-width = self.width;
+        Chrome.window-height = self.height;
     }
+    changed width => { Chrome.window-width = self.width; }
+    changed height => { Chrome.window-height = self.height; }
     changed scale => { Theme.scale = self.scale; }
     changed system-dark => { Theme.system-dark = self.system-dark; }
 

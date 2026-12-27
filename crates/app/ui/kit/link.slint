@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Theme } from "../theme.slint";
+import { Press } from "press.slint";
+import { Hint } from "label.slint";
+
+// A press inside a line of small text: underlined words. It takes the press a little above and below
+// the line, which alone would be too low for a finger or a hurry.
+export component Link inherits Rectangle {
+    in property <string> text;
+    callback clicked <=> press.clicked;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: Theme.hold(word.preferred-width);
+    min-height: word.preferred-height;
+
+    word := Hint {
+        x: 0;
+        y: 0;
+        text: root.text;
+        color: Theme.ink;
+        wrap: no-wrap;
+        accessible-role: none;
+    }
+    Rectangle {
+        y: Theme.snap(word.y + word.preferred-height) - self.height;
+        height: Theme.snap(1px);
+        background: press.hover ? Theme.ink : Theme.muted;
+        animate background { duration: Theme.xs; }
+    }
+    press := Press {
+        y: -Theme.near / 2;
+        height: root.height + Theme.near;
+        label: root.text;
+    }
+}

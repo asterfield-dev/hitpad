@@ -26,6 +26,10 @@ browser downloaded. On macOS allow the app in **System Settings → Privacy & Se
 Anyway**. On Windows press **More info → Run anyway**. For the same reason a new version on macOS
 waits until you press **Update now**, and macOS may ask for the microphone again after it.
 
+hitpad updates itself to releases. To try what is new earlier, turn on **Settings → App → Betas**,
+or install a beta from its page: a beta then takes the next betas by itself, until you turn the
+switch off.
+
 ## The command
 
 A command starts hitpad in the tray when it is not running. All of them are in
@@ -65,6 +69,11 @@ No hotkeys are set at first. A sound gets one in its editor; the ones for stoppi
 everything, the microphone, the ducking, the window and the mini panel are in
 **Settings → Hotkeys**. They work while another program is in front. Letters and digits
 need Ctrl, Alt or ⌘ (Win); F1 to F24 and the numpad work alone.
+
+The two buttons at the side of the mouse work too, alone or with Ctrl, Alt, Shift or ⌘ (Win): press
+one while the field waits for a key. They are called Mouse 4 and Mouse 5. A key that is a hotkey
+comes to hitpad alone, but a button also reaches the program under the pointer: a browser goes back
+a page as it always does.
 
 In the window, start typing to search and press Enter to play what was found. The arrows
 move between tiles, F2 edits a sound, Delete removes it.
