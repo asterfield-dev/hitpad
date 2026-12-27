@@ -17,9 +17,9 @@ hitpad-dsp.workspace = true
 [target.'cfg(windows)'.dependencies]
 cpal = { version = "0.18.2", features = ["realtime"] }
 # The one cpal uses. For news about devices and the memory shared with the effect in the microphone.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Security", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Threading"] }
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Security", "Win32_System_Com", "Win32_System_Memory", "Win32_System_Threading"] }
 # The macro `implement` asks for it by name.
-windows-core = "0.62"
+windows-core = "0.101"
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 cpal = { version = "0.18.2", features = ["pulseaudio"] }

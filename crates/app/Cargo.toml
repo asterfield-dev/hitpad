@@ -55,7 +55,7 @@ features = [
 
 # The same version as in cpal, Slint and hitpad-platform: a second copy in the build is not needed.
 [target.'cfg(windows)'.dependencies.windows]
-version = "0.62"
+version = "0.101"
 features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
@@ -70,7 +70,7 @@ features = [
 
 # Both crates are in the build anyway: zbus for the icon in the tray, x11rb in winit.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-x11rb = { version = "0.13", default-features = false, features = ["randr"] }
+x11rb = { version = "0.14", default-features = false, features = ["randr"] }
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
 [dependencies.slint]

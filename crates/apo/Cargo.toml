@@ -19,10 +19,10 @@ hitpad-dsp.workspace = true
 # there to check them.
 [target.'cfg(windows)'.dev-dependencies]
 # The macro `implement` looks for it by name.
-windows-core = "0.62"
+windows-core = "0.101"
 
 [target.'cfg(windows)'.dev-dependencies.windows]
-version = "0.62"
+version = "0.101"
 features = [
     "Win32_Devices_FunctionDiscovery",
     "Win32_Foundation",
